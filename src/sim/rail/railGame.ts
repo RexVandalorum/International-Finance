@@ -2161,7 +2161,7 @@ export function upgradeProblem(state: RailGameState, railroad: string, from: str
   if (!seg) return 'No such stretch of track.';
   if (kind === 'double' && seg.double) return 'Already double track.';
   if (kind === 'steel' && seg.rail === 'steel') return 'Already laid with steel.';
-  if (kind === 'steel' && state.year < STEEL_YEAR) return `No American mill rolls steel rails until ${STEEL_YEAR}.`;
+  if (kind === 'steel' && state.year < STEEL_YEAR) return `No mill here rolls steel rails until ${STEEL_YEAR}.`;
   if (state.projects.some((p) => p.railroad === railroad && p.upgrade === kind && ((p.from === from && p.to === to) || (p.from === to && p.to === from)))) return 'The work is already under way.';
   return null;
 }

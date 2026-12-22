@@ -236,7 +236,7 @@ export function specProblem(spec: BuildSpec, year: number): string | null {
   const t = termsProblem(spec);
   if (t) return t;
   if (!(spec.quality in QUALITY)) return 'Unknown standard.';
-  if (spec.rail === 'steel' && year < STEEL_YEAR) return `No American mill rolls Bessemer steel rails until ${STEEL_YEAR}.`;
+  if (spec.rail === 'steel' && year < STEEL_YEAR) return `No mill here rolls Bessemer steel rails until ${STEEL_YEAR}.`;
   for (const [river, type] of Object.entries(spec.crossings ?? {})) {
     if (!(type in BRIDGE_TYPES)) return 'Unknown kind of crossing.';
     if (!bridgeTypeOpen(type, year)) return `No one can build ${BRIDGE_TYPES[type].label.toLowerCase()} over the ${river} until about ${BRIDGE_TYPES[type].from}.`;

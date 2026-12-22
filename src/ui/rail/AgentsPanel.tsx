@@ -7,8 +7,7 @@ import { BankerLetters } from './BankerLetters';
 import { agentName, agentProblem, agentSalary, agentSpec, agentsCost, ATTORNEY_ORDER, ATTORNEYS, DETECTIVE_ORDER, DETECTIVES, PRESS_MEN, PRESS_ORDER, WIRE_ORDER, WIRES, type AgentKind, type AgentSpec } from '../../sim/rail/agents';
 import { jobCost, jobOf, jobProblem, JOBS, jobsFor, type JobId, type Post } from '../../sim/rail/agentJobs';
 import { tipsFor } from '../../sim/rail/newsEdge';
-import { isMania } from '../../sim/rail/era';
-import { GUARD_TIER_IDS, GUARD_TIERS, guardsMonthly, guardTier, shotChance } from '../../sim/rail/legal';
+import { GUARD_TIER_IDS, GUARD_TIERS, guardName, guardsMonthly, guardTier, shotChance } from '../../sim/rail/legal';
 import { hired as lobbyistHired, lobbyCost, PROJECTS } from '../../sim/rail/lobbyist';
 import { BILLS } from '../../sim/rail/federal';
 import { BOOM_MONTHS, STORIES, STORY_IDS, storyCost, storyProblem, type Story } from '../../sim/rail/press';
@@ -188,7 +187,6 @@ export function AgentsPanel({ game, act, onPolitics, posts, title = 'Your Agents
   game: RailGameState; act: (a: RailAction) => void; onPolitics?: () => void; posts?: TileId[]; title?: string;
 }) {
   const [open, setOpen] = useState<TileId | null>(null);
-  const mania = isMania(game.scenarioId);
   const tier = guardTier(game);
   const lobby = lobbyistHired(game);
   const total = agentsCost(game) + (game.lobbyHire ? lobbyCost(game) : 0) + guardsMonthly(game);
@@ -293,7 +291,7 @@ export function AgentsPanel({ game, act, onPolitics, posts, title = 'Your Agents
     },
     {
       heading: 'Bodyguards',
-      tile: { id: 'guards', icon: 'shield', title: 'Guards', who: tier ? (mania ? GUARD_TIERS[tier].mania : GUARD_TIERS[tier].name) : null, cost: guardsMonthly(game),
+      tile: { id: 'guards', icon: 'shield', title: 'Guards', who: tier ? guardName(game.scenarioId, tier) : null, cost: guardsMonthly(game),
         busy: busy('guards'), flag: risk > 0.004 ? `About ${(risk * 1200).toFixed(0)} in 100 a year an enemy shoots you.` : null },
       body: () => (
         <>
@@ -307,7 +305,7 @@ export function AgentsPanel({ game, act, onPolitics, posts, title = 'Your Agents
                     data-tip={`They cut the chance an enemy shoots you by ${id === 'agency' ? 'half' : id === 'pinkerton' ? 'two thirds' : 'a third'}.${id === 'pinkerton' ? ' The best there are.' : ''} ${risk === 0 ? 'Nobody hates you enough to try just now.' : ''}${hired ? ' Click again to let them go.' : ''}`}
                     onClick={() => act(hired ? { type: 'hireGuards', on: false } : { type: 'hireGuards', on: true, tier: id })}>
                     <span className={`agent-dot${hired ? ' on' : ''}`} aria-hidden="true" />
-                    <span className="agent-name">{mania ? g.mania : g.name}</span>
+                    <span className="agent-name">{guardName(game.scenarioId, id)}</span>
                     <span className="num">{formatDollars(priced(game, g.monthly))}<span className="quiet small">/mo</span></span>
                   </button>
                 </li>

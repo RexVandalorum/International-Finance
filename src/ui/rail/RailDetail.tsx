@@ -1,3 +1,4 @@
+import { inNation } from '../../sim/rail/era';
 import { toggleCompare, useCompare } from './compare';
 import { placeKindNow } from '../../sim/rail/promotion';
 import { Help, Icon } from './Icons';
@@ -99,7 +100,7 @@ export function RailDetail({ network, game, selection, onSelect, act, onBuild, r
         <h2>{city.name}</h2>
         {city.note && <p>{city.note}</p>}
         <Facts rows={[
-          [`Population, ${network.scenario.census ?? (network.scenario.id === 'railway-mania-1844' ? 1841 : network.scenario.id === 'indiana-1840' ? 1840 : 1860)}`, city.population.toLocaleString('en-US')],
+          [`Population, ${network.scenario.census ?? (network.scenario.id === 'railway-mania-1844' ? 1841 : network.scenario.id === 'germany-1844' ? 1843 : network.scenario.id === 'indiana-1840' ? 1840 : 1860)}`, city.population.toLocaleString('en-US')],
           ...(game.cityGrowth ? [['Population now, about', populationNow(game, city).toLocaleString('en-US')] as [string, string]] : []),
           ['Kind of place', placeKindNow(game, city) === 'city' ? 'A city with industry, banks and the merchandise trade' : worksShare(game, city) >= 0.15 ? 'A works town, kept by its mills and pits' : city.industry ? 'A town, with its own industry' : 'A town with some mills and shops, and the farm trade'],
           ['Port', city.port ? { sea: 'Seaport', lake: 'Lake port', river: 'River port' }[city.port] : 'None'],
@@ -561,11 +562,11 @@ function CityGrowth({ game, city }: { game: RailGameState; city: string }) {
   const p = growthParts(game, city);
   const reach = p.access === undefined ? null : p.access >= 1 ? `Reach to markets ${Math.round((p.access - 1) * 100)}% better than when the railroad came` : `Reach to markets ${Math.round((1 - p.access) * 100)}% worse than when the railroad came`;
   const pct = (r: number) => `${r >= 0 ? '' : '\u2212'}${(Math.round(Math.abs(r) * 1000) / 10).toFixed(1)}%`;
-  const gb = game.scenarioId === 'railway-mania-1844';
+  const words = inNation(game.scenarioId, ['Immigrants', 'Settlers from the East and the farms'], ['Irish and other newcomers', 'Country people coming to town'], ['Newcomers from abroad', 'Country people coming to town']);
   const rows: [string, number][] = [
     ['Births over deaths', p.natural],
-    [gb ? 'Irish and other newcomers' : 'Immigrants', p.immigrants],
-    [p.settlers < 0 ? 'People moving away' : gb ? 'Country people coming to town' : 'Settlers from the East and the farms', p.settlers],
+    [p.immigrants < 0 ? 'Emigrants to America' : words[0]!, p.immigrants],
+    [p.settlers < 0 ? 'People moving away' : words[1]!, p.settlers],
     [p.railroads >= 0 ? 'Drawn by its railroads and their reach to markets' : 'Lost for want of railroads, or by costly ones', p.railroads],
     [p.works >= 0 ? 'Hands coming to its works, with their families' : 'Hands leaving works that have closed', p.works],
     ['Fortune seekers after the strike', p.rush],

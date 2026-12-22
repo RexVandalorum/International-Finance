@@ -1,0 +1,248 @@
+import type { Biography } from './biographies';
+import type { Episode, Figure, RailHistory } from './history';
+
+// The History pages of the German states: the lives of the men who built
+// their railroads, the great roads, and the episodes of the age that touched
+// them. Dates are as the standard histories give them.
+
+const S = 'germany-1844';
+
+const chain = (...ids: string[]): [string, string][] => ids.slice(1).map((id, i) => [ids[i]!, id]);
+
+export const GERMAN_BIOGRAPHIES: Biography[] = [
+  {
+    id: 'hansemann', scenario: S,
+    born: '12 July 1790, Finkenwerder, near Hamburg', died: '4 August 1864, Schlangenbad',
+    roads: ['Rhenish', 'Cologne and Minden'],
+    paragraphs: [
+      'A pastor\'s youngest son apprenticed to a shop at fourteen, Hansemann set up in the wool trade at Aachen in 1817 and was rich within ten years. He founded a fire insurance company that gave half its profit to workmen\'s savings and schools.',
+      'He made the Rhenish Railway go through Aachen when Cologne meant it to go round, and then pushed through the Cologne and Minden. His pamphlet of 1837 on railroads and their shareholders was the first thing in Prussia to work out what one ought to cost and earn.',
+      'The revolution of March 1848 made him Prussia\'s finance minister. He had told the United Diet the year before that in money matters good feeling has no place, and the sentence followed him to his grave. He was out by September. He founded the Disconto-Gesellschaft in 1851, and it became one of the great banks of the Continent.',
+    ],
+    accomplishments: ['Brought the Rhenish Railway to Aachen and the Belgian border', 'Helped to found the Cologne and Minden Railway', 'Founded the Disconto-Gesellschaft in 1851'],
+    scandals: ['The Junkers never forgave him his land tax, and the democrats never forgave him his constables'],
+  },
+  {
+    id: 'mevissen', scenario: S,
+    born: '20 May 1815, Dülken, near Krefeld', died: '13 August 1899, Godesberg',
+    roads: ['Rhenish'],
+    paragraphs: [
+      'The son of a thread manufacturer, Mevissen read Hegel and Saint-Simon at night and spun yarn by day. At twenty-nine he was president of the Rhenish Railway, and he held the chair for thirty-six years.',
+      'He helped to found the newspaper that hired Karl Marx in 1842, sat at Frankfurt in 1848, and then gave up politics for banks. He ran the reborn Schaaffhausen bank, founded the Bank of Darmstadt with the Oppenheims, and put their money into mines, steel, insurance and spinning mills up and down the Rhine.',
+      'When Prussia came to buy the Rhenish in 1879 he argued against it to the end. He left his library and a fortune to a school of commerce that became the University of Cologne.',
+    ],
+    accomplishments: ['President of the Rhenish Railway from 1844 to 1880', 'Founded the Bank of Commerce and Industry at Darmstadt in 1853', 'Endowed the school that became the University of Cologne'],
+    scandals: ['The boom companies his banks floated in 1856 lost their shareholders a great deal in 1857'],
+  },
+  {
+    id: 'harkort', scenario: S,
+    born: '22 February 1793, Hagen', died: '6 March 1880, Hombruch, near Dortmund',
+    roads: ['Düsseldorf and Elberfeld', 'Bergisch-Märkisch'],
+    paragraphs: [
+      'Harkort set up an engine works in the ruined castle at Wetter in 1819, with English mechanics who drank and English drawings he was not supposed to have. In 1825 he wrote that railroads would one day carry the coal of the Mark to the Rhine and to Bremen, and next year he laid a model of one in a garden at Elberfeld for the town to see.',
+      'He built the first steamship to go from the Rhine to the sea, puddling furnaces and gasworks, and made money at none of it. He sat in the Prussian chamber for twenty years, asking for schools, sickness funds and an end to child labor.',
+      'They called him the Father of the Ruhr. Other men had the Ruhr.',
+    ],
+    accomplishments: ['Built one of the first engine works in Germany, in 1819', 'Wrote the first call for railroads in Prussia, in 1825', 'Called for an end to child labor when most mill owners defended it'],
+    scandals: ['His partners took the Wetter works from him when the losses grew too large'],
+  },
+  {
+    id: 'borsig', scenario: S,
+    born: '23 June 1804, Breslau', died: '6 July 1854, Berlin',
+    roads: ['Berlin and Anhalt', 'Every road that bought an engine from him'],
+    paragraphs: [
+      'A carpenter\'s son who was asked to leave the Trade Institute for want of talent in chemistry, Borsig learned to cast iron at Egells\' foundry and in 1837 opened a works of his own by the Oranienburg gate, with fifty men.',
+      'His first engine, in 1841, copied an American Norris with improvements, and beat a Stephenson in a race. In 1844 he showed the twenty-fourth. By 1854 he had built five hundred, and Prussia no longer bought engines abroad. The feast for the five hundredth was his last. He was fifty.',
+    ],
+    accomplishments: ['Built the first successful Prussian locomotive in 1841', 'Finished his five hundredth in 1854', 'Made the pumps for the fountains at Sanssouci'],
+    scandals: ['Stephenson and Norris both had cause to know their own ideas in his early engines'],
+  },
+  {
+    id: 'krupp', scenario: S,
+    born: '26 April 1812, Essen', died: '14 July 1887, Villa Hügel, near Essen',
+    roads: ['Cologne and Minden', 'Bergisch-Märkisch'],
+    paragraphs: [
+      'His father died leaving seven workmen, a recipe for cast steel and a pile of debts, and Alfred went into the works at fourteen. He lived on spoon rolls and coin dies for twenty years. The railroads made him. In 1852 he found how to forge a steel tire with no weld in it, and three interlocked tires became the mark of the firm.',
+      'He showed a two-ton block of steel in London in 1851 and a steel cannon beside it. The Prussian army ordered three hundred guns in 1859. He built his men houses, a hospital and a bakery, and told them in return what newspapers to read.',
+      'In the crash of the seventies he nearly lost it all to the banks, and swore never to owe them a pfennig again.',
+    ],
+    accomplishments: ['Patented the seamless steel railroad tire', 'Among the first on the Continent to make Bessemer steel, from 1862', 'Built workers\' housing, a sickness fund and pensions'],
+    scandals: ['Sold guns to both sides, and offered them to Austria on the eve of the war of 1866', 'Forbade his men trade unions, and the Social Democratic paper'],
+  },
+  {
+    id: 'bleichroder', scenario: S,
+    born: '22 December 1822, Berlin', died: '18 February 1893, Berlin',
+    roads: ['Cologne and Minden', 'Saint Gotthard Railway'],
+    paragraphs: [
+      'His father had made the firm the Rothschilds\' correspondent in Berlin, and Gerson inherited their trust with it in 1855. In 1859 the Rothschilds were asked to name a sound banker for the new envoy to Russia. They named him. The envoy was Otto von Bismarck.',
+      'In 1865 he worked out how the Prussian state could raise the money for a war without its parliament, by selling the state\'s rights in the Cologne and Minden Railway. In 1871 he sat at Versailles to settle how France should pay five milliards. The Emperor made him a nobleman the next year. Only Abraham Oppenheim, among Prussian Jews who had not been baptized, had been raised so before him.',
+      'He went nearly blind and went on working. The court used him, dined with him, and mocked him in its letters. In his last years the antisemitic press made him its favorite target, and the men he had made rich did not speak up.',
+    ],
+    accomplishments: ['Banker to Bismarck and to the Prussian state', 'Arranged the Cologne and Minden agreement of 1865', 'Helped to settle the French indemnity of 1871'],
+    scandals: ['Bismarck\'s private investments passed through his hands while Bismarck made policy'],
+  },
+  {
+    id: 'strousberg', scenario: S,
+    born: '20 November 1823, Neidenburg, East Prussia', died: '31 May 1884, Berlin',
+    roads: ['Tilsit and Insterburg', 'East Prussian Southern', 'Berlin and Görlitz', 'Romanian Railways'],
+    paragraphs: [
+      'Baruch Hirsch Strousberg went to London as a boy, was baptized, wrote for the papers and sold insurance. He came back to Berlin in 1855, and in 1862 English capitalists gave him a railroad to build from Tilsit to Insterburg.',
+      'He paid contractors in shares at a price of his own choosing, sold the shares, and began the next line with the money. By 1870 he was building half a dozen railroads, owned mines, ironworks, a locomotive factory, a newspaper and a palace in the Wilhelmstrasse, and employed a hundred thousand men. They called him the Railroad King.',
+      'The Romanian railroads broke him. In 1871 he could not pay their coupons. He failed in 1875, was locked up in Moscow, and wrote his memoirs there. He died poor, in Berlin.',
+    ],
+    accomplishments: ['Built some 1,700 miles of railroad in ten years', 'Gave Berlin its cattle market and market hall', 'Fed the poor of Berlin from soup kitchens of his own'],
+    scandals: ['The Romanian bonds ruined thousands of small savers, and some dukes', 'Eduard Lasker denounced the Strousberg system in the Prussian chamber in 1873'],
+  },
+  {
+    id: 'adolph', scenario: S,
+    born: '27 July 1826, Aachen', died: '9 December 1903, Berlin',
+    roads: ['Gotthard', 'Shantung'],
+    paragraphs: [
+      'David Hansemann\'s son ran a cloth mill at Eupen until his father called him to the bank in 1857. He ran the Disconto-Gesellschaft from 1864 until he died nearly forty years later, and was known for saying as little as he could.',
+      'He put together the Prussia Consortium, the syndicate that sold every loan the Prussian state wanted from 1859, and later the loans of half the governments of Europe. He was behind the company that took New Guinea for Germany, and it lost money every year.',
+    ],
+    accomplishments: ['Made the Disconto-Gesellschaft the largest private bank in Germany', 'Led the Prussia Consortium', 'Raised the money for the Saint Gotthard tunnel'],
+    scandals: ['His New Guinea Company ran a colony as a business, and its plantation laborers died in great numbers'],
+  },
+];
+
+export const GERMAN_FIGURES: Figure[] = [
+  {
+    id: 'list', scenario: S, name: 'Friedrich List', role: 'Economist who drew the map',
+    born: '6 August 1789, Reutlingen, Württemberg', died: '30 November 1846, Kufstein, Tyrol',
+    roads: ['Leipzig and Dresden', 'Little Schuylkill, in Pennsylvania'],
+    paragraphs: [
+      'A tanner\'s son and professor who was jailed in Württemberg for asking for honest courts, List was let out on condition that he go to America. In Pennsylvania he opened a coal mine and one of its first railroads, and came home in 1832 as an American consul.',
+      'In 1833 he printed a pamphlet with a map. It showed Germany covered by a net of railroads with Berlin, Leipzig and Frankfurt at its knots, and nearly every line on it was built. He got the Leipzig and Dresden started, and the directors gave him four thousand thalers and let him go.',
+      'He wrote that a customs union and a railroad system were Siamese twins, and argued for both until his health and money were gone.',
+    ],
+    accomplishments: ['Planned a German railroad network in 1833', 'Started the Leipzig and Dresden Railway', 'Wrote The National System of Political Economy, still argued over'],
+    scandals: ['Died by his own hand, a poor man, when the network he had drawn was half built'],
+  },
+  {
+    id: 'vonderheydt', scenario: S, name: 'August von der Heydt', role: 'Prussian minister of trade',
+    born: '15 February 1801, Elberfeld', died: '13 June 1874, Berlin',
+    roads: ['Prussian Eastern', 'Lower Silesian-Märkisch', 'Prussian Western'],
+    paragraphs: [
+      'A banker\'s son from the Wuppertal, von der Heydt was minister of trade from December 1848 until 1862, under four governments that agreed on nothing else. He believed that railroads were too important to belong to shareholders.',
+      'He built the Eastern Railway, bought the Lower Silesian, took a dozen others under state management and taxed the rest to pay for it. When Bismarck gave up the policy to pay for a war, he had already gone. When Bismarck took it up again in 1876, the plan was von der Heydt\'s.',
+    ],
+    accomplishments: ['Built the Eastern Railway to Königsberg', 'Brought half of Prussia\'s railroads under the state by 1860', 'Freed the Ruhr mines from state management'],
+    scandals: ['The private companies said he ruined them with taxes and night trains so as to buy them cheap'],
+  },
+  {
+    id: 'etzel', scenario: S, name: 'Karl Etzel', role: 'Engineer of the Württemberg State Railways',
+    born: '6 January 1812, Stuttgart', died: '2 May 1865, Kemmelbach, Austria',
+    roads: ['Württemberg State', 'Swiss Central', 'Brenner'],
+    paragraphs: [
+      'Etzel planned the lines that joined Heilbronn, Stuttgart, Ulm and Lake Constance, and at Geislingen took the main line up the face of the Swabian Alb at one in forty-four, where the wise had said no locomotive could follow. Pushing engines help the trains up it to this day.',
+      'He went on to Switzerland and then to the Austrian Southern, and laid out the Brenner line over the Alps. He died of a stroke on a train, two years before it opened.',
+    ],
+    accomplishments: ['Built the Geislingen incline', 'Laid out the Brenner Railway'],
+    scandals: [],
+  },
+];
+
+const CM_1847 = chain('cologne', 'dusseldorf', 'duisburg', 'oberhausen', 'dortmund', 'hamm', 'bielefeld', 'minden');
+const CM_1862 = [...CM_1847, ...chain('oberhausen', 'wesel'), ...chain('cologne', 'siegen', 'giessen')];
+const RH_1843 = chain('cologne', 'aachen');
+const RH_1859 = [...RH_1843, ...chain('cologne', 'bonn', 'koblenz', 'mainz')];
+const EAST_1853 = [...chain('kreuz', 'bromberg', 'dirschau', 'danzig'), ...chain('marienburg', 'elbing', 'konigsberg')];
+const EAST_1860 = [...chain('frankfurt-oder', 'kustrin', 'landsberg', 'kreuz', 'bromberg', 'dirschau', 'marienburg', 'elbing', 'konigsberg', 'insterburg', 'eydtkuhnen'), ...chain('dirschau', 'danzig')];
+const BAV_1849 = [...chain('munich', 'augsburg', 'nuremberg', 'bamberg', 'hof')];
+const BAV_1854 = [...BAV_1849, ...chain('augsburg', 'kempten', 'lindau'), ...chain('bamberg', 'schweinfurt', 'wurzburg', 'aschaffenburg'), ...chain('augsburg', 'ulm')];
+
+export const GERMAN_RAIL_HISTORIES: RailHistory[] = [
+  {
+    id: 'koln-minden', scenario: S, name: 'Cologne and Minden', began: '1843, under a Prussian concession',
+    people: ['David Hansemann', 'Abraham Oppenheim', 'Gerson Bleichröder'],
+    paragraphs: [
+      'It was meant to join the Rhine to the Weser and so to the sea without paying the Dutch a toll. Its directors chose the flat way through the villages of Oberhausen, Gelsenkirchen and Dortmund and missed the hill towns, whose people never forgave them. Under the flat way lay the Ruhr coal.',
+      'The King took a seventh of the shares and guaranteed three and a half percent on the rest. It never needed the guarantee. In the sixties it paid its holders fifteen percent, and in 1865 it bought the King out.',
+    ],
+    milestones: [['1847', 'Opens throughout, and joins the Rhine to Berlin'], ['1859', 'The bridge at Cologne'], ['1862', 'Reaches Siegen and Giessen'], ['1865', 'Buys back the state\'s rights'], ['1879', 'Bought by the state']],
+    eras: [
+      { year: 1847, title: 'Rhine to Weser', note: 'From Deutz, across the river from Cologne, to the Hanoverian border.', links: CM_1847 },
+      { year: 1862, title: 'To Holland and the ore', note: 'Down the Rhine to Emmerich, and up the Sieg to the iron.', links: CM_1862 },
+    ],
+  },
+  {
+    id: 'rheinische', scenario: S, name: 'Rhenish', began: '1837, under a Prussian concession',
+    people: ['Ludolf Camphausen', 'David Hansemann', 'Gustav Mevissen'],
+    paragraphs: [
+      'Cologne\'s answer to the Dutch, who taxed every barge on the lower Rhine. It ran west to Antwerp through hills that needed tunnels at Königsdorf and Nirm and an incline out of Aachen, and in October 1843 it was the first railroad in the world to join two capitals of trade across a border.',
+      'Mevissen took it up the Rhine past the castles, and then across it into the Ruhr, where it fought the Cologne and Minden for every pit until the state bought them both.',
+    ],
+    milestones: [['1841', 'Cologne to Aachen'], ['1843', 'Joined to Belgium and Antwerp'], ['1859', 'Up the Rhine to Bingen'], ['1866', 'Crosses into the Ruhr'], ['1880', 'Bought by the state']],
+    eras: [
+      { year: 1843, title: 'The Iron Rhine', note: 'By Düren to Aachen and the Belgian line.', links: RH_1843 },
+      { year: 1859, title: 'Up the river', note: 'By Bonn and Koblenz to the Hessian line at Bingen.', links: RH_1859 },
+    ],
+  },
+  {
+    id: 'ostbahn', scenario: S, name: 'Prussian Eastern', began: '1847, stopped the same year, and begun again in 1849',
+    people: ['King Frederick William IV', 'August von der Heydt', 'Karl Lentze'],
+    paragraphs: [
+      'Four hundred miles of rye and pine from Berlin to the Russian border, for which no private company would bid. The King asked his United Diet for the money in 1847. It wanted a constitution first. The railroad had to wait for a revolution.',
+      'Karl Lentze\'s bridge at Dirschau crossed the Vistula in six spans of four hundred feet on iron lattices, and was the longest in Europe when it opened in 1857. Until then passengers walked over the ice, or were rowed between the floes.',
+    ],
+    milestones: [['1847', 'The United Diet refuses the loan'], ['1853', 'Trains reach Königsberg'], ['1857', 'The bridges at Dirschau and Marienburg'], ['1860', 'Joined to Russia at Eydtkuhnen'], ['1867', 'A shorter way opens to Berlin']],
+    eras: [
+      { year: 1853, title: 'In pieces', note: 'Two lines with a river between them.', links: EAST_1853 },
+      { year: 1860, title: 'Berlin to Russia', note: 'By way of Frankfurt on the Oder and the two great bridges.', links: EAST_1860 },
+    ],
+  },
+  {
+    id: 'bayern', scenario: S, name: 'Bavarian State', began: '1841, by treaty with Saxony',
+    people: ['King Ludwig I', 'Paul Camille von Denis', 'Joseph Anton von Maffei'],
+    paragraphs: [
+      'Ludwig I put his faith in a canal from the Danube to the Main, which nobody used. Under a treaty with Saxony he then built a railroad from Lindau on Lake Constance to Hof in the far north, mile by mile, out of the taxes.',
+      'At the Schiefe Ebene near Neuenmarkt it climbs five hundred feet in four miles, and was one of the first main lines to do so with no rope to help. When the money ran out in 1856 the King let a private company build the east.',
+    ],
+    milestones: [['1844', 'Nuremberg to Bamberg'], ['1848', 'The Schiefe Ebene, and Hof'], ['1853', 'Lindau'], ['1854', 'Aschaffenburg'], ['1876', 'Buys the Eastern company']],
+    eras: [
+      { year: 1849, title: 'South to north', note: 'Munich and Augsburg to the Saxon border at Hof.', links: BAV_1849 },
+      { year: 1854, title: 'Lake Constance and the Main', note: 'To Lindau, Ulm, Würzburg and Aschaffenburg.', links: BAV_1854 },
+    ],
+  },
+];
+
+export const GERMAN_EPISODES: Episode[] = [
+  {
+    id: 'many-germanies', scenario: S, title: 'Many Germanies', years: '1815 to 1866',
+    paragraphs: [
+      'The Congress of Vienna left thirty-nine German states in a loose Confederation, with an Austrian in the chair at Frankfurt. Each had its own ruler, army, laws and stamps, and there were two chief coins, the thaler of the north and the gulden of the south.',
+      'Each looked at a railroad as it looked at a road, as something that brought trade to its own towns and ought not to help its neighbor\'s. Brunswick, Baden, Hanover, Bavaria and Württemberg built their own. Prussia, bound by a promise to borrow nothing without a parliament, left it to companies. Hesse, Frankfurt and Darmstadt argued for years over which bank of the Main a line should follow.',
+      'The railroads joined them regardless. By 1850 a man could ride from Kiel to Munich. He passed a dozen borders, and at each one somebody looked at his papers.',
+    ],
+    milestones: [['1815', 'The German Confederation'], ['1834', 'The Customs Union'], ['1835', 'Nuremberg to Fürth'], ['1846', 'The Union of German Railroad Administrations'], ['1848', 'A German parliament at Frankfurt'], ['1866', 'Prussia breaks the Confederation']],
+  },
+  {
+    id: 'march-1848', scenario: S, title: 'Railroads and the revolution', years: '1847 to 1849',
+    paragraphs: [
+      'The hungry winter of 1846 threw the railroad navvies out of work with everyone else, and the King of Prussia chose that spring to ask for a loan. The United Diet of 1847 told him that a railroad to Königsberg would have to wait until there was a parliament that met every year.',
+      'The next March there were barricades in Berlin. Two railroad presidents from the Rhine, Camphausen and Hansemann, were called in to govern, and lasted until the autumn. Teamsters and bargemen tore up the Taunus line, which had taken their bread.',
+      'When the Prussian army went to put down the rising in Baden in 1849 it traveled by train, and so had the delegates, the newspapers and the Baden rebels. All sides noticed.',
+    ],
+    milestones: [['April 1847', 'The potato riots in Berlin'], ['June 1847', 'The Diet refuses the Eastern Railway loan'], ['March 1848', 'Barricades in Berlin'], ['May 1848', 'The Frankfurt parliament'], ['July 1849', 'The last rebels surrender at Rastatt']],
+  },
+  {
+    id: 'antisemitism', scenario: S, title: 'Jewish bankers and the hatred they met', years: '1812 to 1893',
+    paragraphs: [
+      'A great part of the money that built Germany\'s railroads passed through Jewish banking houses, the Rothschilds at Frankfurt, the Oppenheims at Cologne, the Bleichröders and Mendelssohns at Berlin. The reason was plain. For centuries the guilds, the land, the army and the civil service had been shut to Jews, and lending had not.',
+      'Prussia made its Jews citizens in 1812 and then took much of it back. Until 1869, when the North German Confederation struck religion out of its laws, a Jew could own a railroad and could not be a judge, an officer or a village mayor. Many were baptized to get past the door. Others would not be.',
+      'When the boom of the early seventies broke in 1873, a great many people looked for someone to blame. Most of the promoters who had fleeced them were not Jews, and many were noblemen. The papers wrote about Strousberg and Bleichröder. Otto Glagau told the readers of a family weekly in 1874 that the swindlers were nine tenths Jewish, which was a lie. The court preacher Adolf Stoecker made a political party of it in 1878, and the historian Heinrich von Treitschke gave it a professor\'s blessing the next year. The word antisemitism itself dates from then.',
+      'It outlived the crash that fed it. What was said in those years about bankers and railroads was printed again, nearly word for word, in the 1920s, by men who meant to act on it, and did.',
+    ],
+    milestones: [['1812', 'Prussia makes its Jews citizens, with exceptions'], ['1819', 'The Hep-Hep riots'], ['1869', 'The North German Confederation grants equal rights'], ['1873', 'The crash'], ['1878', 'Stoecker founds his party in Berlin'], ['1879', 'Treitschke\'s essay, and the first League of Antisemites'], ['1880', 'Theodor Mommsen and seventy-four other Berlin notables publish a protest against it']],
+  },
+  {
+    id: 'state-or-company', scenario: S, title: 'The state or the company', years: '1838 to 1862',
+    paragraphs: [
+      'Prussia\'s railroad law of 1838 let companies build, and wrote into every concession that the state might one day buy. For ten years the state did little but guarantee interest and grumble about night trains.',
+      'August von der Heydt read the law from the other end. From 1849 he built where no company would, took over roads that could not pay their way, and in 1853 put a tax on the profits of the rest and spent it buying their shares. By 1860 half of Prussia\'s railroads were in the hands of the state.',
+      'Then the chambers turned liberal and the King wanted his money for soldiers, and the buying stopped. The law stayed on the books.',
+    ],
+    milestones: [['1838', 'The Prussian railroad law'], ['1842', 'Prussia guarantees interest on five lines'], ['1852', 'The state buys the Lower Silesian-Märkisch'], ['1853', 'The railroad tax'], ['1859', 'The tax money is turned to other uses'], ['1862', 'Von der Heydt leaves the ministry of trade']],
+  },
+];

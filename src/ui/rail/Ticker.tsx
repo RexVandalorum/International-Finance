@@ -1,3 +1,4 @@
+import { inNation, eraOf } from '../../sim/rail/era';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { controllerName, PLAYER } from '../../sim/rail/control';
 import { callRate } from '../../sim/rail/margin';
@@ -21,7 +22,7 @@ export const TICKER_TOPICS: { id: TickerTopic; label: string; group: 'News' | 'P
   { id: 'yours', label: 'Your own roads and affairs', group: 'News' },
   { id: 'big', label: 'Panics, strikes, wrecks and scandals', group: 'News' },
   { id: 'barons', label: 'The other barons and the boardrooms', group: 'News' },
-  { id: 'politics', label: 'Legislatures and Congress', group: 'News' },
+  { id: 'politics', get label() { return inNation(eraOf(), 'Legislatures and Congress', 'Parliament and its committees', 'The governments and the chambers'); }, group: 'News' },
   { id: 'money', label: 'Dividends, bonds and bankers', group: 'News' },
   { id: 'building', label: 'Lines opened and works finished', group: 'News' },
   { id: 'personal', label: 'Your private life', group: 'News' },

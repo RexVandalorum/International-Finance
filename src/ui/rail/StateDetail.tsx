@@ -5,7 +5,7 @@ import { CAMPAIGN_TIERS, campaignCost, campaignLift, campaignProblem, nextElecti
 import { BILLS } from '../../sim/rail/federal';
 import { opinionWord } from '../../sim/rail/opinion';
 import { homeState, officeTitle, runCost, runProblem, winChance, type OfficeKind } from '../../sim/rail/office';
-import { isMania } from '../../sim/rail/era';
+import { isMania, inNation, nationOf, isGermany } from '../../sim/rail/era';
 import { BOSSES, bossesNow } from '../../sim/rail/bosses';
 import { BossRow } from './BossesPanel';
 import { iousIn } from '../../sim/rail/favours';
@@ -50,20 +50,20 @@ export function StateDetail({ network, game, name, act, onSelect, controllers }:
   const cities = federal ? [] : [...network.cities.values()].filter((c) => c.state === name).sort((a, b) => b.population - a.population);
   const gains = GAIN_ORDER.filter((k) => gainLeft(game, name, k) > 0);
   const warrant = game.legal?.warrants.find((w) => w.state === name);
-  const suits = (game.legal?.suits ?? []).filter((s) => (s.state ?? 'New York') === name);
+  const suits = (game.legal?.suits ?? []).filter((s) => (s.state ?? inNation(game.scenarioId, 'New York', 'England', 'Prussia')) === name);
   const lobbyist = hired(game);
   const working = isTarget(game, name);
   const president = [1880, 1876, 1872, 1868].find((y) => game.year > y);
   const rows: [string, ReactNode][] = [
-    ...(house && !isMania(game.scenarioId) ? [['The house', <PartyStrip house={house} />] as [string, ReactNode]]
+    ...(isGermany(game.scenarioId) && !house ? [] : house && !isMania(game.scenarioId) ? [['The house', <PartyStrip house={house} />] as [string, ReactNode]]
       : [['Party in control', party ? `${party.party}${federal || name === 'Canada' ? '' : `, ${HOLD[party.hold]}`}, since ${party.since}` : 'Not known'] as [string, ReactNode]]),
     ...(house && isMania(game.scenarioId) ? [['The members', <PartyStrip house={house} />] as [string, ReactNode]] : []),
-    ...(federal ? [['President', president ? PRESIDENTS[president]!.name : 'Andrew Johnson'] as [string, ReactNode]] : []),
+    ...(federal && nationOf(game.scenarioId) === 'us' ? [['President', president ? PRESIDENTS[president]!.name : 'Andrew Johnson'] as [string, ReactNode]] : []),
     ['Toward the railroads', <span className={mood < -0.2 ? 'down' : ''}>{moodWord(mood)}</span>],
     ...(game.opinion?.[name] !== undefined ? [['The public', <span className={game.opinion[name]! < -0.15 ? 'down' : ''} data-tip="Your rates, wrecks, strikes and name, and the legislature leans its way">{opinionWord(game.opinion[name]!)}</span>] as [string, ReactNode]] : []),
     ...(iousIn(game, name) ? [['Owed favors', iousIn(game, name)] as [string, ReactNode]] : []),
     ['Your influence', <span className="influence-row"><span className="influence"><span style={{ width: `${Math.min(100, inf * 50)}%` }} /></span> {influenceWord(inf)}</span>],
-    ['Next election', `November ${next.year}`],
+    ...(isGermany(game.scenarioId) ? (house || name === 'Prussia' ? [['Next election', String(next.year)] as [string, ReactNode]] : []) : [['Next election', isMania(game.scenarioId) ? String(next.year) : `November ${next.year}`] as [string, ReactNode]]),
   ];
   const people: [string, ReactNode][] = facts ? [
     [`People, about ${game.year}`, peopleIn(name, game.year).toLocaleString('en-US')],
@@ -71,12 +71,12 @@ export function StateDetail({ network, game, name, act, onSelect, controllers }:
     ['Living in towns', `about ${facts.towns} in 100`],
     ['Lives by', facts.trades],
     ['Railroad', federal ? `${milesInAll(game).toLocaleString('en-US')} miles in the game` : `${roads.reduce((s, r) => s + r.miles, 0).toLocaleString('en-US')} miles on ${roads.length} road${roads.length === 1 ? '' : 's'}`],
-    ...(info.aid ? [['Town aid for new track', mood >= 0 ? `${formatDollars(info.aid)} a mile` : `${formatDollars(info.aid)} a mile, withheld while the legislature is against you`] as [string, ReactNode]] : []),
+    ...(info.aid ? [['Town aid for new track', mood >= 0 ? `${formatDollars(info.aid)} a mile` : `${formatDollars(info.aid)} a mile, withheld while the ${isGermany(game.scenarioId) ? 'government' : 'legislature'} is against you`] as [string, ReactNode]] : []),
   ] : [];
   return (
     <section className="panel rail-detail state-detail" aria-label={`${name} details`}>
-      <p className="label">{federal ? 'The national legislature' : info.name}</p>
-      <h2>{federal ? 'Congress' : name}</h2>
+      <p className="label">{federal ? inNation(game.scenarioId, 'The national legislature', 'The national legislature', 'The league of governments') : info.name}</p>
+      <h2>{federal ? CONGRESS.replace(/^the /, 'The ') : name}</h2>
       <dl className="facts">{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
       {l.bought > 0 && <p className="small">You have bought this session, for {l.bought} more month{l.bought === 1 ? '' : 's'}: your charters pass and your rivals' do not.</p>}
       {l.granger ? <p className="small down">A Granger law holds rates here to {Math.round(GRANGER_CAP * 100)}% of the tariff.</p>
@@ -88,7 +88,7 @@ export function StateDetail({ network, game, name, act, onSelect, controllers }:
       <dl className="facts">{people.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
 
       <h3>Coming Up</h3>
-      {up.length === 0 ? <p className="quiet small">No charter or law that matters to you is before {federal ? 'Congress' : 'the legislature'}.</p> : (
+      {up.length === 0 ? <p className="quiet small">No charter or law that matters to you is before {federal ? CONGRESS : isGermany(game.scenarioId) ? 'the government' : 'the legislature'}.</p> : (
         <ul className="plain coming-list">
           {up.map((d, i) => (
             <li key={i}>
@@ -169,7 +169,7 @@ export function StateDetail({ network, game, name, act, onSelect, controllers }:
             const standing = game.candidacy?.body === name && game.candidacy.kind === k;
             if (mine) return <span key={k} className="tag mine">{officeTitle(game, game.office!)} to {game.office!.until}</span>;
             if (standing) return <span key={k} className="tag" data-tip={`${Math.round(winChance(game, k, name) * 100)} in 100, as things stand`}>Standing, {game.candidacy!.month === 1 ? 'Jan.' : 'Nov.'} {game.candidacy!.year}</span>;
-            const label = k === 'senator' ? (isMania(game.scenarioId) ? 'Stand for Parliament' : 'Run for the Senate') : 'Run for governor';
+            const label = k === 'senator' ? inNation(game.scenarioId, 'Run for the Senate', 'Stand for Parliament', 'Stand for the chamber') : 'Run for governor';
             const perk = k === 'senator' ? 'In office your moves in the national body go a quarter further and your vote leans every bill your way.' : 'In office you sign or veto every railroad bill in the state yourself.';
             return (
               <button key={k} className="link small" disabled={!!why} data-tip={`${label} for ${formatDollars(runCost(game, k, name))}, about ${Math.round(winChance(game, k, name) * 100)} in 100 to win. ${perk} The papers watch an officeholder closer.${why ? ` (${why})` : ''}`}

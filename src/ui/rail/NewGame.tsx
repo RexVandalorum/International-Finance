@@ -5,7 +5,7 @@ import {
 } from '../../sim/rail/player';
 import { routeMiles } from '../../sim/rail/network';
 import { enterScenario } from '../../sim/rail/railGame';
-import { isSouth } from '../../sim/rail/era';
+import { isSouth, inNation, isGermany } from '../../sim/rail/era';
 import { DIFFICULTIES, DIFFICULTY_ORDER, type Difficulty } from '../../sim/rail/difficulty';
 import { BARON_TRAITS, MAX_TRAITS, TRAIT_IDS, TRAITS, type TraitId } from '../../sim/rail/traits';
 import { BACKGROUND_IDS, backgroundsFor, type BackgroundId } from '../../sim/rail/backgrounds';
@@ -86,7 +86,7 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
   const arrival = Math.max(rules?.calendar ?? scenario.startYear, rules?.startYear ?? 0);
   const [born, setBorn] = useState(arrival - 35);
   // The big cities, or in a country of small towns the dozen largest.
-  const bySize = [...scenario.cities].sort((a, b) => b.population - a.population);
+  const bySize = scenario.cities.filter((c) => !isGermany(scenario.id) || !c.edge).sort((a, b) => b.population - a.population);
   const big = bySize.filter((c) => c.population >= 40_000);
   const homes = big.length >= 4 && !isSouth(scenario.id) ? big : bySize.slice(0, isSouth(scenario.id) ? 20 : 12);
   const [home, setHome] = useState(homes[0]?.id ?? '');
@@ -146,7 +146,7 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
         ) : (
           <div className="make-own">
             <div className="catalog-identity">
-                <label className="desk-row"><span>Name</span><input value={name} maxLength={40} placeholder={scenario.currency === '£' ? 'Josiah Harkness' : 'Josiah Q. Harkness'} onChange={(e) => setName(e.target.value)} /></label>
+                <label className="desk-row"><span>Name</span><input value={name} maxLength={40} placeholder={inNation(scenario.id, 'Josiah Q. Harkness', 'Josiah Harkness', 'Johann Harkness')} onChange={(e) => setName(e.target.value)} /></label>
                 <label className="desk-row"><span>Year of birth</span>
                   <select aria-label="Year of birth" value={born} onChange={(e) => setBorn(Number(e.target.value))}>
                     {Array.from({ length: 61 }, (_, i) => arrival - 80 + i).map((y) => <option key={y} value={y}>{y}</option>)}

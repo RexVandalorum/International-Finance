@@ -3,7 +3,7 @@ import { NpcPortrait } from '../paint/NpcPortrait';
 import { priced } from '../../sim/rail/prices';
 import { coin } from '../../sim/rail/money';
 import { useEffect, useState, type ReactNode } from 'react';
-import { isMania } from '../../sim/rail/era';
+import { inNation } from '../../sim/rail/era';
 import { Icon, type IconName } from './Icons';
 import { PLAYER } from '../../sim/rail/control';
 import { BILLS, type BillId } from '../../sim/rail/federal';
@@ -76,7 +76,7 @@ export function LobbyistHire({ game, act }: { game: RailGameState; act: (a: Rail
   const [choosing, setChoosing] = useState(false);
   return (
     <>
-      {!l && <p className="quiet small">Hire a man to work {isMania(game.scenarioId) ? 'Westminster' : 'the capitols'} for you.</p>}
+      {!l && <p className="quiet small">Hire a man to work {inNation(game.scenarioId, 'the capitols', 'Westminster', 'the ministries')} for you.</p>}
       {l && !choosing ? (
         <p className="lobby-hired small"><NpcPortrait portrait={agentRosterPortrait(game,'lobby',l.id)} size={34} /> <strong>{l.name}</strong>, {formatDollars(lobbyCost(game))} a month <span className="quiet">({formatDollars(priced(game, l.salary))} salary, {formatDollars(budgetMonthly(game))} to spend)</span>
           {' '}· <button className="link small" onClick={() => setChoosing(true)}>Change</button> · <button className="link small" onClick={() => act({ type: 'hireLobbyist', id: null })}>Let him go</button></p>
@@ -84,8 +84,8 @@ export function LobbyistHire({ game, act }: { game: RailGameState; act: (a: Rail
         <table className="accounts lobbyist-table" role="radiogroup" aria-label="Hire a lobbyist">
           <thead><tr>
             <th>Lobbyist</th><th className="num">A month</th>
-            <th data-tip="How far his money goes in the state houses">{isMania(game.scenarioId) ? 'Cttees' : 'States'}</th>
-            <th data-tip={`How far his money goes in ${CONGRESS}`}>{isMania(game.scenarioId) ? 'Parl.' : 'Cong.'}</th>
+            <th data-tip={`How far his money goes in the ${inNation(game.scenarioId, 'state houses', 'committees', 'governments')}`}>{inNation(game.scenarioId, 'States', 'Cttees', 'States')}</th>
+            <th data-tip={`How far his money goes in ${CONGRESS}`}>{inNation(game.scenarioId, 'Cong.', 'Parl.', 'Union')}</th>
             <th data-tip="Odds on special projects">Fixer</th>
             <th data-tip="How seldom he is caught">Discr.</th>
           </tr></thead>

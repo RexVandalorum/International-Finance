@@ -5,7 +5,7 @@ import { CompareRoads } from './CompareRoads';
 import { showCompare, useCompare } from './compare';
 import { dateAt } from '../../sim/rail/chronology';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { isMania } from '../../sim/rail/era';
+import { isMania, inNation } from '../../sim/rail/era';
 import { Ticker, useTickerPrefs } from './Ticker';
 import { useReportEvery, useReportPopUp } from './Report';
 import { reportDue } from '../../sim/rail/report';
@@ -123,12 +123,12 @@ const DRAWERS = DRAWER_GROUPS.flatMap((g) => g.drawers);
 const drawerLabel = (d: Drawer, mania: boolean) => d === 'report' ? 'Baron’s Desk' : d === 'railroads' && mania ? 'Railways' : DRAWERS.find((x) => x.id === d)!.label;
 
 /** The sections a long drawer's jump bar lists, top to bottom. */
-function jumpsFor(drawer: Drawer, mania: boolean): Jump[] | undefined {
+function jumpsFor(drawer: Drawer, scenarioId: string): Jump[] | undefined {
   if (drawer === 'politics') return [
     { icon: 'meeting', label: 'Debates', sel: '.debates' },
     { icon: 'law', label: 'The law', sel: '.legal' },
     { icon: 'lobby', label: 'Lobbying', sel: '.lobbyist' },
-    { icon: 'charter', label: mania ? 'Parliament' : 'Legislatures', sel: '.legislatures' },
+    { icon: 'charter', label: inNation(scenarioId, 'Legislatures', 'Parliament', 'Governments'), sel: '.legislatures' },
     { icon: 'join', label: 'Pools', sel: '.pools' },
   ];
   return undefined;
@@ -747,7 +747,7 @@ export function RailApp() {
   const showDetail = !!selection && selection.kind !== 'railroad';
   const compare = useCompare();
   const mania = isMania(game.scenarioId);
-  const jumps = drawer ? jumpsFor(drawer, mania) : undefined;
+  const jumps = drawer ? jumpsFor(drawer, game.scenarioId) : undefined;
   return (
     <div className="desk map-first">
       <TooltipLayer />
@@ -965,7 +965,7 @@ export function RailApp() {
           </FloatWindow>
         )}
         {legisFloat && (
-          <FloatWindow title={isMania(game.scenarioId) ? 'Parliament' : 'The Legislatures'} onClose={() => setLegisFloat(false)} storeKey="legislatures" start={{ x: 40, y: 60 }}>
+          <FloatWindow title={inNation(game.scenarioId, 'The Legislatures', 'Parliament', 'The Governments')} onClose={() => setLegisFloat(false)} storeKey="legislatures" start={{ x: 40, y: 60 }}>
             <LegislaturesBody network={network} game={game} act={act} onSelect={select} />
           </FloatWindow>
         )}
@@ -1182,6 +1182,6 @@ function notorietyEffects(game: RailGameState): string {
     loyaltyPenalty(game) > 0 && 'shareholders trust you less at meetings',
     game.notoriety > 60 && 'investigators are taking an interest',
   ].filter(Boolean) as string[];
-  return `${Math.round(game.notoriety)} out of 100. ${effects.length ? `For now, ${effects.join(', ')}.` : 'Your name is good on Wall Street and in the legislatures.'} It fades slowly if you keep your hands clean.`;
+  return `${Math.round(game.notoriety)} out of 100. ${effects.length ? `For now, ${effects.join(', ')}.` : `Your name is good ${inNation(game.scenarioId, 'on Wall Street and in the legislatures', 'in the City and at Westminster', 'on the Exchange and in the ministries')}.`} It fades slowly if you keep your hands clean.`;
 }
 

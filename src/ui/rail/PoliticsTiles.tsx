@@ -1,4 +1,4 @@
-import { isMania } from '../../sim/rail/era';
+import { inNation } from '../../sim/rail/era';
 import { BILLS, federalProblem, MOVE_ORDER, type FederalMove } from '../../sim/rail/federal';
 import { FAVOURS, iousIn } from '../../sim/rail/favours';
 import { stateMoveProblem } from '../../sim/rail/stateBills';
@@ -293,7 +293,7 @@ export function PoliticsTiles({ network, game, act }: { network: Network; game: 
   ];
   return (
     <section className="panel politics-tiles">
-      <h2>{isMania(game.scenarioId) ? 'Parliament and the Courts' : 'The Houses and the Courts'}<Help topic="debates" /><Help topic="law" />{hasEndorsements(game) && <Help topic="stateAid" />}</h2>
+      <h2>{inNation(game.scenarioId, 'The Houses and the Courts', 'Parliament and the Courts', 'The Governments and the Courts')}<Help topic="debates" /><Help topic="law" />{hasEndorsements(game) && <Help topic="stateAid" />}</h2>
       <ActionTiles tiles={tiles} label="Bills, favors and the law" className="politics-row" menu />
     </section>
   );

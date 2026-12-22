@@ -1,3 +1,4 @@
+import { GERMAN_HISTORIES } from './historyGermany';
 import { SOUTH_HISTORIES } from './historySouth';
 // The real companies behind the scenarios' railroads: who started them, and
 // what became of them, for the Company History at the head of a road's log.
@@ -1025,6 +1026,7 @@ const H: Record<string, RoadHistory> = {
 
 // The roads of the Reconstruction South, kept apart for length.
 for (const [id, h] of Object.entries(SOUTH_HISTORIES)) H[id] ??= h;
+for (const [id, h] of Object.entries(GERMAN_HISTORIES)) H[id] ??= h;
 
 // The same companies under the ids other scenarios give them.
 H['western-ma'] = H.western!;

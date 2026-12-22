@@ -1,3 +1,4 @@
+import { inNation } from './era';
 import { priced } from './prices';
 import { huntFactor } from './agentJobs';
 import { attorneyDefence, detectiveSuits } from './agents';
@@ -67,11 +68,12 @@ export const SUIT_MONTHS = 6;
 export const WARRANT_MONTHS = 24;
 /** The three kinds of bodyguard, cheapest first. */
 export type GuardTier = 'watchmen' | 'agency' | 'pinkerton';
-export const GUARD_TIERS: Record<GuardTier, { name: string; mania: string; monthly: number; cut: number }> = {
-  watchmen: { name: 'Hired watchmen', mania: 'A pair of night watchmen', monthly: 400, cut: 1 / 3 },
-  agency: { name: 'Private agency men', mania: 'Two retired constables', monthly: 800, cut: 1 / 2 },
-  pinkerton: { name: 'Pinkerton men', mania: 'Men off Scotland Yard', monthly: 1_500, cut: 2 / 3 },
+export const GUARD_TIERS: Record<GuardTier, { name: string; mania: string; german: string; monthly: number; cut: number }> = {
+  watchmen: { name: 'Hired watchmen', mania: 'A pair of night watchmen', german: 'Two old sergeants', monthly: 400, cut: 1 / 3 },
+  agency: { name: 'Private agency men', mania: 'Two retired constables', german: 'Pensioned gendarmes', monthly: 800, cut: 1 / 2 },
+  pinkerton: { name: 'Pinkerton men', mania: 'Men off Scotland Yard', german: 'Four hussars on leave', monthly: 1_500, cut: 2 / 3 },
 };
+export const guardName = (scenarioId: string, t: GuardTier) => inNation(scenarioId, GUARD_TIERS[t].name, GUARD_TIERS[t].mania, GUARD_TIERS[t].german);
 export const GUARD_TIER_IDS = Object.keys(GUARD_TIERS) as GuardTier[];
 /** What the best guards, the Pinkerton men, cost a month. */
 export const GUARDS_MONTHLY = GUARD_TIERS.pinkerton.monthly;

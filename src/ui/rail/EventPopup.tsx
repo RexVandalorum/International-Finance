@@ -1,3 +1,4 @@
+import { inNation, isGermany, eraOf, isMania } from '../../sim/rail/era';
 import { NpcPortrait } from '../paint/NpcPortrait';
 import { readPaintedPortrait } from '../../sim/rail/portraitDesign';
 import { useEffect, useState } from 'react';
@@ -22,7 +23,7 @@ const GROUP_HINT: Record<PopGroup, string> = {
   politics: 'Your charters and consolidations granted or refused, a boss of yours sold to a rival, and election day when you have backed candidates.',
   business: 'Winning or losing the chair of a road, a rival cornering your stock, a line opened, a road of yours in receivership, wrecks and strikes on your lines.',
   markets: 'A margin call that sells you out.',
-  economy: 'Panics on Wall Street.',
+  get economy() { return `Panics ${inNation(eraOf(), 'on Wall Street', 'in the City', 'on the Exchanges')}.`; },
   milestones: 'Your first million, ten millions and fifty, and heading the list of great fortunes.',
 };
 
@@ -79,6 +80,24 @@ export const POPS: Record<PopId, Pop> = {
   richest: { group: 'milestones', scene: 'richest', title: 'The Richest Man', headline: 'At the head of the list', mine: true },
 };
 
+/** The same plates in Germany, where the words over them would be American. */
+const GERMAN_POPS: Partial<Record<PopId, { title?: string; headline?: string }>> = {
+  wedding: { headline: 'Married in the cathedral choir' },
+  arrest: { headline: 'A week under lock and key' },
+  warrant: { headline: 'Wanted by the magistrate' },
+  bribery: { headline: 'Money in the ministry' },
+  fraud: { headline: 'The Exchange cries swindle' },
+  disaster: { headline: 'The magistrate asks who is to blame' },
+  charter: { title: 'At the Ministry', headline: 'Your concession is granted' },
+  charterLost: { title: 'At the Ministry', headline: 'Your concession is refused' },
+  consolidated: { title: 'At the Ministry' },
+  unconsolidated: { title: 'At the Ministry' },
+  defected: { headline: 'Your friend at court changes sides' },
+  receiver: { headline: 'The court puts in a manager' },
+  panic: { headline: 'The Exchange in a panic' },
+};
+const popOf = (id: PopId): Pop => (isGermany(eraOf()) ? { ...POPS[id], ...GERMAN_POPS[id] } : isMania(eraOf()) && id === 'panic' ? { ...POPS[id], headline: 'The City in a panic' } : POPS[id]);
+
 export interface PopPrefs {
   /** The master switch: off, no pictures at all, and the news goes only to the Gazette and the tape. */
   on: boolean;
@@ -117,7 +136,7 @@ export function usePopPrefs() {
 /** Whether this item comes as a picture, given the player's choices. */
 export function popsUp(n: RailNews, prefs: PopPrefs): boolean {
   if (!n.pop || !prefs.on) return false;
-  const pop = POPS[n.pop];
+  const pop = popOf(n.pop);
   if (!pop || prefs.off.includes(pop.group)) return false;
   return !prefs.mineOnly || pop.mine;
 }
@@ -162,7 +181,7 @@ export function EventPopup({ queue, onNext, resumeSpeed, morePending = false, on
   game: RailGameState; act: (a: RailAction) => void;
 }) {
   const n = queue[0]!;
-  const pop = POPS[n.pop!];
+  const pop = popOf(n.pop!);
   const last = queue.length === 1;
   // A boss you may still bid for: closing the window lets him go.
   const sold = n.pop === 'defected' && n.boss ? game.bosses?.sold[n.boss] : undefined;
