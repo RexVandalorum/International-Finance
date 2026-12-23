@@ -13,6 +13,7 @@ import { formatDate, formatDollars, formatPct } from '../format';
 import { hasArrived, offerDay, warningDay } from './arrivals';
 import { arrivedNews } from './pauseNews';
 import { bondBlocks } from '../../sim/rail/bondBlocks';
+import { cashOutlook } from './cashOutlook';
 import type { Drawer } from './alerts';
 
 /** Display-only projection. Commands stay in the existing drawers and windows. */
@@ -39,6 +40,7 @@ export function buildDeskModel(game: RailGameState, network: Network, worth = ra
   const wages = wageForecast(game);
   const household = upkeep(game);
   const commitments = wages.due + household;
+  const outlook = cashOutlook(game);
   const notices: DeskNotice[] = [];
   const name = (id: string) => network.railroads.get(id)?.name ?? id;
   const roadModels = Object.entries(game.companies)
@@ -73,6 +75,7 @@ export function buildDeskModel(game: RailGameState, network: Network, worth = ra
     if (game.shortfall) notices.push({id:'household',priority:0,context:'Personal account',title:'Unpaid household bills',detail:`${money(game.shortfall.due)} remains due. Settle it in the bills notice.`,action:'Review household spending',target:{drawer:'personal',section:'spending'}});
     if (marginLoan(game)>0 && marginEquity(game)<MARGIN_MAINT) notices.push({id:'margin',priority:0,context:'Personal account',title:'Margin equity below maintenance',detail:`Equity is ${formatPct(marginEquity(game))}, and the broker's least is ${formatPct(MARGIN_MAINT)}.`,action:'Review markets',target:{drawer:'markets'}});
     if (wages.gap>0) notices.push({id:'wages',priority:0,context:'Personal account · Month end',title:'Staff wage shortfall',detail:`Your banker reckons ${money(wages.gap)} more is needed for wages.`,action:'Review your agents',target:{drawer:'agents'}});
+    else if (outlook.months.at(-1)!.low<0 && game.cash>=commitments) notices.push({id:'outlook',priority:1,context:'Personal account · Coming months',title:'Cash may run short',detail:`At the present rate of income and outgoings your cash could fall to ${money(outlook.months.at(-1)!.low)} within ${outlook.months.length} months.`,action:'Review personal accounts',target:{drawer:'personal',section:'banker'}});
     else if (commitments>0 && game.cash<commitments) notices.push({id:'cash',priority:1,context:'Personal account · Month end',title:'Limited cash cushion',detail:`Current cash falls short of estimated staff wages and household upkeep by ${money(commitments-game.cash)}. Other income and expenses are not projected.`,action:'Review personal accounts',target:{drawer:'personal',section:'banker'}});
     for (const r of roadModels) {
       if (r.receivership>0) notices.push({id:`receiver:${r.id}`,priority:0,context:r.name,title:'In receivership',detail:`Receiver in charge for ${r.receivership} more ${r.receivership===1?'month':'months'}.`,action:'Review railroad finances',target:{road:r.id,tab:'finances'}});
@@ -137,6 +140,6 @@ export function buildDeskModel(game: RailGameState, network: Network, worth = ra
     credit: creditProblem?0:room, creditProblem, loan:personalLoan(game), income:cashIncome,
     incomeDate:previous?formatDate(previous.year,previous.month):undefined, margin:marginLoan(game), equity:marginEquity(game),
     commitments, wages:wages.due, household, roads:roadModels, notices, bills, movers, news, callRate:callRate(game),
-    grain:grainWord(game), money:moneyWord(game), crunch:game.creditCrunch>0, topMove: topMove && Math.abs(topMove.change)>=1 ? topMove : undefined,
+    outlook, grain:grainWord(game), money:moneyWord(game), crunch:game.creditCrunch>0, topMove: topMove && Math.abs(topMove.change)>=1 ? topMove : undefined,
   };
 }

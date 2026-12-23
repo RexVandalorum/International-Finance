@@ -1,0 +1,45 @@
+import { worldOf, type RailAction, type RailGameState } from '../../sim/rail/railGame';
+import { LobbyPanel } from './LobbyPanel';
+import { PoliticsTiles } from './PoliticsTiles';
+import { PoolsPanel } from './PoolsPanel';
+import { MorganPanel } from './MorganPanel';
+import { HoldingsPanel } from './HoldingPanel';
+import { AgentsPanel } from './AgentsPanel';
+import { triggerOn, TRIGGERS, type AlertPrefs, type Drawer } from './alerts';
+import { type Selection } from './selection';
+
+// Small parts of the drawers: the alerts menu and the Politics drawer.
+
+/** Which news puts a red bubble on this tab. */
+export function AlertMenu({ drawer, prefs, setAlert }: { drawer: Drawer; prefs: AlertPrefs; setAlert: (id: string, on: boolean) => void }) {
+  const triggers = TRIGGERS.filter((t) => t.drawer === drawer);
+  return (
+    <details className="alert-menu">
+      <summary>Alerts</summary>
+      <div className="alert-pop">
+        <p className="quiet small">Choose the news that puts a red bubble on this tab.</p>
+        {triggers.map((t) => (
+          <label key={t.id} className="check">
+            <input type="checkbox" checked={triggerOn(prefs, t)} onChange={(e) => setAlert(t.id, e.target.checked)} />
+            {t.label}
+          </label>
+        ))}
+      </div>
+    </details>
+  );
+}
+
+export function PoliticsDrawer({ network, game, act, onSelect }: {
+  network: ReturnType<typeof worldOf>['network']; game: RailGameState; act: (a: RailAction) => void; onSelect: (s: Selection) => void;
+}) {
+  return (
+    <>
+      <AgentsPanel game={game} act={act} posts={['lobby', 'attorney', 'press', 'guards']} />
+      <PoliticsTiles network={network} game={game} act={act} />
+      <LobbyPanel network={network} game={game} act={act} onSelect={onSelect} />
+      <PoolsPanel network={network} game={game} act={act} onSelect={onSelect} />
+      <MorganPanel network={network} game={game} act={act} onSelect={onSelect} />
+      <HoldingsPanel network={network} game={game} act={act} onSelect={onSelect} />
+    </>
+  );
+}
