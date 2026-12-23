@@ -113,15 +113,15 @@ async function testScheduled(p,file,frequency,pop){
    await tab(p,'Investments');await desk(p).locator('.holdings').waitFor();
    await desk(p).getByRole('button',{name:'Year',exact:true}).click();
    await tab(p,'Companies');
-   assert.equal(await companies.locator('.desk-company').count(),Object.values(original.companies).filter(c=>c.controller==='player').length);
-   await companies.locator('summary').first().click();
+   assert.equal(await companies.locator('.company-tile').count(),Object.values(original.companies).filter(c=>c.controller==='player').length);
+   await companies.locator('.company-name').first().click();
    await companies.getByRole('button',{name:'+ New view',exact:true}).click();
    await companies.getByRole('textbox',{name:'Name'}).fill('Debt watch');
    await companies.getByRole('checkbox',{name:'Bonded debt',exact:true}).check();
    await companies.getByRole('button',{name:'Move Bonded debt left',exact:true}).click();
    await companies.getByRole('checkbox',{name:'Share price',exact:true}).uncheck();
    await companies.getByRole('button',{name:'Done',exact:true}).click();
-   const cols=await companies.locator('.desk-company[open] dt').allTextContents();
+   const cols=await companies.locator('.company-tile').first().locator('.company-facts dt').allTextContents();
    assert.ok(cols.includes('Bonded debt')&&!cols.includes('Share price'));
    await companies.scrollIntoViewIfNeeded();
    await p.screenshot({path:path.join(dir,'desk-companies.png')});
@@ -131,7 +131,7 @@ async function testScheduled(p,file,frequency,pop){
    assert.equal(await p.getByRole('tab',{name:'Banker',exact:true}).getAttribute('aria-selected'),'true');
    await openDesk(p);
    await tab(p,'Companies');
-   await companies.locator('summary').first().click();
+   await companies.locator('.company-name').first().click();
    await companies.getByRole('button',{name:'Open finances'}).first().click();
    const finance=p.getByRole('tab',{name:'Finances',exact:true});await finance.waitFor();
    assert.equal(await finance.getAttribute('aria-selected'),'true');await companies.waitFor();
@@ -164,8 +164,8 @@ async function testScheduled(p,file,frequency,pop){
    assert.deepEqual(await current(p),original,'reload changed save');
    assert.equal(await overview(p).locator('.tile-spending').count(),0);
    await overview(p).locator('.tile-market').waitFor();
-   await tab(p,'Companies');await companies.locator('summary').first().click();
-   assert.deepEqual(await companies.locator('.desk-company[open] dt').allTextContents(),cols,'company view persisted');
+   await tab(p,'Companies');await companies.locator('.company-name').first().click();
+   assert.deepEqual(await companies.locator('.company-tile').first().locator('.company-facts dt').allTextContents(),cols,'company view persisted');
    await p.screenshot({path:path.join(dir,'desk-report.png')});
    const empty=await ctx.newPage();empty.on('pageerror',e=>errors.push(e.message));await load(empty,'desk-empty.json');
    await tab(empty,'Companies');await desk(empty).getByText('No controlled companies recorded.',{exact:true}).waitFor();
