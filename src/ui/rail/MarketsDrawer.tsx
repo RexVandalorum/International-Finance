@@ -16,6 +16,8 @@ import { LendingDesk } from './LendingDesk';
 import { heldRoadBonds } from './RailBonds';
 import { TradeSizeBar } from './TradeSize';
 import { SchemesList } from './SchemeDesk';
+import { GoodsPanel } from './GoodsPanel';
+import { hasRegionMarkets } from '../../sim/rail/regionMarkets';
 import { type Selection } from './selection';
 
 // The Markets drawer: the condition boxes and its pages.
@@ -46,13 +48,15 @@ export function MarketConditions({ game, onTopic, topic }: { game: RailGameState
   );
 }
 
-type MarketTab = 'portfolio' | 'stocks' | 'companies' | 'bonds' | 'commodities' | 'street' | 'broker';
+type MarketTab = 'portfolio' | 'stocks' | 'companies' | 'bonds' | 'commodities' | 'goods' | 'street' | 'broker';
 export const MARKET_TAB_KEY = 'international-finance:rail:market-tab';
 
 /** Markets in pages: what you hold, then each kind of market, then your broker. */
-export function MarketsDrawer({ network, selection, onSelect, game, act, top, onCover, onWide }: {
+export function MarketsDrawer({ network, selection, onSelect, game, act, top, onCover, onWide, onPrices, pricesOn }: {
   network: Network; selection: Selection; onSelect: (s: Selection) => void; game: RailGameState; act: (a: RailAction) => void; top: ReactNode;
   onCover: (cover: boolean, pause: boolean) => void; onWide: (wide: boolean) => void;
+  /** Show or hide the regions' prices on the map. */
+  onPrices: () => void; pricesOn: boolean;
 }) {
   const mania = isMania(game.scenarioId);
   const tabs: { id: MarketTab; label: string; icon: IconName; tip: string }[] = [
@@ -61,6 +65,7 @@ export function MarketsDrawer({ network, selection, onSelect, game, act, top, on
     { id: 'companies', label: 'Companies', icon: 'works', tip: 'Other companies on the Exchange, such as telegraph, steamships, mines and the like' },
     { id: 'bonds', label: 'Bonds and Loans', icon: 'bonds', tip: 'Government and corporate bonds, with the banking houses\' offerings of railroad bonds, and lending your own money' },
     { id: 'commodities', label: 'Commodities', icon: 'wheat', tip: 'Grain, metals and fuel, priced every week' },
+    ...(hasRegionMarkets(game) ? [{ id: 'goods' as const, label: 'Goods', icon: 'depot' as const, tip: 'What grain, coal and iron fetch in each part of the country, and what is in store there' }] : []),
     { id: 'street', label: 'The Street', icon: 'mask', tip: 'The plungers who trade beside you, the pools they ask you into, and the companies floated on nothing' },
     { id: 'broker', label: 'Broker', icon: 'ledger', tip: 'A house to manage money for you' },
   ];
@@ -92,7 +97,7 @@ export function MarketsDrawer({ network, selection, onSelect, game, act, top, on
             </button>
           ))}
         </nav>
-        {tab !== 'broker' && <TradeSizeBar unit={tab === 'stocks' || tab === 'street' ? 'Shares' : tab === 'portfolio' ? 'Shares or lots' : 'Lots'} />}
+        {tab !== 'broker' && tab !== 'goods' && <TradeSizeBar unit={tab === 'stocks' || tab === 'street' ? 'Shares' : tab === 'portfolio' ? 'Shares or lots' : 'Lots'} />}
       </div>
       {tab === 'portfolio' && <>
         <SchemesList game={game} act={act} />
@@ -110,6 +115,7 @@ export function MarketsDrawer({ network, selection, onSelect, game, act, top, on
         <LendingDesk game={game} act={act} />
       </>}
       {tab === 'commodities' && <ExchangePanel game={game} act={act} groups={['agriculture', 'metals', 'energy']} title="Commodities" fill />}
+      {tab === 'goods' && <GoodsPanel game={game} onMap={onPrices} mapOn={pricesOn} />}
       {tab === 'street' && <StreetPanel game={game} act={act} />}
       {tab === 'broker' && <BrokerPanel game={game} act={act} />}
     </>

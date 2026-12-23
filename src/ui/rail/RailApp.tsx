@@ -2,7 +2,10 @@ import { attachJournal, journalFor, recordOrder } from '../../sim/rail/deskJourn
 import { BaronsDesk } from './BaronsDesk';
 import { buildDeskModel, type DeskTarget } from './deskModel';
 import { CompareRoads } from './CompareRoads';
-import { cityTrade } from './mapLayers';
+import { cityTrade, regionPrices } from './mapLayers';
+import { GoodPicker } from './GoodsPanel';
+import { useGood } from './goodPick';
+import { GOOD_LABEL, hasRegionMarkets } from '../../sim/rail/regionMarkets';
 import { showCompare, useCompare } from './compare';
 import { dateAt } from '../../sim/rail/chronology';
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
@@ -125,7 +128,11 @@ export function RailApp() {
   const [wideW, setWideW] = usePanelWidth('international-finance:rail:wide-w', 1180);
   // Leave the map at least a strip of screen between the two panels.
   const fitDrawer = (w: number) => setDrawerW(Math.min(w, (typeof window === 'undefined' ? 1600 : window.innerWidth) - 300));
-  const [mapMode, setMapMode] = useState<MapMode>('control');
+  const [mapMode0, setMapMode] = useState<MapMode>('control');
+  // Only some maps keep regional markets.
+  const mapMode = mapMode0 === 'prices' && !hasRegionMarkets(game) ? 'control' : mapMode0;
+  const good = useGood();
+  const prices = useMemo(() => mapMode === 'prices' ? regionPrices(game, good, (id) => network.cities.get(id)?.name ?? id) : undefined, [mapMode, good, game, network]);
   // What each city makes or takes in, for the map's trade layers. Growth moves it a little each month.
   const tradeSide = mapMode === 'production' || mapMode === 'demand' ? mapMode : null;
   const bubbles = useMemo(() => tradeSide ? {
@@ -651,7 +658,7 @@ export function RailApp() {
     construction: () => <ConstructionDrawer network={network} game={game} act={act} onSelect={select} pick={pick} setPick={setPick} />,
     politics: () => <PoliticsDrawer network={network} game={game} act={act} onSelect={select} />,
     markets: () => (
-      <MarketsDrawer network={network} selection={selection} onSelect={select} game={game} act={act} onCover={onCover} onWide={setWideMarkets} top={<>
+      <MarketsDrawer network={network} selection={selection} onSelect={select} game={game} act={act} onCover={onCover} onWide={setWideMarkets} onPrices={() => setMapMode(mapMode === 'prices' ? 'control' : 'prices')} pricesOn={mapMode === 'prices'} top={<>
         <AlertMenu drawer="markets" prefs={alertPrefs} setAlert={setAlert} />
         <MarketConditions game={game} topic={marketTopic} onTopic={(t) => { setMarketTopic(marketTopic === t ? null : t); setMarketWake((w) => w + 1); }} />
       </>} />
@@ -723,6 +730,7 @@ export function RailApp() {
             <MapTool icon="traffic" on={mapMode === 'traffic'} label="Traffic" tip="Draw each road as wide as its traffic" onClick={() => setMapMode('traffic')} />
             <MapTool icon="industry" on={mapMode === 'production'} label="Production" tip="Circle each city by the freight it sends out, farms, mines and works together" onClick={() => setMapMode('production')} />
             <MapTool icon="depot" on={mapMode === 'demand'} label="Demand" tip="Circle each city by the freight it takes in" onClick={() => setMapMode('demand')} />
+            {hasRegionMarkets(game) && <MapTool icon="ingot" on={mapMode === 'prices'} label="Prices" tip="Mark what grain, coal or iron fetches in each region" onClick={() => setMapMode('prices')} />}
           </div>
           <div className="tool-group" role="group" aria-label="Roads shown">
             <MapTool icon="allRoads" on={mapRoads === 'all'} label="All roads" tip="Show every road" onClick={() => setMapRoads('all')} />
@@ -871,10 +879,11 @@ export function RailApp() {
           : <ResizeHandle side="left" width={drawerW} setWidth={fitDrawer} label="Drag to widen or narrow the drawer" reset={420} />)}
 
         <main className="map-stage">
-          <DeskRailMap fill network={network} selection={selection} route={null} onSelect={selectFromMap} pick={pickingSite ? { road: '', from: industryPick.city, to: '', via: [], spur: false } : picking ? ({ road, from: pick.tab === 'track' ? pick.from : pick.city, to: pick.tab === 'track' ? pick.to : '', via: pick.tab === 'track' ? pick.via ?? [] : [], spur: pick.tab === 'track' && !!pick.spur }) : undefined} mode={mapMode} density={game.density} controllers={controllers} projects={game.projects} roads={mapRoads} terrainColor={terrainColor} resources={resources} names={names} grown={game.cityGrowth?.index} bubbles={bubbles} />
+          <DeskRailMap fill network={network} selection={selection} route={null} onSelect={selectFromMap} pick={pickingSite ? { road: '', from: industryPick.city, to: '', via: [], spur: false } : picking ? ({ road, from: pick.tab === 'track' ? pick.from : pick.city, to: pick.tab === 'track' ? pick.to : '', via: pick.tab === 'track' ? pick.via ?? [] : [], spur: pick.tab === 'track' && !!pick.spur }) : undefined} mode={mapMode} density={game.density} controllers={controllers} projects={game.projects} roads={mapRoads} terrainColor={terrainColor} resources={resources} names={names} grown={game.cityGrowth?.index} bubbles={bubbles} prices={prices} />
           <div className="map-chrome bottom">
             {mapMode === 'traffic' ? <p className="quiet small map-note">Line width is last month's tons and passengers.</p>
               : tradeSide ? <p className="quiet small map-note">Circles are each city's yearly freight {tradeSide === 'production' ? 'sent out' : 'taken in'}.</p>
+              : mapMode === 'prices' ? <div className="quiet small map-note goods-note"><GoodPicker /> {GOOD_LABEL[good]} a ton. Red is the most costly, green the cheapest.</div>
               : legend && <MapKey game={game} />}
           </div>
         </main>

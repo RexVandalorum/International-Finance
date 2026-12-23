@@ -130,6 +130,7 @@ import { type MergerMix, type MergerPayment } from './merger';
 import { trimSellOrders, type StandingOrder } from './orders';
 import { exchangeWorth, RAIL_WEEK_PULL, type Exchange } from './exchange';
 import { coin, setCurrency } from './money';
+import type { RegionMarkets } from './regionMarkets';
 import { initGrowth, sizesTraffic, startingSizes, tradeMix, trafficGrowth, type CityGrowthState } from './growth';
 import { publicFinds, type Find } from './resources';
 import { rivalShipments, type RivalWorks } from './capitalists';
@@ -1259,6 +1260,8 @@ export interface RailGameState {
   holdingCos?: Record<string, HoldingCo>;
   /** The cotton season in the South. */
   cotton?: CottonSeason;
+  /** The regions' ledgers of grain, coal and iron, where the map has them. */
+  regionMarkets?: RegionMarkets;
   /** Roads of the South that have ever been in receivership. */
   fellRoads?: string[];
   /** Morgan's plans for the South's bankrupt roads. */

@@ -120,6 +120,13 @@ export function cropFigures(state: Pick<RailGameState, 'seed' | 'year' | 'month'
   return { year, harvest: h, production, exports, imports, consumption: Math.max(0, production + imports - exports) };
 }
 
+/** Tons of wheat and corn the country sent abroad in an ordinary year, by the record, before the harvests here and in Europe. */
+export function exportTrend(state: Pick<RailGameState, 'year' | 'month' | 'sandbox'>): number {
+  const y = state.year - (state.sandbox?.shift ?? 0) + (state.month - 1) / 12;
+  const of = (id: CropId, pounds: number) => (along(CROPS.find((c) => c.id === id)!.exports, y) * pounds) / 2000;
+  return of('wheat', 60) + of('corn', 56);
+}
+
 /** One month's exports and imports of a crop. */
 export function cropMonth(state: Pick<RailGameState, 'seed' | 'year' | 'month' | 'sandbox'>, crop: Crop, year: number, month: number): { exports: number; imports: number } {
   const f = cropFigures(state, crop, cropYear(year, month));

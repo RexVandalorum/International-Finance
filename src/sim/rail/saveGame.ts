@@ -138,7 +138,12 @@ const closeShape = shape({
   roads: record(shape({ operatingNet: num, localPosted: num, settlement: num, constructionCash: num, result })),
   reports: shape({ '1': reportShape, '3': reportShape, '12': reportShape }),
 });
+const goodsBook = shape({ scale: positive,
+  rows: record(shape({ plant: positive, fair: positive, price: positive, stock: nonneg, opening: nonneg, made: nonneg, used: nonneg, inward: nonneg, outward: nonneg, exported: nonneg, landed: nonneg, short: nonneg })),
+  trades: array((v, p) => { if (!Array.isArray(v) || v.length !== 3) fail(p); str(v[0], p + '[0]'); str(v[1], p + '[1]'); nonneg(v[2], p + '[2]'); }),
+  history: record(array(positive)) });
 const stateShape = shape({
+  regionMarkets: optional(shape({ ...date, goods: shape({ grain: goodsBook, coal: goodsBook, iron: goodsBook }) })),
   monthClose: optional(closeShape),
   strategicLedger: optional(shape({ ...date, reviews: shareCount, accounts: record(shape({
     budget: nonneg, spent: nonneg, raid: nonneg, defense: record(nonneg), aged: optional(oneOf(true)),
