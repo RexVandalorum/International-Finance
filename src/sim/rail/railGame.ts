@@ -130,7 +130,8 @@ import { type MergerMix, type MergerPayment } from './merger';
 import { trimSellOrders, type StandingOrder } from './orders';
 import { exchangeWorth, RAIL_WEEK_PULL, type Exchange } from './exchange';
 import { coin, setCurrency } from './money';
-import { hasRegionMarkets, lanePulls, readyMarkets, regionOf, type RegionMarkets } from './regionMarkets';
+import { FLOOD_PASS, floodsNow } from './marketShocks';
+import { hasRegionMarkets, keepLate, lanePulls, readyMarkets, regionOf, type RegionMarkets } from './regionMarkets';
 import { HIRED_BOATS, segmentKeys, trackLimits, type BulkInput, type BulkTally } from './bulkFreight';
 import { initGrowth, sizesTraffic, startingSizes, tradeMix, trafficGrowth, type CityGrowthState } from './growth';
 import { publicFinds, type Find } from './resources';
@@ -1957,8 +1958,14 @@ function bulkInput(state: RailGameState, { scenario, network }: World, plants: R
     if (!x.out) continue;
     for (const seg of rr.segments) if (seg.from === x.from && seg.to === x.to) for (const k of segmentKeys(rr.id, seg)) broken[k] = HIRED_BOATS;
   }
+  // High water leaves the track along the river passable for part of the month.
+  const wet = new Set(floodsNow(state).flatMap((r) => r.towns));
+  if (wet.size) for (const rr of scenario.railroads) for (const seg of rr.segments) {
+    if (wet.has(seg.from) || wet.has(seg.to)) for (const k of segmentKeys(rr.id, seg)) broken[k] = Math.min(broken[k] ?? 1, FLOOD_PASS);
+  }
   return {
     region,
+    lanes: pulls,
     pull: (from, to, freight) => pulls[freight]?.[`${region(from)}>${region(to)}`] ?? 1,
     limit: trackLimits(scenario.railroads, (id) => plants[id]?.capacity ?? 1),
     broken,
@@ -2024,6 +2031,7 @@ export function operate(state: RailGameState, rng: Rng): void {
   recordRebates(state, traffic.rebates);
   if (markets && traffic.bulk) for (const good of ['grain', 'coal'] as const) {
     // The markets settle later in the month, and find what the roads could not move still waiting.
+    keepLate(state, markets.goods[good], good, traffic.bulk.lanes[good] ?? {}, input.bulk?.lanes?.[good] ?? {});
     markets.goods[good].waiting = Object.fromEntries(Object.entries(traffic.bulk.lanes[good] ?? {}).filter(([, [want, left]]) => left > 0.001 * want).map(([k, [want, left]]) => [k, Math.round((left / want) * 10000) / 10000]));
   }
   const level = difficultyOf(state).revenue * revenueTrait(state);

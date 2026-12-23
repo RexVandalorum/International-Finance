@@ -1,4 +1,5 @@
 import { harvestPriceFactor } from './economy';
+import { regionalFactor } from './regionMarkets';
 import { LONDON_INSTRUMENTS } from './exchangeLondon';
 import { BERLIN_INSTRUMENTS } from './exchangeBerlin';
 import { INDIANA_INSTRUMENTS } from './exchangeIndiana';
@@ -197,7 +198,10 @@ export function trueValue(state: RailGameState, i: Instrument): number {
     }
   } else if (i.drift) v = i.base * (1 + i.drift) ** Math.max(0, y - (i.scenario === 'railway-mania-1844' || i.scenario === 'germany-1844' ? 1844 : 1865));
   // A big harvest cheapens the crop, a short one dears it.
-  return v * (1 + (i.market ?? 0) * (state.market - 1)) * (1 + (i.trade ?? 0) * (state.economy - 1)) * harvestPriceFactor(state, i.id);
+  const market = v * (1 + (i.market ?? 0) * (state.market - 1));
+  // Where the goods have markets of their own, the pit follows what they fetch there. The harvest and the state of trade are in that price already.
+  const local = regionalFactor(state, i.id);
+  return local === undefined ? market * (1 + (i.trade ?? 0) * (state.economy - 1)) * harvestPriceFactor(state, i.id) : market * local;
 }
 
 /** A number near a standard normal, fixed for this game, month and instrument, so the railroads' own dice are not disturbed. */
