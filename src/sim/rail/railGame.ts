@@ -1187,6 +1187,8 @@ export interface RailGameState {
   mergerOffers?: MergerOffer[];
   /** Your roads the treasurer expects to go to a receiver at the end of this month. */
   receiverWarnings?: ReceiverWarning[];
+  /** Bonds the treasurer has already written of as coming due: road:holder:year:month. */
+  dueNoted?: string[];
   /** Your banker's warning that your cash will not meet your men's wages at the end of this month. */
   wageWarning?: WageWarning;
   nextMergerOffer?: number;
@@ -1649,6 +1651,15 @@ export function bondInputs(state: RailGameState, railroad: string, amount: numbe
   });
 }
 
+/** What the house that sold an issue would offer to refund it with, on today's terms, or null if it would not. */
+export function refundOffer(state: RailGameState, railroad: string, issue: BondIssue, due: number): BankOffer | null {
+  const c = state.companies[railroad];
+  const bank = bankById(issue.bank);
+  const inputs = bondInputs(state, railroad, 0);
+  if (!c || !bank || !inputs) return null;
+  return bankOffer(bank, { ...inputs, amount: due, bondInterest: c.bondInterest - due * issue.rate, debt: c.bonds - due }, state.year, state.month);
+}
+
 /** Sinking-fund payments each month, and principal repaid or refunded when an issue falls due. */
 export function bondsMonth(state: RailGameState, news: RailNews[]): void {
   const world = worldOf(state);
@@ -1669,8 +1680,7 @@ export function bondsMonth(state: RailGameState, news: RailNews[]): void {
       const bank = bankById(issue.bank);
       const due = Math.min(issue.amount, c.bonds);
       // The house offers to refund the issue at today's terms; failing that, the road pays in cash.
-      const inputs = bondInputs(state, id, 0);
-      const offer = bank && inputs ? bankOffer(bank, { ...inputs, amount: due, bondInterest: c.bondInterest - due * issue.rate, debt: c.bonds - due }, state.year, state.month) : null;
+      const offer = refundOffer(state, id, issue, due);
       if (offer) {
         c.bondInterest += due * (offer.rate - issue.rate);
         c.treasury -= due * offer.commission;
