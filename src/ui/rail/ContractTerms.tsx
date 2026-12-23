@@ -98,7 +98,7 @@ export function ContractorPicker({ game, terms, setTerms, localOnly = false, quo
     const q = quote?.(k.id);
     const on = chosen === k.id;
     return (
-      <li key={k.id}>
+      <li key={k.id} role="none">
         <button type="button" role="radio" aria-checked={on} className={`contractor-box${on ? ' active' : ''}`}
           data-tip={`${k.blurb} ${mine ? 'Its margin comes to you.' : `${contractorTerms(k)}.`}`}
           onClick={() => setTerms({ ...terms, contractor: k.id, markup: k.id === 'shell' ? terms.markup ?? '5' : undefined })}>

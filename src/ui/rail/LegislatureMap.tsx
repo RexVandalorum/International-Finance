@@ -609,7 +609,7 @@ export function LegislatureMap({ network, game, act, onSelect, head }: {
             return (
               <g key={s.name} id={body && s.name === labels.find((o) => bodyFor(o.name) === body)?.name ? legislatureAnchor(body) : undefined}
                 className={`legis-label${dark ? ' on-dark' : ''}${f ? '' : ' none'}`} transform={`translate(${LABEL_AT[s.name] ? project(...LABEL_AT[s.name]!).join(',') : `${s.at[0]},${s.at[1]}`})`}
-                tabIndex={f ? 0 : undefined} role={f ? 'button' : undefined} aria-label={f && body ? `${tipOf(body, f, overlay, game)} Enter for its projects.` : undefined}
+                tabIndex={f ? 0 : undefined} role={f ? 'button' : undefined} aria-label={f && body ? `${SHORT[s.name] ?? s.name}. ${tipOf(body, f, overlay, game)} Enter for its projects.` : undefined}
                 onKeyDown={body && f ? (e) => keyDown(e, body) : undefined}>
                 <text fontSize={font} textAnchor="middle" dominantBaseline="middle">{SHORT[s.name] ?? s.name}</text>
                 {g && <g transform={`translate(0,${font * 0.7})`}>{g}</g>}

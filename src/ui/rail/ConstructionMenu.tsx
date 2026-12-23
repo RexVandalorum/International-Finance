@@ -128,7 +128,7 @@ export function ConstructionDrawer({ network, game, act, onSelect, pick: pick0, 
             const n = jobsOf(id);
             const on = id === road;
             return (
-              <li key={id}>
+              <li key={id} role="none">
                 <div role="radio" tabIndex={0} aria-checked={on} className={`company-card${on ? ' active' : ''}`} onClick={() => openRoad(id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openRoad(id); } }}
                   data-tip={`${rr.name}, ${routeMiles(rr)} miles, ${formatDollars(Math.max(0, c.treasury))} in the treasury${n ? `, ${n} job${n === 1 ? '' : 's'} under way` : ''}`}>
                   <button type="button" className="link company-name" data-tip={`Open the ${rr.name}'s window`} onClick={(e) => { e.stopPropagation(); openRoad(id); onSelect({ kind: 'railroad', id }); }}>{rr.short}</button>

@@ -99,7 +99,7 @@ export function TradeSizeBar({ unit = 'Shares or lots' }: { unit?: string }) {
     <div className="trade-size" role="group" aria-label="Trade size" onKeyDown={onKey}>
       <span className="label" data-tip={`Every buy, sell, short and cover button deals in this many ${what}. A chip adds itself and becomes the step for − and +, and the arrows, or the left and right keys, move the step.`}>{unit}</span>
       {TRADE_SIZES.map((s) => (
-        <button key={s} type="button" className={`chip${s === st ? ' active' : ''}`} aria-pressed={s === st} aria-label={`Add ${s.toLocaleString('en-US')}`} data-tip={`Add ${s.toLocaleString('en-US')}, and step by ${s.toLocaleString('en-US')}`}
+        <button key={s} type="button" className={`chip${s === st ? ' active' : ''}`} aria-pressed={s === st} aria-label={`${short(s)}, add ${s.toLocaleString('en-US')}`} data-tip={`Add ${s.toLocaleString('en-US')}, and step by ${s.toLocaleString('en-US')}`}
           onClick={() => { setTradeStep(s); setTradeSize(n + s); }}>{short(s)}</button>
       ))}
       <span className="trade-total">

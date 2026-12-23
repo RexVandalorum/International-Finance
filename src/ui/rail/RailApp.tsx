@@ -2,9 +2,10 @@ import { attachJournal, journalFor, recordOrder } from '../../sim/rail/deskJourn
 import { BaronsDesk } from './BaronsDesk';
 import { buildDeskModel, type DeskTarget } from './deskModel';
 import { CompareRoads } from './CompareRoads';
+import { cityTrade } from './mapLayers';
 import { showCompare, useCompare } from './compare';
 import { dateAt } from '../../sim/rail/chronology';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { isMania, inNation } from '../../sim/rail/era';
 import { Ticker, useTickerPrefs } from './Ticker';
 import { useReportEvery, useReportPopUp } from './Report';
@@ -193,7 +194,7 @@ export function RailApp() {
   const hadSave = !!initialSave.state;
   const [saveNotice, setSaveNotice] = useState(initialSave.notice);
   const [game, setGame] = useState<RailGameState>(() => initialSave.state ?? freshGame());
-  const { network } = worldOf(game);
+  const { network, flows } = worldOf(game);
   const scenario = network.scenario;
   const [selection, setSelection] = useState<Selection>(null);
   /** A road the share list should open out, when its window's Shares button sends you there. */
@@ -222,6 +223,13 @@ export function RailApp() {
   // Leave the map at least a strip of screen between the two panels.
   const fitDrawer = (w: number) => setDrawerW(Math.min(w, (typeof window === 'undefined' ? 1600 : window.innerWidth) - 300));
   const [mapMode, setMapMode] = useState<MapMode>('control');
+  // What each city makes or takes in, for the map's trade layers. Growth moves it a little each month.
+  const tradeSide = mapMode === 'production' || mapMode === 'demand' ? mapMode : null;
+  const bubbles = useMemo(() => tradeSide ? {
+    values: cityTrade(flows, tradeSide, game),
+    color: tradeSide === 'production' ? '#4f7a3a' : '#3a5f8a',
+    tip: (city: string, v: number) => `${city} ${tradeSide === 'production' ? 'sends out' : 'takes in'} about ${Math.round(v).toLocaleString('en-US')} thousand tons of freight a year`,
+  } : undefined, [tradeSide, flows, game.cityGrowth]);
   const [mapRoads, setMapRoads] = useState<MapRoads>('all');
   const [resources, setResources] = useState(true);
   const [legend, setLegend] = useState(true);
@@ -804,12 +812,14 @@ export function RailApp() {
         )}
       </header>
       <Ticker key={game.scenarioId} game={game} network={network} day={clock.day} prefs={tickerPrefs} setPrefs={setTickerPrefs} onSelect={select} />
-      <div className="tab-row">
+      <div className="tab-row" role="region" aria-label="Pinned roads and map tools">
         <Dock network={network} game={game} onTarget={goToKey} />
         <div className="map-tools" role="toolbar" aria-label="Map controls" aria-orientation="horizontal">
           <div className="tool-group" role="group" aria-label="Map view">
             <MapTool icon="control" on={mapMode === 'control'} label="Who controls" tip="Color each road by who controls it" onClick={() => setMapMode('control')} />
             <MapTool icon="traffic" on={mapMode === 'traffic'} label="Traffic" tip="Draw each road as wide as its traffic" onClick={() => setMapMode('traffic')} />
+            <MapTool icon="industry" on={mapMode === 'production'} label="Production" tip="Circle each city by the freight it sends out, farms, mines and works together" onClick={() => setMapMode('production')} />
+            <MapTool icon="depot" on={mapMode === 'demand'} label="Demand" tip="Circle each city by the freight it takes in" onClick={() => setMapMode('demand')} />
           </div>
           <div className="tool-group" role="group" aria-label="Roads shown">
             <MapTool icon="allRoads" on={mapRoads === 'all'} label="All roads" tip="Show every road" onClick={() => setMapRoads('all')} />
@@ -905,12 +915,15 @@ export function RailApp() {
                 const active = d.id === 'desk' ? deskSurface : drawer === d.id;
                 const label = drawerLabel(d.id, mania);
                 return (
-                  <button key={d.id} type="button" className={active ? 'active' : ''} aria-pressed={active} aria-keyshortcuts={d.key} aria-label={label}
+                  <Fragment key={d.id}>
+                  {n > 0 && <span className="sr-only" id={`rail-new-${d.id}`}>{n} new</span>}
+                  <button type="button" className={active ? 'active' : ''} aria-pressed={active} aria-keyshortcuts={d.key} aria-label={label} aria-describedby={n > 0 ? `rail-new-${d.id}` : undefined}
                     data-tip={`${label} (${d.key.toUpperCase()})`} onClick={() => setDrawer(active ? null : d.id)}>
                     <Icon name={d.icon} size={20} />
                     <span className="rail-word" aria-hidden="true">{label}</span>
-                    {n > 0 && <span className="badge-count" aria-label={`${n} new`}>{n}</span>}
+                    {n > 0 && <span className="badge-count" aria-hidden="true">{n}</span>}
                   </button>
+                  </Fragment>
                 );
               })}
             </div>
@@ -955,9 +968,11 @@ export function RailApp() {
           : <ResizeHandle side="left" width={drawerW} setWidth={fitDrawer} label="Drag to widen or narrow the drawer" reset={420} />)}
 
         <main className="map-stage">
-          <DeskRailMap fill network={network} selection={selection} route={null} onSelect={selectFromMap} pick={pickingSite ? { road: '', from: industryPick.city, to: '', via: [], spur: false } : picking ? ({ road, from: pick.tab === 'track' ? pick.from : pick.city, to: pick.tab === 'track' ? pick.to : '', via: pick.tab === 'track' ? pick.via ?? [] : [], spur: pick.tab === 'track' && !!pick.spur }) : undefined} mode={mapMode} density={game.density} controllers={controllers} projects={game.projects} roads={mapRoads} terrainColor={terrainColor} resources={resources} names={names} grown={game.cityGrowth?.index} />
+          <DeskRailMap fill network={network} selection={selection} route={null} onSelect={selectFromMap} pick={pickingSite ? { road: '', from: industryPick.city, to: '', via: [], spur: false } : picking ? ({ road, from: pick.tab === 'track' ? pick.from : pick.city, to: pick.tab === 'track' ? pick.to : '', via: pick.tab === 'track' ? pick.via ?? [] : [], spur: pick.tab === 'track' && !!pick.spur }) : undefined} mode={mapMode} density={game.density} controllers={controllers} projects={game.projects} roads={mapRoads} terrainColor={terrainColor} resources={resources} names={names} grown={game.cityGrowth?.index} bubbles={bubbles} />
           <div className="map-chrome bottom">
-            {mapMode === 'control' ? (legend && <MapKey game={game} />) : <p className="quiet small map-note">Line width is last month's tons and passengers.</p>}
+            {mapMode === 'traffic' ? <p className="quiet small map-note">Line width is last month's tons and passengers.</p>
+              : tradeSide ? <p className="quiet small map-note">Circles are each city's yearly freight {tradeSide === 'production' ? 'sent out' : 'taken in'}.</p>
+              : legend && <MapKey game={game} />}
           </div>
         </main>
 

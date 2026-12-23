@@ -35,5 +35,6 @@ export function sameMapPresentation(a: RailMapProps, b: RailMapProps): boolean {
     a.mode === b.mode && a.roads === b.roads && a.resources === b.resources && a.terrainColor === b.terrainColor &&
     a.names === b.names && a.centerOn === b.centerOn && a.fill === b.fill && a.midMonth === b.midMonth &&
     samePick(a.pick,b.pick) && sameRecord(a.controllers,b.controllers) && sameRecord(a.grown,b.grown) &&
-    (a.mode !== 'traffic' || sameRecord(a.density,b.density)) && sameProjects(a.projects,b.projects);
+    (a.mode !== 'traffic' || sameRecord(a.density,b.density)) && sameProjects(a.projects,b.projects) &&
+    (a.bubbles === b.bubbles || (!!a.bubbles && !!b.bubbles && a.bubbles.color === b.bubbles.color && sameRecord(a.bubbles.values,b.bubbles.values)));
 }

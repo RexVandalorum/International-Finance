@@ -12,6 +12,7 @@ import type { Network } from '../../sim/rail/network';
 import { formatDate, formatDollars, formatPct } from '../format';
 import { hasArrived, offerDay, warningDay } from './arrivals';
 import { arrivedNews } from './pauseNews';
+import { bondBlocks } from '../../sim/rail/bondBlocks';
 import type { Drawer } from './alerts';
 
 /** Display-only projection. Commands stay in the existing drawers and windows. */
@@ -88,7 +89,35 @@ export function buildDeskModel(game: RailGameState, network: Network, worth = ra
       if (!network.railroads.has(o.target) || !hasArrived(game, offerDay(game,o),game.clock.day)) continue;
       notices.push({id:`offer:${o.id}`,priority:1,context:name(o.target),title:'Merger offer awaiting reply',detail:`Offer made ${formatDate(o.year,o.month)}. Answer it before it lapses.`,action:'Review railroad',target:{road:o.target}});
     }
-    for (const b of bills.filter(b=>b.months<=1)) notices.push({id:`vote:${b.id}`,priority:2,context:b.body,title:b.title,detail:`Vote ${when(b.months).toLowerCase()}. The outcome remains uncertain.`,action:'Review politics',target:{drawer:'politics'}});
+    // Service failing on your own roads: track worn out, a bridge lost.
+    for (const r of roadModels) {
+      const c = game.companies[r.id]!;
+      if (c.condition < 0.5 && c.receivership === 0) notices.push({id:`track:${r.id}`,priority:1,context:r.name,title:'Track and engines worn out',detail:`Condition ${Math.round(c.condition*100)} of 100. Trains slow, costs climb and accidents follow.`,action:'Review the road',target:{road:r.id}});
+      if ((c.warMonths ?? 0) > 0) notices.push({id:`war:${r.id}`,priority:2,context:r.name,title:'Rate war',detail:`Rates have been cut well below the tariff for ${c.warMonths} ${c.warMonths===1?'month':'months'}, and earnings suffer.`,action:'Review the road',target:{road:r.id}});
+    }
+    for (const a of game.bridgeAsks ?? []) {
+      if (a.reason !== 'washout' || game.companies[a.railroad]?.controller !== PLAYER || !network.railroads.has(a.railroad)) continue;
+      notices.push({id:`bridge:${a.railroad}:${a.river}`,priority:0,context:name(a.railroad),title:`Bridge lost over the ${a.river}`,detail:'Through trains are cut until it is rebuilt or a ferry takes the cars over.',action:'Review the road',target:{road:a.railroad}});
+    }
+    // Offers that lapse if left unanswered.
+    for (const a of game.worksAsks ?? []) {
+      if (game.companies[a.railroad]?.controller !== PLAYER || !network.railroads.has(a.railroad)) continue;
+      notices.push({id:`worksask:${a.railroad}:${a.city}:${a.kind}`,priority:1,context:name(a.railroad),title:'Works proposal waiting',detail:`${a.by} asks ${money(a.cost)} for works at ${network.cities.get(a.city)?.name ?? a.city}, reckoned to bring ${money(a.gain)} a year.`,action:'Review construction',target:{drawer:'construction',road:a.railroad}});
+    }
+    for (const b of bondBlocks(game).filter(b=>b.months<=1 && network.railroads.has(b.railroad))) {
+      notices.push({id:`block:${b.id}`,priority:2,context:name(b.railroad),title:'Bond offering closing',detail:`${b.seller} withdraws ${money(b.face)} of bonds at ${Math.round(b.price*100)} ${when(b.months).toLowerCase()}.`,action:'Review markets',target:{drawer:'markets'}});
+    }
+    // A rival's stake near your own in a road you run.
+    for (const r of roadModels) {
+      const c = game.companies[r.id]!;
+      const mine = game.holdings[r.id] ?? 0;
+      if (c.shares <= 0 || mine <= 0) continue;
+      const [who, theirs] = Object.entries(c.stakes).filter(([h]) => h !== PLAYER).sort((a,b)=>b[1]-a[1])[0] ?? ['', 0];
+      if (!who || theirs < mine * 0.8) continue;
+      const baron = network.scenario.barons.find(b=>b.id===who)?.name ?? who;
+      notices.push({id:`control:${r.id}`,priority:theirs>=mine?0:1,context:r.name,title:'Your control is challenged',detail:`${baron} holds ${formatPct(theirs/c.shares)} against your ${formatPct(mine/c.shares)}. Buy more or win the public before the meeting.`,action:'Review shares',target:{drawer:'railroads',road:r.id}});
+    }
+    for (const b of bills.filter(b=>b.months<=3)) notices.push({id:`vote:${b.id}`,priority:2,context:b.body,title:b.title,detail:b.months<=1?`Vote ${when(b.months).toLowerCase()}. The outcome remains uncertain.`:`Vote ${when(b.months).toLowerCase()}. There is still time to lobby.`,action:'Review politics',target:{drawer:'politics'}});
   }
   notices.sort((a,b)=>a.priority-b.priority || a.context.localeCompare(b.context) || a.id.localeCompare(b.id));
   const movers = Object.entries(game.companies).flatMap(([id,c])=>{
@@ -96,12 +125,18 @@ export function buildDeskModel(game: RailGameState, network: Network, worth = ra
     if (!network.railroads.has(id) || prior === undefined || prior<=0 || !Number.isFinite(c.price)) return [];
     return [{id,name:name(id),price:c.price,change:c.price/prior-1}];
   }).filter(m=>Math.abs(m.change)>0.0001).sort((a,b)=>Math.abs(b.change)-Math.abs(a.change)||a.id.localeCompare(b.id)).slice(0,4);
+  // The holding whose price moved your fortune most since last month.
+  const topMove = Object.entries(game.holdings).flatMap(([id,n])=>{
+    const c=game.companies[id]; const prior=c?.priceHistory.at(-1);
+    if (!c || !n || prior === undefined || !network.railroads.has(id)) return [];
+    return [{id,name:name(id),change:n*(c.price-prior)}];
+  }).sort((a,b)=>Math.abs(b.change)-Math.abs(a.change))[0];
   const news: RailNews[] = (game.finished ? game.news : arrivedNews(game.news,{year:game.year,month:game.month,day:game.clock.day}))
     .filter(n=>n.kind==='politics'||n.kind==='rivals'||n.kind==='control').slice(-3).reverse();
   return { worth, cash:game.cash, worthChange:lastWorth===undefined?undefined:worth-lastWorth, cashChange:last?game.cash-(last.parts.cash??0):undefined,
     credit: creditProblem?0:room, creditProblem, loan:personalLoan(game), income:cashIncome,
     incomeDate:previous?formatDate(previous.year,previous.month):undefined, margin:marginLoan(game), equity:marginEquity(game),
     commitments, wages:wages.due, household, roads:roadModels, notices, bills, movers, news, callRate:callRate(game),
-    grain:grainWord(game), money:moneyWord(game), crunch:game.creditCrunch>0,
+    grain:grainWord(game), money:moneyWord(game), crunch:game.creditCrunch>0, topMove: topMove && Math.abs(topMove.change)>=1 ? topMove : undefined,
   };
 }

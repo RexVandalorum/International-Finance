@@ -4,7 +4,7 @@ import type { RailGameState } from '../../sim/rail/railGame';
 import { periodIndex as index } from '../../sim/rail/monthClose';
 import { JOBS } from '../../sim/rail/agentJobs';
 import { buildReport, currentPositions, REPORT_LABEL, REPORT_MONTHS, type ReportEvery } from '../../sim/rail/report';
-import { formatDollars as money, formatPct } from '../format';
+import { formatDollars as money, formatDollarsCompact as formatCompact, formatPct } from '../format';
 import { buildDeskModel, when, type DeskTarget } from './deskModel';
 import { deskHistory, deskCompanies, monthName, inRange, type Range } from './deskHistory';
 import { DeskTiles } from './DeskTiles';
@@ -139,6 +139,9 @@ export function BaronsDesk(p:Props){
         wealth:<>
           <div className="desk-balances"><div><small>Net worth · {stamps}</small><strong>{money(snapshot?.worth??worth)}</strong></div>
             <div><small>Cash in hand · {stamps}</small><strong>{money(snapshot?.cash??game.cash)}</strong></div></div>
+          {!snapshot&&model.worthChange!==undefined&&line('Net worth since last month',delta(model.worthChange))}
+          {!snapshot&&model.cashChange!==undefined&&line('Cash since last month',delta(model.cashChange))}
+          {!snapshot&&model.topMove&&<div className="tib-desk-row"><span>Moved most</span><strong><button className="link" onClick={()=>onSelect({kind:'railroad',id:model.topMove!.id})}>{model.topMove.name}</button> {delta(model.topMove.change)}</strong></div>}
           {line('Dividends & coupons',booked?money(income):'No entries')}
           {booked&&<details><summary>Cash movements · {cash.length} mo.</summary>{[...totals].map(([k,v])=>line(k,money(v)))}</details>}
           <div className="tib-desk-row">{nav('Your banker',{drawer:'personal',section:'banker'})}
@@ -154,7 +157,15 @@ export function BaronsDesk(p:Props){
           {bills[0]&&<p>{bills[0].title} · {when(bills[0].months)}</p>}
           {politics.length>0&&<details><summary>{politics.length} updates</summary>{stories(politics)}</details>}
           {nav('Political office',{drawer:'politics'})}</>,
-        companies:<><strong className="tile-figure">{companies.length}</strong><small>Businesses</small>{to('Companies','Company books')}</>,
+        companies:<><strong className="tile-figure">{companies.length}</strong><small>Businesses</small>
+          {model.roads.length>0&&<table className="desk-roads"><thead><tr><th scope="col">Road</th><th scope="col" className="num" data-tip="The company’s own cash, not yours">Treasury</th><th scope="col" className="num" data-tip="Net earnings in its last posted month">Net</th></tr></thead>
+            <tbody>{model.roads.map(r=>{
+              const trouble=r.receivership>0?'In receivership':r.strike>0?'On strike':r.construction?.stalled?'Works stalled':r.distress?'In distress':r.dueNow>r.treasury?'Principal due':(game.companies[r.id]?.condition??1)<0.5?'Track worn out':undefined;
+              return <tr key={r.id}><th scope="row"><button className="link" onClick={()=>onTarget({road:r.id,tab:'finances'})} data-tip={r.name}>{network.railroads.get(r.id)?.short??r.name}</button>{trouble&&<span className="down desk-flag" data-tip={trouble} aria-label={trouble}> ⚠</span>}</th>
+                <td className={'num'+(r.treasury<0?' down':'')}>{formatCompact(r.treasury)}</td>
+                <td className={'num'+((r.net??0)<0?' down':'')}>{r.net===undefined?'—':formatCompact(r.net)}</td></tr>;
+            })}</tbody></table>}
+          {to('Companies','Company books')}</>,
         portfolio:<><strong className="tile-figure">{money(portfolio)}</strong><small>Net holdings · {stamps}</small>{to('Investments','View holdings')}</>,
         staff:<><strong className="tile-figure">{staff.length}</strong><small>Reports · {jobs.length} active jobs now</small>{to('Agents','Read reports')}</>,
         orders:<><strong className="tile-figure">{actions.length}</strong><small>Trades & orders</small>{to('Your Dealings','See activity')}</>,
