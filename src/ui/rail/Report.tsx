@@ -71,7 +71,7 @@ function WorthRow({ l, period, from, open, onToggle }: { l: WorthLine; period: s
     <>
       <tr className="worth-line">
         <th scope="row">
-          <button type="button" className="link disclosure" aria-expanded={open} onClick={onToggle} data-tip={`What changed this over the ${p}`}>
+          <button type="button" className="link disclosure" aria-expanded={open} onClick={onToggle} data-tip={l.tip ? `${l.tip} Open it to see what changed this ${p}.` : `What changed this over the ${p}`}>
             <span aria-hidden="true">{open ? '▾' : '▸'}</span> {l.label}
           </button>
         </th>
