@@ -1,8 +1,9 @@
-import { useState, useSyncExternalStore, type ReactNode } from 'react';
+import { Fragment, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { formatDollars, formatPct } from '../format';
 import { ColumnViewEditor, ViewMenu } from './Controls';
 import { eighths } from './Ticker';
 import { coin } from '../../sim/rail/money';
+import { Icon, type IconName } from './Icons';
 
 /** Company comparisons use either live/last-posted accounts or a closed report,
  * never a mixture of dates. The two sets of views have separate preferences. */
@@ -74,12 +75,52 @@ function save(mode:Mode,s:Store) {
 }
 const subscribe=(l:()=>void)=>{listeners.add(l);return ()=>{listeners.delete(l);};};
 
-/** Uses the same named-view picker and reorderable column editor as Holdings.
- * A narrow drawer presents columns as ordered labelled cells rather than hiding them. */
+/** What each kind of company leads with on its tile under the Standard view.
+ * A railroad is judged by its quoted shares, the private concerns by what they earn. */
+const HEADLINE: Record<string,(r:CompanyRow)=>{label:string;value:ReactNode;tip:string;tone?:string}|undefined> = {
+  Railroad: r=>r.price===undefined?undefined:{label:'Share price',tip:COLS.price!.tip,value:<>{eighths(r.price)}{r.priceChange!==undefined&&<small className={tone(r.priceChange)}>{r.priceChange>0?'▲ ':r.priceChange<0?'▼ ':''}{pct(r.priceChange)}</small>}</>},
+  'Construction company': r=>({label:'Paid to you',tip:COLS.paid!.tip,value:money(r.paid)}),
+};
+const earnings=(r:CompanyRow)=>r.net===undefined?undefined:{label:'Net earnings',tip:COLS.net!.tip,value:money(r.net),tone:tone(r.net)};
+const STANDARD_FACTS: Record<Mode,Record<string,string[]>> = {
+  live: {
+    Railroad: ['net','treasury','bonds','dividendCoverage'],
+    'Shipping line': ['treasury','bonds','paid','capital'],
+    'Industrial works': ['capital','paid','bonds','ratio'],
+  },
+  period: {
+    Railroad: ['net','treasury','bonds','dividend'],
+    'Shipping line': ['treasury','bonds','paid','capital'],
+    'Industrial works': ['capital','paid','bonds','ratio'],
+  },
+};
+const ICON: Record<string,IconName> = {Railroad:'engine','Shipping line':'boat','Industrial works':'works','Construction company':'shovel'};
+const TROUBLE = new Set(['Receivership','Strike','Works stalled']);
+const has=(r:CompanyRow,id:string)=>id==='status'||r[id as keyof CompanyRow]!==undefined;
+/** Tile figures sit one to a line, without the dates the full sheet carries. */
+const brief=(id:string,r:CompanyRow):ReactNode=>id==='net'?money(r.net):id==='nextDebt'?money(r.nextDebt):
+  id==='dividendCoverage'?(r.dividendCoverage===undefined?'—':r.dividendCoverage.toFixed(1)+'×'):COLS[id]!.show(r);
+function TileFacts({r,ids}:{r:CompanyRow;ids:string[]}) {
+  return <dl className="company-facts">{ids.filter(id=>has(r,id)).map(id=>{
+    const col=COLS[id]!;
+    return <div key={id}><dt data-tip={col.tip}>{col.label}</dt><dd className={col.tone?.(r)}>{brief(id,r)}</dd></div>;
+  })}</dl>;
+}
+function Facts({r,ids}:{r:CompanyRow;ids:string[]}) {
+  return <dl className="tib-desk-facts">{ids.filter(id=>has(r,id)).map(id=>{
+    const col=COLS[id]!;
+    return <div key={id}><dt data-tip={col.tip}>{col.label}</dt><dd className={col.tone?.(r)}>{col.show(r)}</dd></div>;
+  })}</dl>;
+}
+
+/** Companies as tiles, each leading with the figures that matter for its kind.
+ * A custom view swaps in the player's own figures. Opening a tile spreads the
+ * company's whole sheet and activity across the row below it, as an Exchange row opens its desk. */
 export function CompanyAccounts({rows,mode,renderDetail}: {rows:CompanyRow[];mode:Mode;renderDetail:(row:CompanyRow)=>ReactNode}) {
   const s=useSyncExternalStore(subscribe,()=>stores[mode]);
   const view=s.views.find(v=>v.id===s.active)??STANDARD;
   const [editing,setEditing]=useState(false);
+  const [open,setOpen]=useState<string|null>(null);
   const cols=view.cols.filter(c=>CHOICES[mode].includes(c));
   const choices=CHOICES[mode].map(id=>({id,label:COLS[id]!.label,tip:COLS[id]!.tip}));
   const setView=(v:View)=>save(mode,{...stores[mode],views:stores[mode].views.map(x=>x.id===v.id?v:x)});
@@ -90,19 +131,43 @@ export function CompanyAccounts({rows,mode,renderDetail}: {rows:CompanyRow[];mod
     setEditing(true);
   };
   if(!rows.length)return <p className="quiet small">No controlled companies recorded.</p>;
+  const standard=view.id===STANDARD.id;
   return <div className="company-accounts" aria-label={mode==='live'?'Live company accounts':'Period company accounts'}>
     <div className="company-view-tools">
       <ViewMenu views={[STANDARD,...s.views]} current={view.id} pick={id=>{save(mode,{...stores[mode],active:id});setEditing(false);}}
-        onNew={s.views.length<MAX?add:undefined} onEdit={view.id!==STANDARD.id?()=>setEditing(!editing):undefined} editing={editing}/>
+        onNew={s.views.length<MAX?add:undefined} onEdit={!standard?()=>setEditing(!editing):undefined} editing={editing}/>
     </div>
-    {editing&&view.id!==STANDARD.id&&<ColumnViewEditor view={view} all={choices} change={setView} remove={()=>{save(mode,{views:stores[mode].views.filter(v=>v.id!==view.id),active:STANDARD.id});setEditing(false);}}/>}
-    {rows.map(r=><details className="desk-company" key={r.id}>
-      <summary><strong>{r.name}</strong><small>{r.category} · {r.status}</small></summary>
-      <dl className="tib-desk-facts">{cols.filter(id=>id==='status'||r[id as keyof CompanyRow]!==undefined).map(id=>{
-        const col=COLS[id]!;
-        return <div key={id}><dt data-tip={col.tip}>{col.label}</dt><dd className={col.tone?.(r)}>{col.show(r)}</dd></div>;
-      })}</dl>
-      {renderDetail(r)}
-    </details>)}
+    {editing&&!standard&&<ColumnViewEditor view={view} all={choices} change={setView} remove={()=>{save(mode,{views:stores[mode].views.filter(v=>v.id!==view.id),active:STANDARD.id});setEditing(false);}}/>}
+    <div className="company-tiles">{rows.map(r=>{
+      const cat=r.category??'Railroad';
+      const lead=(HEADLINE[cat]??earnings)(r);
+      const facts=(standard?STANDARD_FACTS[mode][cat]??[]:cols).filter(id=>id!=='status'&&id!=='price'&&id!=='ownership'&&!(id==='priceChange'&&cat==='Railroad'&&standard)&&!(lead?.label==='Net earnings'&&id==='net'));
+      const isOpen=open===r.id;
+      const works=r.constructionProgress!==undefined&&(r.constructionCount??0)>0;
+      const trouble=TROUBLE.has(r.status??'');
+      const toggle=()=>setOpen(isOpen?null:r.id);
+      return <Fragment key={r.id}>
+        <article className={'company-tile'+(isOpen?' open':'')+(trouble?' trouble':'')} onClick={e=>{if(!(e.target as HTMLElement).closest('a,input,select'))toggle();}}>
+          <header>
+            <Icon name={ICON[cat]??'chart'}/>
+            <button className="company-name" aria-expanded={isOpen} aria-controls={'company-sheet-'+r.id} onClick={e=>{e.stopPropagation();toggle();}}>{r.name}</button>
+            {r.ownership!==undefined&&<span className="company-stake" data-tip={COLS.ownership!.tip}>{pct(r.ownership)}</span>}
+          </header>
+          <small className={trouble?'down':''}>{cat} · {r.status}</small>
+          {lead&&<div className="company-lead"><span data-tip={lead.tip}>{lead.label}</span><strong className={lead.tone}>{lead.value}</strong>{lead.label==='Net earnings'&&r.resultDate&&<small>{r.resultDate}</small>}</div>}
+          <TileFacts r={r} ids={facts}/>
+          {works&&<div className="company-works" data-tip={COLS.constructionProgress!.tip+(r.constructionRemaining!==undefined?'. '+money(r.constructionRemaining)+' left':'')}>
+            <span>{r.constructionCount===1?'Works':r.constructionCount+' works'} {pct(r.constructionProgress)}</span>
+            <i><b style={{width:Math.round(Math.min(1,Math.max(0,r.constructionProgress!))*100)+'%'}}/></i></div>}
+          <span className="company-more" aria-hidden>{isOpen?'▴':'▾'}</span>
+        </article>
+        {isOpen&&<section className="company-sheet" id={'company-sheet-'+r.id} aria-label={r.name}>
+          <header><Icon name={ICON[cat]??'chart'}/><div><h4>{r.name}</h4><small className={trouble?'down':''}>{cat} · {r.status}</small></div>
+            <button className="close" aria-label={'Close '+r.name} onClick={()=>setOpen(null)}>×</button></header>
+          <Facts r={r} ids={CHOICES[mode].filter(id=>id!=='status')}/>
+          {renderDetail(r)}
+        </section>}
+      </Fragment>;
+    })}</div>
   </div>;
 }

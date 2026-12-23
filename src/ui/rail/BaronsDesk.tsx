@@ -186,8 +186,7 @@ export function BaronsDesk(p:Props){
       <details><summary>Personal diary</summary>{news.some(x=>x.n.kind==='personal')?stories(news.filter(x=>x.n.kind==='personal')):<p>No diary entries.</p>}</details>
     </section>}
     {tab==='Companies'&&<section className="desk-page">
-      <h3>Companies</h3>
-      <p className="quiet small">Earnings cover posted months in this range. {snapshot?'Railroad balances are fixed at close. Private company balances are live.':'Ownership and balances are live.'} Expand a company to see its books and activity.</p>
+      <h3 data-tip={'Earnings cover posted months in this range. '+(snapshot?'Railroad balances are fixed at close. Private company balances are live.':'Ownership and balances are live.')+' Open a tile to see its books and activity.'}>Companies</h3>
       {companies.length>0&&search}
       {companies.length&&!companies.some(c=>matches(c.name+' '+c.category))?<p>No matching companies.</p>:
       <CompanyAccounts mode={snapshot?'period':'live'} rows={companies.filter(c=>matches(c.name+' '+c.category))} renderDetail={r=>{

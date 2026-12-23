@@ -69,7 +69,7 @@ export function deskCompanies(game:RailGameState,model:ReturnType<typeof buildDe
       status:r.receivership>0?'Receivership':r.strike?'Strike':r.construction?.stalled?'Works stalled':'Operating'};
   });
   for(const f of game.shippingLines??[])rows.push({category:'Shipping line',id:'line-'+f.id,name:f.name,
-    status:f.fleet.length+' vessels',treasury:f.treasury,capital:f.capital,paid:f.paid,
+    status:f.fleet.length+(f.fleet.length===1?' vessel':' vessels'),treasury:f.treasury,capital:f.capital,paid:f.paid,
     bonds:(f.bonds??[]).reduce((s,b)=>s+b.amount,0),...accounts(f.books,range)});
   for(const f of game.industries??[])rows.push({category:'Industrial works',id:'works-'+f.id,name:f.name,
     status:f.building?'Building':f.strike?'Strike':'Operating',capital:f.invested,paid:f.paid,
