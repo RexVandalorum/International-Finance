@@ -33,9 +33,10 @@ describe('the harvest', () => {
     expect(grainTrade(g)).toBeCloseTo(Math.min(1.4, Math.max(0.65, cropOf(3, g.year) * abroadOf(3, g.year))), 6);
   });
 
-  it('moves the grain the roads carry', () => {
+  // Where there are regional markets the crop comes to the roads through them: see bulkFreight.test.ts.
+  it('moves the grain the roads carry on a map without regional markets', () => {
     const run = (grain: number) => {
-      let g = fresh(2);
+      let g = newRailGame('pacific-race-1864', 2);
       g.cycle = { strain: 0, warned: -1, grain };
       g = railStep(g, { type: 'endTurn' });
       return Object.values(g.companies).reduce((s, c) => s + c.results[c.results.length - 1]!.revenue.grain, 0);

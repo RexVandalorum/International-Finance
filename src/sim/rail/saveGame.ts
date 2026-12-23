@@ -76,7 +76,7 @@ const flow = shape({ from: str, to: str, freight, volume: nonneg, revenue: num }
 const issue = shape({ bank: str, amount: nonneg, rate: nonneg, ...date, sinking: num });
 const company = shape({
   shares: shareCount, price: positive, priceHistory: array(positive), dividend: num,
-  results: array(result), accounts: array(half), rateIndex: positive, topFlows: array(flow),
+  results: array(result), accounts: array(half), rateIndex: positive, topFlows: array(flow), bulk: optional(record(array(nonneg))),
   controller: str, stakes: record(count), condition: num, maintenance: oneOf('defer', 'normal', 'improve'), payout: num,
   meetingMonth: month, challenge: bool, canvassed: bool, treasury: num, bonds: nonneg, bondInterest: num,
   constructionBonds: nonneg, invested: nonneg, receivership: count, crown: optional(str), managed: optional(str), guaranteed: optional(positive),
@@ -139,9 +139,10 @@ const closeShape = shape({
   reports: shape({ '1': reportShape, '3': reportShape, '12': reportShape }),
 });
 const goodsBook = shape({ scale: positive,
-  rows: record(shape({ plant: positive, fair: positive, price: positive, stock: nonneg, opening: nonneg, made: nonneg, used: nonneg, inward: nonneg, outward: nonneg, exported: nonneg, landed: nonneg, short: nonneg })),
+  rows: record(shape({ plant: positive, fair: positive, price: positive, stock: nonneg, opening: nonneg, made: nonneg, used: nonneg, inward: nonneg, outward: nonneg, exported: nonneg, landed: nonneg, short: nonneg, held: optional(nonneg) })),
   trades: array((v, p) => { if (!Array.isArray(v) || v.length !== 3) fail(p); str(v[0], p + '[0]'); str(v[1], p + '[1]'); nonneg(v[2], p + '[2]'); }),
-  history: record(array(positive)) });
+  history: record(array(positive)),
+  usual: optional(record(shape({ send: array(positive), take: array(positive) }))), charge: optional(record(nonneg)), waiting: optional(record(nonneg)) });
 const stateShape = shape({
   regionMarkets: optional(shape({ ...date, goods: shape({ grain: goodsBook, coal: goodsBook, iron: goodsBook }) })),
   monthClose: optional(closeShape),

@@ -3,7 +3,7 @@ import { CROPS, cropYear, exportTrend, harvest } from './economy';
 import { trafficGrowth } from './growth';
 import { SIZES, WORKS_SPECS, type WorksKind } from './industry';
 import type { Network } from './network';
-import { worldOf, type RailGameState } from './railGame';
+import { roadDelays, worldOf, type RailGameState } from './railGame';
 import { marketMapOf, type MarketMap } from './scenarios/marketRegions';
 import { pointMiles } from './towns';
 import { BASE_RATE, SEASON, candidateRoutes, draw, routeCost, type Rates } from './traffic';
@@ -17,10 +17,12 @@ import { openShare } from './winter';
 // what the region likes to keep. Merchants carry a good to wherever it
 // fetches more than it costs at home and the freight there.
 //
-// So far this only watches. It reads the railroads, the works and the crops,
-// and nothing else in the game reads it: the freight still moves by the size
-// of the towns (traffic.ts), and works sell at the country's price
-// (industry.ts). It draws on no random stream.
+// The railroads' grain and coal answer to it. Each region's crop and mines,
+// its wants, the prices before the merchants ship and the freight between two
+// markets set how much goes that way against the usual (lanePulls), and what
+// the roads could not move (bulkFreight.ts) stays in store where it is, so the
+// buyers go short and the price climbs. Works still sell at the country's
+// price (industry.ts). It draws on no random stream.
 //
 // Quantities are in thousands of tons, and prices in dollars a ton.
 
@@ -47,6 +49,8 @@ export interface GoodsRow {
   short: number;
   /** The mines, furnaces and acres in work against what the towns' growth alone would give. Good years bring more, poor ones fewer. */
   plant: number;
+  /** Sold to another region, and left waiting here for want of room on the railroads. */
+  held?: number;
   /** What its makers count a fair price, against the ordinary price: the region's own average when the ledger opened. */
   fair: number;
 }
@@ -61,6 +65,12 @@ export interface GoodsBook {
   trades: GoodsTrade[];
   /** Each region's price at the end of each month, oldest first. */
   history: Record<string, number[]>;
+  /** How each region usually stands to send and to take in each month of the year, January first. Shippers' habits: they follow the times slowly. */
+  usual?: Record<string, { send: number[]; take: number[] }>;
+  /** The usual railroad charge between two regions, against the ordinary price, keyed "from>to". */
+  charge?: Record<string, number>;
+  /** Share of the freight between two regions the railroads could not move this month. */
+  waiting?: Record<string, number>;
 }
 
 export interface RegionMarkets {
@@ -129,6 +139,18 @@ const IRON_RENEWAL = 7;
 /** Tons of pig iron each person's trade takes a year, before the ledger's scale. */
 const IRON_PER_HEAD = 0.05;
 
+/** How hard the freight a region sends or takes answers to its price before the merchants ship. */
+const PRICE_PULL = 0.3;
+/** And to how much it makes and wants. */
+const TRADE_PULL = 0.65;
+/** And to the railroads' charge, for each ordinary price of a ton. */
+const CHARGE_PULL = 0.8;
+/** The least and the most a lane carries against the usual. */
+const PULL_RANGE: [number, number] = [0.4, 1.8];
+/** How far shippers' habits move to the new state of things each time a month comes round, and each month for the charges. */
+const HABIT = 0.2;
+const CHARGE_HABIT = HABIT / 12;
+
 const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
 const round = (x: number, places: number) => Math.round(x * 10 ** places) / 10 ** places;
 /** Stores and shipments are kept to the ton, so the books balance to the ton. */
@@ -173,27 +195,43 @@ function planOf(network: Network, map: MarketMap): RegionPlan {
 }
 
 /** The region each town trades in, by the city at its center. */
-export function regionOf(state: RailGameState, city: string): string | undefined {
+export function regionOf(state: RailGameState, city: string, network: Network = worldOf(state).network): string | undefined {
   const map = marketMapOf(state.scenarioId);
-  return map && planOf(worldOf(state).network, map).of.get(city);
+  return map && planOf(network, map).of.get(city);
 }
 
-/** What a ton of a good costs to carry between every two centers this month, by the cheapest way open. */
-function carriage(state: RailGameState, network: Network, plan: RegionPlan, map: MarketMap, good: Good): number[][] {
+/** The ways between every two centers this month: what a ton costs by the cheapest, how much of it goes by rail, and what the railroads alone would charge. */
+interface Ways {
+  cost: number[][];
+  rail: number[][];
+  charge: number[][];
+}
+
+/** The roads' charges as a shipper reckons them, late trains counted. */
+function chargesNow(state: RailGameState): Rates {
+  const late = roadDelays(state);
+  return Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, c.rateIndex * (1 + (late[id] ?? 0))]));
+}
+
+function carriage(state: RailGameState, network: Network, plan: RegionPlan, map: MarketMap, good: Good, rates: Rates): Ways {
   const freight = SPECS[good].freight;
-  const rates: Rates = {};
-  for (const [id, c] of Object.entries(state.companies)) rates[id] = c.rateIndex;
   const boats = openShare(state);
-  return plan.ids.map((a) => plan.ids.map((b) => {
-    if (a === b) return 0;
+  const ways: Ways = { cost: [], rail: [], charge: [] };
+  plan.ids.forEach((a, i) => plan.ids.forEach((b, j) => {
+    const set = (cost: number, rail: number, charge: number) => { (ways.cost[i] ??= [])[j] = cost; (ways.rail[i] ??= [])[j] = rail; (ways.charge[i] ??= [])[j] = charge; };
+    if (a === b) return set(0, 0, 0);
     const from = network.cities.get(a)!;
     const to = network.cities.get(b)!;
     const miles = pointMiles([from.lon, from.lat], [to.lon, to.lat]) * WINDING;
-    const land = Math.min(miles * WAGON_RATE, ...plan.routes.get(`${a}>${b}`)!.map((r) => routeCost(network, r, freight, rates)));
+    const charge = Math.min(...plan.routes.get(`${a}>${b}`)!.map((r) => routeCost(network, r, freight, rates)));
+    const land = Math.min(miles * WAGON_RATE, charge);
     const sea = map.coast?.includes(a) && map.coast.includes(b) ? (miles * COASTING * BASE_RATE[freight] * BOAT) / 100 : Infinity;
     const water = boats > 0 && waterLinked(from, to) ? Math.min(land, (miles * BASE_RATE[freight] * BOAT) / 100) : land;
-    return HANDLING + Math.min(sea, boats * water + (1 - boats) * land);
+    const inland = boats * water + (1 - boats) * land;
+    // A lane the boats work goes by rail only while they are laid up.
+    set(HANDLING + Math.min(sea, inland), sea < inland || charge > land ? 0 : water < land ? 1 - boats : 1, charge);
   }));
+  return ways;
 }
 
 /** Both on the lakes, the Erie Canal and the Hudson, or both on the Ohio and the Mississippi. */
@@ -284,32 +322,76 @@ function crop(state: RailGameState): number {
   return 0.4 * of('wheat') + 0.6 * of('corn');
 }
 
-/** Settle one good's month in every region: make, use, ship, then price what is left. */
-function settle(state: RailGameState, network: Network, plan: RegionPlan, good: Good, book: GoodsBook, y: Yearly, cost: number[][], calm: boolean): void {
+/** One region's month before the merchants ship: what it makes and wants, what it has left, and how the first two stand against its towns' growth alone. */
+interface Before { made: number; wanted: number; stock: number; makes: number; wants: number }
+interface MonthBefore { priceAt: (region: number, stock: number) => number; target: number[]; before: Before[] }
+
+/** What prices a region's stores, and what each region makes and wants this month. */
+function monthBefore(state: RailGameState, plan: RegionPlan, good: Good, book: GoodsBook, y: Yearly, calm: boolean): MonthBefore {
   const s = SPECS[good];
   const ref = ordinaryPrice(state, good);
-  const n = plan.ids.length;
   const season = SEASON[s.freight][state.month - 1]! / 12;
   const madeShare = good === 'grain' ? season * (calm ? 1 : crop(state)) : 1 / 12;
   const usedShare = good === 'coal' ? season : 1 / 12;
   const times = calm ? 1 : Math.pow(state.economy, s.times);
-  const rows = plan.ids.map((id) => book.rows[id]!);
   const target = plan.ids.map((id) => Math.max(0.5, (s.cover * (y.wants[id]! * book.scale + y.fixed[id]! + y.abroad[id]! + y.downriver[id]! + 0.25 * y.made[id]!)) / 12));
   const priceAt = (i: number, stock: number) => ref * clamp(Math.pow(target[i]! / Math.max(0.001, stock), s.bite), PRICE_FLOOR, PRICE_CEILING);
-  const stock = new Array<number>(n);
+  const before = plan.ids.map((id) => {
+    const r = book.rows[id]!;
+    const effort = r.plant * Math.pow(clamp(r.price / (ref * r.fair), 0.5, 2), s.push);
+    const thrift = Math.pow(clamp(r.price / ref, 0.25, 4), -s.thrift);
+    const own = y.wants[id]! * book.scale;
+    const made = tons(y.made[id]! * madeShare * effort);
+    const wanted = tons((own * times * thrift + y.fixed[id]!) * usedShare);
+    const ships = y.abroad[id]!;
+    const all = own + y.fixed[id]! + ships;
+    return {
+      made, wanted, stock: tons(r.stock + made - wanted),
+      makes: effort * (good === 'grain' && !calm ? crop(state) : 1),
+      // The times are left out: the railroads count them for themselves.
+      wants: all > 0 ? (own * thrift + y.fixed[id]! + ships * (calm ? 1 : state.cycle?.abroad ?? 1)) / all : 1,
+    };
+  });
+  return { priceAt, target, before };
+}
 
+/** How each region stands to send a good and to take it in this month. A cheap market with much to sell sends more, and one that wants it badly takes more. */
+function stands(good: Good, b: MonthBefore): { send: number; take: number }[] {
+  return b.before.map((r, i) => {
+    // The price as it stands before the merchants ship. Half the usual store is counted in, so a region that lives from hand to mouth does not swing on a few tons.
+    const p = Math.pow((1.5 * b.target[i]!) / Math.max(0.25 * b.target[i]!, r.stock + 0.5 * b.target[i]!), SPECS[good].bite);
+    return { send: Math.pow(r.makes, TRADE_PULL) * Math.pow(p, -PRICE_PULL), take: Math.pow(r.wants, TRADE_PULL) * Math.pow(p, PRICE_PULL) };
+  });
+}
+
+/** Settle one good's month in every region: make, use, ship, then price what is left. */
+function settle(state: RailGameState, network: Network, plan: RegionPlan, good: Good, book: GoodsBook, y: Yearly, ways: Ways, calm: boolean): void {
+  const s = SPECS[good];
+  const ref = ordinaryPrice(state, good);
+  const n = plan.ids.length;
+  const rows = plan.ids.map((id) => book.rows[id]!);
+  const { priceAt, target, before } = monthBefore(state, plan, good, book, y, calm);
+  // A region may stand below nothing until the merchants have been.
+  const stock = before.map((b) => b.stock);
   rows.forEach((r, i) => {
-    const id = plan.ids[i]!;
     r.opening = r.stock;
-    r.made = tons(y.made[id]! * madeShare * r.plant * Math.pow(clamp(r.price / (ref * r.fair), 0.5, 2), s.push));
-    const wanted = tons((y.wants[id]! * book.scale * times * Math.pow(clamp(r.price / ref, 0.25, 4), -s.thrift) + y.fixed[id]!) * usedShare);
-    r.used = wanted;
+    r.made = before[i]!.made;
+    r.used = before[i]!.wanted;
     r.inward = r.outward = r.exported = r.landed = r.short = 0;
-    // A region may stand below nothing until the merchants have been.
-    stock[i] = tons(r.opening + r.made - wanted);
+    delete r.held;
   });
 
-  const shipped = trade(stock, cost, priceAt, ref);
+  const shipped = trade(stock, ways.cost, priceAt, ref);
+  if (!calm && book.waiting) for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+    // What the railroads could not move never left. A region that sent the same goods on cannot give back more than it has and uses.
+    const late = (book.waiting[`${plan.ids[i]}>${plan.ids[j]}`] ?? 0) * ways.rail[i]![j]!;
+    const back = tons(Math.max(0, Math.min(shipped[i]![j]! * late, stock[j]! + rows[j]!.used)));
+    if (!(back > 0)) continue;
+    shipped[i]![j] = tons(shipped[i]![j]! - back);
+    stock[i] = tons(stock[i]! + back);
+    stock[j] = tons(stock[j]! - back);
+    rows[i]!.held = tons((rows[i]!.held ?? 0) + back);
+  }
   book.trades = [];
   for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
     const q = shipped[i]![j]!;
@@ -414,13 +496,14 @@ export function openMarkets(state: RailGameState): RegionMarkets | undefined {
       return [id, { price: ref, stock, opening: stock, made: 0, used: 0, inward: 0, outward: 0, exported: 0, landed: 0, short: 0, plant: 1, fair: SPECS[good].home }];
     }));
     const book: GoodsBook = { scale, rows, trades: [], history: {} };
-    const ways = new Map<number, number[][]>();
+    const ways = new Map<number, Ways>();
+    const rates = chargesNow(state);
     const average = Object.fromEntries(plan.ids.map((id) => [id, 0])) as Record<string, number>;
     for (let k = WARM_UP; k > 0; k--) {
       const month = ((state.month - 1 - k) % 12 + 12) % 12 + 1;
       const then = { ...state, month };
       const boats = openShare(then);
-      if (!ways.has(boats)) ways.set(boats, carriage(then, network, plan, map, good));
+      if (!ways.has(boats)) ways.set(boats, carriage(then, network, plan, map, good, rates));
       settle(then, network, plan, good, book, y, ways.get(boats)!, true);
       // The wants are set, all alike, by what leaves the makers their usual price.
       const made = plan.ids.reduce((t, id) => t + rows[id]!.made, 0);
@@ -434,10 +517,85 @@ export function openMarkets(state: RailGameState): RegionMarkets | undefined {
     }
     for (const id of plan.ids) rows[id]!.fair = round(average[id]! / ref, 4);
     for (const id of plan.ids) book.history[id] = [rows[id]!.price];
+    learnUsual(state, network, plan, map, good, book);
     goods[good] = book;
   }
   const [year, month] = state.month === 1 ? [state.year - 1, 12] : [state.year, state.month - 1];
   return { year, month, goods };
+}
+
+/** The usual year of a book that has none: an ordinary one, run on a copy of it. */
+function learnUsual(state: RailGameState, network: Network, plan: RegionPlan, map: MarketMap, good: Good, book: GoodsBook): void {
+  if (good === 'iron') return;
+  const y = yearly(state, network, plan, map, good);
+  const rates = chargesNow(state);
+  const ref = ordinaryPrice(state, good);
+  const trial = structuredClone(book);
+  const usual = Object.fromEntries(plan.ids.map((id) => [id, { send: new Array<number>(12).fill(1), take: new Array<number>(12).fill(1) }]));
+  for (let k = 0; k < 12; k++) {
+    const then = { ...state, month: ((state.month - 1 + k) % 12) + 1 };
+    stands(good, monthBefore(then, plan, good, trial, y, true)).forEach((s, i) => {
+      usual[plan.ids[i]!]!.send[then.month - 1] = round(s.send, 4);
+      usual[plan.ids[i]!]!.take[then.month - 1] = round(s.take, 4);
+    });
+    settle(then, network, plan, good, trial, y, carriage(then, network, plan, map, good, rates), true);
+  }
+  book.usual = usual;
+  book.charge = {};
+  const { charge } = carriage(state, network, plan, map, good, rates);
+  plan.ids.forEach((a, i) => plan.ids.forEach((b, j) => { if (a !== b && Number.isFinite(charge[i]![j]!)) book.charge![`${a}>${b}`] = round(charge[i]![j]! / ref, 4); }));
+}
+
+/** What the railroads' grain and coal between each two regions comes to this month against the usual, keyed "from>to". */
+export function lanePulls(state: RailGameState, network: Network = worldOf(state).network): Partial<Record<Freight, Record<string, number>>> {
+  const map = marketMapOf(state.scenarioId);
+  const markets = marketsNow(state);
+  if (!map || !markets) return {};
+  const plan = planOf(network, map);
+  const rates = chargesNow(state);
+  const out: Partial<Record<Freight, Record<string, number>>> = {};
+  for (const good of ['grain', 'coal'] as const) {
+    const book = markets.goods[good];
+    if (!book.usual || !book.charge) continue;
+    const ref = ordinaryPrice(state, good);
+    const now = stands(good, monthBefore(state, plan, good, book, yearly(state, network, plan, map, good), false));
+    const { charge } = carriage(state, network, plan, map, good, rates);
+    const lanes: Record<string, number> = (out[good] = {});
+    plan.ids.forEach((a, i) => plan.ids.forEach((b, j) => {
+      const m = state.month - 1;
+      const usual = book.charge![`${a}>${b}`];
+      const freight = a === b || usual === undefined || !Number.isFinite(charge[i]![j]!) ? 0 : charge[i]![j]! / ref - usual;
+      lanes[`${a}>${b}`] = clamp((now[i]!.send / book.usual![a]!.send[m]!) * (now[j]!.take / book.usual![b]!.take[m]!) * Math.exp(-CHARGE_PULL * freight), ...PULL_RANGE);
+    }));
+  }
+  return out;
+}
+
+/** Shippers' habits move a little toward the month they have had. */
+function keepHabits(state: RailGameState, plan: RegionPlan, good: Good, book: GoodsBook, before: MonthBefore, ways: Ways): void {
+  if (!book.usual || !book.charge) return;
+  const m = state.month - 1;
+  const ref = ordinaryPrice(state, good);
+  stands(good, before).forEach((s, i) => {
+    const u = book.usual![plan.ids[i]!]!;
+    u.send[m] = round(u.send[m]! + HABIT * (s.send - u.send[m]!), 4);
+    u.take[m] = round(u.take[m]! + HABIT * (s.take - u.take[m]!), 4);
+  });
+  plan.ids.forEach((a, i) => plan.ids.forEach((b, j) => {
+    if (a === b || !Number.isFinite(ways.charge[i]![j]!)) return;
+    const now = ways.charge[i]![j]! / ref;
+    const was = book.charge![`${a}>${b}`] ?? now;
+    book.charge![`${a}>${b}`] = round(was + CHARGE_HABIT * (now - was), 5);
+  }));
+}
+
+/** The markets a month's freight is sized by, opened if the game has none, with the usual year of a save made before the railroads read them. Mutates the state. */
+export function readyMarkets(state: RailGameState, network: Network = worldOf(state).network): RegionMarkets | undefined {
+  const map = marketMapOf(state.scenarioId);
+  if (!map) return undefined;
+  const m = (state.regionMarkets ??= openMarkets(state)!);
+  for (const good of GOODS) if (good !== 'iron' && !m.goods[good].usual) learnUsual(state, network, planOf(network, map), map, good, m.goods[good]);
+  return m;
 }
 
 const opened = new WeakMap<RailGameState, RegionMarkets | undefined>();
@@ -453,10 +611,17 @@ export function marketsNow(state: RailGameState): RegionMarkets | undefined {
 export function regionMarketsMonth(state: RailGameState): void {
   const map = marketMapOf(state.scenarioId);
   if (!map) return;
-  const m = (state.regionMarkets ??= openMarkets(state)!);
   const { network } = worldOf(state);
+  const m = readyMarkets(state, network)!;
   const plan = planOf(network, map);
-  for (const good of GOODS) settle(state, network, plan, good, m.goods[good], yearly(state, network, plan, map, good), carriage(state, network, plan, map, good), false);
+  const rates = chargesNow(state);
+  for (const good of GOODS) {
+    const book = m.goods[good];
+    const y = yearly(state, network, plan, map, good);
+    const ways = carriage(state, network, plan, map, good, rates);
+    keepHabits(state, plan, good, book, monthBefore(state, plan, good, book, y, false), ways);
+    settle(state, network, plan, good, book, y, ways, false);
+  }
   m.year = state.year;
   m.month = state.month;
 }

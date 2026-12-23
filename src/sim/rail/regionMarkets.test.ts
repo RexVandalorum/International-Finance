@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MONTH_STAGES, endTurn, type MonthStage } from './month';
+import { endTurn } from './month';
 import { newRailGame, RAIL_SCENARIOS, type RailGameState } from './railGame';
 import { GOODS, marketsNow, openMarkets, ordinaryPrice, PRICE_CEILING, PRICE_FLOOR, regionMarketsMonth, regionOf, trade, type RegionMarkets } from './regionMarkets';
 import { parseSave, stringifySave } from './saveGame';
@@ -98,29 +98,6 @@ describe('the regional markets', () => {
     regionMarketsMonth(usual);
     regionMarketsMonth(bare);
     expect(bare.regionMarkets!.goods.grain.rows['new-york']!.price).toBeGreaterThan(usual.regionMarkets!.goods.grain.rows['new-york']!.price);
-  });
-
-  it('change nothing else in the game', () => {
-    const at = MONTH_STAGES.findIndex((s) => s.name === 'regionMarkets');
-    const stage = MONTH_STAGES[at] as { run: MonthStage['run'] };
-    const play = () => {
-      let g = opening(31);
-      for (let k = 0; k < 6; k++) g = endTurn(g);
-      return g;
-    };
-    const watched = play();
-    const own = stage.run;
-    let without: RailGameState;
-    try {
-      stage.run = () => {};
-      without = play();
-    } finally {
-      stage.run = own;
-    }
-    expect(watched.regionMarkets).toBeDefined();
-    expect(without.regionMarkets).toBeUndefined();
-    const { regionMarkets: _, ...rest } = watched;
-    expect(rest).toEqual(without);
   });
 
   it('come back from a save as they were, and open in a save that has none', () => {

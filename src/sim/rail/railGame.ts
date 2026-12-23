@@ -124,13 +124,14 @@ import { RIOT_WORK, riotRoads } from './gaugeRiot';
 import type { Freight, Gauge, Railroad, RailScenario, Segment } from './types';
 import { takeOvers } from './types';
 import { regaugeMonth, type Regauge } from './gauge';
-import { crossingService, recordCrossings, workOnCrossings, type BridgeAsk, type BridgeType, type BridgeWork, type Crossing } from './bridges';
+import { crossingService, crossingsOf, lostBridges, recordCrossings, workOnCrossings, type BridgeAsk, type BridgeType, type BridgeWork, type Crossing } from './bridges';
 import { brokerWorth, type BrokerAccount, type BrokerId } from './broker';
 import { type MergerMix, type MergerPayment } from './merger';
 import { trimSellOrders, type StandingOrder } from './orders';
 import { exchangeWorth, RAIL_WEEK_PULL, type Exchange } from './exchange';
 import { coin, setCurrency } from './money';
-import type { RegionMarkets } from './regionMarkets';
+import { hasRegionMarkets, lanePulls, readyMarkets, regionOf, type RegionMarkets } from './regionMarkets';
+import { HIRED_BOATS, segmentKeys, trackLimits, type BulkInput, type BulkTally } from './bulkFreight';
 import { initGrowth, sizesTraffic, startingSizes, tradeMix, trafficGrowth, type CityGrowthState } from './growth';
 import { publicFinds, type Find } from './resources';
 import { rivalShipments, type RivalWorks } from './capitalists';
@@ -550,6 +551,8 @@ export interface CompanyState {
   accounts: HalfYearAccount[];
   rateIndex: number;
   topFlows: CarriedFlow[];
+  /** On maps with regional markets: last month's tons of grain and coal offered to the road, carried by it, and offered that it could not take. */
+  bulk?: Partial<Record<Freight, BulkTally>>;
   /** On maps with far ends off the edge: what the road earned on traffic to and from them, by the road that carries it over the edge, month by month for the last twelve (oldest first). */
   through?: Record<string, number[]>;
   /** What each road that carries traffic over the edge earned last month on the through traffic this road handed it, by that road. */
@@ -1944,11 +1947,48 @@ export function localMonthlyRates(state: RailGameState): Record<string, LocalOpe
   return rates;
 }
 
+/** How the month's grain and coal answer to the regional markets and to the state of the track. */
+function bulkInput(state: RailGameState, { scenario, network }: World, plants: Record<string, Plant>): BulkInput | undefined {
+  if (!hasRegionMarkets(state)) return undefined;
+  const pulls = lanePulls(state, network);
+  const region = (city: string) => regionOf(state, city, network);
+  const broken: Record<string, number> = {};
+  if (state.crossings?.some((x) => x.out)) for (const rr of scenario.railroads) for (const x of crossingsOf(state, rr.id, network)) {
+    if (!x.out) continue;
+    for (const seg of rr.segments) if (seg.from === x.from && seg.to === x.to) for (const k of segmentKeys(rr.id, seg)) broken[k] = HIRED_BOATS;
+  }
+  return {
+    region,
+    pull: (from, to, freight) => pulls[freight]?.[`${region(from)}>${region(to)}`] ?? 1,
+    limit: trackLimits(scenario.railroads, (id) => plants[id]?.capacity ?? 1),
+    broken,
+  };
+}
+
+/** A lost bridge turns grain and coal away ton by ton, so the road's general loss from it is given back on them. */
+function bulkBoost(state: RailGameState, network: Network, boost: OperateInput['boost']): OperateInput['boost'] {
+  if (!state.crossings?.some((x) => x.out)) return boost;
+  const out = { ...boost };
+  for (const id of network.railroads.keys()) {
+    const k = lostBridges(state, id, network);
+    if (k < 1) out[id] = { ...out[id], grain: (out[id]?.grain ?? 1) / k, coal: (out[id]?.coal ?? 1) / k };
+  }
+  return out;
+}
+
+/** The harvest's weight on the grain traffic. Where there are regional markets they carry it. */
+export function harvestTrade(state: RailGameState): number {
+  return hasRegionMarkets(state) ? 1 : grainTrade(state);
+}
+
 /** Everything a month of operations is given, from the roads' plant and the month's wobble in trade. */
 export function monthInput(state: RailGameState, world: World, plants: Record<string, Plant>, budgets: Record<string, ReturnType<typeof renewals>>, freightNoise: Record<Freight, number>): OperateInput {
   const { network, flows } = world;
+  const local = localInputs(state, world, plants);
+  const bulk = bulkInput(state, world, plants);
   return {
-    ...localInputs(state, world, plants),
+    ...local,
+    ...(bulk ? { bulk, boost: bulkBoost(state, network, local.boost) } : {}),
     flows,
     rates: rates(state),
     mix: tradeMix(state),
@@ -1976,11 +2016,16 @@ export function operate(state: RailGameState, rng: Rng): void {
   for (const [id, c] of Object.entries(state.companies)) c.tech ??= plantOf(state, id, world).tech;
   const plants = Object.fromEntries(Object.keys(state.companies).map((id) => [id, plantOf(state, id, world)]));
   const budgets = monthBudgets(state, world);
-  const input = monthInput(state, world, plants, budgets, grainNoise(noise(rng), grainTrade(state)));
+  const markets = readyMarkets(state, world.network);
+  const input = monthInput(state, world, plants, budgets, grainNoise(noise(rng), harvestTrade(state)));
   const traffic = operateMonth(input);
   const accrued = state.operatingAccrual;
   if (accrued && (accrued.year !== state.year || accrued.month !== state.month || accrued.days !== daysIn(state.year, state.month))) throw new Error('Cannot settle an incomplete daily operating ledger.');
   recordRebates(state, traffic.rebates);
+  if (markets && traffic.bulk) for (const good of ['grain', 'coal'] as const) {
+    // The markets settle later in the month, and find what the roads could not move still waiting.
+    markets.goods[good].waiting = Object.fromEntries(Object.entries(traffic.bulk.lanes[good] ?? {}).filter(([, [want, left]]) => left > 0.001 * want).map(([k, [want, left]]) => [k, Math.round((left / want) * 10000) / 10000]));
+  }
   const level = difficultyOf(state).revenue * revenueTrait(state);
   for (const [id, result] of Object.entries(traffic.results)) {
     const c = state.companies[id]!;
@@ -1995,6 +2040,9 @@ export function operate(state: RailGameState, rng: Rng): void {
     c.treasury += rounded.net - (local?.posted ?? 0);
     if (c.results.length > HISTORY) c.results.splice(0, c.results.length - HISTORY);
     c.topFlows = (traffic.topFlows[id] ?? []).map(flow => ({ ...flow, revenue: flow.revenue * roadLevel }));
+    if (traffic.bulk) {
+      c.bulk = Object.fromEntries(Object.entries(traffic.bulk.roads[id] ?? {}).map(([f, t]) => [f, t.map(Math.round)]));
+    }
     if (traffic.through) keepThrough(c, traffic.through[id], c.controller === PLAYER ? level : 1);
     if (traffic.handed?.[id]) c.handed = Object.fromEntries(Object.entries(traffic.handed[id]!).map(([k, v]) => [k, Math.round(v * (state.companies[k]?.controller === PLAYER ? level : 1))]));
     else delete c.handed;

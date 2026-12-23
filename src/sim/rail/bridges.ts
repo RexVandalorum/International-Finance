@@ -187,6 +187,13 @@ export function crossingService(state: RailGameState, railroad: string, network?
   return Math.max(0.4, f);
 }
 
+/** The part of that put down to lost bridges alone. */
+export function lostBridges(state: RailGameState, railroad: string, network: Network): number {
+  const lost = state.crossings?.length ? crossingsOf(state, railroad, network).filter((x) => x.out) : [];
+  const all = lost.length ? routeMiles(network.railroads.get(railroad)!) : 0;
+  return lost.reduce((f, x) => f * (1 - OUT_DRAG * crossingWeight(x.miles, all)), 1);
+}
+
 /** Why a crossing can't be put in with this kind of bridge, or null. */
 export function crossingProblem(state: RailGameState, railroad: string, from: string, to: string, river: string, type: BridgeType, repair = false): string | null {
   if (!canManage(state, railroad)) return 'You do not run this road.';

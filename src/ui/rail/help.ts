@@ -363,8 +363,12 @@ export const HELP = {
   },
   goods: {
     title: 'Goods by region',
-    game: 'What a ton of grain, coal or pig iron fetches at each trade center, and what is in store there. Each town trades at the center nearest to it. Farms, mines and furnaces fill the stores, people and works draw them down, and merchants carry a good wherever it fetches more than it costs at home and the freight there. Prices rise where the stores run low. When the lakes and canals freeze, grain piles up in the West and grows costly in the East. The freight counted is what the railroads charge now, so cheap rates bring two markets closer together. Click a market for its month line by line. For now these are quotations to read. Railroad freight still follows the size of the towns, and your works still sell at the country\'s price.',
+    game: 'What a ton of grain, coal or pig iron fetches at each trade center, and what is in store there. Each town trades at the center nearest to it. Farms, mines and furnaces fill the stores, people and works draw them down, and merchants carry a good wherever it fetches more than it costs at home and the freight there. Prices rise where the stores run low. When the lakes and canals freeze, grain piles up in the West and grows costly in the East. The freight counted is what the railroads charge now, so cheap rates bring two markets closer together. Click a market for its month line by line. Grain and coal on the railroads follow these markets. A big crop, a cheap market at one end, a costly one at the other or a cut in rates sends more over the line. What the roads have no room for waits in store, so it grows cheaper where it is and more costly where it was going. Your works still sell at the country\'s price.',
     history: 'Chicago\'s Board of Trade dates from 1848.',
+  },
+  carsWanted: {
+    title: 'Grain and coal',
+    game: 'What shippers offered this road last month and what it carried. How much they have to send depends on the crop, the mines and the prices at each end, which are under Goods in Markets. Grain and coal take the room other freight and the passengers leave. A division takes no more once it is a quarter over what its track should carry. A strike or a lost bridge turns much of it away as well. Shippers then try the next road, and the boats if the water is open, and the rest waits. A second track, a new bridge or better engines win it back.',
   },
   barons: {
     title: 'The barons',
