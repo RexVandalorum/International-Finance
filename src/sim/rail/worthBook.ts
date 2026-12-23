@@ -1,6 +1,6 @@
 import { markPrice, worldOf, type RailAction, type RailGameState } from './railGame';
 import { exchangeOf, instrument } from './exchange';
-import { railShortEquity } from './railShort';
+import { railShortEquity, railShortValue } from './railShort';
 import { borrowerShort, loansOut, RECEIVER_SETTLES } from './lending';
 import { isDirectorLoan } from './directorLoans';
 import { brokerWorth } from './broker';
@@ -232,7 +232,7 @@ export const PART_LABEL: Record<PartId, string> = {
   cash: 'Cash',
   shares: 'Shares at the market',
   exchange: 'On the Exchange',
-  railShorts: 'Railroad shares sold short',
+  railShorts: 'Short sales, with your broker',
   bonds: 'Railroad bonds',
   lent: 'Money you have lent',
   broker: 'With your broker',
@@ -245,6 +245,21 @@ export const PART_LABEL: Record<PartId, string> = {
   marginLoan: 'Owed to your broker',
   personalLoan: 'Owed to your banker',
   backers: 'Your backers\' capital',
+};
+
+const usd = (x: number) => `$${Math.round(x).toLocaleString('en-US')}`;
+
+/** What a line counts, where its figure is easy to misread. */
+const PART_TIP: Partial<Record<PartId, (state: RailGameState) => string | undefined>> = {
+  railShorts: (state) => {
+    const all = Object.keys(state.railShorts ?? {});
+    if (!all.length) return undefined;
+    const deposit = all.reduce((s, id) => s + state.railShorts![id]!.deposit, 0);
+    const proceeds = all.reduce((s, id) => s + state.railShorts![id]!.proceeds, 0);
+    const buyBack = all.reduce((s, id) => s + railShortValue(state, id), 0);
+    const gain = proceeds - buyBack;
+    return `What you would get back if you bought in today. Your own ${usd(deposit)} put up with the broker, ${gain >= 0 ? 'plus' : 'less'} ${usd(Math.abs(gain))} ${gain >= 0 ? 'gained' : 'lost'} on the sale. Sold for ${usd(proceeds)}, buying back would cost ${usd(buyBack)}.`;
+  },
 };
 
 /** What came in, went out or was marked up or down, and why. */
@@ -262,6 +277,8 @@ export interface WorthLine {
   before: number;
   /** What changed the line over the period, largest first: null when the books do not go back that far. */
   changes: WorthChange[] | null;
+  /** A word on what the line counts, for its tooltip. */
+  tip?: string;
 }
 
 /** How each kind of thing comes and goes, in words. */
@@ -291,7 +308,8 @@ export function worthLines(state: RailGameState, n: number, names: (railroad: st
     const v1 = now.parts[id] ?? 0;
     const v0 = then?.parts[id] ?? 0;
     if (Math.abs(v1) < 0.5 && Math.abs(v0) < 0.5) continue;
-    lines.push({ id, label: PART_LABEL[id], now: v1, before: then ? v0 : v1, changes: then ? changesOf(id, then, now, deals, state, end) : null });
+    const tip = PART_TIP[id]?.(state);
+    lines.push({ id, label: PART_LABEL[id], now: v1, before: then ? v0 : v1, changes: then ? changesOf(id, then, now, deals, state, end) : null, ...(tip ? { tip } : {}) });
   }
   return lines;
 }

@@ -20,6 +20,11 @@ describe('shorts in the report', () => {
     // Shorts come after what you hold long.
     expect(r.positions.findIndex((x) => x.short)).toBeGreaterThanOrEqual(r.positions.filter((x) => !x.short).length);
     expect(r.dealings.some((d) => d.short && d.side === 'sell' && d.railroad === id)).toBe(true);
+    // The account line counts the deposit plus the gain, and says so, since it differs from the holding's gain.
+    const s = g.railShorts![id]!;
+    const line = r.worthLines.find((l) => l.id === 'railShorts')!;
+    expect(line.now).toBeCloseTo(s.deposit + s.proceeds - 100 * g.companies[id]!.price, 2);
+    expect(line.tip).toContain(`$${Math.round(s.deposit).toLocaleString('en-US')} put up`);
   });
 
   it('lists Exchange shorts too', () => {
