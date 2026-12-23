@@ -29,7 +29,7 @@ export function LegislaturesSection({ network, game, act, onSelect }: {
           <input type="checkbox" checked={floating} onChange={(e) => setFloating(e.target.checked)} /> Float
         </label>
       </h3>
-      <LaskerInquiry game={game} act={act} />
+      <LaskerInquiry game={game} act={act} panel />
       {floating
         ? <p className="quiet small">In its own window.</p>
         : <LegislaturesBody network={network} game={game} act={act} onSelect={onSelect} />}
