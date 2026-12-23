@@ -106,10 +106,11 @@ import { corpOfficersMonth } from './corpOfficers';
 import { industryMonth } from './industry';
 import { shippingMonth } from './shipping';
 import { lineOfficersMonth } from './lineOfficers';
-import { regionMarketsMonth } from './regionMarkets';
+import { harvestNews, regionMarketsMonth } from './regionMarkets';
 import { roadUse } from './worksFinance';
 import { yearlyPriceChange } from './prices';
 import { nationOf } from './era';
+import { shockNews } from './marketShocks';
 import { YEARLY_RATE_DRIFT, YEARLY_COST_DRIFT, RATE_SQUEEZE, worldOf, getRailScenario, type RailNews, type NewsFrom, sentBy, stampDays, type RailGameState, bondsMonth, railNetWorth, fillPrice, roadDelays, operate, closeHalf, movePrices, moveConditions, rivalDoubling, plantNews, buildLines, accrueConstructionDay, checkSolvency, advance, endYearOf, roadNames, seasonNews } from './railGame';
 
 /** What a stage of the month works on. */
@@ -305,7 +306,7 @@ export const MONTH_STAGES: readonly MonthStage[] = [
       capitalistsMonth(next, side, news);
     },
   },
-  // The regions' ledgers of grain, coal and iron. They only watch: no other stage reads them.
+  // The regions' ledgers of grain, coal and iron. The next month's freight and the commodity pits read them.
   { name: 'regionMarkets', run: ({ next }) => regionMarketsMonth(next) },
   { name: 'lots', run: ({ next, news }) => lotsMonth(next, news), book: 'Town lots' },
   // What you owe the banker and your backers is reckoned once the month's money is in: dividends, coupons, salaries, the shell's profits.
@@ -371,7 +372,7 @@ export function endTurn(state: RailGameState): RailGameState {
     growCities(next, news);
     if (next.month === 1) promotePlaces(next, news);
     { const at = news.length; const portrait=reporterPortrait(next,'wire'); newsEdgeMonth(next, news); sentBy(news, at, 'wire',portrait); }
-    news.unshift(...seasonNews(next.month, next));
+    news.unshift(...seasonNews(next.month, next), ...harvestNews(next), ...shockNews(next));
     openMeetings(next, news);
     callBoards(next, news);
     watchTills(next, tills, state.month, news);

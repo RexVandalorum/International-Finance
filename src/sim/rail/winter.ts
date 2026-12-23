@@ -1,8 +1,10 @@
 import { isGateway, isMania, isSouth, isGermany } from './era';
 import { hash } from './executives';
+import { marketMapOf } from './scenarios/marketRegions';
 import { riversOpen, waterOpen } from './traffic';
 
-// The winters on the lakes. In the Gateway to Chicago each winter has its own
+// The winters on the lakes. In the Gateway to Chicago, and wherever the regional
+// markets are kept, each winter has its own
 // severity: a hard one lays the boats up by the middle of November and holds the
 // ice into May, a mild one lets them run until Christmas and go out again in
 // March. While the boats are laid up the grain must go east by rail, so a long
@@ -25,6 +27,16 @@ const REMEMBERED: Record<number, number> = {
   1872: 0.7,
 };
 
+/**
+ * The winters of the Trunk Line Wars, by how late the ice let the first boats
+ * out of Buffalo the next spring. The harbor's record runs from the sixteenth of
+ * March in 1878 to the twelfth of May in 1875.
+ */
+const AT_BUFFALO: Record<number, number> = {
+  1864: 0.4, 1865: 0.2, 1866: 0.1, 1867: -0.2, 1868: 0.5, 1869: 0, 1870: -0.6, 1871: 0.8, 1872: 0.5, 1873: 0.1,
+  1874: 1, 1875: 0.7, 1876: 0, 1877: -1, 1878: 0.3, 1879: -1, 1880: 0.6,
+};
+
 export interface WinterGame {
   seed: number;
   scenarioId: string;
@@ -35,13 +47,18 @@ export interface WinterGame {
 
 /** Whether this game's winters vary from year to year. */
 export function variableWinters(state: Pick<WinterGame, 'scenarioId'>): boolean {
-  return isGateway(state.scenarioId);
+  return isGateway(state.scenarioId) || !!marketMapOf(state.scenarioId);
+}
+
+/** Whether the weather, the strikes and the floods come as the record has them: always, but in a sandbox played by the dice or on a moved calendar. */
+export function onRecord(state: Pick<WinterGame, 'sandbox'>): boolean {
+  return !state.sandbox || (!!state.sandbox.history && !(state.sandbox.shift ?? 0));
 }
 
 /** How hard the winter that begins in `winter` is, from -1 (mild) to 1 (hard). */
 export function winterSeverity(state: WinterGame, winter: number): number {
-  const history = !state.sandbox || (state.sandbox.history && !(state.sandbox.shift ?? 0));
-  if (history && REMEMBERED[winter] !== undefined) return REMEMBERED[winter]!;
+  const record = isGateway(state.scenarioId) ? REMEMBERED : AT_BUFFALO;
+  if (onRecord(state) && record[winter] !== undefined) return record[winter]!;
   // Two draws, so that middling winters are the commonest.
   return hash(`${state.seed}|winter|${winter}|a`) + hash(`${state.seed}|winter|${winter}|b`) - 1;
 }

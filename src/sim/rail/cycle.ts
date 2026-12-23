@@ -61,7 +61,7 @@ export function strainPremium(state: RailGameState): number {
 }
 
 /** A bell curve from the seed, so the same year always has the same crop. */
-function bell(key: string): number {
+export function bell(key: string): number {
   const u = Math.max(1e-9, hash(`${key}|u`));
   return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * hash(`${key}|v`));
 }

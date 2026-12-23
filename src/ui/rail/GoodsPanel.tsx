@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { GOODS, GOOD_LABEL, marketsNow, ordinaryPrice, type Good, type GoodsRow } from '../../sim/rail/regionMarkets';
+import { GOODS, GOOD_LABEL, marketsNow, ordinaryPrice, regionNotes, type Good, type GoodsRow } from '../../sim/rail/regionMarkets';
 import { coin } from '../../sim/rail/money';
 import { worldOf, type RailGameState } from '../../sim/rail/railGame';
 import { formatDate } from '../format';
@@ -44,6 +44,7 @@ export function GoodsPanel({ game, onMap, mapOn }: { game: RailGameState; onMap:
   if (!markets) return null;
   const { network } = worldOf(game);
   const book = markets.goods[good];
+  const notes = regionNotes(game, good);
   const name = (id: string) => network.cities.get(id)?.name ?? id;
   const lines: Line[] = Object.entries(book.rows).map(([id, row]) => {
     const history = book.history[id] ?? [];
@@ -79,7 +80,7 @@ export function GoodsPanel({ game, onMap, mapOn }: { game: RailGameState; onMap:
             const shown = open === l.id;
             return [
               <tr key={l.id} className={shown ? 'open' : ''}>
-                <td><button type="button" className="link" aria-expanded={shown} onClick={() => setOpen(shown ? null : l.id)}>{l.name}</button></td>
+                <td><button type="button" className="link" aria-expanded={shown} onClick={() => setOpen(shown ? null : l.id)}>{l.name}</button>{notes[l.id]?.map((n) => <span key={n.tip} className="tag" data-tip={n.tip}>{n.label}</span>)}</td>
                 <td className="num"><strong>{tonPrice(l.row.price)}</strong></td>
                 <td className={`num ${l.move > 0 ? 'up' : l.move < 0 ? 'down' : 'quiet'}`}>{signedPct(l.move)}</td>
                 <td className="num">{tonsOf(l.row.stock)}</td>

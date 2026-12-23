@@ -6,6 +6,7 @@ import { coin } from './money';
 import { routeMiles, type Network } from './network';
 import { billDue, billingOf, opensNow, type Billing } from './constructionAccrual';
 import { canManage, cashDue, payContract, receivershipLimit, takeUpWork, worldOf, type RailGameState, type RailNews } from './railGame';
+import { floodsNow } from './marketShocks';
 import { BRIDGE_RULES, bridgeOpens, isMajorRiver, nearRiver } from './rivers';
 import type { City, Railroad, Segment } from './types';
 
@@ -276,6 +277,8 @@ const DEFER_FERRY = 24;
 
 /** How much more likely a loss is in each month: the spring freshets, the ice in winter, little in the dry months. */
 const SEASON = [1.2, 1.2, 2.4, 2.4, 2, 1.4, 0.4, 0.3, 0.3, 0.4, 0.5, 0.9];
+/** How much likelier still when that river is in flood. */
+const HIGH_WATER = 4;
 /** The months the boats run. */
 const NAVIGATION = [0, 0, 0.6, 1.4, 1.5, 1.5, 1.4, 1.4, 1.4, 1.4, 1.2, 0.4];
 
@@ -373,6 +376,7 @@ function disasters(state: RailGameState, news: RailNews[]): void {
   const now = turnOf(state);
   const season = SEASON[state.month - 1] ?? 1;
   const boats = NAVIGATION[state.month - 1] ?? 1;
+  const high = new Set(floodsNow(state).map((r) => r.name));
   for (const [id, c] of Object.entries(state.companies)) {
     const rr = network.railroads.get(id);
     if (!rr?.segments.length) continue;
@@ -383,7 +387,7 @@ function disasters(state: RailGameState, news: RailNews[]): void {
       // A road let run down loses its bridges sooner; one kept up, later.
       const care = Math.max(0.5, 1.6 - c.condition);
       const roll = hash(`${state.seed}|bridge|${now}|${id}|${pairOf(x.from, x.to)}|${x.river}`);
-      const flood = (t.washout * season) / 12;
+      const flood = (t.washout * season * (high.has(x.river) ? HIGH_WATER : 1)) / 12;
       const ram = BRIDGE_RULES[x.river]?.navigable ? (t.ram * boats) / 12 : 0;
       const fire = t.fire / 12;
       const odds = [['flood', flood], ['steamboat', ram], ['fire', fire]] as const;

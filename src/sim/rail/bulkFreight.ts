@@ -26,9 +26,11 @@ export interface BulkInput {
   region: (city: string) => string | undefined;
   /** What a shipment between two towns comes to against the usual, by the markets at each end and the freight between them. */
   pull: (from: string, to: string, freight: Freight) => number;
+  /** The same between each two regions, keyed "from>to". */
+  lanes?: Partial<Record<Freight, Record<string, number>>>;
   /** Tons a month each stretch of track takes at the most, by density key. */
   limit: Record<string, number>;
-  /** Share of what is offered that gets over a stretch whose bridge is down. */
+  /** Share of what is offered that gets over a stretch whose bridge is down or whose track is under water. */
   broken: Record<string, number>;
 }
 
