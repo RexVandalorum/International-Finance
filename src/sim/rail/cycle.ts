@@ -1,6 +1,7 @@
 import { PLAYER } from './control';
 import { hash } from './executives';
 import type { RailGameState, RailNews } from './railGame';
+import { founders } from './boom';
 import { isMania, inNation, isGermany } from './era';
 
 // The business cycle. Good times breed their own end: when trade is brisk,
@@ -371,5 +372,6 @@ export function cycleMonth(state: RailGameState, news: RailNews[]): void {
     c.warned -= 1;
     if (c.warned < 0) news.push({ kind: 'finance', text: 'Money is easy again. The banks have more than they can lend, and good paper passes at low rates.' });
   }
-  if (c.strain > PANIC_STRAIN && hash(`${state.seed}|panic|${state.year}|${state.month}`) < (c.strain - PANIC_STRAIN) * PANIC_CHANCE) panic(state, c, news);
+  // While the founders' fever holds, nobody in Berlin will hear of a panic.
+  if (c.strain > PANIC_STRAIN && founders(state) < 0.3 && hash(`${state.seed}|panic|${state.year}|${state.month}`) < (c.strain - PANIC_STRAIN) * PANIC_CHANCE) panic(state, c, news);
 }

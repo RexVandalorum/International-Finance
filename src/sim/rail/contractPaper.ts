@@ -1,4 +1,4 @@
-import { CONTRACTOR_STOCK_PRICE, payMix, type ContractTerms } from './building';
+import { CONTRACTOR_STOCK_PRICE, GENERAL, payMix, type ContractTerms } from './building';
 import { bondRoom, bondTerms, parOf, type CompanyState, type RailGameState } from './railGame';
 
 // What the contractors will take in paper. A contractor is paid in a road's
@@ -64,6 +64,8 @@ export function contractorBondTerms(state: RailGameState, railroad: string, amou
 
 /** How a month's bill is actually paid: the paper the terms ask for, so far as the contractors will take it, and cash for the rest. */
 export function contractSplit(state: RailGameState, railroad: string, terms: ContractTerms | undefined, spend: number): PaperSplit {
+  // A general contractor takes nothing else, and stops when he cannot sell it (payTrack).
+  if (terms?.contractor === GENERAL) return { cash: 0, bonds: 0, stock: spend, bondRate: 0, construction: false, refused: {} };
   const c = state.companies[railroad]!;
   const m = payMix(terms);
   const refused: PaperSplit['refused'] = {};

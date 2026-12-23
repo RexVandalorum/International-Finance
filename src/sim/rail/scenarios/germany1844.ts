@@ -330,7 +330,8 @@ const barons: Baron[] = [
     },
   },
   {
-    id: 'strousberg', name: 'Bethel Henry Strousberg', born: 1823, color: '#c2551d', cash: 300_000, arrives: 1862, arrivesMonth: 6, debut: 'found',
+    id: 'strousberg', name: 'Bethel Henry Strousberg', born: 1823, color: '#c2551d', cash: 300_000, arrives: 1862, arrivesMonth: 6, debut: 'found', leaves: 1875, leavesMonth: 10, heir: 'adolph',
+    leavesText: 'Dr. Strousberg is bankrupt. A Moscow bank that had lent him millions has failed, the Russians have locked him up, and his palace in the Wilhelmstrasse, his pictures and his ironworks are for sale. Adolph von Hansemann takes his railroads for a small part of what they cost.',
     arrivesText: 'Dr. Bethel Henry Strousberg, lately an insurance agent and editor in London, has got English builders a concession for a railroad in East Prussia. He says he can build any line in Germany without money.',
     blurb: 'Born in East Prussia, bred in London, and back with a doctorate nobody can trace. He pays his builders in shares at par, and lets them sell for what they can get.',
     aims: {
@@ -357,7 +358,7 @@ export const germany1844: RailScenario = {
   name: 'Iron and Empire',
   region: 'Germany',
   startYear: 1844,
-  endYear: 1871,
+  endYear: 1878,
   startingCash: 200_000,
   currency: 'ℳ',
   opening: 'There is no Germany. There are thirty-nine governments, a customs union, and twenty short railroads that stop at each other\'s borders.',

@@ -281,7 +281,7 @@ export const GERMAN_WORDS: Partial<Record<ProjectKind, { label: string; blurb: s
 export const noChamber = (body: string, year: number): boolean => body !== REICHSTAG && (body !== 'Prussia' || year < 1849);
 
 /** When the Reichstag was chosen: the North German one twice, and the Empire's first (eventsGermany.ts has the news of them). */
-export const REICHSTAG_ELECTIONS: readonly (readonly [number, number])[] = [[1867, 2], [1867, 8], [1871, 3], [1874, 1]];
+export const REICHSTAG_ELECTIONS: readonly (readonly [number, number])[] = [[1867, 2], [1867, 8], [1871, 3], [1874, 1], [1877, 1], [1878, 7]];
 
 /** When Prussia chose its deputies, with a word on each. */
 export const PRUSSIAN_ELECTIONS: { year: number; month: number; note: string }[] = [
@@ -296,4 +296,6 @@ export const PRUSSIAN_ELECTIONS: { year: number; month: number; note: string }[]
   { year: 1866, month: 7, note: 'They voted on the day of Königgrätz, before the news of it came in. The Conservatives gain a hundred seats and the Progress men lose half of theirs.' },
   { year: 1867, month: 11, note: 'The provinces taken last year vote for the first time. The National Liberals, who have made their peace with Bismarck, are the party to be seen with.' },
   { year: 1870, month: 11, note: 'Half the voters are in France. The Catholics have formed a party of their own, and call it the Center.' },
+  { year: 1873, month: 11, note: 'The Conservatives are cut to pieces over the Church laws, and the National Liberals have nearly half the chamber. The Center gains too. Nobody has campaigned on the price of shares.' },
+  { year: 1876, month: 10, note: 'Little changes. The Conservatives have a new party and a new program, and the men of iron and rye are heard talking to each other.' },
 ];

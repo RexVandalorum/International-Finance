@@ -20,14 +20,15 @@ const GERMAN_PARTIES: Record<string, PartySpec> = {
   dSD: { name: 'Socialist', plural: 'Socialists', color: '#a01f1f', rail: -0.2, aid: 0, reg: 0.5, corp: -0.3, tip: 'Bebel, Liebknecht and a handful of others, elected by working men who can vote for the Reichstag and not for much else' },
   dGU: { name: 'Hanoverian', plural: 'Hanoverians', color: '#8a7a4a', rail: 0, aid: 0, reg: 0.1, corp: 0, tip: 'Men who still drink the health of the blind King in Vienna' },
   dDA: { name: 'Danish', plural: 'Danish members', color: '#b0605a', rail: 0, aid: 0, reg: 0, corp: 0, tip: 'North Schleswig, which was promised a vote on where it belongs' },
+  dEL: { name: 'Alsatian', plural: 'Alsatians', color: '#7d6aa8', rail: 0, aid: 0.1, reg: 0, corp: 0, tip: 'Members from Alsace and Lorraine, sent to Berlin mostly to protest that they are there' },
   dUN: { name: 'Unattached', plural: 'Unattached members', color: '#8c8c84', rail: 0.1, aid: 0.1, reg: 0.1, corp: 0, tip: 'Members who sit with nobody' },
 };
 
 /** Members taking their seats, by the chamber's own rough counts: 1847 is the United Diet, 1848 the National Assembly. */
-const PRUSSIAN_CHAMBER = '1830 dGV100; 1847.25 dKO55 dAL45; 1848.35 dDE40 dAL32 dKO20 dCA8; 1849.1 dKO38 dAL22 dDE36 dPO4; 1849.6 dKO52 dAL38 dCA6 dPO4; 1852.85 dKO54 dAL22 dCA18 dPO6; 1855.75 dKO62 dAL16 dCA15 dPO7; 1858.9 dAL56 dKO17 dCA17 dPO5 dLZ5; 1861.95 dFP30 dAL26 dLZ15 dCA16 dKO5 dPO8; 1862.35 dFP38 dLZ28 dAL12 dCA9 dKO4 dPO9; 1863.8 dFP40 dLZ30 dAL3 dCA8 dKO11 dPO8; 1866.55 dKO136 dFP95 dLZ53 dAL32 dPO21 dCA15; 1867.85 dKO123 dNL97 dFK54 dFP45 dLZ32 dAL24 dPO16 dDA2 dUN39; 1870.85 dKO114 dNL111 dZE52 dFK50 dFP48 dPO19 dDA2 dUN36';
+const PRUSSIAN_CHAMBER = '1830 dGV100; 1847.25 dKO55 dAL45; 1848.35 dDE40 dAL32 dKO20 dCA8; 1849.1 dKO38 dAL22 dDE36 dPO4; 1849.6 dKO52 dAL38 dCA6 dPO4; 1852.85 dKO54 dAL22 dCA18 dPO6; 1855.75 dKO62 dAL16 dCA15 dPO7; 1858.9 dAL56 dKO17 dCA17 dPO5 dLZ5; 1861.95 dFP30 dAL26 dLZ15 dCA16 dKO5 dPO8; 1862.35 dFP38 dLZ28 dAL12 dCA9 dKO4 dPO9; 1863.8 dFP40 dLZ30 dAL3 dCA8 dKO11 dPO8; 1866.55 dKO136 dFP95 dLZ53 dAL32 dPO21 dCA15; 1867.85 dKO123 dNL97 dFK54 dFP45 dLZ32 dAL24 dPO16 dDA2 dUN39; 1870.85 dKO114 dNL111 dZE52 dFK50 dFP48 dPO19 dDA2 dUN36; 1873.85 dNL174 dZE88 dFP68 dFK35 dKO30 dPO18 dDA2 dUN17; 1876.8 dNL169 dZE89 dFP63 dKO41 dFK35 dPO15 dDA2 dUN19';
 
-/** The Reichstag by seats: the North German one from 1867, whose members every grown man chose by secret ballot, and the Empire's first from March 1871. */
-const REICHSTAG_SEATS = '1830 dNL80 dKO72 dFK36 dFP32 dUN32 dAL15 dPO11 dCA8 dSD6 dGU4 dDA1; 1871.15 dNL117 dZE61 dKO57 dFP45 dFK37 dLR33 dPO13 dAL9 dGU7 dSD2 dDA1';
+/** The Reichstag by seats: the North German one from 1867, whose members every grown man chose by secret ballot, and the Empire's from March 1871. */
+const REICHSTAG_SEATS = '1830 dNL80 dKO72 dFK36 dFP32 dUN32 dAL15 dPO11 dCA8 dSD6 dGU4 dDA1; 1871.15 dNL117 dZE61 dKO57 dFP45 dFK37 dLR33 dPO13 dAL9 dGU7 dSD2 dDA1; 1874.05 dNL155 dZE91 dFP49 dFK33 dKO22 dEL15 dPO14 dSD9 dGU4 dUN4 dDA1; 1877.05 dNL128 dZE93 dKO40 dFK38 dFP35 dEL15 dPO14 dSD12 dGU4 dUN17 dDA1; 1878.55 dNL99 dZE94 dKO59 dFK57 dFP26 dEL15 dPO14 dGU10 dSD9 dUN13 dDA1';
 
 onEra((id) => {
   if (!isGermany(id)) return;

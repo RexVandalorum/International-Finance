@@ -1,3 +1,4 @@
+import { answerInquiry, inquiryProblem } from '../boom';
 import { BRIEFS, railBoardHire } from '../boardHire';
 import {
   canTakeControl, controllerName,
@@ -155,6 +156,12 @@ export function roadsStep(state: RailGameState, action: RailAction): RailGameSta
       if (!['guarantee', 'shares', 'management'].includes(action.ask) || crownAskProblem(state, action.railroad, action.ask)) return state;
       const next = structuredClone(state);
       askCrown(next, action.railroad, action.ask, next.news);
+      return next;
+    }
+    case 'lasker': {
+      if ((action.answer !== 'settle' && action.answer !== 'stand') || inquiryProblem(state, action.answer)) return state;
+      const next = structuredClone(state);
+      answerInquiry(next, action.answer, next.news);
       return next;
     }
     case 'coalRate': {

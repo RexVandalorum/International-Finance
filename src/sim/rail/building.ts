@@ -95,8 +95,9 @@ export interface PayMix {
   stock: number;
 }
 
-/** The mix a contract is paid in: its own, or the one way of paying older saves named. */
-export function payMix(spec: { payment?: Payment; mix?: PayMix } | undefined): PayMix {
+/** The mix a contract is paid in: its own, or the one way of paying older saves named. A general contractor is paid in shares and nothing else. */
+export function payMix(spec: { contractor?: string; payment?: Payment; mix?: PayMix } | undefined): PayMix {
+  if (spec?.contractor === GENERAL) return { cash: 0, bonds: 0, stock: 1 };
   const m = spec?.mix;
   if (m) {
     const c = Math.max(0, Number(m.cash) || 0);
@@ -156,7 +157,7 @@ const GERMAN_CONTRACTOR_WORDS: Record<string, { name: string; blurb: string }> =
   local: { name: 'Local contractors', blurb: 'Master masons and carpenters along the route, each with a mile or two to build under your own engineer. Fair prices and steady work.' },
   casement: { name: 'Wiebe and Sons', blurb: 'They march their gangs from line to line with their own barracks, kitchens and paymaster, and grade faster than anyone in Prussia. The northern plain suits them best.' },
   crocker: { name: 'Pfeiffer and Company', blurb: 'Black Forest and Harz men who learned their trade in the mines and will tunnel through anything. They are not cheap, and they keep their own books.' },
-  bascom: { name: 'Lammfromm and Partners', blurb: 'The lowest tender in every district. Their bills have a way of growing, and their ballast of shrinking.' },
+  bascom: { name: 'Windig and Partners', blurb: 'The lowest tender in every district. Their bills have a way of growing, and their ballast of shrinking.' },
 };
 onEra((id) => {
   CONTRACTORS.forEach((c, i) => Object.assign(c, AMERICAN_CONTRACTORS[i], inNation<Record<string, { name: string; blurb: string }>>(id, {}, BRITISH_CONTRACTOR_WORDS, GERMAN_CONTRACTOR_WORDS)[c.id] ?? {}));
@@ -165,7 +166,11 @@ onEra((id) => {
 /** Your own construction company: it sublets the work at cost and keeps the markup for you. */
 export const SHELL_CONTRACTOR: Contractor = { id: 'shell', name: 'Your construction company', blurb: 'It sublets the work to honest gangs at cost and sends you the difference.', price: 1, pace: 1, honesty: 1, hills: 1 };
 
-export const contractorById = (id: string | undefined): Contractor => (id === 'shell' ? SHELL_CONTRACTOR : CONTRACTORS.find((c) => c.id === id) ?? CONTRACTORS[0]!);
+/** The contractor of the founders' years, who takes a whole line for a round sum in new shares at par (boom.ts). */
+export const GENERAL = 'general';
+export const GENERAL_CONTRACTOR: Contractor = { id: GENERAL, name: 'A general contractor', blurb: 'Dr. Strousberg\'s way. He takes the whole line for a round sum, all of it in new shares at par, and sells them for what they fetch.', price: 1.6, pace: 1.3, honesty: 0.3, hills: 1 };
+
+export const contractorById = (id: string | undefined): Contractor => (id === 'shell' ? SHELL_CONTRACTOR : id === GENERAL ? GENERAL_CONTRACTOR : CONTRACTORS.find((c) => c.id === id) ?? CONTRACTORS[0]!);
 
 /** Your company's markup on a contract, from its name. */
 /** Markups your construction company can bill at, by percent over cost. */
@@ -204,13 +209,15 @@ export interface ContractTerms {
 export function termsFactor(t: ContractTerms | undefined): number {
   if (!t) return 1;
   const k = contractorById(t.contractor);
+  // His round sum has everything in it.
+  if (t.contractor === GENERAL) return k.price;
   const markup = t.contractor === 'shell' ? SHELL_MARKUPS[t.markup ?? ''] ?? 1 : 1;
   return k.price * markup * payPremium(payMix(t));
 }
 
 /** Why these terms can't be had, or null. */
 export function termsProblem(t: ContractTerms): string | null {
-  if (t.contractor === 'shell' ? !(t.markup && t.markup in SHELL_MARKUPS) : !CONTRACTORS.some((c) => c.id === t.contractor)) return 'Unknown contractor.';
+  if (t.contractor === 'shell' ? !(t.markup && t.markup in SHELL_MARKUPS) : t.contractor !== GENERAL && !CONTRACTORS.some((c) => c.id === t.contractor)) return 'Unknown contractor.';
   if (t.payment !== undefined && !(t.payment in PAYMENT_PREMIUM)) return 'Unknown payment.';
   if (t.mix && ![t.mix.cash, t.mix.bonds, t.mix.stock].every((n) => Number.isFinite(n) && n >= 0)) return 'Unknown payment.';
   if (t.mix && t.mix.cash + t.mix.bonds + t.mix.stock <= 0) return 'Say how the contract is to be paid.';

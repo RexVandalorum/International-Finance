@@ -1,3 +1,4 @@
+import { LaskerInquiry } from './LaskerInquiry';
 import { inNation, isGermany, eraOf, isMania } from '../../sim/rail/era';
 import { NpcPortrait } from '../paint/NpcPortrait';
 import { readPaintedPortrait } from '../../sim/rail/portraitDesign';
@@ -94,6 +95,7 @@ const GERMAN_POPS: Partial<Record<PopId, { title?: string; headline?: string }>>
   charterLost: { title: 'At the Ministry', headline: 'Your concession is refused' },
   consolidated: { title: 'At the Ministry' },
   unconsolidated: { title: 'At the Ministry' },
+  inquiry: { headline: 'Called before the commission' },
   defected: { headline: 'Your friend at court changes sides' },
   receiver: { headline: 'The court puts in a manager' },
   panic: { headline: 'The Exchange in a panic' },
@@ -212,6 +214,7 @@ export function EventPopup({ queue, onNext, resumeSpeed, morePending = false, on
               {n.reasons.map((r) => <li key={r}>{r}</li>)}
             </ul>
           ) : null}
+          {n.pop === 'inquiry' && <LaskerInquiry game={game} act={act} />}
           {n.pop === 'defected' && n.boss && <Defection game={game} act={act} id={n.boss} />}
         </div>
         <div className="popup90-buttons">

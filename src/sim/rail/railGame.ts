@@ -52,7 +52,7 @@ import {
   PLAYER, publicShares, type Maintenance, inTrust,
 } from './control';
 import {
-  bondOffer, buildPace, CONTRACTOR_STOCK_PRICE, COST_PER_MILE, HILL_FACTOR, contractorById, DEFAULT_SPEC, QUALITY, stopLevel, CONTRACTOR_CREDIT, FLOATING_RATE,
+  bondOffer, buildPace, CONTRACTOR_STOCK_PRICE, COST_PER_MILE, HILL_FACTOR, contractorById, DEFAULT_SPEC, GENERAL, QUALITY, stopLevel, CONTRACTOR_CREDIT, FLOATING_RATE,
   MIN_FOUNDING_CAPITAL, MIN_OWNERSHIP, RECEIVERSHIP_LIMIT, RECEIVERSHIP_MONTHS, REORGANISATION_RATE,
   surveyProblem, STEEL_YEAR, upgradeCost, payMix, termsProblem, type BondOffer, type BuildSpec, type ContractTerms, type PayMix, type Project, type Upgrade,
 } from './building';
@@ -72,6 +72,7 @@ import type { GaugeDay } from './gaugeDay';
 import { coalReceipts, haulsAtPfennig } from './coalRate';
 import { makeGood, type CrownAsk } from './crownStock';
 import { warService, type WarOrder } from './germanWars';
+import { generalRefuses, noteGeneral, type InquiryAnswer } from './boom';
 import { fundsTrack, seedGermany, type GermanyState } from './germany';
 import { holdingStockWorth, type HoldingCo } from './holding';
 import { aidFor, newLegislatures, TARIFF_FACTOR, type Legislature, type Tariff } from './politics';
@@ -610,6 +611,8 @@ export interface CompanyState {
   floated?: number;
   /** The Street's doubts about an unopened road after a shock, 0 to MAX_DOUBT; fades month by month. */
   doubt?: number;
+  /** What the public will pay over for a road with no trains yet, 1 at the height of the founders' boom and below nothing after it (boom.ts). */
+  fever?: number;
   /** The road's stock has taken this panic's fall already. */
   panicked?: boolean;
   /** Rival projects over the same ground the Street has already marked the stock down for. */
@@ -1370,6 +1373,7 @@ export type RailAction =
   | { type: 'buyLots'; city: string; amount: number }
   | { type: 'sellLots'; city: string }
   | { type: 'askCrown'; railroad: string; ask: CrownAsk }
+  | { type: 'lasker'; answer: InquiryAnswer }
   | { type: 'coalRate'; railroad: string; on: boolean }
   | { type: 'warOrder'; railroad: string; order: WarOrder }
   | { type: 'upgrade'; railroad: string; from: string; to: string; kind: Upgrade; markup?: string; contractor?: string; mix?: PayMix }
@@ -1596,16 +1600,16 @@ export function receivershipLimit(company: CompanyState): number {
   return RECEIVERSHIP_LIMIT * (company.bonds + (company.shares * PAR) / (company.split ?? 1));
 }
 
-/** Construction still to pay for on a company's lines. */
+/** Construction still to pay for on a company's lines. A general contractor has taken his pay in shares, so there is nothing to borrow for. */
 export function buildingLeft(state: RailGameState, railroad: string): number {
-  return state.projects.filter((p) => p.railroad === railroad).reduce((s, p) => s + p.cost - p.spent, 0);
+  return state.projects.filter((p) => p.railroad === railroad && p.spec?.contractor !== GENERAL).reduce((s, p) => s + p.cost - p.spent, 0);
 }
 
 /** The terms on which a company could sell bonds today. */
 export function bondTerms(state: RailGameState, railroad: string, amount: number, wholeLines = false): BondOffer | null {
   const inputs = bondInputs(state, railroad, amount);
   // Bonds paid out as the work goes are judged against the whole of the lines building, as if sold the day the contracts were let.
-  if (inputs && wholeLines) inputs.buildingLeft = state.projects.filter((p) => p.railroad === railroad && p.stage === 'building').reduce((s, p) => s + p.cost, 0);
+  if (inputs && wholeLines) inputs.buildingLeft = state.projects.filter((p) => p.railroad === railroad && p.stage === 'building' && p.spec?.contractor !== GENERAL).reduce((s, p) => s + p.cost, 0);
   return inputs ? bondOffer(inputs) : null;
 }
 
@@ -2166,7 +2170,8 @@ export function noteOverrule(next: RailGameState, railroad: string, lever: Lever
 export function contractTermsOf(state: RailGameState, a: { markup?: string; contractor?: string; mix?: PayMix }): ContractTerms | null {
   const contractor = a.contractor ?? (a.markup !== undefined ? 'shell' : 'local');
   const terms: ContractTerms = { contractor, ...(contractor === 'shell' ? { markup: a.markup ?? '5' } : {}), ...(a.mix ? { mix: a.mix } : {}) };
-  if (termsProblem(terms)) return null;
+  // A general contractor takes a whole new line or nothing.
+  if (termsProblem(terms) || contractor === GENERAL) return null;
   if (contractor === 'shell' && !shellActive(state)) return null;
   return terms;
 }
@@ -2340,7 +2345,8 @@ export function payContract(state: RailGameState, railroad: string, terms: Contr
     c.bondInterest += bonds * bondRate;
     if (construction) c.constructionBonds += bonds;
   }
-  const each = Math.max(1, c.price) * CONTRACTOR_STOCK_PRICE;
+  const general = terms.contractor === GENERAL;
+  const each = general ? parOf(c) : Math.max(1, c.price) * CONTRACTOR_STOCK_PRICE;
   const due = stock + (daily?.stockCarry ?? 0);
   const last = !daily || daily.spent >= daily.cost;
   const shares = due > 0 ? (last ? Math.round(due / each) : Math.floor(due / each)) : 0;
@@ -2349,7 +2355,8 @@ export function payContract(state: RailGameState, railroad: string, terms: Contr
     else daily.stockCarry = due - shares * each;
   }
   c.shares += shares;
-  if (shares > 0) noteStock(state, c, shares);
+  if (general) noteGeneral(state, railroad, shares * each, mine);
+  else if (shares > 0) noteStock(state, c, shares);
   if (terms.contractor === 'shell' && mine) takeMarginOn(state, railroad, terms.markup, spend, { bonds, shares });
 }
 
@@ -2480,8 +2487,8 @@ function reviewConstructionExtras(state: RailGameState, network: Network, p: Pro
   const rr = network.railroads.get(p.railroad)!;
   const name = (id: string) => network.cities.get(id)!.name;
   const contractor = contractorById(p.spec?.contractor);
-  // A crooked contractor finds extras the survey never mentioned.
-  if (p.spent > 0 && rng.chance((1 - contractor.honesty) * 0.2)) {
+  // A crooked contractor finds extras the survey never mentioned. A general contractor has put them in already.
+  if (contractor.id !== GENERAL && p.spent > 0 && rng.chance((1 - contractor.honesty) * 0.2)) {
     const extra = Math.round((p.cost * (0.03 + rng.next() * 0.05)) / 1000) * 1000;
     p.cost += extra;
     p.padded = (p.padded ?? 0) + extra;
@@ -2513,6 +2520,13 @@ function carryOnWork(p: Project, c: CompanyState, short: string, from: string, t
 function payTrack(state: RailGameState, p: Project, c: CompanyState, spend: number, short: string, from: string, to: string, news: RailNews[], daily: boolean): boolean {
   const spec = p.spec ?? DEFAULT_SPEC;
   // Contractors give a company credit, but not without end. Paid in paper, they ask no credit.
+  const shy = spec.contractor === GENERAL ? generalRefuses(state, p.railroad) : null;
+  if (shy) {
+    if (!p.stalled) news.push({ kind: 'building', railroad: p.railroad, text: `Work stops on the ${short} line from ${from} to ${to}. The general contractor is paid in the road's stock, and it will not sell.` });
+    if (!p.stalled) stallShock(c, short, news, p.railroad);
+    p.stalled = true;
+    return false;
+  }
   const split = contractSplit(state, p.railroad, spec, spend);
   if (split.cash > 0 && split.cash - c.treasury > receivershipLimit(c) * CONTRACTOR_CREDIT) {
     if (!p.stalled) {

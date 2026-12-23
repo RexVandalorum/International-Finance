@@ -2304,6 +2304,7 @@ table.sheet.divisions .div-name { white-space: normal; min-width: 6.5em; }
 
 /* The legislatures as a map: one overlay at a time, the states coloured by it. */
 .legislatures h2 .legis-float, .legislatures h3 .legis-float { margin-left: auto; float: right; font-family: var(--font-body); font-size: 0.78rem; letter-spacing: 0; text-transform: none; font-weight: normal; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+.lasker-panel { margin-bottom: 14px; }
 .legis-body { display: grid; gap: 6px; }
 .legis-body .state-chips { align-items: center; margin: 0; }
 .legis-election { display: inline-flex; align-items: center; gap: 3px; margin-left: auto; }

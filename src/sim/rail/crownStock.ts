@@ -65,6 +65,8 @@ export const CROWN_MANAGED: readonly { railroad: string; at: readonly [number, n
   { railroad: 'stargard-posen', at: [1851, 7], text: 'The Stargard-Posen passes under the management of the Eastern Railway\'s royal directorate. It never earned what the state had promised for it.' },
   { railroad: 'upper-silesian', at: [1857, 1], text: 'Von der Heydt has the richest railroad in the east. The Upper Silesian gives its management to a royal directorate at Breslau, and the first thing the directorate does is cut the rate on coal.' },
   { railroad: 'wilhelmsbahn', at: [1857, 7], text: 'The Wilhelm Railway went into debt building branches to coal that was not there. A royal directorate takes it over at Ratibor.' },
+  { railroad: 'halle-sorau', at: [1877, 1], text: 'The shareholders of the Halle-Sorau have had enough of founders. They hand the running of the road to the state from New Year\'s Day, and a royal directorate moves into Dr. Strousberg\'s old offices.' },
+  { railroad: 'berlin-dresden', at: [1877, 10], text: 'The Berlin-Dresden needs a loan, and Prussia gives it one in return for the management. Dresden finds a Prussian directorate in charge of a line that ends in Saxony, and goes to law about it.' },
 ];
 
 /** The governments' own share of a Prussian road's miles, 0 to 1. */

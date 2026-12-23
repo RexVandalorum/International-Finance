@@ -21,6 +21,8 @@ export const PROSPECT_BETA = 1.5;
 export const SEASONING_MONTHS = 12;
 /** Each month the Street's doubts about a road fade by this share. */
 export const DOUBT_FADE = 0.08;
+/** What the founders' fever adds to the price of an unopened road at its height, and takes off it after the crash (boom.ts). */
+export const FEVER_PRICE = 0.3;
 /** The most the Street can doubt a road: shares never fall below this share of paid-in value on doubts alone. */
 export const MAX_DOUBT = 0.6;
 /** A contractor's bill for extras costs the stock this many times its share of the road's capital. */
@@ -82,7 +84,7 @@ export function floatMarket(c: CompanyState): number {
 
 /** What the Street will pay for a share of an unopened road: what was paid in, in the humour of the market against the one it floated in, less its doubts. */
 export function prospectValue(c: CompanyState, market: number): number {
-  return paidIn(c) * Math.pow(market / floatMarket(c), PROSPECT_BETA) * (1 - (c.doubt ?? 0));
+  return paidIn(c) * Math.pow(market / floatMarket(c), PROSPECT_BETA) * (1 - (c.doubt ?? 0)) * (1 + FEVER_PRICE * (c.fever ?? 0));
 }
 
 /** Earnings a share at the rate the road has run since its line opened, by the year: early months before the trains ran are not held against it. */
