@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { opinionTarget, opinionWord } from '../../sim/rail/opinion';
-import { hasLaw, LAW_TITLES, roadLawsIn, roadLawTitle, type StateLawId } from '../../sim/rail/stateBills';
+import { hasLaw, houseWords, LAW_TITLES, roadLawsIn, roadLawTitle, type StateLawId } from '../../sim/rail/stateBills';
 import { createPortal } from 'react-dom';
 import { GAINS, influence, type GainKind } from '../../sim/rail/lobbying';
 import { debates, hired, isTarget, lobbyistName, lobbySpend, PRESET_ORDER, PRESETS, presetBodies, projectsFor } from '../../sim/rail/lobbyist';
@@ -77,12 +77,13 @@ export function bodyFor(drawn: string): string | undefined {
 
 // The regions of each country, worked out once.
 const REGIONS = new Map<string, { regions: StateRegions | null; seeds: { name: string; at: [number, number] }[]; width: number; height: number }>();
-function regionsOf(scenario: string) {
-  let r = REGIONS.get(scenario);
+const regionKey = (scenario: string, stage: number) => `${scenario}|${stage}`;
+function regionsOf(scenario: string, stage: number) {
+  let r = REGIONS.get(regionKey(scenario, stage));
   if (!r) {
-    const input = paintInput(scenario);
+    const input = paintInput(scenario, false, stage);
     r = { regions: stateRegions(input, 1), seeds: input.seeds, width: input.width, height: input.height };
-    REGIONS.set(scenario, r);
+    REGIONS.set(regionKey(scenario, stage), r);
   }
   return r;
 }
@@ -139,7 +140,7 @@ function factsOf(game: RailGameState, name: string, coming: ReturnType<typeof de
   const laws = [
     ...(act > 0 ? [`railroad aid act, ${act} months`] : []),
     ...LAW_GAINS.filter((k) => (gains[k] ?? 0) > 0).map((k) => `${GAINS[k].label.toLowerCase()}, ${gains[k]} months`),
-    ...(hasLaw(game, name, 'incorporation') ? [LAW_TITLES.incorporation.replace(/^the /, '')] : []),
+    ...(['incorporation', 'taxToBudget'] as const).filter((k) => hasLaw(game, name, k)).map((k) => LAW_TITLES[k].replace(/^the /, '')),
   ];
   const badLaws = [
     ...BAD_LAWS.filter((k) => hasLaw(game, name, k)).map((k) => LAW_TITLES[k].replace(/^the /, '')),
@@ -328,13 +329,14 @@ export function LegislatureMap({ network, game, act, onSelect, head }: {
 }) {
   const [overlay, setOverlayState] = useState<Overlay>(() => (OVERLAYS.find((o) => o.id === read(OVERLAY_KEY))?.id ?? 'lobbyist'));
   const setOverlay = (o: Overlay) => { setOverlayState(o); write(OVERLAY_KEY, o); };
-  const [r, setR] = useState<ReturnType<typeof regionsOf> | null>(() => REGIONS.get(game.scenarioId) ?? null);
+  const stage = game.germany?.stage ?? 0;
+  const [r, setR] = useState<ReturnType<typeof regionsOf> | null>(() => REGIONS.get(regionKey(game.scenarioId, stage)) ?? null);
   // Worked out after the first paint, so opening the drawer never waits on it.
   useEffect(() => {
-    if (r && REGIONS.get(game.scenarioId) === r) return;
-    const t = window.setTimeout(() => setR(regionsOf(game.scenarioId)), 0);
+    if (r && REGIONS.get(regionKey(game.scenarioId, stage)) === r) return;
+    const t = window.setTimeout(() => setR(regionsOf(game.scenarioId, stage)), 0);
     return () => window.clearTimeout(t);
-  }, [game.scenarioId, r]);
+  }, [game.scenarioId, stage, r]);
 
   const box = useRef<HTMLDivElement>(null);
   const cv = useRef<HTMLCanvasElement>(null);
@@ -554,7 +556,7 @@ export function LegislatureMap({ network, game, act, onSelect, head }: {
     }
     return (
       <>
-        <strong>Before {h.name === CONGRESS ? CONGRESS : `the ${h.name} house`}</strong>
+        <strong>Before {houseWords(h.name)}</strong>
         {f.coming.map((d, i) => (
           <div key={i} className="legis-tip-bill">
             {d.title}{d.mine ? ' (yours)' : ''}: {d.waiting ? 'waits for the bill before it' : d.odds !== undefined ? `about ${Math.round(d.odds * 100)} in 100 to pass` : d.detail}

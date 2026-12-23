@@ -1,6 +1,6 @@
-import { eraOf, isGateway, isGermany, isIndiana, isMania, isPacific, isSouth, onEra, refill } from '../../sim/rail/era';
+import { eraOf, isGateway, isGermany, isIndiana, isMania, isPacific, isSouth, onEra, refill, stageOf } from '../../sim/rail/era';
 import { SOUTH_BOUNDS, SOUTH_LABELS, SOUTH_LAKES, SOUTH_MINOR_RIVERS, SOUTH_MOUNTAINS, SOUTH_PRAIRIE, SOUTH_QUIET_STATES, SOUTH_RIVER_LABELS, SOUTH_SEAS, SOUTH_STATE_LINES, SOUTH_STATE_NAMES, SOUTH_TERRAIN_LABELS, SOUTH_WOODS } from './geographySouth';
-import { GERMAN_BOUNDS, GERMAN_LABELS, GERMAN_LAKES, GERMAN_MINOR_RIVERS, GERMAN_MOUNTAINS, GERMAN_PRAIRIE, GERMAN_QUIET_STATES, GERMAN_RIVER_LABELS, GERMAN_SEAS, GERMAN_STATE_LINES, GERMAN_STATE_NAMES, GERMAN_STATE_PARTS, GERMAN_TERRAIN_LABELS, GERMAN_WOODS } from './geographyGermany';
+import { GERMAN_BOUNDS, GERMAN_LABELS, GERMAN_LAKES, GERMAN_MINOR_RIVERS, GERMAN_MOUNTAINS, GERMAN_PRAIRIE, GERMAN_QUIET_STATES, GERMAN_RIVER_LABELS, GERMAN_SEAS, GERMAN_STATE_LINES, GERMAN_STATE_NAMES, GERMAN_STATE_PARTS, GERMAN_TERRAIN_LABELS, GERMAN_WOODS, germanBorders } from './geographyGermany';
 import { WEST_BOUNDS, WEST_LABELS, WEST_LAKES, WEST_MINOR_RIVERS, WEST_MOUNTAINS, WEST_PRAIRIE, WEST_RIVER_LABELS, WEST_SEAS, WEST_STATE_LINES, WEST_STATE_NAMES, WEST_TERRAIN_LABELS, WEST_WOODS } from './geographyWest';
 import { RAIL_SCENARIOS } from '../../sim/rail/railGame';
 import { PLACES, VILLAGES } from '../../sim/rail/towns';
@@ -229,14 +229,14 @@ export const STATE_NAMES: { name: string; at: Pt }[] = [
  * map's tints: each takes its state's colour. Only the states named on the map
  * in hand count.
  */
-export const STATE_PARTS: { name: string; at: Pt }[] = [
+const AMERICAN_PARTS: { name: string; at: Pt }[] = [
   { name: 'New York', at: [-72.9, 40.85] },
   { name: 'Virginia', at: [-75.85, 37.55] },
   // Maryland's western panhandle, cut off from the rest at the narrows of Hancock.
   { name: 'Maryland', at: [-79.2, 39.6] },
   { name: 'Maryland', at: [-78.6, 39.66] },
-  ...GERMAN_STATE_PARTS,
 ];
+export const STATE_PARTS: { name: string; at: Pt }[] = [...AMERICAN_PARTS, ...GERMAN_STATE_PARTS];
 
 /**
  * States with land on the map but no room for their name on it: the strip of
@@ -508,9 +508,12 @@ onEra((id) => {
   refill(PRAIRIE, g.prairie);
   refill(WOODS, g.woods);
   refill(MINOR_RIVERS, g.minor);
-  refill(STATE_LINES, g.lines);
-  refill(STATE_NAMES, g.names);
-  refill(QUIET_STATES, g.quiet);
+  // Germany's borders move twice (germanBorders.ts).
+  const b = isGermany(id) ? germanBorders(stageOf()) : { lines: g.lines, names: g.names, quiet: g.quiet, parts: AMERICAN_PARTS };
+  refill(STATE_LINES, b.lines);
+  refill(STATE_NAMES, b.names);
+  refill(QUIET_STATES, b.quiet);
+  refill(STATE_PARTS, b.parts);
   refill(LABELS, g.labels);
   refill(RIVER_LABELS, g.riverLabels);
   refill(TERRAIN_LABELS, g.terrain);

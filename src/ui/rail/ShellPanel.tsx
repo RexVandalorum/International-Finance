@@ -1,3 +1,4 @@
+import { houseWords } from '../../sim/rail/stateBills';
 import { inNation } from '../../sim/rail/era';
 import { useState } from 'react';
 import { CONTRACTOR_BOND_RATE } from '../../sim/rail/building';
@@ -260,7 +261,7 @@ function Ownership({ game, s, act }: { game: RailGameState; s: Shell; act: (a: R
         <tbody>
           <tr className="total"><td>You</td><td className="num">{formatPct(ownShare(s), 1)}</td><td className="num">{formatDollars(s.paid ?? s.profits)}</td></tr>
           {where.map(([b, f]) => (
-            <tr key={`m-${b}`}><td>Members of {b === CONGRESS ? CONGRESS : `the ${b} house`}</td><td className="num">{formatPct(f, 1)}</td><td className="num">{formatDollars((s.paidOut ?? 0) * (f / Math.max(1e-9, placedShare(s))))}</td></tr>
+            <tr key={`m-${b}`}><td>Members of {houseWords(b)}</td><td className="num">{formatPct(f, 1)}</td><td className="num">{formatDollars((s.paidOut ?? 0) * (f / Math.max(1e-9, placedShare(s))))}</td></tr>
           ))}
           {s.congress && !s.placed?.[CONGRESS] && <tr><td>Members of {CONGRESS}, before you kept count</td><td className="num">{formatPct(0.1, 1)}</td><td /></tr>}
           {(s.friends ?? []).map((f) => {

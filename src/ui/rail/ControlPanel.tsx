@@ -3,10 +3,11 @@ import { Help } from './Icons';
 import { MorganTerms } from './MorganPanel';
 import { awaitsMorgan } from '../../sim/rail/morgan';
 import { BoardRoom } from './BoardRoom';
+import { CrownStake } from './CrownPanel';
 import { BOARD_SEATS, seatTable } from '../../sim/rail/board';
 import { Officers } from './Officers';
 import {
-  BOARD, canCanvass, canStand, canTakeControl, canvassCost, countVotes, founderGraceUntil, inTrust, loyaltyReasons, MIN_STAKE_TO_STAND, PLAYER, publicShares, STAND_COST,
+  BOARD, CROWN, canCanvass, canStand, canTakeControl, canvassCost, countVotes, founderGraceUntil, inTrust, loyaltyReasons, MIN_STAKE_TO_STAND, PLAYER, publicShares, STAND_COST,
 } from '../../sim/rail/control';
 import type { Network } from '../../sim/rail/network';
 import { MONTH_NAMES, type RailAction, type RailGameState } from '../../sim/rail/railGame';
@@ -23,6 +24,7 @@ interface Props {
 function holderName(network: Network, id: string): string {
   if (id === PLAYER) return 'You';
   if (id === BOARD) return 'The sitting board';
+  if (id === CROWN) return 'The Crown of Prussia';
   return network.scenario.barons.find((b) => b.id === id)?.name ?? id;
 }
 
@@ -100,7 +102,8 @@ export function ControlPanel({ network, game, railroad, act, part = 'ownership',
 
       <BoardRoom network={network} game={game} railroad={railroad} act={act} onSelect={onSelect} />
 
-      {inTrust(game, c) && <p className="small" data-tip="His trustees hold every vote. No slate can stand and no one can take the chair.">In a voting trust until {MONTH_NAMES[c.trust! % 12]} {Math.floor(c.trust! / 12)}.</p>}
+      <CrownStake game={game} railroad={railroad} act={act} />
+      {inTrust(game, c) && !c.managed && <p className="small" data-tip="His trustees hold every vote. No slate can stand and no one can take the chair.">In a voting trust until {MONTH_NAMES[c.trust! % 12]} {Math.floor(c.trust! / 12)}.</p>}
       {game.morgan?.plans[railroad] ? (
         <>
           <h3>Mr. Morgan's Terms<Help topic="morgan" /></h3>

@@ -66,7 +66,7 @@ export const GERMAN_RIVERS: River[] = [
 // Lentze's lattice bridge over the Vistula at Dirschau opened in October 1857, the cathedral bridge at Cologne in October 1859,
 // and the two halves of the Elbe crossing between Harburg and Hamburg in December 1872.
 export const GERMAN_RULES: Record<string, BridgeRule> = {
-  Rhine: { opens: 1859, premium: 2, years: 8, navigable: true },
-  Vistula: { opens: 1857, premium: 2, years: 8, navigable: true },
-  'Lower Elbe': { opens: 1872, premium: 2, years: 8, navigable: true },
+  Rhine: { opens: 1859, premium: 2, years: 8, navigable: true, forts: { cost: 1.12, months: 3 } },
+  Vistula: { opens: 1857, premium: 2, years: 8, navigable: true, forts: { cost: 1.12, months: 3 } },
+  'Lower Elbe': { opens: 1872, premium: 2, years: 8, navigable: true, forts: { cost: 1.12, months: 3 } },
 };

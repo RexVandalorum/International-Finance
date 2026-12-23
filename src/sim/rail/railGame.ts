@@ -69,6 +69,9 @@ import type { ConvictLease, Keep } from './convicts';
 import type { CottonSeason } from './cotton';
 import { awaitsMorgan, type MorganState } from './morgan';
 import type { GaugeDay } from './gaugeDay';
+import { coalReceipts, haulsAtPfennig } from './coalRate';
+import { makeGood, type CrownAsk } from './crownStock';
+import { warService, type WarOrder } from './germanWars';
 import { fundsTrack, seedGermany, type GermanyState } from './germany';
 import { holdingStockWorth, type HoldingCo } from './holding';
 import { aidFor, newLegislatures, TARIFF_FACTOR, type Legislature, type Tariff } from './politics';
@@ -89,6 +92,7 @@ import { gateway1847 } from './scenarios/gateway1847';
 import { ruinService, seedRuin } from './reconstruction';
 import { south1865 } from './scenarios/south1865';
 import { germany1844 } from './scenarios/germany1844';
+import { townsAt } from './scenarios/germanBorders';
 import { type AidTally, type Pledge } from './pledges';
 import { openingPriceLevel, type IndianaState } from './indiana';
 import { pacificRace1864 } from './scenarios/pacificRace1864';
@@ -208,11 +212,11 @@ export const RAIL_SCENARIOS: RailScenario[] = Object.values(SCENARIOS);
  * Whatever game or map is in hand writes its own money and has its own
  * country: set the tables for this scenario. Cheap when they are set already.
  */
-export function enterScenario(id: string): void {
+export function enterScenario(id: string, stage?: number): void {
   const s = SCENARIOS[id];
   if (!s) return;
   setCurrency(s.currency);
-  setEra(id);
+  setEra(id, stage);
 }
 
 /** A stretch of new track, laid during the game. */
@@ -279,7 +283,7 @@ const remember = <T,>(m: Map<string, T>, k: string, v: T) => {
  * again when these all match the last call's: the long key is built only when
  * something changed (or the state was copied, which gives new references).
  */
-type WorldInputs = { scenarioId: string; finds?: Find[]; promoted?: PromotedTown[]; cut?: Record<string, string[]>; founded?: Railroad[]; built?: BuiltSegment[]; upgrades?: TrackUpgrade[]; merged?: Record<string, string>; gauges?: Record<string, Gauge>; renamed?: Record<string, { name: string; short: string }>; sandbox?: Sandbox; wound?: string[]; trunks?: { pairs?: Record<string, number> }; gaugeDay?: { done?: boolean }; beyond?: string[] };
+type WorldInputs = { scenarioId: string; finds?: Find[]; promoted?: PromotedTown[]; cut?: Record<string, string[]>; founded?: Railroad[]; built?: BuiltSegment[]; upgrades?: TrackUpgrade[]; merged?: Record<string, string>; gauges?: Record<string, Gauge>; renamed?: Record<string, { name: string; short: string }>; sandbox?: Sandbox; wound?: string[]; trunks?: { pairs?: Record<string, number> }; gaugeDay?: { done?: boolean }; beyond?: string[]; germany?: { stage?: number } };
 let lastWorld: { sig: unknown[]; world: World } | undefined;
 // A route shape includes weights and spur endpoints, not just company and
 // station ids. Sandbox roads reuse ids between seeds; spun-off roads may
@@ -297,7 +301,7 @@ const addRoadSignature = (sig: unknown[], r: Railroad) => {
   for (const s of r.segments) addSegmentSignature(sig, s);
 };
 function worldSignature(state: WorldInputs): unknown[] {
-  const sig: unknown[] = [state.scenarioId];
+  const sig: unknown[] = [state.scenarioId, state.germany?.stage ?? 0];
   for (const f of state.finds ?? []) sig.push(f.city, f.industry, f.secretUntil);
   sig.push('|');
   for (const p of state.promoted ?? []) sig.push(p.id, p.population, p.trade, p.west, p.at[0], p.at[1], p.name, p.state, p.year, p.hilly);
@@ -333,7 +337,7 @@ function worldSignature(state: WorldInputs): unknown[] {
 const sameSignature = (a: unknown[], b: unknown[]) => a.length === b.length && a.every((x, i) => x === b[i]);
 
 export function worldOf(state: WorldInputs): World {
-  enterScenario(state.scenarioId);
+  enterScenario(state.scenarioId, state.germany?.stage ?? 0);
   const sig = worldSignature(state);
   if (lastWorld && sameSignature(lastWorld.sig, sig)) return lastWorld.world;
   const world = worldFor(state);
@@ -342,7 +346,7 @@ export function worldOf(state: WorldInputs): World {
 }
 
 function worldFor(state: WorldInputs): World {
-  enterScenario(state.scenarioId);
+  enterScenario(state.scenarioId, state.germany?.stage ?? 0);
   const founded = state.founded ?? [];
   const closed = state.wound?.length ? [...(state.sandbox?.closed ?? []), ...state.wound] : state.sandbox?.closed ?? [];
   const absent = state.sandbox?.absent ?? [];
@@ -358,6 +362,8 @@ function worldFor(state: WorldInputs): World {
   const gauges = state.gauges ?? {};
   const renamed = state.renamed ?? {};
   const cut = state.cut ?? {};
+  // Where Germany's borders run now: it changes who governs a town, and nothing about where traffic can go.
+  const stage = state.germany?.stage ?? 0;
   const cutKey = Object.keys(cut).length ? `|cut:${Object.entries(cut).map(([k, v]) => `${k}:${v.join('/')}`).join(',')}` : '';
   const pair = (s: Segment) => (s.from < s.to ? `${s.from}~${s.to}` : `${s.to}~${s.from}`);
   // Track spun off to another company is cut from the line it came with.
@@ -375,7 +381,7 @@ function worldFor(state: WorldInputs): World {
   // Strikes the country knows of mark their towns for what they are now.
   const struck = publicFinds(state);
   const madeDetails = madeRoads.length ? `|md:${JSON.stringify(madeRoads)}` : '';
-  const key = `${trackKey}${nameKey}${madeDetails}|${founded.map((r) => `${r.id}:${r.name}`).join(',')}|${upgrades.map((u) => `${u.railroad}:${u.from}-${u.to}:${u.double ? 'd' : ''}${u.rail ?? ''}${u.stop ? `@${u.stop}` : ''}`).join(',')}${struck.length ? `|f:${struck.map((f) => `${f.city}=${f.industry}`).join(',')}` : ''}`;
+  const key = `${trackKey}${nameKey}${madeDetails}${stage ? `|st:${stage}` : ''}|${founded.map((r) => `${r.id}:${r.name}`).join(',')}|${upgrades.map((u) => `${u.railroad}:${u.from}-${u.to}:${u.double ? 'd' : ''}${u.rail ?? ''}${u.stop ? `@${u.stop}` : ''}`).join(',')}${struck.length ? `|f:${struck.map((f) => `${f.city}=${f.industry}`).join(',')}` : ''}`;
   let world = worlds.get(key);
   if (!world) {
     const base = getRailScenario(state.scenarioId);
@@ -415,10 +421,10 @@ function worldFor(state: WorldInputs): World {
       return { ...rest, arrives: year, arrivesMonth: month, debut, ...(b.leaves && b.leaves <= year ? { leaves: year + 12 } : {}) };
     }) : newBarons.length ? [...barons0, ...newBarons] : barons0;
     const struckAt = new Map(struck.map((f) => [f.city, f.industry]));
-    const cities0 = promoted.length ? [...base.cities, ...promotedCities(promoted)] : base.cities;
+    const cities0 = townsAt(promoted.length ? [...base.cities, ...promotedCities(promoted)] : base.cities, stage);
     const cities = struckAt.size ? cities0.map((c) => (struckAt.has(c.id) && !c.industry ? { ...c, industry: struckAt.get(c.id)! } : c)) : cities0;
     const lines = base.edgeLines?.length ? { edgeLines: base.edgeLines.filter((l) => lineOpen(l, state.beyond)).map(({ opens: _o, ...l }) => l) } : {};
-    const scenario = founded.length || built.length || upgrades.length || promoted.length || struck.length || shapeKey !== '|' || nameKey || base.edgeLines?.length ? { ...base, railroads, barons, ...(cities !== base.cities ? { cities } : {}), ...(shift ? { startYear: base.startYear + shift, endYear: base.endYear + shift } : {}), ...lines } : base;
+    const scenario = founded.length || built.length || upgrades.length || promoted.length || struck.length || shapeKey !== '|' || nameKey || stage || base.edgeLines?.length ? { ...base, railroads, barons, ...(cities !== base.cities ? { cities } : {}), ...(shift ? { startYear: base.startYear + shift, endYear: base.endYear + shift } : {}), ...lines } : base;
     const network = buildNetwork(scenario, pairs, state.gaugeDay?.done);
     let plan = flowCache.get(trackKey);
     if (!plan) {
@@ -517,6 +523,10 @@ export interface HalfYearAccount {
 export interface CompanyState {
   /** The state that owns the road outright: no shares to buy, no meetings, and its earnings go to the treasury of that state (crown.ts). */
   crown?: string;
+  /** The state whose officials run the road for its shareholders. The shares still trade and pay, and carry no vote (crownStock.ts). */
+  managed?: string;
+  /** What a state guarantees on its shares, a year on their face (crownStock.ts). */
+  guaranteed?: number;
   /** Notes to the War Department for the army's engines and cars, each with its months left and monthly payment. */
   armyNotes?: { left: number; monthly: number }[];
   /** Shares outstanding: those in the road's own treasury are not counted. */
@@ -864,7 +874,7 @@ export type PopId =
   | 'wedding' | 'birth' | 'mansion'
   | 'arrest' | 'warrant' | 'suit' | 'inquiry' | 'shot'
   | 'expelled' | 'exposed' | 'bribery' | 'fraud' | 'injunction' | 'verdict' | 'embezzled' | 'disaster' | 'strikebreakers' | 'sabotage' | 'diluted'
-  | 'crownBuy' | 'charter' | 'charterLost' | 'election' | 'consolidated' | 'unconsolidated'
+  | 'crownBuy' | 'crownRuns' | 'mobilized' | 'charter' | 'charterLost' | 'election' | 'consolidated' | 'unconsolidated'
   | 'won' | 'lost' | 'cornered' | 'opened' | 'receiver' | 'wreck' | 'strike'
   | 'defected'
   | 'gaugeDay' | 'morgan'
@@ -1359,6 +1369,9 @@ export type RailAction =
   | { type: 'buyRivalWorks'; id: number }
   | { type: 'buyLots'; city: string; amount: number }
   | { type: 'sellLots'; city: string }
+  | { type: 'askCrown'; railroad: string; ask: CrownAsk }
+  | { type: 'coalRate'; railroad: string; on: boolean }
+  | { type: 'warOrder'; railroad: string; order: WarOrder }
   | { type: 'upgrade'; railroad: string; from: string; to: string; kind: Upgrade; markup?: string; contractor?: string; mix?: PayMix }
   | { type: 'addStop'; railroad: string; from: string; to: string; village: string; markup?: string; contractor?: string; mix?: PayMix }
   | { type: 'orderWork'; railroad: string; city: string; kind: WorkKind; markup?: string }
@@ -1900,8 +1913,8 @@ function localInputs(state: RailGameState, world: World, plants: Record<string, 
       const riot = new Set(riotRoads(state, world.network));
       return Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, strikeEffect(c.strike) * (riot.has(id) ? RIOT_WORK : 1)]));
     })(),
-    service: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, serviceFactor(c, state.month) * dilapidation(c.condition) * crossingService(state, id, network) * ruinService(state, id)])),
-    boost: state.facilities?.length || state.press?.booms?.length ? Object.fromEntries(Object.keys(state.companies).map((id) => [id, boomed(worksBoost(state, network, id), pressBoost(state, id))])) : undefined,
+    service: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, serviceFactor(c, state.month) * dilapidation(c.condition) * crossingService(state, id, network) * ruinService(state, id) * warService(state, id)])),
+    boost: state.facilities?.length || state.press?.booms?.length || Object.keys(state.germany?.coal ?? {}).length ? Object.fromEntries(Object.keys(state.companies).map((id) => [id, pfennigs(state, id, boomed(worksBoost(state, network, id), pressBoost(state, id)))])) : undefined,
   };
 }
 
@@ -2051,7 +2064,7 @@ export function closeHalf(state: RailGameState, news: RailNews[]): void {
     const t = trailing(c.results, 6);
     const eps = (t.net / c.shares) * cookFactor(c);
     const leased = leaseDividend(state, rr.id);
-    let dividend = leased !== null ? leased : c.receivership > 0 || (c.divEnjoined?.months ?? 0) > 0 || inTrust(state, c) ? 0 : c.controller === PLAYER && c.parRate !== undefined ? Math.round(PAR * c.parRate * 50) / 100 : Math.max(0, Math.floor(eps * c.payout * 2) / 2);
+    let dividend = leased !== null ? leased : c.receivership > 0 || (c.divEnjoined?.months ?? 0) > 0 || c.crown || (!c.managed && inTrust(state, c)) ? 0 : c.controller === PLAYER && c.parRate !== undefined ? Math.round(PAR * c.parRate * 50) / 100 : Math.max(0, Math.floor(eps * c.payout * 2) / 2);
     // A careful board pays only what it has in the bank. You may borrow to pay.
     if (c.controller !== PLAYER && leased === null) {
       dividend = Math.min(dividend, Math.max(0, Math.floor((c.treasury / c.shares) * 2) / 2));
@@ -2061,6 +2074,7 @@ export function closeHalf(state: RailGameState, news: RailNews[]): void {
       if (cover < THIN_COVER + tight) dividend = 0;
       else if (cover < SLIM_COVER + tight) dividend = Math.floor(dividend) / 2;
     }
+    if (c.guaranteed) dividend = makeGood(state, rr.id, dividend);
     c.treasury -= dividend * c.shares;
     c.accounts.push({ year: state.year, half, gross: t.gross, expenses: t.expenses, interest: t.interest, net: t.net, earningsPerShare: eps, dividend });
     const before = c.dividend;
@@ -2073,13 +2087,18 @@ export function closeHalf(state: RailGameState, news: RailNews[]): void {
     railShortDividend(state, rr.id, dividend);
     shellDividend(state, rr.id, dividend);
     // The barons live on their dividends too.
-    for (const [who, n] of Object.entries(c.stakes)) if (who !== BOARD && dividend > 0) state.baronCash[who] = (state.baronCash[who] ?? 0) + n * dividend;
+    for (const [who, n] of Object.entries(c.stakes)) if (who !== BOARD && who !== CROWN && dividend > 0) state.baronCash[who] = (state.baronCash[who] ?? 0) + n * dividend;
     if (state.worthHistory.length > 0 && before > 0 && Math.abs(c.dividend - before) / before >= 0.25) {
       news.push({ kind: 'dividend', text: `The ${rr.name} ${c.dividend > before ? 'raises' : 'cuts'} its dividend to ${coin(c.dividend, 2)} a share a year, from ${coin(before, 2)}.` });
     } else if (state.worthHistory.length > 0 && before > 0 && c.dividend === 0) {
       news.push({ kind: 'dividend', text: `The ${rr.name} passes its dividend.` });
     }
   }
+}
+
+/** Coal hauled at a pfennig brings less a ton, and in time many more tons (coalRate.ts). */
+function pfennigs(state: RailGameState, id: string, boost: Partial<Record<RevenueSource, number>>): Partial<Record<RevenueSource, number>> {
+  return haulsAtPfennig(state, id) ? { ...boost, coal: (boost.coal ?? 1) * coalReceipts(state, id) } : boost;
 }
 
 /** A newspaper boom lifts every kind of traffic on the road, on top of what its works bring. */
@@ -2691,7 +2710,8 @@ export function checkSolvency(state: RailGameState, rng: Rng, news: RailNews[]):
   const { scenario } = worldOf(state);
   for (const rr of scenario.railroads) {
     const c = state.companies[rr.id];
-    if (!c) continue;
+    // A state makes good what its own road loses (crown.ts).
+    if (!c || c.crown) continue;
     if (c.receivership > 0) {
       // From 1892 the South's bankrupt roads wait for Morgan's plan (morgan.ts).
       if (awaitsMorgan(state, rr.id)) {

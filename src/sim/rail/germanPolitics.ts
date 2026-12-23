@@ -1,8 +1,10 @@
+import { stageOf } from './era';
 import type { BillId, BillSpec, FederalMove, MoveSpec } from './federal';
 import type { Lobbyist, LobbyistId, LobbyPreset, ProjectKind } from './lobbyist';
 import type { Office, Temper } from './charters';
 import type { LegislatureInfo } from './politics';
 import type { StateFacts } from './states';
+import { ANNEXED, REICHSLAND } from './scenarios/germanBorders';
 
 // Germany's governments. There is no nation to lobby, only thirty-nine
 // sovereigns, and each of them grants a railroad its concession, or refuses
@@ -15,6 +17,12 @@ import type { StateFacts } from './states';
 
 /** The one body the German governments share before there is a Germany. */
 export const CUSTOMS_UNION = 'the Customs Union';
+
+/** What took its place: the parliament of the North German Confederation in 1867, and of all Germany from 1871. */
+export const REICHSTAG = 'the Reichstag';
+
+/** The body that speaks for Germany as a whole at each stage of its map (scenarios/germanBorders.ts). */
+export const nationalBody = (stage: number) => (stage >= 1 ? REICHSTAG : CUSTOMS_UNION);
 
 /** People in thousands in 1840, 1850 and 1860, rounded from the Customs Union's counts. */
 export const GERMAN_FACTS: Record<string, StateFacts> = {
@@ -38,8 +46,19 @@ export const GERMAN_FACTS: Record<string, StateFacts> = {
   Württemberg: { people: [1646, 1745, 1721], foreign: 1, towns: 20, trades: 'Small farms, vineyards and a hundred small workshops', lean: 0, census: 1840 },
   Baden: { people: [1296, 1357, 1369], foreign: 1, towns: 21, trades: 'Wine, tobacco, clocks from the Black Forest and the Rhine trade', lean: 0, census: 1840 },
   France: { people: [34230, 35783, 37386], foreign: 2, towns: 26, trades: 'Another country, with its own ideas about railroads', lean: 0, census: 1840 },
+  'Alsace-Lorraine': { people: [1450, 1480, 1550], foreign: 3, towns: 26, trades: 'Cotton prints at Mulhouse, wine, iron ore, and two great fortresses that were French last year', lean: 0, census: 1840 },
+  [REICHSTAG]: { people: [32800, 35400, 37750], foreign: 1, towns: 28, trades: 'Every state of the new union, under one tariff and one commercial code', lean: 0, census: 1840 },
   [CUSTOMS_UNION]: { people: [27142, 29800, 33500], foreign: 1, towns: 26, trades: 'Every member government but Austria, the ports and the northwest', lean: 0, census: 1840 },
 };
+
+/** The same at a stage of the map: a government that is gone leaves its people to Prussia. */
+export function germanFacts(stage: number): Record<string, StateFacts> {
+  const out = standing(GERMAN_FACTS, stage);
+  if (stage < 1) return out;
+  const people = [...GERMAN_FACTS.Prussia!.people] as StateFacts['people'];
+  for (const gone of Object.keys(ANNEXED)) GERMAN_FACTS[gone]!.people.forEach((n, i) => { people[i]! += n; });
+  return { ...out, Prussia: { ...GERMAN_FACTS.Prussia!, people } };
+}
 
 /**
  * What it costs to have a government's ear, in thalers, and how it feels about
@@ -67,7 +86,9 @@ export const GERMAN_LEGISLATURES: Record<string, LegislatureInfo> = {
   Württemberg: { name: 'The Württemberg government', price: 35_000, base: -0.1 },
   Baden: { name: 'The Baden government', price: 35_000, base: -0.1 },
   France: { name: 'The French ministry of works', price: 90_000, base: -0.1 },
+  'Alsace-Lorraine': { name: 'The governor in Strasbourg', price: 40_000, base: -0.1 },
   [CUSTOMS_UNION]: { name: 'The Customs Union', price: 150_000, base: 0.2 },
+  [REICHSTAG]: { name: 'The Reichstag', price: 220_000, base: 0.2 },
 };
 
 export const GERMAN_NEIGHBORS: Record<string, string[]> = {
@@ -90,8 +111,33 @@ export const GERMAN_NEIGHBORS: Record<string, string[]> = {
   Bavaria: ['Saxony', 'Thuringian states', 'Hesse-Kassel', 'Hesse-Darmstadt', 'Württemberg', 'Baden'],
   Württemberg: ['Bavaria', 'Baden'],
   Baden: ['Württemberg', 'Hesse-Darmstadt', 'Bavaria', 'France'],
-  France: ['Baden', 'Bavaria', 'Prussia'],
+  France: ['Baden', 'Bavaria', 'Prussia', 'Alsace-Lorraine'],
+  'Alsace-Lorraine': ['Baden', 'Bavaria', 'Prussia', 'France'],
 };
+
+/** A table of governments, cut to those that still stand at a stage of the map. A list of neighbors follows a fallen state to Prussia. */
+export function standing<T>(table: Record<string, T>, stage: number): Record<string, T> {
+  return Object.fromEntries(Object.entries(table).filter(([k]) => {
+    if (k === CUSTOMS_UNION) return stage < 1;
+    if (k === REICHSTAG) return stage >= 1;
+    if (k === REICHSLAND) return stage >= 2;
+    return stage < 1 || !ANNEXED[k];
+  }));
+}
+
+/** Who borders whom at a stage of the map. */
+export function neighborsAt(stage: number): Record<string, string[]> {
+  const now = (s: string) => (stage >= 1 ? ANNEXED[s] ?? s : s);
+  const out: Record<string, Set<string>> = {};
+  for (const [k, list] of Object.entries(GERMAN_NEIGHBORS)) {
+    if (stage < 2 && k === REICHSLAND) continue;
+    for (const n of list) {
+      if (now(n) === now(k) || (stage < 2 && n === REICHSLAND)) continue;
+      (out[now(k)] ??= new Set()).add(now(n));
+    }
+  }
+  return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, [...v]]));
+}
 
 /** The men a concession has to get past. Invented, as the American and the British ones are. */
 export const GERMAN_OFFICIALS: [string, [string, Temper], [string, Temper], [string, Temper]][] = [
@@ -114,6 +160,7 @@ export const GERMAN_OFFICIALS: [string, [string, Temper], [string, Temper], [str
   ['Bavaria', ['Minister von Abelsdorf', 'ambitious'], ['Baron von Giesenau', 'principled'], ['Councilor Schierlinger', 'venal']],
   ['Württemberg', ['Minister von Schlayerbach', 'principled'], ['Finance Councilor Knappen', 'ambitious'], ['Councilor Etzel', 'venal']],
   ['Baden', ['Minister von Blittersheim', 'ambitious'], ['Baron von Boeckh', 'principled'], ['Councilor Nebenius-Roth', 'venal']],
+  ['Alsace-Lorraine', ['Governor von Bismarck-Bohlen', 'principled'], ['President von Kühlwetter', 'ambitious'], ['Councilor Mebes', 'principled']],
   ['France', ['The Minister of Public Works', 'ambitious'], ['The Prefect at Strasbourg', 'venal'], ['The Inspector of Bridges', 'principled']],
 ];
 
@@ -211,7 +258,7 @@ export const GERMAN_PRESETS: Record<LobbyPreset, { label: string; blurb: string 
   chartered: { label: 'Where your roads run', blurb: 'the governments whose land your roads run through' },
   pending: { label: 'Pending concessions', blurb: 'every government with a concession before it, yours or a rival\'s' },
   expansion: { label: 'Expansion opportunities', blurb: 'the states next door to yours' },
-  congress: { label: 'The Customs Union', blurb: 'the measures before the Customs Union' },
+  congress: { get label() { return stageOf() ? 'The Reichstag' : 'The Customs Union'; }, get blurb() { return `the measures before ${nationalBody(stageOf())}`; } },
 };
 
 /** The errands as they were run in a ministry's anterooms. */
@@ -227,11 +274,14 @@ export const GERMAN_WORDS: Partial<Record<ProjectKind, { label: string; blurb: s
   rightOfWay: { label: 'Speed the expropriation', blurb: 'For two years the land for new lines into or out of the state costs 8% less.' },
   taxRelief: { label: 'Win relief from the tax', blurb: 'A year of tax rebates on every mile of your track there.' },
   smearRival: { label: 'Plant stories against your rivals', blurb: 'The papers there turn on your rivals, and their concessions lose ground for a year.' },
-  buyVotes: { label: 'Buy votes on a measure', blurb: 'He buys delegates to swing a measure before the Customs Union your way.' },
+  buyVotes: { label: 'Buy votes on a measure', get blurb() { return `He buys ${stageOf() ? 'deputies' : 'delegates'} to swing a measure before ${nationalBody(stageOf())} your way.`; } },
 };
 
 /** Whether a government sits without a chamber that elections could change. */
-export const noChamber = (body: string, year: number): boolean => body !== 'Prussia' || year < 1849;
+export const noChamber = (body: string, year: number): boolean => body !== REICHSTAG && (body !== 'Prussia' || year < 1849);
+
+/** When the Reichstag was chosen: the North German one twice, and the Empire's first (eventsGermany.ts has the news of them). */
+export const REICHSTAG_ELECTIONS: readonly (readonly [number, number])[] = [[1867, 2], [1867, 8], [1871, 3], [1874, 1]];
 
 /** When Prussia chose its deputies, with a word on each. */
 export const PRUSSIAN_ELECTIONS: { year: number; month: number; note: string }[] = [
@@ -243,4 +293,7 @@ export const PRUSSIAN_ELECTIONS: { year: number; month: number; note: string }[]
   { year: 1861, month: 12, note: 'A new party that calls itself Progress is the largest in the chamber at its first election, and it does not like the army bill.' },
   { year: 1862, month: 5, note: 'The King dissolved the chamber over the army, and the voters have sent him a worse one.' },
   { year: 1863, month: 10, note: 'Herr von Bismarck governs without a budget, and two members in three are now against him.' },
+  { year: 1866, month: 7, note: 'They voted on the day of Königgrätz, before the news of it came in. The Conservatives gain a hundred seats and the Progress men lose half of theirs.' },
+  { year: 1867, month: 11, note: 'The provinces taken last year vote for the first time. The National Liberals, who have made their peace with Bismarck, are the party to be seen with.' },
+  { year: 1870, month: 11, note: 'Half the voters are in France. The Catholics have formed a party of their own, and call it the Center.' },
 ];

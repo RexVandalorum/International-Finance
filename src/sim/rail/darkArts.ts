@@ -4,7 +4,7 @@ import { legalChance } from './difficulty';
 import { darkCashTrait, darkNotorietyTrait, fadeTrait } from './traits';
 import { notorietyFloor } from './backgrounds';
 import type { Rng } from '../rng';
-import { BOARD, controllerName, PLAYER } from './control';
+import { BOARD, controllerName, CROWN, PLAYER } from './control';
 import { baronActive, competitors, relativeRate } from './rivals';
 import { counselFactor } from './executives';
 import { cover } from './complicity';
@@ -98,7 +98,7 @@ export function injunctionTarget(state: RailGameState, id: string): string | nul
   const c = state.companies[id];
   if (!c || state.finished || c.receivership > 0) return null;
   if (c.controller === PLAYER) {
-    const raider = Object.entries(c.stakes).filter(([k]) => k !== BOARD).sort((a, b) => b[1] - a[1])[0];
+    const raider = Object.entries(c.stakes).filter(([k]) => k !== BOARD && k !== CROWN).sort((a, b) => b[1] - a[1])[0];
     return raider && raider[1] > 0 ? raider[0] : null;
   }
   if (c.challenge || (state.holdings[id] ?? 0) >= c.shares * 0.05) return c.controller;

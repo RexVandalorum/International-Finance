@@ -4,7 +4,7 @@ import { memo, useEffect, useMemo, useRef, useState, type PointerEvent, type Whe
 import type { Network } from '../../sim/rail/network';
 import { edgeSide } from '../../sim/rail/edgeTowns';
 import type { City, Route, Segment } from '../../sim/rail/types';
-import { eraOf, onEra } from '../../sim/rail/era';
+import { eraOf, onEra, stageOf } from '../../sim/rail/era';
 import { enterScenario, RAIL_SCENARIOS } from '../../sim/rail/railGame';
 import { insideRing, inWater, mapShapes, svgLine, type WaterShape } from './mapShapes';
 import { paperGrain, paperStains } from './paperTexture';
@@ -220,9 +220,9 @@ function within(line: XY[], box?: [number, number, number, number]): XY[][] {
 }
 
 /** The land, water and state lines of a scenario's map, in map units, as the painters take them. */
-export function paintInput(scenario: string, terrain = false): PaintInput {
+export function paintInput(scenario: string, terrain = false, stage?: number): PaintInput {
   // The shapes of the country being painted, whichever map drew last.
-  enterScenario(scenario);
+  enterScenario(scenario, stage);
   return {
     width: WIDTH, height: HEIGHT, terrain,
     water: WATER.water.map((w) => w.d),
@@ -240,10 +240,10 @@ export function paintInput(scenario: string, terrain = false): PaintInput {
 /** The size of the map in hand, in map units. */
 export const mapSize = () => ({ width: WIDTH, height: HEIGHT });
 
-function paintLater(key: string, scenario: string, style: PaintStyle, terrain: boolean): Promise<void> {
+function paintLater(key: string, scenario: string, style: PaintStyle, terrain: boolean, stage: number): Promise<void> {
   const pending = PENDING.get(key);
   if (pending) return pending;
-  const input = paintInput(scenario, terrain);
+  const input = paintInput(scenario, terrain, stage);
   const w = paintWorker();
   const blob: Promise<Blob | null> = w
     ? new Promise((done) => { const id = ++asked; answers.set(id, done); w.postMessage({ id, style, input }); })
@@ -269,12 +269,14 @@ function paintLater(key: string, scenario: string, style: PaintStyle, terrain: b
 function usePainting(style: MapStyle, withTerrain: boolean, scenario: string): string | null {
   // The watercolor's terrain is drawn as symbols over the painting, so it is painted without.
   const terrain = withTerrain && style === 'relief';
-  const key = `${scenario}|${style}|${terrain ? 't' : ''}`;
+  // A country whose borders have moved is painted again.
+  const stage = scenario === eraOf() ? stageOf() : 0;
+  const key = `${scenario}|${stage}|${style}|${terrain ? 't' : ''}`;
   const [, redraw] = useState(0);
   useEffect(() => {
     if (style === 'simple' || PAINTED.has(key)) return;
     let live = true;
-    paintLater(key, scenario, style, terrain).then(() => live && redraw((n) => n + 1));
+    paintLater(key, scenario, style, terrain, stage).then(() => live && redraw((n) => n + 1));
     return () => { live = false; };
   }, [key]);
   return style === 'simple' ? null : PAINTED.get(key) ?? null;

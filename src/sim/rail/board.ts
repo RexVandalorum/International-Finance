@@ -687,7 +687,7 @@ export const AUTO_SPLIT_PRICE = 400;
 export function autoSplits(state: RailGameState, news: RailNews[]): void {
   const { network } = worldOf(state);
   for (const [id, c] of Object.entries(state.companies)) {
-    if (c.price < AUTO_SPLIT_PRICE || c.shares <= 0) continue;
+    if (c.price < AUTO_SPLIT_PRICE || c.shares <= 0 || c.crown) continue;
     const before = c.price;
     let ways = 1;
     while (c.price >= AUTO_SPLIT_PRICE && ways < 64) {

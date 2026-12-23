@@ -83,7 +83,7 @@ export function scripHalf(state: RailGameState, news: RailNews[]): void {
   const { network } = worldOf(state);
   for (const [id, c] of Object.entries(state.companies)) {
     const rr = network.railroads.get(id);
-    if (!rr || c.receivership > 0) continue;
+    if (!rr || c.receivership > 0 || c.crown) continue;
     if (c.controller === PLAYER) {
       const rate = c.dividend / PAR;
       const trouble = dividendTrouble(rate);

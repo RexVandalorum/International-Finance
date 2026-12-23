@@ -1,4 +1,4 @@
-import { willOpen } from './germany';
+import { firstLineToCome, willOpen } from './germany';
 import { reviewChance, strategicBuy, type StrategicReview } from './strategicTrades';
 import { buildPrice } from './prices';
 import { notYetArrived } from './arrival';
@@ -13,7 +13,7 @@ import { promised } from './endorsements';
 import { BOARD_SEATS } from './board';
 import { CHARTER_COST, CHARTER_MONTHS, survey, surveyProblem } from './building';
 import { rivalTerminal } from './terminals';
-import { BOARD, blockHeld, controllerName, inTrust, PLAYER, poorResults, PUBLIC_TURNOUT, MANAGEMENT_LOYALTY, POOR_RESULTS_PENALTY, publicShares } from './control';
+import { BOARD, blockHeld, controllerName, CROWN, inTrust, PLAYER, poorResults, PUBLIC_TURNOUT, MANAGEMENT_LOYALTY, POOR_RESULTS_PENALTY, publicShares } from './control';
 import type { Network } from './network';
 import { BOND_COMMISSION, bondOffer, CONSTRUCTION_BOND_SHARE } from './building';
 import { chartersNeeded } from './charters';
@@ -514,6 +514,8 @@ export function startPlan(state: RailGameState, b: Baron, news: RailNews[]): boo
     if (surveyProblem(network, rr, state.projects, from, to, state.year)) continue;
     // A line its subscribers are already building is not begun twice.
     if (willOpen(state, rid, from, to)) continue;
+    // A road that has its first line still to open does not go looking for another.
+    if (firstLineToCome(state, rid)) continue;
     const spec = rivalTerminal(state, network, rid, from, to);
     const s = survey(network, from, to, spec, state.year, buildPrice(state))!;
     // No baron tries a river no one has bridged, where the map says none will.
@@ -569,7 +571,7 @@ export function rivalMeetings(state: RailGameState, scenario: RailScenario, news
   for (const [id, c] of Object.entries(state.companies)) {
     if (c.meetingMonth !== state.month || c.controller === PLAYER || c.challenge || c.receivership > 0 || c.lease || inTrust(state, c)) continue;
     const enjoined = c.injunction && c.injunction.months > 0 ? c.injunction.against : null;
-    const [raider, stake] = Object.entries(c.stakes).filter(([k]) => k !== c.controller && k !== BOARD && k !== enjoined).sort((a, b) => b[1] - a[1])[0] ?? [];
+    const [raider, stake] = Object.entries(c.stakes).filter(([k]) => k !== c.controller && k !== BOARD && k !== CROWN && k !== enjoined).sort((a, b) => b[1] - a[1])[0] ?? [];
     if (!raider || !stake || stake < c.shares * 0.1) continue;
     const loyalty = MANAGEMENT_LOYALTY - (poorResults(c) ? POOR_RESULTS_PENALTY : 0);
     const pub = publicShares(state, id) * PUBLIC_TURNOUT;

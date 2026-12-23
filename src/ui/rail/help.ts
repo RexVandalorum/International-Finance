@@ -224,6 +224,18 @@ export const HELP = {
     points: ['A bankrupt road put up for a foreclosure sale goes to the highest bidder and never reaches him', 'A road that stays out of receivership owes him nothing'],
     history: 'The Richmond Terminal\'s committees begged Morgan to take it on, and he refused until every one of them put its securities in his hands. His plan of May 1893 made one company of more than thirty. The Southern Railway opened its books in 1894 with about 4,400 miles, and he, Charles Lanier and George F. Baker voted its stock for years.',
   },
+  crown: {
+    title: 'The Crown',
+    game: 'Prussia takes a seventh of the stock of a road it wants built, and promises the other shareholders three and a half percent a year. When the road earns less, the Crown makes up the dividend, so its shares sell and its bonds are trusted. In return the Crown votes its shares, for you while Berlin likes you and against you when it does not, and takes a third of what the road earns above five percent. After three years running of making up the dividend it may take over the management. You keep your shares and lose the chair.',
+    points: ['The first three years of a guarantee are not counted against a road', 'From 1853 the railroad tax buys the Crown more shares each January, unless the chamber says otherwise', 'The King sells cheaply when he needs money, as he did before the war of 1866', 'To have a road back you must own most of the shares the Crown does not, have friends in Berlin, and repay what it laid out'],
+    history: 'The Prussian railroad fund of 1842 paid for the guarantees that built the Cologne and Minden, the Lower Silesian and the Upper Silesian. August von der Heydt, minister of trade from 1848 to 1862, used them to bring one road after another under the state. In July 1865 the Cologne and Minden bought off the Crown\'s right to purchase it for thirteen million thalers, which paid for a war.',
+  },
+  staff: {
+    title: 'The General Staff',
+    game: 'When a war is looked for, the Staff in Berlin draws up a timetable for every army corps and grades the lines on it, from A, ready, to D, which will jam. Second track, good order and bridges in place of ferries raise a grade, and the state pays a quarter of the cost of second track on the miles it needs. When the army mobilizes, ordinary trains stop for some weeks, the army pays a fixed rate below what you would have earned, and the track wears.',
+    points: ['A road that is on time makes you friends in Berlin and raises your standing', 'A road that jams is paid half, and Berlin remembers it', 'Putting the army first helps a poor line through. Keeping trade moving earns more and risks a jam'],
+    history: 'Moltke had studied railroads since 1843 and held stock in one. In 1866 five lines carried nearly two hundred thousand men to Saxony and Silesia in three weeks. In 1870 nine lines carried more than twice as many to the Rhine in eighteen days, and the French, with better lines and no timetable, never caught up.',
+  },
   gaugeDay: {
     title: 'The South\'s gauge',
     game: 'Roads in Virginia and North Carolina run on the standard gauge, and nearly all the rest of the South on five feet. Freight that crosses from one to the other is unloaded and loaded again, which costs money and sends shippers another way. In the summer of 1885 the roads agree to change together. A change of gauge ordered between then and the last day of May 1886 costs less than a third of what it does alone, takes up to six months to prepare, so it should be let by December, and then waits for the day. On that day every road that has paid goes over at once. A road that has not is cut off, and no neighbor takes its cars until it changes.',

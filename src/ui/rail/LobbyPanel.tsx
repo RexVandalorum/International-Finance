@@ -85,7 +85,7 @@ export function LobbyistHire({ game, act }: { game: RailGameState; act: (a: Rail
           <thead><tr>
             <th>Lobbyist</th><th className="num">A month</th>
             <th data-tip={`How far his money goes in the ${inNation(game.scenarioId, 'state houses', 'committees', 'governments')}`}>{inNation(game.scenarioId, 'States', 'Cttees', 'States')}</th>
-            <th data-tip={`How far his money goes in ${CONGRESS}`}>{inNation(game.scenarioId, 'Cong.', 'Parl.', 'Union')}</th>
+            <th data-tip={`How far his money goes in ${CONGRESS}`}>{inNation(game.scenarioId, 'Cong.', 'Parl.', game.germany?.stage ? 'Reich' : 'Union')}</th>
             <th data-tip="Odds on special projects">Fixer</th>
             <th data-tip="How seldom he is caught">Discr.</th>
           </tr></thead>

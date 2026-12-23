@@ -1,11 +1,16 @@
 import { buildPrice } from './prices';
-import { BOARD, PLAYER } from './control';
+import { BOARD, CROWN, PLAYER } from './control';
+import { absorb } from './merger';
 import { crownMonth, takeForCrown } from './crown';
 import { isGermany } from './era';
+import { crownStockMonth, seatCrown, type Guarantee } from './crownStock';
+import { coalMonth } from './coalRate';
+import { unionMonth } from './germanUnion';
+import { warsMonth, type GermanWar } from './germanWars';
 import './germanParties';
 import { coin } from './money';
 import { PAR, PAYOUT, worldOf, type RailGameState, type RailNews } from './railGame';
-import { GERMAN_FOUNDINGS, GERMAN_OPENINGS, GERMAN_STATE_BUYS, type Opening } from './scenarios/germanCalendar';
+import { GERMAN_FOUNDINGS, GERMAN_MERGERS, GERMAN_OPENINGS, GERMAN_STATE_BUYS, type Opening } from './scenarios/germanCalendar';
 
 // Germany's railroads keep their dates. A company with a concession and a full
 // subscription list builds its line, and a king who has voted himself a
@@ -19,8 +24,20 @@ export interface GermanyState {
   subscribed: Record<string, number>;
   /** Lines of history whose day is past, as road|from|to: opened, or left to you. */
   opened: string[];
-  /** Foundings and state purchases that are done. */
+  /** Foundings, state purchases and the other dated acts that are done. */
   done: string[];
+  /** How far the borders have moved: 0 the old thirty-odd states, 1 after 1866, 2 the Empire (germanBorders.ts). */
+  stage?: number;
+  /** Interest the Crown of Prussia has promised, by road (crownStock.ts). */
+  guarantees: Record<string, Guarantee>;
+  /** Railroad tax waiting to be spent on railroad shares. */
+  fund: number;
+  /** What each road paid in railroad tax last January. */
+  taxed: Record<string, number>;
+  /** Roads carrying coal at the one-pfennig rate, and the month each began, on the scenario's calendar (coalRate.ts). */
+  coal: Record<string, number>;
+  /** The war in hand, or the one now looked for (germanWars.ts). */
+  war?: GermanWar;
 }
 
 /** The part of a share paid down when it is signed for. */
@@ -39,7 +56,7 @@ export const germanNow = (s: Pick<RailGameState, 'year' | 'month' | 'sandbox'>) 
 const at = (year: number, month: number) => year * 12 + month - 1;
 
 /** Dated history runs only in the scenario's own years, and only when it is asked for. */
-const historyOn = (s: RailGameState) => !s.sandbox || s.sandbox.history !== false;
+export const historyOn = (s: RailGameState) => !s.sandbox || s.sandbox.history !== false;
 
 /**
  * A road on paper: its stock is priced on what its subscribers have signed for, and they have all but the first tenth still to pay.
@@ -62,11 +79,12 @@ export function seedGermany(state: RailGameState): void {
   for (const rr of worldOf(state).scenario.railroads) {
     const c = state.companies[rr.id];
     if (c && !c.crown && !rr.segments.length) onPaper(state, g, rr.id, rr.stock);
+    if (historyOn(state)) seatCrown(state, rr.id);
   }
 }
 
 export function germanyOf(state: RailGameState): GermanyState {
-  return (state.germany ??= { subscribed: {}, opened: [], done: [] });
+  return (state.germany ??= { subscribed: {}, opened: [], done: [], guarantees: {}, fund: 0, taxed: {}, coal: {} });
 }
 
 /** What the subscribers of a road have still to pay, if it is called. */
@@ -86,6 +104,11 @@ export function willOpen(state: RailGameState, id: string, from: string, to: str
   return linesToCome(state, id).some((o) => (o[1] === from && o[2] === to) || (o[1] === to && o[2] === from));
 }
 
+/** A road on paper whose own line is on the calendar. */
+export function firstLineToCome(state: RailGameState, id: string): boolean {
+  return isGermany(state.scenarioId) && !worldOf(state).network.railroads.get(id)?.segments.length && linesToCome(state, id).length > 0;
+}
+
 function found(state: RailGameState, g: GermanyState, news: RailNews[]): void {
   for (const f of GERMAN_FOUNDINGS) {
     if (g.done.includes(f.id) || at(...f.at) > germanNow(state)) continue;
@@ -93,13 +116,14 @@ function found(state: RailGameState, g: GermanyState, news: RailNews[]): void {
     if (state.companies[f.id]) continue;
     const shares = Math.round(f.stock / PAR);
     const stake = Math.round(shares * f.insiders);
-    state.founded.push({ id: f.id, name: f.name, short: f.short, gauge: 'standard', chartered: state.year, control: f.control, stock: f.stock, bonds: 0, insiders: f.insiders, condition: 1, segments: [], blurb: f.blurb });
+    state.founded.push({ id: f.id, name: f.name, short: f.short, gauge: 'standard', chartered: state.year, control: f.control, stock: f.stock, bonds: 0, insiders: f.insiders, condition: 1, segments: [], blurb: f.blurb, ...(f.crown ? { crown: f.crown } : {}) });
     state.companies[f.id] = {
-      shares, price: PAR, priceHistory: [PAR], dividend: 0, results: [], accounts: [], rateIndex: 1, topFlows: [], controller: BOARD, stakes: { [BOARD]: stake },
+      shares, price: PAR, priceHistory: [PAR], dividend: 0, results: [], accounts: [], rateIndex: 1, topFlows: [], controller: f.crown ? CROWN : BOARD, stakes: { [f.crown ? CROWN : BOARD]: stake }, ...(f.crown ? { crown: f.crown } : {}),
       condition: 1, maintenance: 'normal', payout: PAYOUT, meetingMonth: ((state.month + 5) % 12) + 1, challenge: false, canvassed: false, treasury: Math.round(f.stock * 0.03),
       bonds: 0, bondInterest: 0, constructionBonds: 0, invested: 0, receivership: 0,
     };
-    onPaper(state, g, f.id, f.stock);
+    if (!f.crown) onPaper(state, g, f.id, f.stock);
+    seatCrown(state, f.id);
     news.push({ kind: 'building', railroad: f.id, text: f.news });
   }
 }
@@ -169,7 +193,15 @@ export function fundsTrack(state: RailGameState, id: string, cost: number): bool
 function calls(state: RailGameState, g: GermanyState, news: RailNews[]): void {
   for (const [id, left] of Object.entries(g.subscribed)) {
     const c = state.companies[id];
-    if (!c || left <= 0 || c.controller !== PLAYER || c.receivership > 0) continue;
+    if (!c || left <= 0 || c.receivership > 0) continue;
+    if (c.controller !== PLAYER) {
+      // Another man's board calls what it needs to meet its interest while the line is building.
+      if (c.treasury >= 0) continue;
+      const need = Math.min(left, Math.ceil(-c.treasury / 1000) * 1000);
+      c.treasury += need;
+      g.subscribed[id] = left - need;
+      continue;
+    }
     const need = state.projects.filter((p) => p.railroad === id && p.stage === 'building').reduce((t, p) => t + Math.max(0, p.cost - p.spent), 0);
     const call = Math.min(left, Math.ceil(Math.max(0, need - c.treasury) / 1000) * 1000);
     if (call <= 0) continue;
@@ -194,6 +226,22 @@ function purchases(state: RailGameState, g: GermanyState, news: RailNews[]): voi
     }
     delete g.subscribed[b.railroad];
     takeForCrown(state, b.railroad, b.crown, (PAR * b.price) / 100 / (c.split ?? 1), news, b.text);
+  }
+}
+
+/** Roads that took up their neighbors, on their dates. Yours are left alone, and so is a road that has gone another way. Mutates the state. */
+function mergers(state: RailGameState, g: GermanyState, news: RailNews[]): void {
+  for (const m of GERMAN_MERGERS) {
+    const k = `join-${m.target}`;
+    if (g.done.includes(k) || at(...m.at) > germanNow(state)) continue;
+    g.done.push(k);
+    const b = state.companies[m.buyer];
+    const t = state.companies[m.target];
+    if (!b || !t || b.crown || t.crown || b.controller === PLAYER || t.controller === PLAYER || b.receivership > 0 || t.receivership > 0) continue;
+    // What its subscribers have still to pay goes with it.
+    g.subscribed[m.buyer] = (g.subscribed[m.buyer] ?? 0) + (g.subscribed[m.target] ?? 0);
+    delete g.subscribed[m.target];
+    absorb(state, m.buyer, m.target, 'shares', news);
   }
 }
 
@@ -223,8 +271,13 @@ export function germanyMonth(state: RailGameState, news: RailNews[]): void {
   if (historyOn(state)) {
     found(state, g, news);
     purchases(state, g, news);
+    mergers(state, g, news);
     openLines(state, g, news);
     badenGauge(state, g, news);
   }
+  unionMonth(state, news);
+  crownStockMonth(state, news);
+  coalMonth(state, news);
+  warsMonth(state, news);
   calls(state, g, news);
 }

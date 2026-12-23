@@ -289,7 +289,7 @@ export function BuildDesk({ network, game, railroad, act, from, to, via = [], cl
               {p.stage === 'charter' ? (
                 <>
                   <p className="quiet small">
-                    Before the {(p.states ?? []).join(' and ')} legislature{(p.states?.length ?? 0) > 1 ? 's' : ''}{p.delayed ? ', held over for hearings' : ''}. The vote comes in {p.monthsLeft} month{p.monthsLeft === 1 ? '' : 's'}.
+                    Before the {nationOf(game.scenarioId) !== 'us' ? (p.states ?? []).map(houseName).join(' and the ') : `${(p.states ?? []).join(' and ')} legislature${(p.states?.length ?? 0) > 1 ? 's' : ''}`}{p.delayed ? ', held over for hearings' : ''}. The vote comes in {p.monthsLeft} month{p.monthsLeft === 1 ? '' : 's'}.
                     {p.contested ? ' A rival\'s lobbyists are working against it.' : ''}
                     {p.bribed === 'pass' ? ' The votes have been bought.' : ''}
                   </p>

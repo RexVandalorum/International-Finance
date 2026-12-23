@@ -170,6 +170,35 @@ export const GERMAN_OPENINGS: readonly Opening[] = [
   ['austrian-state', 'vienna', 'rosenheim', 240, 1860, 8],
   ['austrian-state', 'vienna', 'passau', 185, 1861, 9],
   ['warsaw-vienna', 'warsaw', 'thorn', 140, 1862, 12],
+  // Between the war with Austria and the Empire.
+  ['bergisch-markisch', 'hagen', 'hamm', 30, 1866, 1],
+  ['bergisch-markisch', 'elberfeld', 'cologne', 27, 1868, 4],
+  ['rhenish', 'krefeld', 'essen', 24, 1866, 9],
+  ['rhenish', 'cologne', 'trier', 112, 1871, 7],
+  ['cologne-minden', 'gelsenkirchen', 'munster', 43, 1870, 1],
+  ['cologne-minden', 'munster', 'osnabruck', 31, 1871, 9],
+  ['magdeburg-leipzig', 'halle', 'nordhausen', 60, 1866, 7],
+  ['magdeburg-leipzig', 'nordhausen', 'gottingen', 54, 1867, 8],
+  ['magdeburg-halberstadt', 'berlin', 'stendal', 65, 1871, 7],
+  ['magdeburg-halberstadt', 'stendal', 'hanover', 93, 1871, 11],
+  ['berlin-gorlitz', 'berlin', 'cottbus', 71, 1866, 9],
+  ['berlin-gorlitz', 'cottbus', 'gorlitz', 58, 1867, 12],
+  ['prussian-eastern', 'berlin', 'kustrin', 51, 1867, 10],
+  ['berlin-stettin', 'koslin', 'stolp', 42, 1869, 7],
+  ['berlin-stettin', 'stolp', 'danzig', 82, 1870, 9],
+  ['right-oder', 'breslau', 'beuthen', 110, 1868, 11],
+  ['nordhausen-erfurt', 'erfurt', 'nordhausen', 44, 1869, 8],
+  ['markisch-posen', 'frankfurt-oder', 'posen', 108, 1870, 6],
+  ['halle-sorau', 'guben', 'cottbus', 24, 1871, 9],
+  ['oldenburg-state', 'bremen', 'oldenburg', 28, 1867, 7],
+  ['mecklenburg', 'lubeck', 'wismar', 40, 1870, 7],
+  ['saxony-state', 'freiberg', 'chemnitz', 26, 1869, 3],
+  ['main-weser', 'hanau', 'fulda', 50, 1866, 12],
+  ['main-weser', 'fulda', 'eisenach', 45, 1868, 10],
+  ['hessian-ludwig', 'darmstadt', 'worms', 27, 1869, 4],
+  ['baden-state', 'heidelberg', 'wurzburg', 99, 1866, 11],
+  ['baden-state', 'mannheim', 'karlsruhe', 38, 1870, 8],
+  ['bavaria-state', 'munich', 'ingolstadt', 50, 1867, 11],
 ];
 
 /** A company founded after the game begins, on its date. */
@@ -183,6 +212,8 @@ export interface GermanFounding {
   insiders: number;
   blurb: string;
   news: string;
+  /** A state's own road. */
+  crown?: string;
 }
 
 export const GERMAN_FOUNDINGS: readonly GermanFounding[] = [
@@ -226,6 +257,50 @@ export const GERMAN_FOUNDINGS: readonly GermanFounding[] = [
     blurb: 'Bavaria has run out of money for the east of the kingdom and let a private company in. The Prince of Thurn and Taxis, two engine builders and the Munich bankers hold it, and Denis is to build it.',
     news: 'Bavaria gives up building everything itself. A company of princes, bankers and engine builders gets the concession for the east of the kingdom, with four and a half per cent guaranteed.',
   },
+  {
+    id: 'berlin-gorlitz', name: 'Berlin and Görlitz Railway', short: 'Berlin-Görlitz', at: [1864, 5], stock: 11 * M, control: 'Bethel Henry Strousberg', insiders: 0.3,
+    blurb: 'The first of Dr. Strousberg\'s own railroads. He pays his contractors in its shares, and is his own contractor.',
+    news: 'A company forms to build from Berlin by Cottbus to Görlitz. A Dr. Strousberg, lately of London, will do the work and take the shares in payment.',
+  },
+  {
+    id: 'right-oder', name: 'Right Bank of the Oder Railway', short: 'Right Oder', at: [1865, 8], stock: 10 * M, control: 'The magnates of Upper Silesia', insiders: 0.3,
+    blurb: 'Coal owners who think the Upper Silesian charges them too much are building their own line to Breslau, on the other side of the river.',
+    news: 'The mine owners of Upper Silesia, tired of the Upper Silesian\'s rates, found a second railroad to Breslau on the right bank of the Oder.',
+  },
+  {
+    id: 'oldenburg-state', name: 'Grand Ducal Oldenburg State Railways', short: 'Oldenburg State', at: [1865, 10], stock: 1.5 * M, control: 'The Grand Duchy of Oldenburg', insiders: 1, crown: 'Oldenburg',
+    blurb: 'Oldenburg sold Prussia a harbor on the Jade, and had a railroad promised for it.',
+    news: 'Oldenburg, which has never had a mile of railroad, sets up a state railway to build to Bremen and to Prussia\'s new naval harbor on the Jade.',
+  },
+  {
+    id: 'nordhausen-erfurt', name: 'Nordhausen and Erfurt Railway', short: 'Nordhausen-Erfurt', at: [1867, 9], stock: 2.6 * M, control: 'A Nordhausen board', insiders: 0.2,
+    blurb: 'The distillers of Nordhausen want a line south to the Thuringian towns that drink what they make.',
+    news: 'Nordhausen founds a railroad to Erfurt, to take its corn brandy south.',
+  },
+  {
+    id: 'markisch-posen', name: 'Märkisch-Posen Railway', short: 'Märkisch-Posen', at: [1867, 11], stock: 11 * M, control: 'Berlin contractors', insiders: 0.3,
+    blurb: 'From Frankfurt on the Oder straight to Posen, built by a contractor who is paid in its shares.',
+    news: 'Berlin contractors get the concession for a railroad from Frankfurt on the Oder to Posen. They will pay themselves in its stock.',
+  },
+  {
+    id: 'halle-sorau', name: 'Halle, Sorau and Guben Railway', short: 'Halle-Sorau', at: [1868, 7], stock: 13 * M, control: 'Bethel Henry Strousberg', insiders: 0.35,
+    blurb: 'Dr. Strousberg\'s line across the sand of Lusatia. The papers call him the railroad king, and wonder who holds the paper.',
+    news: 'Dr. Strousberg has another concession, from Halle across Lusatia to Guben. He is building five railroads at once now, and an ironworks to roll the rails for them.',
+  },
+];
+
+/** One company taken up by another, on its date, where neither is yours. */
+export interface GermanMerger {
+  buyer: string;
+  target: string;
+  at: readonly [number, number];
+}
+
+export const GERMAN_MERGERS: readonly GermanMerger[] = [
+  { buyer: 'rhenish', target: 'bonn-cologne', at: [1857, 1] },
+  { buyer: 'bergisch-markisch', target: 'dusseldorf-elberfeld', at: [1857, 1] },
+  { buyer: 'bergisch-markisch', target: 'aachen-dusseldorf', at: [1866, 1] },
+  { buyer: 'bergisch-markisch', target: 'hesse-northern', at: [1868, 4] },
 ];
 
 /** A road a government took up, on its date, and what it paid for a share. */

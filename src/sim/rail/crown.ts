@@ -83,6 +83,8 @@ export function takeForCrown(state: RailGameState, id: string, crown: string, pr
     payOut(state, sh, face);
   }
   Object.assign(c, { crown, controller: CROWN, stakes: { [CROWN]: c.shares }, bonds: 0, bondInterest: 0, constructionBonds: 0, challenge: false, canvassed: false, receivership: 0, distress: false, dividend: 0, price });
+  delete c.managed;
+  delete c.guaranteed;
   delete c.issues;
   delete c.lease;
   delete c.sale;

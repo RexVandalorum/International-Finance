@@ -112,9 +112,6 @@ export const GERMAN_TIMELINE: GermanEvent[] = [
     trend(s, 1.05, 1.08, 24);
     news.push({ kind: 'market', text: 'The Grand Duke of Hesse licenses the Bank of Commerce and Industry at Darmstadt, on the pattern of the new Crédit Mobilier in Paris. It means to found companies wholesale. Frankfurt laughs, and buys the shares.' });
   }),
-  at('de-railroad-tax', 1853, 5, (_s, news) => {
-    news.push({ kind: 'politics', text: 'Prussia taxes the profits of its private railroads. Von der Heydt tells the chamber what the money is for. It is to buy up railroad shares, a few every year, until the state owns them all.' });
-  }),
   at('de-crimea', 1854, 3, (s, news) => {
     s.market *= 0.94;
     trend(s, 1.05, 1.02, 18);
@@ -176,5 +173,74 @@ export const GERMAN_TIMELINE: GermanEvent[] = [
   at('de-gastein', 1865, 8, (s, news) => {
     s.market *= 0.98;
     news.push({ kind: 'politics', text: 'At Gastein, Prussia and Austria divide what they took from Denmark, Schleswig to one and Holstein to the other. Bismarck calls it papering over the cracks. That summer he finds money for a war without the chamber, by selling the state\'s rights in the Cologne and Minden Railroad back to the company.' });
+  }),
+  at('de-loan-notes', 1866, 5, (s, news) => {
+    s.market *= 0.78;
+    s.creditCrunch = Math.max(s.creditCrunch, 5);
+    trend(s, 0.93, 0.95, 4);
+    news.push({ pop: 'panic', kind: 'market', text: 'A great bank in London has failed, and Prussia is calling up its reserves. The Berlin Exchange has not been so low since 1848, and the Bank of Prussia asks nine per cent. The government opens loan offices that lend on goods and shares in notes of their own printing. The chamber was not asked.' });
+  }),
+  at('de-koniggratz', 1866, 7, (s, news) => {
+    s.market *= 1.22;
+    s.creditCrunch = 0;
+    trend(s, 1.05, 1.08, 14);
+    news.push({ kind: 'event', text: 'Moltke brought three armies into Bohemia on five railroads, while the Austrians had one, and joined them on the battlefield of Königgrätz on the third. The war is over in seven weeks. Austria is out of Germany, and every share in Berlin is up.' });
+  }),
+  at('de-indemnity', 1866, 9, (s, news) => {
+    s.market *= 1.03;
+    news.push({ kind: 'politics', text: 'Bismarck asks the chamber to forgive him four years of spending without a budget, and it does, by three to one. The liberals split over it. Those who voted for him will call themselves National Liberals.' });
+  }),
+  at('de-reichstag', 1867, 2, (_s, news) => {
+    news.push({ kind: 'politics', text: 'The states north of the Main elect a Reichstag, by the vote of every man of twenty-five, rich or poor. It sits in Berlin to write a constitution for a North German Confederation. The army, the navy, the posts, and in time of war the railroads, will be the Confederation\'s business.' });
+  }),
+  at('de-luxembourg', 1867, 4, (s, news) => {
+    s.market *= 0.93;
+    news.push({ kind: 'event', text: 'The King of Holland has offered to sell Luxembourg to France, and Bismarck lets the papers know of it. For three weeks everybody expects a war. London patches up a peace, and Moltke goes back to his timetables.' });
+  }),
+  at('de-zollparlament', 1868, 4, (_s, news) => {
+    news.push({ kind: 'politics', text: 'A Customs Parliament meets in Berlin, with deputies from Bavaria, Württemberg and Baden beside the northerners. They may talk of tobacco, petroleum and iron and of nothing else. Someone proposes German unity anyway, and is ruled out of order.' });
+  }),
+  at('de-strousberg', 1868, 9, (s, news) => {
+    s.market *= 1.03;
+    news.push({ kind: 'market', text: 'Dr. Strousberg has the concession for nine hundred kilometers of railroad in Romania, with two dukes and a count to sign for it. The seven and a half per cent bonds go like hot rolls to pensioners, porters and the ladies of the court.' });
+  }),
+  at('de-trade-code', 1869, 6, (_s, news) => {
+    news.push({ kind: 'politics', text: 'The Confederation throws open every trade. A man may set up as a baker, a brewer or an engine builder where he pleases, without a guild or a license. Meters and kilograms are to be the lawful measure from 1872.' });
+  }),
+  at('de-deutsche-bank', 1870, 3, (_s, news) => {
+    news.push({ kind: 'market', text: 'A Deutsche Bank opens in Berlin with five million thalers, to finance Germany\'s trade overseas, which now goes through London. The old bankers wonder what it will find to do.' });
+  }),
+  at('de-company-law', 1870, 6, (s, news) => {
+    trend(s, 1.04, 1.06, 8);
+    for (const st of ['Prussia', 'Saxony']) if (s.legislatures[st]) ((s.stateLaws ??= {})[st] ??= {}).incorporation = -1;
+    news.push({ kind: 'politics', text: 'From the eleventh, a joint-stock company in the Confederation needs no concession. It need only be entered in a register. A railroad still has to have its line approved, but nobody will ask any more whether its founders are honest.' });
+  }),
+  at('de-ems', 1870, 7, (s, news) => {
+    s.market *= 0.72;
+    s.creditCrunch = Math.max(s.creditCrunch, 4);
+    trend(s, 0.93, 0.96, 3);
+    news.push({ pop: 'panic', kind: 'event', text: 'Bismarck cuts down a telegram from the King at Ems until it reads like a slap in the face, and gives it to the papers. France declares war on the nineteenth. The army is called up on the night of the fifteenth, and Moltke is found reading a novel. Every train is written down already.' });
+  }),
+  at('de-sedan', 1870, 9, (s, news) => {
+    s.market *= 1.25;
+    s.creditCrunch = 0;
+    trend(s, 1.04, 1.06, 9);
+    news.push({ kind: 'event', text: 'The Emperor of the French is a prisoner at Sedan, with a hundred thousand men. Six railroads from the north and three from the south put nearly half a million on the frontier in eighteen days. The French are still looking for their baggage.' });
+  }),
+  at('de-empire', 1871, 1, (s, news) => {
+    s.market *= 1.08;
+    trend(s, 1.05, 1.07, 14);
+    news.push({ kind: 'politics', text: 'On the eighteenth, in the mirror gallery at Versailles, the German princes proclaim William of Prussia their Emperor. The South has joined the North. There is a Germany, with one Reichstag, one army and forty million people, and fifty railroads that do not agree about anything.' });
+  }),
+  at('de-reichstag-1871', 1871, 3, (_s, news) => {
+    news.push({ kind: 'politics', text: 'All Germany votes for the first Reichstag of the Empire. The National Liberals are the largest party. A new one, the Center, speaks for the Catholics, who find themselves a minority.' });
+  }),
+  at('de-french-gold', 1871, 6, (s, news) => {
+    s.market *= 1.1;
+    trend(s, 1.06, 1.09, 12);
+    news.push({ kind: 'market', text: 'The first of the French gold arrives in Berlin by special train. The state pays off its loans, and the men who held them look for something else to buy. A new company is founded nearly every working day.' });
+  }),
+  at('de-gold-mark', 1871, 12, (_s, news) => {
+    news.push({ kind: 'market', text: 'The Reichstag votes the Empire one coinage, in gold. Three marks will go to the thaler. Seven kinds of money, thirty-three banks of issue and the southern gulden are to be melted down or burned.' });
   }),
 ];

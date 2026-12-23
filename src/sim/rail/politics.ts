@@ -2,8 +2,9 @@ import { priced } from './prices';
 import { federalRateCap } from './federal';
 import { AID_BOOST, AID_FLOOR, hasGain } from './lobbying';
 import { RAIL_SCENARIOS, standardRate, worldOf, type RailGameState, type RailNews } from './railGame';
-import { isGateway, isIndiana, isMania, isPacific, isSouth, onEra, refill, inNation, isGermany } from './era';
-import { CUSTOMS_UNION, GERMAN_LEGISLATURES } from './germanPolitics';
+import { isGateway, isIndiana, isMania, isPacific, isSouth, onEra, refill, inNation, isGermany, stageOf } from './era';
+import { GERMAN_LEGISLATURES, nationalBody, standing } from './germanPolitics';
+import { governmentAt } from './scenarios/germanBorders';
 import { SOUTH_LEGISLATURES } from './south';
 import { WEST_LEGISLATURES } from './west';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
@@ -29,7 +30,7 @@ export interface LegislatureInfo {
   granger?: number;
 }
 
-/** The national body: Congress, in Britain Parliament itself, and in Germany the Customs Union. */
+/** The national body: Congress, in Britain Parliament itself, and in Germany the Customs Union, and later the Reichstag. */
 export let CONGRESS = 'Congress';
 
 export const LEGISLATURES: Record<string, LegislatureInfo> = {
@@ -93,7 +94,7 @@ const SOUTH: Record<string, LegislatureInfo> = { ...AMERICA, ...SOUTH_LEGISLATUR
  */
 export function mapStates(scenarioId: string): Set<string> | null {
   const s = scenarioId === trunkLines1865.id ? trunkLines1865 : RAIL_SCENARIOS.find((x) => x.id === scenarioId);
-  return s ? new Set(s.cities.filter((c) => !c.edge && c.state).map((c) => c.state)) : null;
+  return s ? new Set(s.cities.filter((c) => !c.edge && c.state).map((c) => (isGermany(scenarioId) ? governmentAt(c, stageOf()) : c.state))) : null;
 }
 
 /** A country's houses cut to the states on the scenario's map, with Congress (or Parliament) always sitting. */
@@ -106,8 +107,8 @@ function onMap(houses: Record<string, LegislatureInfo>, scenarioId: string): Rec
 refill(LEGISLATURES, onMap(AMERICA, trunkLines1865.id));
 
 onEra((id) => {
-  CONGRESS = inNation(id, 'Congress', 'Parliament', CUSTOMS_UNION);
-  refill(LEGISLATURES, onMap(isMania(id) ? BRITAIN : isGermany(id) ? GERMAN_LEGISLATURES : isPacific(id) ? WEST : isIndiana(id) ? FEVER_WEST : isGateway(id) ? GATEWAY_WEST : isSouth(id) ? SOUTH : AMERICA, id));
+  CONGRESS = inNation(id, 'Congress', 'Parliament', nationalBody(stageOf()));
+  refill(LEGISLATURES, onMap(isMania(id) ? BRITAIN : isGermany(id) ? standing(GERMAN_LEGISLATURES, stageOf()) : isPacific(id) ? WEST : isIndiana(id) ? FEVER_WEST : isGateway(id) ? GATEWAY_WEST : isSouth(id) ? SOUTH : AMERICA, id));
 });
 
 /** Months a railroad aid act stays in force. */
