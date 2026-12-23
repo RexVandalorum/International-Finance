@@ -24,6 +24,9 @@ const DAYS: Record<string, number> = {
   'de-french-treaty': 29, 'de-bismarck': 30, 'de-danish-war': 2, 'de-duppel': 18, 'de-gastein': 14,
   'de-loan-notes': 18, 'de-koniggratz': 5, 'de-indemnity': 3, 'de-reichstag': 12, 'de-luxembourg': 1, 'de-zollparlament': 27, 'de-trade-code': 21, 'de-deutsche-bank': 10,
   'de-company-law': 11, 'de-ems': 16, 'de-sedan': 3, 'de-empire': 19, 'de-reichstag-1871': 3, 'de-french-gold': 27, 'de-gold-mark': 4,
+  'de-new-measures': 2, 'de-rents': 26, 'de-three-emperors': 7, 'de-cannon-line': 18, 'de-lasker': 8, 'de-vienna-crash': 10, 'de-may-laws': 14, 'de-reich-railway-office': 27,
+  'de-last-payment': 16, 'de-krach': 9, 'de-surcharge': 12, 'de-railway-bill': 9, 'de-mark-only': 2, 'de-reich-railways': 27, 'de-reich-railways-law': 5, 'de-iron-duties': 2,
+  'de-maybach': 30, 'de-assassins': 3, 'de-socialist-law': 20,
   // The country at large, in a sandbox.
   'us-specie-circular': 11, 'us-panic-1837': 10, 'us-suspension-1839': 9, 'us-tariff-1842': 30, 'us-mexican-war': 13,
   'us-walker-tariff': 30, 'us-panic-1857': 24, 'us-secession': 20, 'us-civil-war': 15, 'us-greenbacks': 25,

@@ -387,4 +387,28 @@ export const GERMAN_HISTORIES: Record<string, RoadHistory> = {
       [1875, 'Strousberg is bankrupt, and the state soon has to run the road for him.'],
     ],
   },
+  'hanover-altenbeken': {
+    founders: 'Strousberg, under a concession of November 1868.',
+    milestones: [
+      [1872, 'Opens from Hanover by Hameln to Altenbeken.'],
+      [1875, 'Opens a line across it from Löhne to Hildesheim and the Harz. Its builder is bankrupt the same autumn, and the Magdeburg and Halberstadt runs it.'],
+      [1880, 'Bought by the Prussian state.'],
+    ],
+  },
+  'berlin-northern': {
+    founders: 'Prince Putbus of Rügen, who lent his name, and the contractors who asked for it.',
+    milestones: [
+      [1873, 'Lasker names the prince in the Prussian chamber.'],
+      [1875, 'Winds itself up with the line half built. Prussia buys what there is.'],
+      [1878, 'The state opens the line to Stralsund.'],
+    ],
+  },
+  'berlin-dresden': {
+    founders: 'Berlin bankers, in the summer of 1872.',
+    milestones: [
+      [1875, 'Opens from Berlin by Elsterwerda to Dresden, the third way between the two cities.'],
+      [1877, 'Prussia takes over the running of it. Saxony objects.'],
+      [1887, 'Bought by Prussia, which sells Saxony the end of it.'],
+    ],
+  },
 };

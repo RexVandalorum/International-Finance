@@ -199,6 +199,48 @@ export const GERMAN_OPENINGS: readonly Opening[] = [
   ['baden-state', 'heidelberg', 'wurzburg', 99, 1866, 11],
   ['baden-state', 'mannheim', 'karlsruhe', 38, 1870, 8],
   ['bavaria-state', 'munich', 'ingolstadt', 50, 1867, 11],
+  // Lines of the fifties and sixties off the main road of the story.
+  ['thuringian', 'halle', 'gera', 55, 1859, 3],
+  ['berlin-stettin', 'stettin', 'stralsund', 104, 1863, 11],
+  ['bavarian-eastern', 'regensburg', 'bayreuth', 93, 1863, 12],
+  ['wurttemberg-state', 'heilbronn', 'wurzburg', 75, 1869, 9],
+  ['bavaria-state', 'ingolstadt', 'nuremberg', 63, 1870, 4],
+  // The founders' years, and what was finished after them.
+  ['breslau-freiburg', 'liegnitz', 'glogau', 38, 1871, 10],
+  ['magdeburg-leipzig', 'nordhausen', 'kassel', 68, 1872, 3],
+  ['saxony-state', 'leipzig', 'chemnitz', 51, 1872, 4],
+  ['upper-silesian', 'posen', 'bromberg', 94, 1872, 5],
+  ['halle-sorau', 'halle', 'cottbus', 104, 1872, 6],
+  ['berlin-potsdam', 'magdeburg', 'brunswick', 54, 1872, 9],
+  ['cologne-minden', 'hamburg', 'harburg', 7, 1872, 12],
+  ['hanover-altenbeken', 'hanover', 'paderborn', 78, 1872, 12],
+  ['prussian-eastern', 'insterburg', 'allenstein', 88, 1872, 12],
+  ['bergisch-markisch', 'hagen', 'kassel', 118, 1873, 1],
+  ['bavaria-state', 'munich', 'kempten', 80, 1873, 5],
+  ['magdeburg-halberstadt', 'stendal', 'bremen', 125, 1873, 5],
+  ['cologne-minden', 'osnabruck', 'bremen', 76, 1873, 8],
+  ['prussian-eastern', 'kreuz', 'dirschau', 134, 1873, 8],
+  ['prussian-eastern', 'thorn', 'allenstein', 106, 1873, 8],
+  ['thuringian', 'leipzig', 'gera', 44, 1873, 10],
+  ['baden-state', 'offenburg', 'konstanz', 111, 1873, 11],
+  ['cologne-minden', 'bremen', 'harburg', 64, 1874, 6],
+  ['bavaria-state', 'ingolstadt', 'regensburg', 46, 1874, 6],
+  ['berlin-anhalt', 'dessau', 'magdeburg', 37, 1874, 7],
+  ['rhenish', 'essen', 'bochum', 10, 1874, 10],
+  ['rhenish', 'bochum', 'dortmund', 12, 1874, 11],
+  ['rhenish', 'cologne', 'dusseldorf', 25, 1874, 11],
+  ['rhenish', 'dusseldorf', 'duisburg', 16, 1874, 11],
+  ['berlin-hamburg', 'wittenberge', 'luneburg', 73, 1874, 12],
+  ['breslau-freiburg', 'glogau', 'kustrin', 98, 1875, 5],
+  ['hanover-altenbeken', 'minden', 'hildesheim', 60, 1875, 6],
+  ['berlin-dresden', 'berlin', 'dresden', 108, 1875, 6],
+  ['wurttemberg-state', 'stuttgart', 'nuremberg', 122, 1875, 6],
+  ['main-weser', 'fulda', 'gottingen', 84, 1876, 5],
+  ['oldenburg-state', 'oldenburg', 'osnabruck', 70, 1876, 11],
+  ['breslau-freiburg', 'kustrin', 'stettin', 65, 1877, 5],
+  ['bavaria-state', 'nuremberg', 'bayreuth', 58, 1877, 7],
+  ['berlin-northern', 'berlin', 'stralsund', 138, 1878, 1],
+  ['prussian-western', 'trier', 'metz', 62, 1878, 5],
 ];
 
 /** A company founded after the game begins, on its date. */
@@ -287,6 +329,21 @@ export const GERMAN_FOUNDINGS: readonly GermanFounding[] = [
     blurb: 'Dr. Strousberg\'s line across the sand of Lusatia. The papers call him the railroad king, and wonder who holds the paper.',
     news: 'Dr. Strousberg has another concession, from Halle across Lusatia to Guben. He is building five railroads at once now, and an ironworks to roll the rails for them.',
   },
+  {
+    id: 'hanover-altenbeken', name: 'Hanover and Altenbeken Railway', short: 'Hanover-Altenbeken', at: [1868, 11], stock: 8 * M, control: 'Bethel Henry Strousberg', insiders: 0.35,
+    blurb: 'Dr. Strousberg\'s road from Hanover through the Weser hills toward the Ruhr. He built it for its own shares, and sold them.',
+    news: 'Dr. Strousberg gets the concession for a railroad from Hanover by Hameln to Altenbeken, and will take the whole of his pay in its shares.',
+  },
+  {
+    id: 'berlin-northern', name: 'Berlin Northern Railway', short: 'Berlin Northern', at: [1870, 9], stock: 7.5 * M, control: 'Prince Putbus and a Berlin contractor', insiders: 0.3,
+    blurb: 'Berlin to Stralsund through Mecklenburg, on a prince\'s name and a contractor\'s estimate.',
+    news: 'Prince Putbus, who owns the island of Rügen, lends his name to a Northern Railway from Berlin to Stralsund. A contractor will build it for a round sum, most of it in shares.',
+  },
+  {
+    id: 'berlin-dresden', name: 'Berlin and Dresden Railway', short: 'Berlin-Dresden', at: [1872, 6], stock: 10.5 * M, control: 'Berlin bankers', insiders: 0.25,
+    blurb: 'Seven miles shorter than the old way from Berlin to Dresden, and founded in the summer when that was reason enough.',
+    news: 'Berlin bankers float a Berlin and Dresden Railway to run beside the two there are already. It will be seven miles shorter, and the shares are taken in a day.',
+  },
 ];
 
 /** One company taken up by another, on its date, where neither is yours. */
@@ -301,6 +358,7 @@ export const GERMAN_MERGERS: readonly GermanMerger[] = [
   { buyer: 'bergisch-markisch', target: 'dusseldorf-elberfeld', at: [1857, 1] },
   { buyer: 'bergisch-markisch', target: 'aachen-dusseldorf', at: [1866, 1] },
   { buyer: 'bergisch-markisch', target: 'hesse-northern', at: [1868, 4] },
+  { buyer: 'magdeburg-halberstadt', target: 'magdeburg-leipzig', at: [1876, 3] },
 ];
 
 /** A road a government took up, on its date, and what it paid for a share. */
@@ -308,8 +366,8 @@ export interface StateBuy {
   railroad: string;
   at: readonly [number, number];
   crown: string;
-  /** Marks on the thaler: 100 is par. */
-  price: number;
+  /** Percent of par, or null for what the market said and a twentieth over. */
+  price: number | null;
   control: string;
   text: string;
 }
@@ -330,5 +388,17 @@ export const GERMAN_STATE_BUYS: readonly StateBuy[] = [
   {
     railroad: 'lower-silesian', at: [1852, 1], crown: 'Prussia', price: 100, control: 'The Kingdom of Prussia',
     text: 'August von der Heydt, the minister of commerce, buys the Lower Silesian-Märkisch for the Prussian state. He has run it for two years already, over the shareholders\' heads, on the ground that it could not pay its interest.',
+  },
+  {
+    railroad: 'bavarian-eastern', at: [1875, 5], crown: 'Bavaria', price: 117, control: 'The Kingdom of Bavaria',
+    text: 'Bavaria buys the Eastern Railway, and gives a four per cent bond of four hundred marks for every share. Munich says it is good housekeeping. Berlin understands that a railroad which belongs to the King of Bavaria cannot be sold to the Empire.',
+  },
+  {
+    railroad: 'berlin-northern', at: [1875, 12], crown: 'Prussia', price: 15, control: 'The Kingdom of Prussia',
+    text: 'The Berlin Northern winds itself up with its line half dug. Prussia buys the embankments for a trifle and will finish them itself. The prince\'s name fetched a good deal more than the railroad did.',
+  },
+  {
+    railroad: 'leipzig-dresden', at: [1876, 7], crown: 'Saxony', price: null, control: 'The Kingdom of Saxony',
+    text: 'Saxony buys the Leipzig and Dresden, the oldest long railroad in Germany, while the Reichstag\'s lobbies are still talking of imperial railroads. There will be none in Saxony to take.',
   },
 ];

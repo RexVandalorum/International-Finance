@@ -141,6 +141,18 @@ export const GERMAN_FIGURES: Figure[] = [
     accomplishments: ['Built the Geislingen incline', 'Laid out the Brenner Railway'],
     scandals: [],
   },
+  {
+    id: 'lasker', scenario: S, name: 'Eduard Lasker', role: 'The deputy who read out the contracts',
+    born: '14 October 1829, Jarotschin, Posen', died: '5 January 1884, New York',
+    roads: [],
+    paragraphs: [
+      'A Jewish merchant\'s son from a small town in Posen, Lasker read law, spent some years in England, and came into the Prussian chamber in 1865. He helped to found the National Liberals, and had a hand in nearly every law of the new Empire. Bismarck needed him and could not stand him.',
+      'On 7 February 1873 he told the chamber how railroad concessions were come by in Prussia. Privy Councilor Hermann Wagener, one of Bismarck\'s closest men, had taken a profit on the Pomeranian Central Railway. So had Prince Putbus and others on theirs. A commission sat fifty-six times and wrote a report of a thousand pages. Wagener was dismissed and fined, and the minister of trade resigned.',
+      'The report said that railroads were best run by the state. Six years later that was the use Bismarck made of it.',
+    ],
+    accomplishments: ['Exposed the trade in railroad concessions in 1873', 'Helped to give Germany one code of civil law'],
+    scandals: ['When he died in New York the House of Representatives sent its condolences to the Reichstag, and Bismarck sent them back'],
+  },
 ];
 
 const CM_1847 = chain('cologne', 'dusseldorf', 'duisburg', 'oberhausen', 'dortmund', 'hamm', 'bielefeld', 'minden');
@@ -273,5 +285,24 @@ export const GERMAN_EPISODES: Episode[] = [
       'The new constitution gave the Empire a watch over the railroads and hardly any power to use it. Some fifty managements still set their own rates. Bismarck thought the Empire should buy them all, and spent the next years finding out how many kings would rather it did not.',
     ],
     milestones: [['1864', 'War with Denmark'], ['1866', 'Königgrätz and the annexations'], ['1867', 'The North German Confederation'], ['1870', 'War with France'], ['1871', 'The Empire']],
+  },
+  {
+    id: 'founders-boom', scenario: S, title: 'The founders\' years', years: '1870 to 1879',
+    paragraphs: [
+      'On 11 June 1870 the North German Confederation let anybody found a joint-stock company who could fill in a form. A year later France began to pay five thousand million francs. The governments used the money to pay off their debts, and the people who had held the debt looked for something else. Between 1871 and 1873 Prussia founded nine hundred and twenty-eight companies, ironworks, breweries, banks and whole suburbs.',
+      'The founders bought a works, sold it to a company of their own for twice the price, and sold the company to the public. Railroads were done in the same way. A general contractor asked far more than the line would cost, took his pay in shares, and passed them on. The road opened owing dividends on money that had never been spent on it.',
+      'Vienna broke on 9 May 1873, and Berlin in October, when the Quistorp bank failed. In two years the shares of four hundred and forty-four German companies lost two thousand million marks. Trade did not collapse so much as sag. Iron fell to half its price, wages went down with it, and it was 1879 before anyone spoke of better times.',
+      'Germans had thought of free trade and free enterprise as things that went with being free. After 1873 a great many wanted protection from both.',
+    ],
+    milestones: [['1870', 'Companies no longer need leave to exist'], ['1871', 'The first of the French gold'], ['1872', 'Shares at their highest, in November'], ['1873', 'Lasker\'s speech, and the crash'], ['1875', 'Strousberg is bankrupt'], ['1879', 'The tide turns']],
+  },
+  {
+    id: 'imperial-railroads', scenario: S, title: 'The railroads that Bismarck could not buy', years: '1873 to 1878',
+    paragraphs: [
+      'The constitution of 1871 told the Empire to see that German railroads were run as one. In June 1873 the Reichstag gave it an office to do so. The Imperial Railway Office could inspect and advise. It drafted two railroad laws, and the states buried both. Its president, Albert Maybach, resigned.',
+      'So Bismarck tried to buy. In the spring of 1876 he had the Prussian chamber vote to sell the Prussian state\'s railroads to the Empire, as the beginning of one imperial system. The Exchange was delighted. The other kings were not. Bavaria had bought its Eastern Railway the year before, and Saxony now bought every private line it could find, so that Berlin should have nothing to begin with.',
+      'By the end of 1877 the plan was dead. Bismarck still had one state whose chamber would vote for him. In March 1878 he made Maybach a minister, and the private railroads of Prussia began to wonder what they were worth.',
+    ],
+    milestones: [['1873', 'The Imperial Railway Office'], ['1875', 'Bavaria buys the Eastern'], ['1876', 'The offer to the Empire, and Saxony\'s answer'], ['1877', 'The plan is given up'], ['1878', 'Maybach becomes minister']],
   },
 ];

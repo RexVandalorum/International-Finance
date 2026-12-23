@@ -35,9 +35,14 @@ export function coalRamp(state: RailGameState, id: string): number {
   return since === undefined ? 0 : Math.max(0, Math.min(1, (germanNow(state) - since) / COAL_MONTHS));
 }
 
+/** From July 1874 the Federal Council let the roads add up to a fifth to their freight rates. Coal at a pfennig bore about half of it. */
+export const SURCHARGE_FROM = 1874 * 12 + 6;
+export const COAL_SURCHARGE = 1.1;
+export const surcharged = (state: RailGameState): boolean => historyOn(state) && germanNow(state) >= SURCHARGE_FROM;
+
 /** What the rate does to a road's coal receipts. */
 export function coalReceipts(state: RailGameState, id: string): number {
-  return haulsAtPfennig(state, id) ? COAL_CUT * (1 + (COAL_TONNAGE - 1) * coalRamp(state, id)) : 1;
+  return haulsAtPfennig(state, id) ? COAL_CUT * (1 + (COAL_TONNAGE - 1) * coalRamp(state, id)) * (surcharged(state) ? COAL_SURCHARGE : 1) : 1;
 }
 
 export function coalRateProblem(state: RailGameState, id: string): string | null {

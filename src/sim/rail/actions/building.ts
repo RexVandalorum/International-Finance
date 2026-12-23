@@ -33,6 +33,7 @@ import {
   newTech
   ,
 } from '../technology';
+import { generalProblem } from '../boom';
 import { canManage, worldOf, routeProblem, railStep, PAR, foundingProblem, getRailScenario, shortName, MONTH_NAMES, subscriptionProceeds, YEARLY_RATE_DRIFT, recordDeal, type RailGameState, type RailAction } from '../railGame';
 
 /** The building actions: the new state, the old one when refused, or null for an action not of this kind. */
@@ -46,6 +47,7 @@ export function buildingStep(state: RailGameState, action: RailAction): RailGame
       const spec = withTerminal(network, action.railroad, [action.from, action.to], { ...DEFAULT_SPEC, ...action.spec });
       if (specProblem(spec, state.year) || terminalProblem(state, network, action.railroad, [action.from, action.to], spec)) return state;
       if (spec.contractor === 'shell' && !shellActive(state)) return state;
+      if (generalProblem(state, action.railroad, spec)) return state;
       if (payMix(spec).stock > 0 && state.companies[action.railroad]!.shares === 0) return state;
       const s0 = survey(network, action.from, action.to, spec, state.year, buildPrice(state))!;
       const ends = [action.from, action.to].map((c) => network.cities.get(c)?.state ?? '');
@@ -68,6 +70,7 @@ export function buildingStep(state: RailGameState, action: RailAction): RailGame
       const spec = withTerminal(network, action.railroad, [action.to], { ...DEFAULT_SPEC, ...action.spec });
       if (specProblem(spec, state.year) || terminalProblem(state, network, action.railroad, [action.to], spec)) return state;
       if (spec.contractor === 'shell' && !shellActive(state)) return state;
+      if (generalProblem(state, action.railroad, spec)) return state;
       if (payMix(spec).stock > 0 && state.companies[action.railroad]!.shares === 0) return state;
       const s0 = surveySpur(network, rr, action.to, spec, state.year, buildPrice(state))!;
       const ends = [s0.from, action.to].map((c) => network.cities.get(c)?.state ?? '');

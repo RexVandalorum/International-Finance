@@ -230,6 +230,11 @@ export const HELP = {
     points: ['The first three years of a guarantee are not counted against a road', 'From 1853 the railroad tax buys the Crown more shares each January, unless the chamber says otherwise', 'The King sells cheaply when he needs money, as he did before the war of 1866', 'To have a road back you must own most of the shares the Crown does not, have friends in Berlin, and repay what it laid out'],
     history: 'The Prussian railroad fund of 1842 paid for the guarantees that built the Cologne and Minden, the Lower Silesian and the Upper Silesian. August von der Heydt, minister of trade from 1848 to 1862, used them to bring one road after another under the state. In July 1865 the Cologne and Minden bought off the Crown\'s right to purchase it for thirteen million thalers, which paid for a war.',
   },
+  founders: {
+    title: 'The founders\' years',
+    game: 'From June 1870 to October 1873 you can let a whole new line to a general contractor. He asks 60% more than local contractors, and takes all of it in new shares at par, so no cash leaves the treasury. He sells the shares as he gets them, which presses on the price, and your part of the votes shrinks with every one. The track he leaves is poor. While the fever lasts the public overpays for any road that has not opened yet, and after the crash it will hardly have one as a gift. In March 1873 a commission reads the contracts you signed. In October the contractors fail, and what they have not finished must be built for cash.',
+    history: 'Prussia founded more joint-stock companies in 1871, 1872 and 1873 than in the whole century before. Bethel Henry Strousberg had shown them how a railroad could be built without money. The shares of the companies founded in those years lost about half their value in twelve months.',
+  },
   staff: {
     title: 'The General Staff',
     game: 'When a war is looked for, the Staff in Berlin draws up a timetable for every army corps and grades the lines on it, from A, ready, to D, which will jam. Second track, good order and bridges in place of ferries raise a grade, and the state pays a quarter of the cost of second track on the miles it needs. When the army mobilizes, ordinary trains stop for some weeks, the army pays a fixed rate below what you would have earned, and the track wears.',

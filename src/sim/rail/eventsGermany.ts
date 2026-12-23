@@ -1,8 +1,10 @@
+import { PLAYER } from './control';
+import { prussianShare } from './crownStock';
 import { GERMANY } from './era';
 import type { RailGameState, RailNews } from './railGame';
 
 // The history of Germany before there was one, from the ban on dealing in
-// railroad receipts to the war for Schleswig. The hungry years, the
+// railroad receipts to the long slump after 1873. The hungry years, the
 // revolution that emptied the exchanges, von der Heydt's twenty years at the
 // ministry of trade, the founding boom of the fifties and the Hamburg crisis
 // that ended it, and Bismarck. Railroads open on their own calendar
@@ -242,5 +244,94 @@ export const GERMAN_TIMELINE: GermanEvent[] = [
   }),
   at('de-gold-mark', 1871, 12, (_s, news) => {
     news.push({ kind: 'market', text: 'The Reichstag votes the Empire one coinage, in gold. Three marks will go to the thaler. Seven kinds of money, thirty-three banks of issue and the southern gulden are to be melted down or burned.' });
+  }),
+  at('de-new-measures', 1872, 1, (s, news) => {
+    trend(s, 1.07, 1.13, 11);
+    news.push({ kind: 'market', text: 'Meters, liters and kilograms are the law from New Year\'s Day. Nobody on the Exchange has looked up. Prussia founded nearly as many companies last year as in the twenty before it, and there are breweries, building societies and a pleasure garden to be had at a premium before they have an address.' });
+  }),
+  at('de-rents', 1872, 7, (s, news) => {
+    s.economy = Math.min(1.15, s.economy + 0.02);
+    news.push({ kind: 'event', text: 'Berlin has a hundred thousand more people than beds. Families put out at the July quarter day are living in huts on the Cottbus common, and building lots at Schöneberg change hands twice before lunch. Potato farmers there are millionaires.' });
+  }),
+  at('de-three-emperors', 1872, 9, (s, news) => {
+    s.market *= 1.03;
+    news.push({ kind: 'politics', text: 'Three emperors review the Guard at Tempelhof, William, Francis Joseph and Alexander. The Exchange decides that there will be peace for ever, and buys.' });
+  }),
+  at('de-cannon-line', 1872, 12, (_s, news) => {
+    news.push({ kind: 'politics', text: 'The ministry lays a bill before the chamber for a state railroad from Berlin to Metz, straight across the map, past most of the towns. It will cost a hundred and twenty million thalers with some other lines, paid out of the French gold. The deputies call it the cannon line.' });
+  }),
+  at('de-lasker', 1873, 2, (s, news) => {
+    s.market *= 0.95;
+    trend(s, 1.05, 1.0, 3);
+    news.push({ kind: 'politics', text: 'On the seventh Eduard Lasker speaks in the Prussian chamber for two hours and a half, and reads out who was given railroad concessions and who sold them on. Privy Councilor Wagener, Bismarck\'s right hand, had one. So had two princes. Itzenplitz, the minister of trade, says he did not know, which nobody doubts. The King appoints a commission.' });
+  }),
+  at('de-vienna-crash', 1873, 5, (s, news) => {
+    s.market *= 0.84;
+    s.creditCrunch = Math.max(s.creditCrunch, 2);
+    trend(s, 1.0, 0.92, 5);
+    news.push({ pop: 'panic', kind: 'market', text: 'Vienna has crashed. On Friday the ninth a hundred and twenty firms failed before the Exchange was shut by the police. A week before, the Emperor had opened a World\'s Fair there. Berlin says that Austrians never could manage money, and marks everything down.' });
+  }),
+  at('de-may-laws', 1873, 5, (_s, news) => {
+    news.push({ kind: 'politics', text: 'Prussia\'s May Laws put the training and the naming of priests under the state. Bishops will go to prison sooner than obey. Itzenplitz is out of the ministry of trade, and Achenbach has his desk.' });
+  }),
+  at('de-reich-railway-office', 1873, 6, (_s, news) => {
+    news.push({ kind: 'politics', text: 'The Reichstag votes the Empire a Railway Office, to see that the constitution is kept on every line in Germany. It may inspect, inquire and advise. It may not order. Bismarck means it to be the thin end of something.' });
+  }),
+  at('de-last-payment', 1873, 9, (_s, news) => {
+    news.push({ kind: 'politics', text: 'France has paid the last of its five thousand million, a year and a half early, and the last German soldier goes home. There will be no more gold by special train.' });
+  }),
+  at('de-krach', 1873, 10, (s, news) => {
+    s.market *= 0.74;
+    s.economy = Math.max(0.72, s.economy - 0.06);
+    s.creditCrunch = Math.max(s.creditCrunch, 15);
+    trend(s, 0.87, 0.78, 63);
+    if (s.cycle) Object.assign(s.cycle, { strain: 0.05, warned: -1 });
+    news.push({ pop: 'panic', kind: 'event', text: 'The Quistorp bank in Berlin stops payment, and brings down most of the companies it had founded. In New York Jay Cooke has failed too. Shares in building societies, breweries and railroads that were fought for in the spring cannot be given away. The papers have a new word for the last three years. They call it the founders\' swindle.' });
+  }),
+  at('de-wage-cuts', 1874, 3, (s, news) => {
+    for (const c of Object.values(s.companies)) if (c.controller !== PLAYER && !c.crown) c.wages = 'cut';
+    news.push({ kind: 'event', text: 'The furnaces are going out along the Ruhr. Pig iron that brought a hundred and twenty marks a ton at the height of the boom is offered at seventy, Krupp borrows thirty million marks to stay open, and the private railroads cut wages.' });
+  }),
+  at('de-surcharge', 1874, 6, (s, news) => {
+    for (const c of Object.values(s.companies)) if (c.controller !== PLAYER) c.rateIndex = Math.round(c.rateIndex * 1.06 * 100) / 100;
+    news.push({ kind: 'politics', text: 'The Federal Council lets the railroads add up to a fifth to their freight rates, because coal, iron and wages have grown so dear. The boards had asked for it for two years. They get it a year after everything began to grow cheap, and the mine owners are beside themselves. Coal at a pfennig pays a tenth more from July.' });
+  }),
+  at('de-railway-bill', 1875, 4, (s, news) => {
+    s.market *= 0.95;
+    news.push({ kind: 'politics', text: 'The second draft of an imperial railroad law goes back in the drawer like the first. The states will not give the Empire a say in their tariffs. In the same month a Berlin paper asks whether war is in sight, and for a fortnight it is.' });
+  }),
+  at('de-founders-count', 1875, 10, (_s, news) => {
+    news.push({ kind: 'market', text: 'Of eight hundred and forty-three companies floated since 1870, a good hundred and fifty are bankrupt or being wound up, and most of the others are quoted at less than half. People remember now that Dr. Strousberg once fed the poor of Berlin through a hard winter.' });
+  }),
+  at('de-mark-only', 1876, 1, (s, news) => {
+    s.creditCrunch = Math.max(0, s.creditCrunch - 6);
+    news.push({ kind: 'market', text: 'From New Year\'s Day the mark is the only money in Germany, and the Bank of Prussia is the Reichsbank. Your books have been kept in it all along, by a clerk who saw it coming. Bavarians are finding out what their gulden were worth.' });
+  }),
+  at('de-reich-railways', 1876, 4, (s, news) => {
+    for (const [id, c] of Object.entries(s.companies)) if (!c.crown && c.controller !== PLAYER && prussianShare(s, id) > 0.5) c.price = Math.round(c.price * 1.06 * 8) / 8;
+    news.push({ kind: 'politics', text: 'Bismarck asks the Prussian chamber for leave to sell the state\'s railroads to the Empire. There are sixty-three railroad administrations and more than a thousand tariffs, and his papers say the toll castles on the Rhine were less trouble. The Exchange buys the private roads, in the hope that the Empire will too.' });
+  }),
+  at('de-reich-railways-law', 1876, 6, (_s, news) => {
+    news.push({ kind: 'politics', text: 'The law is signed on the fourth. Prussia offers its railroads to the Empire. Bavaria, Saxony and Württemberg answer that they will give up their railroads when they give up their kings. Saxony is buying up its private lines as fast as it can, so as to have nothing for sale.' });
+  }),
+  at('de-iron-duties', 1877, 1, (_s, news) => {
+    news.push({ kind: 'politics', text: 'The last duty on iron falls on New Year\'s Day, as the free traders were promised in the good years. English rails are landed at Stettin for less than the Ruhr can roll them. The iron masters have formed a league, and it has found some landowners to talk to.' });
+  }),
+  at('de-reform-tariff', 1877, 7, (_s, news) => {
+    news.push({ kind: 'politics', text: 'The state and the private roads agree at last on one scheme of freight classes for the whole of Germany. It takes the place of a library. The rates in it are still every road\'s own.' });
+  }),
+  at('de-reich-railways-fail', 1877, 12, (s, news) => {
+    for (const [id, c] of Object.entries(s.companies)) if (!c.crown && c.controller !== PLAYER && prussianShare(s, id) > 0.5) c.price = Math.round(c.price * 0.95 * 8) / 8;
+    news.push({ kind: 'politics', text: 'Nothing has come of the imperial railroads. Maybach has left the Railway Office, tired of a desk with no levers on it. Bismarck tells his guests that if the Empire will not have the railroads, there is still Prussia.' });
+  }),
+  at('de-maybach', 1878, 3, (_s, news) => {
+    news.push({ kind: 'politics', text: 'Albert Maybach is minister of trade in Prussia. He is a railroad man, he has run the Upper Silesian and the Eastern, and he does not believe in private railroads. A deputation of directors calls to wish him joy, and goes home to look at the price lists.' });
+  }),
+  at('de-assassins', 1878, 6, (s, news) => {
+    s.market *= 0.96;
+    news.push({ kind: 'event', text: 'The Emperor is shot at twice in three weeks as he drives along Unter den Linden, and the second time he is badly hurt. Neither man was much of a Socialist. Bismarck dissolves the Reichstag to elect one that will do something about Socialists.' });
+  }),
+  at('de-socialist-law', 1878, 10, (_s, news) => {
+    news.push({ kind: 'politics', text: 'The Reichstag forbids the Socialists their meetings, their newspapers and their unions. It is said that it will have a tariff before it next, on iron and on rye, and that the free traders have had their day.' });
   }),
 ];

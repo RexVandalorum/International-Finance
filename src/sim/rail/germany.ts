@@ -5,6 +5,7 @@ import { crownMonth, takeForCrown } from './crown';
 import { isGermany } from './era';
 import { crownStockMonth, seatCrown, type Guarantee } from './crownStock';
 import { coalMonth } from './coalRate';
+import { boomMonth, type GeneralPaper, type Inquiry } from './boom';
 import { unionMonth } from './germanUnion';
 import { warsMonth, type GermanWar } from './germanWars';
 import './germanParties';
@@ -36,6 +37,9 @@ export interface GermanyState {
   taxed: Record<string, number>;
   /** Roads carrying coal at the one-pfennig rate, and the month each began, on the scenario's calendar (coalRate.ts). */
   coal: Record<string, number>;
+  /** Shares given to general contractors, by road, and what Lasker wants to know about them (boom.ts). */
+  paper?: Record<string, GeneralPaper>;
+  inquiry?: Inquiry;
   /** The war in hand, or the one now looked for (germanWars.ts). */
   war?: GermanWar;
 }
@@ -225,7 +229,7 @@ function purchases(state: RailGameState, g: GermanyState, news: RailNews[]): voi
       continue;
     }
     delete g.subscribed[b.railroad];
-    takeForCrown(state, b.railroad, b.crown, (PAR * b.price) / 100 / (c.split ?? 1), news, b.text);
+    takeForCrown(state, b.railroad, b.crown, b.price === null ? c.price * 1.05 : (PAR * b.price) / 100 / (c.split ?? 1), news, b.text);
   }
 }
 
@@ -279,5 +283,6 @@ export function germanyMonth(state: RailGameState, news: RailNews[]): void {
   crownStockMonth(state, news);
   coalMonth(state, news);
   warsMonth(state, news);
+  boomMonth(state, news);
   calls(state, g, news);
 }
