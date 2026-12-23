@@ -1,9 +1,8 @@
 import { operateMonth } from './operations';
-import { grainTrade } from './cycle';
 import { FREIGHTS } from './traffic';
 import type { Freight } from './types';
 import { capacityFactor, engineRange, RAIL_HEADROOM, RAIL_RATING } from './technology';
-import { monthBudgets, monthInput, plantOf, worldOf, type RailGameState } from './railGame';
+import { harvestTrade, monthBudgets, monthInput, plantOf, worldOf, type RailGameState } from './railGame';
 
 // Steel rails do more than cut upkeep. Engines heavier than iron will bear are
 // run light and slow (see effectiveEngines): fewer tons to a train, more coal
@@ -31,7 +30,7 @@ export function steelTrainGain(state: RailGameState, railroad: string): (miles: 
   if (room <= 1e-6 || total <= 0) return none;
 
   const budgets = monthBudgets(state, world);
-  const calm = Object.fromEntries(FREIGHTS.map((f) => [f, f === 'grain' ? grainTrade(state) : 1])) as Record<Freight, number>;
+  const calm = Object.fromEntries(FREIGHTS.map((f) => [f, f === 'grain' ? harvestTrade(state) : 1])) as Record<Freight, number>;
   const base = operateMonth(monthInput(state, world, plants, budgets, calm)).results[railroad];
   const heavy = { ...now, rails: need, capacity: capacityFactor(now.tech, need), range: engineRange(now.tech, need) };
   const full = operateMonth(monthInput(state, world, { ...plants, [railroad]: heavy }, budgets, calm)).results[railroad];

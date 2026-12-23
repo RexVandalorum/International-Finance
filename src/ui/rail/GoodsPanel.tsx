@@ -115,6 +115,7 @@ function Ledger({ good, row, id, trades, name }: { good: Good; row: GoodsRow; id
         <div key={l.label}><dt data-tip={l.tip}>{l.label}{l.note && <span className="quiet"> {l.note}</span>}</dt><dd>{l.sign}{tonsOf(l.tons)}</dd></div>
       ))}
       <div className="total"><dt>In store at the end</dt><dd>{tonsOf(row.stock)}</dd></div>
+      {(row.held ?? 0) > 0 && <div className="down"><dt data-tip="Sold to other regions, and still in store because the railroads could not move it">Of that, waiting for cars</dt><dd>{tonsOf(row.held!)}</dd></div>}
       {row.short > 0 && <div className="down"><dt>Wanted and not to be had</dt><dd>{tonsOf(row.short)}</dd></div>}
     </dl>
   );

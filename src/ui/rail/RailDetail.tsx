@@ -230,6 +230,7 @@ export function RailDetail({ network, game, selection, onSelect, act, onBuild, r
           <TrafficTiles game={game} network={network} railroad={rr.id} />
           <RatesLine game={game} railroad={rr.id} network={network} onSelect={onSelect} />
           <MoneyMix company={company} />
+          <CarsWanted company={company} />
           <Divisions network={network} game={game} railroad={rr.id} link={link} />
           <ThroughTraffic network={network} game={game} railroad={rr.id} />
           <TopFlows company={company} network={network} onSelect={onSelect} />
@@ -392,6 +393,38 @@ function MoneyMix({ company: c }: { company: CompanyState }) {
           </li>
         ))}
       </ul>
+    </>
+  );
+}
+
+/** On maps with regional markets: the grain and coal shippers offered the road last month, and what it could carry. */
+function CarsWanted({ company: c }: { company: CompanyState }) {
+  const rows = (['grain', 'coal'] as const).flatMap((f) => (c.bulk?.[f] && c.bulk[f]!.some((t) => t > 0) ? [{ f, tons: c.bulk[f]! }] : []));
+  if (!rows.length) return null;
+  const n = (t: number) => (t > 0 ? Math.round(t).toLocaleString('en-US') : '—');
+  return (
+    <>
+      <h3>Grain and Coal, Last Month<Help topic="carsWanted" /></h3>
+      <table className="sheet cars-wanted">
+        <thead>
+          <tr>
+            <th scope="col">Cargo</th>
+            <th scope="col" className="num" data-tip="Tons shippers first offered to this road">Wanted</th>
+            <th scope="col" className="num" data-tip="Tons it carried, with what other roads turned away">Carried</th>
+            <th scope="col" className="num" data-tip="Tons offered to this road that it could not take. They went by another road, by boat, or waited">Turned away</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(({ f, tons: [wanted, carried, turned] }) => (
+            <tr key={f}>
+              <th scope="row">{FREIGHT_LABEL[f]}</th>
+              <td className="num">{n(wanted)}</td>
+              <td className="num">{n(carried)}</td>
+              <td className={`num${turned > 0 ? ' down' : ''}`}>{n(turned)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </>
   );
 }
