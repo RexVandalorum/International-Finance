@@ -105,3 +105,10 @@
 .barons-desk .desk-company[open] summary{border-bottom:1px solid var(--rule)}
 .barons-desk .desk-company summary:hover,.barons-desk .desk-books summary:hover{color:var(--accent)}
 .barons-desk .desk-tabs{background:var(--paper)}
+.desk-roads{width:100%;border-collapse:collapse;margin:4px 0 6px;font-size:.86rem}
+.desk-roads th,.desk-roads td{padding:2px 4px;border-bottom:1px solid var(--rule);text-align:left;font-weight:normal}
+.desk-roads thead th{color:var(--ink-soft);font-size:.76rem}
+.desk-roads .num{text-align:right}
+.desk-roads .desk-flag{font-weight:bold}
+.desk-roads td,.desk-roads thead th{white-space:nowrap;overflow-wrap:normal}
+.desk-tile.tile-companies:has(.desk-roads){grid-column:1/-1}

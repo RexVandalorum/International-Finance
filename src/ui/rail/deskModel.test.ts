@@ -36,6 +36,21 @@ describe('Baron’s Desk read-only projection',()=>{
     expect(m.notices.find(n=>n.id===`strike:${id}`)?.target).toEqual({road:id,tab:'labor'});
     expect(g).toEqual(before);
   });
+  it('warns of worn track, a rate war and a rival stake near your own',()=>{
+    const g=newRailGame('trunk-lines-1865',271,{baron:'vanderbilt'});
+    const id=Object.keys(g.companies).find(id=>g.companies[id]!.controller===PLAYER)!;
+    const c=g.companies[id]!;
+    c.condition=0.4;
+    c.warMonths=3;
+    const rival=Object.keys(c.stakes).find(h=>h!==PLAYER) ?? 'drew';
+    c.stakes[rival]=(g.holdings[id] ?? 0)+1;
+    const m=buildDeskModel(g,worldOf(g).network);
+    expect(m.notices.find(n=>n.id===`track:${id}`)?.target).toEqual({road:id});
+    expect(m.notices.find(n=>n.id===`war:${id}`)?.priority).toBe(2);
+    const control=m.notices.find(n=>n.id===`control:${id}`);
+    expect(control?.priority).toBe(0);
+    expect(control?.target).toEqual({drawer:'railroads',road:id});
+  });
   it('shows only arrived news and current votes, and sorts urgent notices first',()=>{
     const g=newRailGame('trunk-lines-1865',271);
     g.cash=-100;
