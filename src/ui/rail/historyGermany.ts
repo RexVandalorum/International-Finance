@@ -156,7 +156,7 @@ export const GERMAN_FIGURES: Figure[] = [
   {
     id: 'maybach', scenario: S, name: 'Albert von Maybach', role: 'The minister who bought the railroads',
     born: '29 November 1822, Werne, Westphalia', died: '21 January 1904, Berlin',
-    roads: ['upper-silesian'],
+    roads: ['Upper Silesian', 'The Prussian State Railways'],
     paragraphs: [
       'A lawyer from a small town in Westphalia, Maybach spent his life in other people\'s railroads. He ran the Upper Silesian for the state, worked in the ministry of trade, and in 1874 was given the Imperial Railway Office, which could give advice and not orders. He left it after two years.',
       'Bismarck made him Prussia\'s minister of trade in March 1878 and of public works the next year. He wrote to the companies one after another and offered their shareholders a rent. When the directors complained that the Exchange was gambling on his letters, he told the chamber that the Exchange was a poison tree. The phrase followed him about for the rest of his life.',

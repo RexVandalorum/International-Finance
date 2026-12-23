@@ -2305,8 +2305,8 @@ table.sheet.divisions .div-name { white-space: normal; min-width: 6.5em; }
 /* The legislatures as a map: one overlay at a time, the states coloured by it. */
 .legislatures h2 .legis-float, .legislatures h3 .legis-float { margin-left: auto; float: right; font-family: var(--font-body); font-size: 0.78rem; letter-spacing: 0; text-transform: none; font-weight: normal; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
 .lasker-panel, .sale-panel { margin-bottom: 14px; }
-.sale-letter .secondary.active { background: var(--ink); color: var(--paper); }
-.popup90 .defect-bids .bevel.active { color: #3a2a0c; background: linear-gradient(#e8cf7f, #b88d36); }
+.sale-letter .secondary.active { opacity: 1; background: var(--ink); color: var(--paper); }
+.popup90 .defect-bids .bevel.active { opacity: 1; color: #3a2a0c; background: linear-gradient(#e8cf7f, #b88d36); }
 .sale-panel { display: grid; gap: 6px; }
 .sale-panel h4, .sale-panel p { margin: 0; }
 .sale-meter { display: grid; grid-template-columns: auto 1fr auto; gap: 6px; align-items: center; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; }

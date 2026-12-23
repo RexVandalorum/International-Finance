@@ -7,7 +7,7 @@ import { readSave, stringifySave } from './saveGame';
 import { billBefore, stateBillsMonth, STATE_BILLS, billApplies, introducible } from './stateBills';
 import { Rng } from '../rng';
 import {
-  blocks, germanGoals, offerFor, prussianMiles, purchaseLean, REFUSED_CUT, rhineToRussia, saleProblem, saleService, saleVerdict, WAVES,
+  blocks, germanGoals, offerFor, prussianMiles, purchaseLean, REFUSED_CUT, rhineToRussia, saleProblem, saleRoad, saleService, saleVerdict, WAVES,
 } from './theSale';
 
 const month = (g: RailGameState, year: number, m: number): RailNews[] => { Object.assign(g, { year, month: m }); const news: RailNews[] = []; germanyMonth(g, news); return news; };
@@ -176,6 +176,13 @@ describe('The state buys the railroads', () => {
     expect(rhineToRussia(g)).toBeNull();
     for (const c of Object.values(g.companies)) c.controller = PLAYER;
     expect(rhineToRussia(g)).not.toBeNull();
+  });
+
+  it('wants the Thuringian, though most of it lies in the duchies', () => {
+    const g = start();
+    month(g, 1881, 10);
+    expect(saleRoad(g, 'thuringian')).toBe(true);
+    expect(g.germany!.sale!.offers.thuringian).toBeDefined();
   });
 
   it('leaves the roads outside Prussia and the other countries alone', () => {

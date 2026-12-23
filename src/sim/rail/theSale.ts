@@ -60,7 +60,7 @@ export const WAVES: readonly Wave[] = [
   { letters: [1880, 1], bill: [1880, 2], roads: ['rhenish', 'berlin-potsdam', 'magdeburg-leipzig'] },
   { letters: [1881, 10], bill: [1882, 1], roads: ['bergisch-markisch', 'thuringian', 'berlin-gorlitz', 'markisch-posen', 'berlin-anhalt'] },
   { letters: [1883, 10], bill: [1884, 1], roads: ['upper-silesian', 'right-oder', 'breslau-freiburg', 'altona-kiel', 'berlin-hamburg'] },
-  { letters: [1886, 10], bill: [1887, 1], roads: [] },
+  { letters: [1886, 10], bill: [1887, 1], roads: ['berlin-dresden'] },
 ];
 /** Roads in no list wait for the last group. */
 const waveOf = (id: string) => {
@@ -106,12 +106,12 @@ const STANDS: Record<string, number> = { dKO: 0.9, dFK: 0.9, dNL: 0.45, dZE: -0.
 const shortOf = (state: RailGameState, id: string) => worldOf(state).network.railroads.get(id)?.short ?? id;
 const listed = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and the ${xs.at(-1)}` : xs[0] ?? '');
 
-/** Whether the ministry could want this road: a private one with most of its track in Prussia. */
+/** Whether the ministry could want this road: a private one with most of its track in Prussia, or one it bought in life, as it did the Thuringian. */
 export function saleRoad(state: RailGameState, id: string): boolean {
   const c = state.companies[id];
   const rr = worldOf(state).network.railroads.get(id);
   if (!c || c.crown || !rr || rr.foreign || !rr.segments.length) return false;
-  return milesInState(state, id, BILL_CHAMBER) * 2 >= rr.segments.reduce((n, s) => n + s.miles, 0);
+  return WAVES.some((w) => w.roads.includes(id)) || milesInState(state, id, BILL_CHAMBER) * 2 >= rr.segments.reduce((n, s) => n + s.miles, 0);
 }
 
 /** Private and state miles in Prussia. */
