@@ -285,6 +285,8 @@ export function RailApp() {
   const [simulationNotice, setSimulationNotice] = useState<string>();
   const [settlementActivity, setSettlementActivity] = useState<SettlementActivity | null>(null);
   const [settlementError, setSettlementError] = useState<string>();
+  /** What went wrong, for a bug report: the fault, where it came from, and the date. */
+  const [settlementDetail, setSettlementDetail] = useState<string>();
   const pauseClock = useRef<() => void>(() => {});
   const journal = useRef(journalFor(game));
   const sessionRef = useRef<SimulationSession | null>(null);
@@ -302,6 +304,11 @@ export function RailApp() {
       (_action, why) => setSimulationNotice(why ?? 'An order you gave while the month closed no longer held good when the books opened. Look it over and give it again.'),
       error => {
         console.error('Day settlement failed', error);
+        const at = sessionRef.current?.state;
+        setSettlementDetail([
+          at ? `${at.scenarioId} ${at.year}-${at.month}-${at.clock.day}` : '',
+          error instanceof Error ? `${error.message}\n${error.stack ?? ''}` : String(error),
+        ].join('\n').trim());
         setSettlementError('The day could not be settled, and your game is safe as it stands. Start the clock to try again. If it stops here twice, restore the previous autosave from Load on the title screen.');
         pauseClock.current();
       },
@@ -760,7 +767,7 @@ export function RailApp() {
         <div className="dateline-wrap" title={settlementError ?? simulationNotice }>
           <p className="dateline">{game.finished ? 'The game is over' : `${clock.day} ${formatDate(game.year, game.month)}`}</p>
           {!game.finished && <div className="month-progress" aria-hidden="true"><span style={{ width: `${(100 * (clock.day - 1)) / clock.days}%` }} /></div>}
-          <SettlementFeedback activity={settlementActivity} error={settlementError} notice={simulationNotice} onDismiss={() => setSimulationNotice(undefined)} />
+          <SettlementFeedback activity={settlementActivity} error={settlementError} detail={settlementDetail} notice={simulationNotice} onDismiss={() => setSimulationNotice(undefined)} />
         </div>
         <dl className="stats">
           <div data-tip={`Cash in hand ${formatDollars(game.cash)}`}><dt><Icon name="pay" /><span className="sr-only">Cash</span></dt><dd>{formatDollars(game.cash)}</dd></div>

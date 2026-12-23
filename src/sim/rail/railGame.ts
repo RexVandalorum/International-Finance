@@ -3087,6 +3087,14 @@ function spoilsBooks(state: RailGameState, next: RailGameState): boolean {
   return true;
 }
 
+/**
+ * The clock's own events: the month's close, the week's exchange, the dated events and the broker's review.
+ * The books never turn these away, since the day cannot open without them and a refused one would stop the clock for good.
+ */
+function scheduled(action: RailAction): boolean {
+  return action.type === 'endTurn' || action.type === 'exchangeWeek' || action.type === 'datedEvents' || action.type === 'strategicReview';
+}
+
 /** Railroads by their short names, for the books. */
 export function roadNames(state: RailGameState): (id: string) => string {
   const { network } = worldOf(state);
@@ -3101,12 +3109,12 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
   stepDepth++;
   try {
     const next = stepOnce(state, action);
-    if (next !== state && action.type !== 'endTurn' && stepDepth === 1 && spoilsBooks(state, next)) return state;
+    if (next !== state && !scheduled(action) && stepDepth === 1 && spoilsBooks(state, next)) return state;
     // Whatever moved, a sell order is never left for more than you hold.
     if (next !== state && next.orders?.some((o) => o.side !== 'buy')) trimSellOrders(next, next.news);
     // Overdrawn after a sale, with nothing left and no banker: the end.
     if (next !== state && action.type !== 'endTurn') checkRuin(next, next.news);
-    if (next !== state && action.type !== 'endTurn' && stepDepth === 1 && spoilsBooks(state, next)) return state;
+    if (next !== state && !scheduled(action) && stepDepth === 1 && spoilsBooks(state, next)) return state;
     // The month's end books itself as it goes; your own moves are booked here.
     if (next !== state && action.type !== 'endTurn' && stepDepth === 1) noteCash(next, actionCashLabel(action, roadNames(next)), next.cash - state.cash, state);
     if (next !== state && stepDepth === 1) {

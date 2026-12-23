@@ -666,7 +666,7 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
       </g>
 
       <g className="projects">
-        {projects.filter((p) => !p.upgrade).map((p) => {
+        {projects.filter((p) => !p.upgrade && (roads === 'all' || ((p.owner ?? 'player') === 'player') === (roads === 'mine'))).map((p) => {
           const a = network.cities.get(p.from)!;
           const b = network.cities.get(p.to)!;
           // A spur is drawn from its junction on the line.

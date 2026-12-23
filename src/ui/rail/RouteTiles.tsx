@@ -21,15 +21,29 @@ export interface RouteEstimate {
   cost: number;
   /** The first year: undefined while it is being run, null when there is none. */
   year: FirstYear | null | undefined;
+  /** The trial the year was run for. */
+  key?: string;
 }
 
 export type RouteEstimates = Partial<Record<StopLevel, RouteEstimate>>;
 
-/** Years already run, kept with the game they were run on so a new month starts afresh. */
-const runs = new WeakMap<RailGameState, Map<string, FirstYear | null>>();
+/**
+ * Years already run, kept for the month they were run in. The clock moves the game on every day,
+ * but a line's first year only changes when the month turns or an order changes the game, so the
+ * figures stay put while the clock runs rather than blinking out and back each day.
+ */
+const runs = new Map<string, Map<string, FirstYear | null>>();
+function stampOf(world: RailGameState): string {
+  return `${world.year}-${world.month}-${world.nextId}-${world.projects.length}`;
+}
 function cacheOf(world: RailGameState): Map<string, FirstYear | null> {
-  let m = runs.get(world);
-  if (!m) runs.set(world, (m = new Map()));
+  const stamp = stampOf(world);
+  let m = runs.get(stamp);
+  if (!m) {
+    runs.set(stamp, (m = new Map()));
+    // Only the last few months are worth keeping.
+    while (runs.size > 4) runs.delete(runs.keys().next().value!);
+  }
   return m;
 }
 
@@ -42,11 +56,15 @@ export function useRouteEstimates(trials: Partial<Record<StopLevel, RouteTrial>>
   const key = trials ? ROUTE_CHOICES.map((l) => trials[l]?.key ?? '-').join('|') : '';
   const latest = useRef(trials);
   latest.current = trials;
+  const stamp = stampOf(world);
+  const baseKey = `base:${railroad}`;
+  // The figures last shown, kept on screen while the new month's are run.
+  const shown = useRef<RouteEstimates | null>(null);
   useEffect(() => {
     if (!key) return;
     const cache = cacheOf(world);
     const jobs: (() => void)[] = [];
-    if (base && !cache.has('base')) jobs.push(() => cache.set('base', firstYearEstimate(base, railroad)));
+    if (base && !cache.has(baseKey)) jobs.push(() => cache.set(baseKey, firstYearEstimate(base, railroad)));
     for (const l of ROUTE_CHOICES) {
       const t = latest.current?.[l];
       if (t && !cache.has(t.key)) jobs.push(() => { const g = t.make(); cache.set(t.key, g ? firstYearEstimate(g, railroad) : null); });
@@ -62,18 +80,23 @@ export function useRouteEstimates(trials: Partial<Record<StopLevel, RouteTrial>>
     };
     next(0);
     return () => window.clearTimeout(timer);
-  }, [key, world, base, railroad]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, stamp, !!base, railroad]);
   if (!trials) return null;
   const cache = cacheOf(world);
-  const before = base ? cache.get('base') : null;
+  const before = base ? cache.get(baseKey) : null;
   const out: RouteEstimates = {};
   for (const l of ROUTE_CHOICES) {
     const t = trials[l];
     if (!t) continue;
     const after = cache.get(t.key);
-    const ready = cache.has(t.key) && (!base || cache.has('base'));
-    out[l] = { cost: t.cost, year: !ready ? undefined : after && before ? less(after, before) : after ?? null };
+    const ready = cache.has(t.key) && (!base || cache.has(baseKey));
+    const old = shown.current?.[l];
+    // Until this month's year is run, the same line's last figures stand.
+    const year = ready ? (after && before ? less(after, before) : after ?? null) : old && old.key === t.key ? old.year : undefined;
+    out[l] = { cost: t.cost, year, key: t.key };
   }
+  shown.current = out;
   return out;
 }
 
