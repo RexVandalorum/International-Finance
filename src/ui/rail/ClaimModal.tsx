@@ -31,7 +31,7 @@ export function ClaimModal({ game, claim: c, act, onLater }: { game: RailGameSta
             {c.kind !== 'government' && lawyer && (
               <ul className="plain small claim-odds">
                 <li>Dismissed, {pc(odds.dismissed)}</li>
-                <li>Part of it, 40 to 80 cents on the dollar, {pc(odds.partial)}</li>
+                <li>Part of it, 40 to 80 in every hundred, {pc(odds.partial)}</li>
                 <li>The whole of it, with costs, {pc(odds.full)}</li>
                 <li>Their property seized, worth more than the debt, {pc(odds.seize)}</li>
               </ul>

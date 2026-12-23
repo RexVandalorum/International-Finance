@@ -19,8 +19,8 @@ import { bondTradeProblem, tradeBonds } from '../wrecking';
 import { marginBuy, marginLoan, repayMargin } from '../margin';
 import { BROKERS, closeBroker, deposit, depositProblem, hireBroker, hireBrokerProblem, setBrokerProblem, withdraw, withdrawProblem, type BrokerAccount } from '../broker';
 import { cancelOrder, orderProblem, placeOrder, runOrders } from '../orders';
-import { blackFridayDue, reviewWageStrikes, strikeReviewDue, timeline } from '../events';
-import { assetProblem, blackFridayGold, exchangeWeek, tradeAsset } from '../exchange';
+import { historyDue, historyToday, reviewWageStrikes, strikeReviewDue } from '../events';
+import { assetProblem, exchangeWeek, tradeAsset } from '../exchange';
 import { buyCost, buyShares, recordDeal, printTrade, sellShares, canManage, type RailGameState, type RailAction } from '../railGame';
 
 /** The market actions: the new state, the old one when refused, or null for an action not of this kind. */
@@ -96,12 +96,11 @@ export function marketStep(state: RailGameState, action: RailAction): RailGameSt
     }
     case 'strategicReview': return reviewStrategy(state);
     case 'datedEvents': {
-      const shock = blackFridayDue(state), strike = strikeReviewDue(state);
+      const shock = historyDue(state), strike = strikeReviewDue(state);
       if (!shock && !strike) return state;
       const next = structuredClone(state);
       if (shock) {
-        timeline(next, next.news, 'black-friday');
-        blackFridayGold(next, next.news);
+        historyToday(next, next.news);
         runOrders(next, next.news);
       }
       if (strike) reviewWageStrikes(next, next.news);

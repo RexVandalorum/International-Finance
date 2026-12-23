@@ -1,7 +1,9 @@
+import { agentRosterPortrait } from '../../sim/rail/npcPortraits';
+import { NpcPortrait } from '../paint/NpcPortrait';
 import { priced } from '../../sim/rail/prices';
-import { cur } from '../../sim/rail/money';
+import { coin } from '../../sim/rail/money';
 import { useEffect, useState, type ReactNode } from 'react';
-import { isMania } from '../../sim/rail/era';
+import { inNation } from '../../sim/rail/era';
 import { Icon, type IconName } from './Icons';
 import { PLAYER } from '../../sim/rail/control';
 import { BILLS, type BillId } from '../../sim/rail/federal';
@@ -74,16 +76,16 @@ export function LobbyistHire({ game, act }: { game: RailGameState; act: (a: Rail
   const [choosing, setChoosing] = useState(false);
   return (
     <>
-      {!l && <p className="quiet small">Hire a man to work {isMania(game.scenarioId) ? 'Westminster' : 'the capitols'} for you.</p>}
+      {!l && <p className="quiet small">Hire a man to work {inNation(game.scenarioId, 'the capitols', 'Westminster', 'the ministries')} for you.</p>}
       {l && !choosing ? (
-        <p className="lobby-hired small"><strong>{l.name}</strong>, {formatDollars(lobbyCost(game))} a month <span className="quiet">({formatDollars(priced(game, l.salary))} salary, {formatDollars(budgetMonthly(game))} to spend)</span>
+        <p className="lobby-hired small"><NpcPortrait portrait={agentRosterPortrait(game,'lobby',l.id)} size={34} /> <strong>{l.name}</strong>, {formatDollars(lobbyCost(game))} a month <span className="quiet">({formatDollars(priced(game, l.salary))} salary, {formatDollars(budgetMonthly(game))} to spend)</span>
           {' '}· <button className="link small" onClick={() => setChoosing(true)}>Change</button> · <button className="link small" onClick={() => act({ type: 'hireLobbyist', id: null })}>Let him go</button></p>
       ) : (
         <table className="accounts lobbyist-table" role="radiogroup" aria-label="Hire a lobbyist">
           <thead><tr>
             <th>Lobbyist</th><th className="num">A month</th>
-            <th data-tip="How far his money goes in the state houses">{isMania(game.scenarioId) ? 'Cttees' : 'States'}</th>
-            <th data-tip={`How far his money goes in ${CONGRESS}`}>{isMania(game.scenarioId) ? 'Parl.' : 'Cong.'}</th>
+            <th data-tip={`How far his money goes in the ${inNation(game.scenarioId, 'state houses', 'committees', 'governments')}`}>{inNation(game.scenarioId, 'States', 'Cttees', 'States')}</th>
+            <th data-tip={`How far his money goes in ${CONGRESS}`}>{inNation(game.scenarioId, 'Cong.', 'Parl.', game.germany?.stage ? 'Reich' : 'Union')}</th>
             <th data-tip="Odds on special projects">Fixer</th>
             <th data-tip="How seldom he is caught">Discr.</th>
           </tr></thead>
@@ -94,7 +96,7 @@ export function LobbyistHire({ game, act }: { game: RailGameState; act: (a: Rail
               const tip = `${x.name}, ${x.title}. ${x.blurb} ${x.agents} agents${x.network.length ? `, strongest in ${x.network.join(', ')}` : ''}.`;
               return (
                 <tr key={id} className={on ? 'active' : ''}>
-                  <td><button role="radio" aria-checked={on} className="link lobby-pick" data-tip={tip} onClick={() => { if (!on) act({ type: 'hireLobbyist', id }); setChoosing(false); }}>{x.name}</button></td>
+                  <td><button role="radio" aria-checked={on} className="link lobby-pick" data-tip={tip} onClick={() => { if (!on) act({ type: 'hireLobbyist', id }); setChoosing(false); }}><NpcPortrait portrait={agentRosterPortrait(game,'lobby',id)} size={28} />{x.name}</button></td>
                   <td className="num">{formatDollars(priced(game, x.salary))}</td>
                   <td className="dots">{stars(x.reach)}</td>
                   <td className="dots">{stars(x.congress)}</td>
@@ -125,7 +127,7 @@ export function LobbySpending({ game, act }: { game: RailGameState; act: (a: Rai
   const commit = () => { if (amount !== saved) act({ type: 'lobbySpend', amount }); };
   return (
     <div className="lobby-spending" data-tip={tip}>
-      <h3>Monthly Spending <span className={`lobby-spend-amt${talk > 0 ? ' down' : ''}`}>{amount ? `${formatDollars(amount)}/mo` : `${cur()}0`} · {BUDGETS[tierAt(amount, game.priceDrift ?? 1)].label}</span></h3>
+      <h3>Monthly Spending <span className={`lobby-spend-amt${talk > 0 ? ' down' : ''}`}>{amount ? `${formatDollars(amount)}/mo` : coin(0)} · {BUDGETS[tierAt(amount, game.priceDrift ?? 1)].label}</span></h3>
       <input type="range" min={0} max={priced(game, LOBBY_SPEND_MAX)} step={250} value={amount} aria-label="Lobbyist's monthly spending"
         aria-valuetext={`${formatDollars(amount)} a month, ${BUDGETS[tierAt(amount, game.priceDrift ?? 1)].label}`}
         onChange={(e) => setAmount(Number(e.target.value))} onPointerUp={commit} onKeyUp={commit} onBlur={commit} />

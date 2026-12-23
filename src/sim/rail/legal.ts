@@ -1,3 +1,4 @@
+import { inNation } from './era';
 import { priced } from './prices';
 import { huntFactor } from './agentJobs';
 import { attorneyDefence, detectiveSuits } from './agents';
@@ -12,7 +13,7 @@ import { baronActive } from './rivals';
 import { printTrade, parOf, sellProceeds, worldOf, type RailGameState, type RailNews } from './railGame';
 import { repayFromSale } from './margin';
 import { saleLots, sellLot } from './personal';
-import { cur } from './money';
+import { coin, cur } from './money';
 
 // When a scheme is revealed, the law follows. Shareholders sue for what they
 // lost; a prosecutor swears out a warrant in any state where you broke the
@@ -67,11 +68,12 @@ export const SUIT_MONTHS = 6;
 export const WARRANT_MONTHS = 24;
 /** The three kinds of bodyguard, cheapest first. */
 export type GuardTier = 'watchmen' | 'agency' | 'pinkerton';
-export const GUARD_TIERS: Record<GuardTier, { name: string; mania: string; monthly: number; cut: number }> = {
-  watchmen: { name: 'Hired watchmen', mania: 'A pair of night watchmen', monthly: 400, cut: 1 / 3 },
-  agency: { name: 'Private agency men', mania: 'Two retired constables', monthly: 800, cut: 1 / 2 },
-  pinkerton: { name: 'Pinkerton men', mania: 'Men off Scotland Yard', monthly: 1_500, cut: 2 / 3 },
+export const GUARD_TIERS: Record<GuardTier, { name: string; mania: string; german: string; monthly: number; cut: number }> = {
+  watchmen: { name: 'Hired watchmen', mania: 'A pair of night watchmen', german: 'Two old sergeants', monthly: 400, cut: 1 / 3 },
+  agency: { name: 'Private agency men', mania: 'Two retired constables', german: 'Pensioned gendarmes', monthly: 800, cut: 1 / 2 },
+  pinkerton: { name: 'Pinkerton men', mania: 'Men off Scotland Yard', german: 'Four hussars on leave', monthly: 1_500, cut: 2 / 3 },
 };
+export const guardName = (scenarioId: string, t: GuardTier) => inNation(scenarioId, GUARD_TIERS[t].name, GUARD_TIERS[t].mania, GUARD_TIERS[t].german);
 export const GUARD_TIER_IDS = Object.keys(GUARD_TIERS) as GuardTier[];
 /** What the best guards, the Pinkerton men, cost a month. */
 export const GUARDS_MONTHLY = GUARD_TIERS.pinkerton.monthly;
@@ -219,14 +221,14 @@ export function offence(
       kind: 'scandal',
       railroad: o.suit.railroad,
       text: trifle
-        ? `${short} shareholders grumble about ${o.cause} at the meeting, but ${cur()}${Math.round(o.suit.damages).toLocaleString('en-US')} is not worth a lawyer's fee and a year in court. Nobody sues.`
+        ? `${short} shareholders grumble about ${o.cause} at the meeting, but ${coin(o.suit.damages)} is not worth a lawyer's fee and a year in court. Nobody sues.`
         : `${short} shareholders talk of suing over ${o.cause}, but their lawyers find the evidence too thin to take to court.`,
     });
   } else if (o.suit && o.suit.damages > 0) {
     const venue = suitVenue(state, [...o.states, ...statesOf(state, o.suit.railroad)]);
     l.suits.push({ railroad: o.suit.railroad, damages: Math.round(o.suit.damages / 1000) * 1000, months: SUIT_MONTHS, cause: o.cause, state: venue });
     const short = worldOf(state).network.railroads.get(o.suit.railroad)?.short ?? o.suit.railroad;
-    news.push({ pop: 'suit', kind: 'scandal', text: `${short} shareholders sue you in the ${venue} courts for ${cur()}${(Math.round(o.suit.damages / 1000) * 1000).toLocaleString('en-US')} over ${o.cause}. The case comes up in ${SUIT_MONTHS} months.` });
+    news.push({ pop: 'suit', kind: 'scandal', text: `${short} shareholders sue you in the ${venue} courts for ${coin(Math.round(o.suit.damages / 1000) * 1000)} over ${o.cause}. The case comes up in ${SUIT_MONTHS} months.` });
   }
   for (const st of new Set(o.states)) {
     if (warrantIn(state, st) || !rng.chance(warrantChance(state, st, o.severity))) continue;
@@ -308,7 +310,7 @@ export function payProblem(state: RailGameState, index: number, sell: boolean): 
   return null;
 }
 
-const formatMoney = (n: number) => `${cur()}${Math.round(n).toLocaleString('en-US')}`;
+const formatMoney = (n: number) => `${coin(n)}`;
 
 /** Pay a judgment, selling what it takes if `sell`, and purge any contempt. Mutates the state. */
 export function payJudgment(state: RailGameState, index: number, sell: boolean, news: RailNews[]): void {
@@ -343,7 +345,7 @@ function contempt(state: RailGameState, j: Judgment, news: RailNews[], lead: str
     l.warrants = l.warrants.filter((w) => w.state !== j.state);
     l.warrants.push({ state: j.state, cause: 'contempt of court', months: 0, contempt: true });
   }
-  news.push({ pop: 'warrant', kind: 'scandal', text: `${lead} The judge holds you in contempt and issues a bench warrant. The ${j.state} sheriff may arrest you any day until you pay ${formatMoney(judgmentDue(j))}, the damages and a fine.` });
+  news.push({ pop: 'warrant', kind: 'scandal', text: `${lead} The judge holds you in contempt and issues a bench warrant. The ${j.state} ${inNation(state.scenarioId, 'sheriff', 'sheriff', 'gendarmes')} may arrest you any day until you pay ${formatMoney(judgmentDue(j))}, the damages and a fine.` });
 }
 
 /** Monthly chance the sheriff arrests you for contempt. */
@@ -410,7 +412,7 @@ export function legalMonth(state: RailGameState, rng: Rng, news: RailNews[]): vo
   if (!state.finished && rng.chance(shotChance(state))) {
     state.finished = true;
     state.shot = true;
-    news.push({ pop: 'shot', kind: 'scandal', text: 'You are shot on the stairs of the Grand Central Hotel by a man you ruined. You die the next morning. The papers that hounded you print your fortune to the dollar, and your heirs settle the estate.' });
+    news.push({ pop: 'shot', kind: 'scandal', text: `You are shot on the stairs of ${inNation(state.scenarioId, 'the Grand Central Hotel', 'your club', 'the Exchange')} by a man you ruined. You die the next morning. The papers that hounded you print your fortune to ${inNation(state.scenarioId, 'the dollar', 'the pound', 'the thaler')}, and your heirs settle the estate.` });
   }
 }
 
@@ -439,7 +441,7 @@ function arrest(state: RailGameState, news: RailNews[]): void {
   news.push({
     pop: 'arrest',
     kind: 'scandal',
-    text: `The ${states} sheriff arrests you for contempt of court in front of your office. You spend a week in jail while the court's receiver ${sold.length ? `sells ${sold.join(', ')} and ` : ''}collects ${formatMoney(paid)}${paid < due ? ', all there is,' : ''} for the judgment and the fine. Every paper in the country has the story.`,
+    text: `The ${states} ${inNation(state.scenarioId, 'sheriff arrests', 'sheriff arrests', 'gendarmes arrest')} you for contempt of court in front of your office. You spend a week in jail while the court's receiver ${sold.length ? `sells ${sold.join(', ')} and ` : ''}collects ${formatMoney(paid)}${paid < due ? ', all there is,' : ''} for the judgment and the fine. Every paper in the country has the story.`,
   });
 }
 

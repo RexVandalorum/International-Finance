@@ -6,9 +6,10 @@ import { legalChance } from './difficulty';
 import { darkNotorietyTrait } from './traits';
 import { directorLoansOwed, isDirectorLoan, MAX_DISAFFECTION } from './directorLoans';
 import { offence, stakesWeight, statesOf } from './legal';
-import { cur } from './money';
+import { coin } from './money';
 import { dissolve } from './indiana';
 import { baronActive } from './rivals';
+import { backing, couponShare, disowned } from './endorsements';
 import {
   canManage, floatingDebt, putInReceiver, receivershipLimit, recordDeal, trailing, worldOf,
   type CompanyState, type RailGameState, type RailNews,
@@ -83,7 +84,7 @@ export const PURCHASER_STOCK = 0.6;
 /** Notoriety for buying back a road you wrecked. */
 export const BUYBACK_NOTORIETY = 6;
 
-const money = (x: number) => `${cur()}${Math.round(Math.abs(x)).toLocaleString('en-US')}`;
+const money = (x: number) => `${coin(Math.abs(x))}`;
 const short = (state: RailGameState, id: string) => worldOf(state).network.railroads.get(id)?.short ?? id;
 const round8 = (x: number) => Math.round(x * 8) / 8;
 const lot = (x: number) => Math.floor(x / BOND_LOT) * BOND_LOT;
@@ -122,6 +123,9 @@ export function interestCover(c: CompanyState): number {
 /** The highest a road's bonds trade, as a share of their face: a sound road's sevens at a premium. */
 export const BOND_TOP = 1.08;
 
+/** What bonds lose when the state that endorsed them repudiates its name. */
+export const DISOWNED_DROP = 0.3;
+
 /** What a careful man thinks a road's bonds are worth, as a share of their face: the earnings behind the coupon and the debts ahead of it. */
 export function bondWorth(state: RailGameState, id: string): number {
   const c = state.companies[id];
@@ -130,7 +134,10 @@ export function bondWorth(state: RailGameState, id: string): number {
   const strain = Math.min(1, floatingDebt(c) / Math.max(1, receivershipLimit(c)));
   let q = 0.55 + 0.25 * cover - 0.25 * strain - (state.creditCrunch > 0 ? 0.05 : 0);
   if (c.receivership > 0) q *= 0.6;
-  return q;
+  // Bonds a state stands behind are worth its word, whatever the road earns.
+  const b = backing(state, id);
+  if (b.share > 0) q = q * (1 - b.share) + Math.max(q, b.price) * b.share;
+  return q - DISOWNED_DROP * disowned(state, id);
 }
 
 /**
@@ -243,7 +250,7 @@ export function bondsWorth(state: RailGameState): number {
 export function bondsIncome(state: RailGameState): number {
   return Object.entries(state.bondsHeld ?? {}).reduce((s, [id, h]) => {
     const c = state.companies[id];
-    return s + (c && c.receivership === 0 && c.bonds > 0 ? h.face * (c.bondInterest / c.bonds) : 0);
+    return s + (c && c.bonds > 0 ? couponShare(state, id) * h.face * (c.bondInterest / c.bonds) : 0);
   }, 0);
 }
 
@@ -638,7 +645,7 @@ export function baronBondsMonth(state: RailGameState): void {
       }
       h.of = c.bonds;
       if (h.face < 1) { delete held[id]; continue; }
-      if (c.receivership === 0) state.baronCash[who] = (state.baronCash[who] ?? 0) + (h.face * (c.bondInterest / c.bonds)) / 12;
+      state.baronCash[who] = (state.baronCash[who] ?? 0) + (couponShare(state, id) * h.face * (c.bondInterest / c.bonds)) / 12;
     }
     if (!Object.keys(held).length) delete state.baronBonds![who];
   }
@@ -665,7 +672,7 @@ export function wreckingMonth(state: RailGameState, rng: Rng, news: RailNews[]):
     }
     h.of = c.bonds;
     if (h.face < 1) { delete state.bondsHeld![id]; continue; }
-    if (c.receivership === 0 && c.bonds > 0) state.cash += (h.face * (c.bondInterest / c.bonds)) / 12;
+    if (c.bonds > 0) state.cash += (couponShare(state, id) * h.face * (c.bondInterest / c.bonds)) / 12;
     // A committee with a quarter of the bonds asks the court to sell a road in receivership.
     if (c.receivership > 0 && !c.sale && yourBondShare(state, id) >= COMMITTEE_SHARE) {
       c.sale = { upset: upsetPrice(state, id), friendly: friendlyCourt(state, id) };

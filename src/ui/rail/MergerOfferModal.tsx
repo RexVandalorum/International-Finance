@@ -1,6 +1,6 @@
 import { offerTerms, type MergerOffer } from '../../sim/rail/baronMergers';
 import { mixWords } from '../../sim/rail/merger';
-import { cur } from '../../sim/rail/money';
+import { coin } from '../../sim/rail/money';
 import { worldOf, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { formatDollars } from '../format';
 import { Icon } from './Icons';
@@ -23,7 +23,7 @@ export function MergerOfferModal({ game, offer, act, onLater }: { game: RailGame
         <p className="label">An offer for your road</p>
         <h2 id="merger-offer-title"><Icon name="join" /> {baron} Wants the {target.short}</h2>
         <p className="small">
-          He would fold the {target.name} into his {buyer.name}, paying {cur()}{t.perShare.toFixed(2)} a share, {Math.round(offer.premium * 100)}% over today&rsquo;s {cur()}{c.price.toFixed(2)}: {formatDollars(t.price)} for the whole road, {mixWords(t, buyer.short)}.
+          He would fold the {target.name} into his {buyer.name}, paying {coin(t.perShare, 2)} a share, {Math.round(offer.premium * 100)}% over today&rsquo;s {coin(c.price, 2)}: {formatDollars(t.price)} for the whole road, {mixWords(t, buyer.short)}.
         </p>
         <dl className="share-sum small">
           <div><dt>Your shares</dt><dd>{mine.toLocaleString('en-US')} of {c.shares.toLocaleString('en-US')}</dd></div>

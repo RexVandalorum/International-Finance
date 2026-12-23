@@ -40,7 +40,8 @@ describe('trunk line scenario data', () => {
 
   it('connects every city to New York, and leaves the towns and unbridged far banks off the lines for building to', () => {
     const served = new Set(trunkLines1865.railroads.flatMap((r) => r.segments.flatMap((s) => [s.from, s.to])));
-    for (const c of trunkLines1865.cities) {
+    // Edge towns are reached by their lines beyond the map, some only from their dates (edgeTowns.test.ts).
+    for (const c of trunkLines1865.cities.filter((t) => !t.edge)) {
       if ((c.town || c.farBank) && !served.has(c.id)) expect(findRoute(net, 'new-york', c.id), c.name).toBeNull();
       else expect(findRoute(net, 'new-york', c.id), c.name).not.toBeNull();
     }

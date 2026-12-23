@@ -1,10 +1,10 @@
-import { constructionEnabled, dailyConstructionProject } from '../../sim/rail/constructionAccrual';
 import { populationNow } from '../../sim/rail/growth';
 import { FoldHead, useFold } from './Controls';
 import { useState } from 'react';
 import { Help, Icon, IconButton, type IconName } from './Icons';
 import { citiesServed, routeMiles, type Network } from '../../sim/rail/network';
 import { controlledBy, PLAYER } from '../../sim/rail/control';
+import { isSouth } from '../../sim/rail/era';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { facilitiesOf, siteProblem, WORK_KINDS, WORKS, workCost, worksGain, workProblem } from '../../sim/rail/works';
 import { formatDollars, formatDollarsCompact } from '../format';
@@ -128,7 +128,7 @@ export function ConstructionDrawer({ network, game, act, onSelect, pick: pick0, 
             const n = jobsOf(id);
             const on = id === road;
             return (
-              <li key={id}>
+              <li key={id} role="none">
                 <div role="radio" tabIndex={0} aria-checked={on} className={`company-card${on ? ' active' : ''}`} onClick={() => openRoad(id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openRoad(id); } }}
                   data-tip={`${rr.name}, ${routeMiles(rr)} miles, ${formatDollars(Math.max(0, c.treasury))} in the treasury${n ? `, ${n} job${n === 1 ? '' : 's'} under way` : ''}`}>
                   <button type="button" className="link company-name" data-tip={`Open the ${rr.name}'s window`} onClick={(e) => { e.stopPropagation(); openRoad(id); onSelect({ kind: 'railroad', id }); }}>{rr.short}</button>
@@ -145,11 +145,12 @@ export function ConstructionDrawer({ network, game, act, onSelect, pick: pick0, 
               <RoadUnderWay network={network} game={game} railroad={road} act={act} />
               <nav className="detail-tabs" role="tablist" aria-label="Build options">
                 {TABS.map((t) => (
-                  <span key={t.id} role="presentation" className={`tab-wrap${t.id === 'track' && pick.tab === t.id ? ' has-help' : ''}`}>
+                  <span key={t.id} role="presentation" className={`tab-wrap${pick.tab === t.id && (t.id === 'track' || (t.id === 'gauge' && isSouth(game.scenarioId))) ? ' has-help' : ''}`}>
                     <button role="tab" aria-selected={pick.tab === t.id} aria-label={t.label} data-tip={t.tip} className={pick.tab === t.id ? 'active' : ''} onClick={() => setPick({ ...pick, road, tab: t.id })}>
                       <Icon name={t.icon} />{pick.tab === t.id && <span>{t.label}</span>}
                     </button>
                     {t.id === 'track' && pick.tab === 'track' && <Help topic="newTrack" />}
+                    {t.id === 'gauge' && pick.tab === 'gauge' && isSouth(game.scenarioId) && <Help topic="gaugeDay" />}
                   </span>
                 ))}
               </nav>
@@ -191,7 +192,7 @@ export function ConstructionDrawer({ network, game, act, onSelect, pick: pick0, 
                     <td><Swatch color={baronColor(network, p.owner ?? PLAYER)} /><button className="link" onClick={() => onSelect({ kind: 'railroad', id: p.railroad })}>{rr.short}</button></td>
                     <td>{p.upgrade === 'double' ? 'Second track, ' : p.upgrade === 'steel' ? 'Steel, ' : p.upgrade === 'stop' ? `Depot at ${p.stop}, ` : ''}{city(p.from)} to {city(p.to)}</td>
                     <td className="num">{p.miles}</td>
-                    <td className={`progress-col small${p.stalled ? ' down' : ' quiet'}`}>{p.stage === 'charter' ? `vote in ${p.monthsLeft} mo` : p.held ? 'chartered, not building' : p.stalled ? 'stopped, no money' : `${Math.round(p.cost > 0 ? (p.spent / p.cost) * 100 : 0)}% built · ${constructionEnabled(game) && dailyConstructionProject(p) ? 'daily' : 'monthly'}`}</td>
+                    <td className={`progress-col small${p.stalled ? ' down' : ' quiet'}`}>{p.stage === 'charter' ? `vote in ${p.monthsLeft} mo` : p.held ? 'chartered, not building' : p.stalled ? 'stopped, no money' : `${Math.round(p.cost > 0 ? (p.spent / p.cost) * 100 : 0)}% built`}</td>
                   </tr>
                 );
               })}

@@ -6,7 +6,7 @@ import { offence } from './legal';
 import { CONGRESS, LEGISLATURES } from './politics';
 import { wantOf } from './stateBills';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
-import { cur } from './money';
+import { coin } from './money';
 import { BOSS_ORDER, BOSSES, isMine, type BossSpec, type BossTrait } from './bossData';
 
 export * from './bossData';
@@ -83,7 +83,7 @@ export function retainProblem(state: RailGameState, id: string): string | null {
 export function retainBoss(state: RailGameState, id: string, news: RailNews[]): void {
   bosses(state).mine[id] = { since: state.year };
   const b = BOSSES[id]!;
-  news.push({ kind: 'politics', text: `${b.name} of ${b.machine} takes your money, ${cur()}${bossPrice(state, id).toLocaleString('en-US')} a month. ${b.body === CONGRESS ? 'His members' : `The ${b.body} members he owns`} are yours to call on.` });
+  news.push({ kind: 'politics', text: `${b.name} of ${b.machine} takes your money, ${coin(bossPrice(state, id))} a month. ${b.body === CONGRESS ? 'His members' : `The ${b.body} members he owns`} are yours to call on.` });
 }
 
 export function dropBoss(state: RailGameState, id: string, news: RailNews[]): void {
@@ -145,7 +145,7 @@ export function bossesMonth(state: RailGameState, rng: Rng, news: RailNews[]): v
     }
     state.cash -= price;
     // A fickle man listens to a better offer.
-    const rival = scenario.barons.filter((x) => (state.baronCash[x.id] ?? 0) > price * 24).sort((a, c) => (state.baronCash[c.id] ?? 0) - (state.baronCash[a.id] ?? 0))[0];
+    const rival = scenario.barons.filter((x) => !x.firm && (state.baronCash[x.id] ?? 0) > price * 24).sort((a, c) => (state.baronCash[c.id] ?? 0) - (state.baronCash[a.id] ?? 0))[0];
     if (rival && rng.chance(DEFECT_CHANCE * (has(b, 'loyal') ? 0.3 : has(b, 'fickle') ? 2 : 1))) {
       delete s.mine[id];
       s.sold[id] = { baron: rival.id, months: SOLD_MONTHS, defected: true };
@@ -171,8 +171,8 @@ export function bossesMonth(state: RailGameState, rng: Rng, news: RailNews[]): v
 /** The rival barons who run track in a state, or any rival for Congress. */
 function rivalsIn(state: RailGameState, body: string): string[] {
   const { scenario, network } = worldOf(state);
-  if (body === CONGRESS) return scenario.barons.map((b) => b.id);
-  return scenario.barons.filter((bn) => Object.entries(state.companies).some(([id, c]) => c.controller === bn.id
+  if (body === CONGRESS) return scenario.barons.filter((b) => !b.firm).map((b) => b.id);
+  return scenario.barons.filter((bn) => !bn.firm && Object.entries(state.companies).some(([id, c]) => c.controller === bn.id
     && (network.railroads.get(id)?.segments ?? []).some((sg) => network.cities.get(sg.from)?.state === body || network.cities.get(sg.to)?.state === body))).map((b) => b.id);
 }
 
@@ -245,12 +245,12 @@ export function bidForBoss(state: RailGameState, id: string, tier: BidTier, rng:
     state.cash -= cost;
     delete s.sold[id];
     s.mine[id] = { since: state.year };
-    news.push({ kind: 'politics', text: `${b.name} takes your ${cur()}${cost.toLocaleString('en-US')} and leaves ${rival} in the lurch. ${b.machine[0]!.toUpperCase()}${b.machine.slice(1)} is yours again.` });
+    news.push({ kind: 'politics', text: `${b.name} takes your ${coin(cost)} and leaves ${rival} in the lurch. ${b.machine[0]!.toUpperCase()}${b.machine.slice(1)} is yours again.` });
     return true;
   }
   const kept = Math.round(cost * BID_KEEP);
   state.cash -= kept;
   sold.tried = true;
-  news.push({ kind: 'politics', text: `${b.name} keeps ${cur()}${kept.toLocaleString('en-US')} for his trouble and stays with ${rival}.` });
+  news.push({ kind: 'politics', text: `${b.name} keeps ${coin(kept)} for his trouble and stays with ${rival}.` });
   return false;
 }

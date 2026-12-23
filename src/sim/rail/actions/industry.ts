@@ -2,7 +2,7 @@ import { BRIEFS, corpBoardHire } from '../boardHire';
 import {
   ALLOTS, capitalProblem, giftProblem, giveShares, moveCapital, organizeShell, PAYOUT_RATE, shellActive, shellCandidates, shellSell, shellSellProblem, shellProblem, ROLE_LABEL, SHELL_ROLES,
 } from '../shell';
-import { cur } from '../money';
+import { coin } from '../money';
 import { buyOut as buyRivalWorks } from '../capitalists';
 import { buyLots, sellLots } from '../townLots';
 import { fireCorp, hireCorp } from '../corpOfficers';
@@ -21,7 +21,7 @@ export function industryStep(state: RailGameState, action: RailAction): RailGame
       if (!o || s.officers?.[action.role]?.name === o.name) return state;
       const next = structuredClone(state);
       (next.shell!.officers ??= {})[action.role] = o;
-      next.news.push({ kind: 'personal', text: `${o.name} becomes ${ROLE_LABEL[action.role].toLowerCase()} of ${s.name}, at ${cur()}${o.salary.toLocaleString('en-US')} a month.` });
+      next.news.push({ kind: 'personal', text: `${o.name} becomes ${ROLE_LABEL[action.role].toLowerCase()} of ${s.name}, at ${coin(o.salary)} a month.` });
       return next;
     }
     case 'shellFire': {

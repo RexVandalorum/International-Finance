@@ -1,3 +1,5 @@
+import { houseWords } from '../../sim/rail/stateBills';
+import { inNation } from '../../sim/rail/era';
 import { useState } from 'react';
 import { CONTRACTOR_BOND_RATE } from '../../sim/rail/building';
 import { hired } from '../../sim/rail/lobbyist';
@@ -13,6 +15,7 @@ import { formatDollars, formatDollarsCompact, formatPct } from '../format';
 import { Tile } from './FinanceTab';
 import { Segmented } from './IndustryDesk';
 import { Help, Icon, type IconName } from './Icons';
+import { CoinInput } from './CoinInput';
 
 const skillWord = (s: number) => (s >= 0.8 ? 'first rate' : s >= 0.6 ? 'able' : s >= 0.45 ? 'middling' : 'green');
 
@@ -102,7 +105,7 @@ export function FoundCompany({ game, act, onFounded }: { game: RailGameState; ac
           )}
           <label className="desk-row">
             <span>Name</span>
-            <input aria-label="Name of the company" value={name} maxLength={48} placeholder="Crédit Mobilier of America" onChange={(e) => setName(e.target.value)} />
+            <input aria-label="Name of the company" value={name} maxLength={48} placeholder={inNation(game.scenarioId, 'Crédit Mobilier of America', 'Contract and Works Company', 'Rhenish Building Company')} onChange={(e) => setName(e.target.value)} />
           </label>
           <label className="desk-row" data-tip="The house that grants its charter. Where a general incorporation law stands, the papers are filed and no one need be squared.">
             <span>Charter</span>
@@ -217,7 +220,7 @@ function Books({ game, s, act }: { game: RailGameState; s: Shell; act: (a: RailA
       </dl>
       <Segmented label="Pay out" value={s.payout ?? 'all'} options={rules} set={(rule) => act({ type: 'shellPayout', rule })} tip="How much of what it earns it pays out at once. What it keeps pays the officers, and is seized first if the story breaks." />
       <div className="found-row" data-tip="Pay more capital in from your pocket, or draw a dividend out of the treasury, your share to you and the rest to the others who hold its shares.">
-        <input type="number" min={0} step={1000} value={amount} aria-label="Sum" onChange={(e) => setAmount(Math.max(0, Number(e.target.value)))} />
+        <CoinInput min={0} step={1000} value={amount} aria-label="Sum" onSum={(n) => setAmount(Math.max(0, n))} />
         <button className="secondary" disabled={!!payIn} data-tip={payIn ?? undefined} onClick={() => act({ type: 'shellCapital', amount })}>Pay in</button>
         <button className="secondary" disabled={!!draw} data-tip={draw ?? undefined} onClick={() => act({ type: 'shellCapital', amount: -amount })}>Draw dividend</button>
       </div>
@@ -258,7 +261,7 @@ function Ownership({ game, s, act }: { game: RailGameState; s: Shell; act: (a: R
         <tbody>
           <tr className="total"><td>You</td><td className="num">{formatPct(ownShare(s), 1)}</td><td className="num">{formatDollars(s.paid ?? s.profits)}</td></tr>
           {where.map(([b, f]) => (
-            <tr key={`m-${b}`}><td>Members of {b === CONGRESS ? CONGRESS : `the ${b} house`}</td><td className="num">{formatPct(f, 1)}</td><td className="num">{formatDollars((s.paidOut ?? 0) * (f / Math.max(1e-9, placedShare(s))))}</td></tr>
+            <tr key={`m-${b}`}><td>Members of {houseWords(b)}</td><td className="num">{formatPct(f, 1)}</td><td className="num">{formatDollars((s.paidOut ?? 0) * (f / Math.max(1e-9, placedShare(s))))}</td></tr>
           ))}
           {s.congress && !s.placed?.[CONGRESS] && <tr><td>Members of {CONGRESS}, before you kept count</td><td className="num">{formatPct(0.1, 1)}</td><td /></tr>}
           {(s.friends ?? []).map((f) => {
@@ -273,7 +276,7 @@ function Ownership({ game, s, act }: { game: RailGameState; s: Shell; act: (a: R
           })}
         </tbody>
       </table>
-      <label className="desk-row" data-tip="Its president places shares in Congress, a little each month, and your lobbyist in the state houses he works. Members who hold them are your friends where they sit, and keep the story down, in Congress most of all. They also take their share of everything it pays out. If the story breaks, their names make it far worse.">
+      <label className="desk-row" data-tip={`Its president places shares in ${CONGRESS}, a little each month, and your lobbyist in the ${inNation(game.scenarioId, 'state houses', 'committees', 'governments')} he works. Members who hold them are your friends where they sit, and keep the story down, in ${CONGRESS} most of all. They also take their share of everything it pays out. If the story breaks, their names make it far worse.`}>
         <span>Place up to</span>
         <select value={s.allot ?? 0} onChange={(e) => act({ type: 'shellAllot', share: Number(e.target.value) })}>
           {ALLOTS.map((a) => <option key={a} value={a}>{a === 0 ? 'No more' : `${formatPct(a, 0)} of the company, all told`}</option>)}
@@ -281,8 +284,8 @@ function Ownership({ game, s, act }: { game: RailGameState; s: Shell; act: (a: R
       </label>
       {placing && (
         <p className="small">
-          {s.officers?.president ? `${s.officers.president.name} is placing shares in Congress.` : <span className="down">With no president, none go to Congress.</span>}{' '}
-          {lobbyist ? `${lobbyist.name} is placing them in the states he works.` : <span className="down">With no lobbyist, none go to the state houses.</span>}
+          {s.officers?.president ? `${s.officers.president.name} is placing shares in ${CONGRESS}.` : <span className="down">With no president, none go to {CONGRESS}.</span>}{' '}
+          {lobbyist ? `${lobbyist.name} is placing them in the states he works.` : <span className="down">With no lobbyist, none go to the {inNation(game.scenarioId, 'state houses', 'committees', 'governments')}.</span>}
         </p>
       )}
       {(congress > 0 || states > 0) && <p className="quiet small">Placed shares cut the chance of the story breaking by about {formatPct(Math.min(0.5, congress * 4) + Math.min(0.25, states * 2), 0)}.</p>}

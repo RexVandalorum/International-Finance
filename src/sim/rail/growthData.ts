@@ -2,6 +2,8 @@ import { NEIGHBOUR_CENSUS } from './scenarios/indianaNeighbours';
 import { NYC_MORE_CENSUS } from './scenarios/nyCentralTowns';
 import { GATEWAY_CENSUS } from './scenarios/gatewayTowns';
 import { SOUTH_CENSUS } from './scenarios/southTowns';
+import { GERMAN_CENSUS, GERMAN_CENSUS_YEARS } from './scenarios/germanTowns';
+import { EDGE_CENSUS } from './scenarios/edgeTowns';
 
 // The census figures that city growth follows in a historic game, and the
 // tides of people that drive it: immigrants landing at the seaports, and
@@ -445,7 +447,6 @@ export const CENSUS: Record<string, Record<string, number[]>> = {
     frankfort: [0.3, 0.6, 1.3, 1.3],
     tipton: [0.1, 0.3, 0.6, 1.3],
     'rochester-in': [0.3, 0.6, 1, 1.5],
-    'crown-point': [0.2, 0.4, 0.8, 1.3],
     bluffton: [0.2, 0.4, 1.1, 1.4],
     'decatur-in': [0.2, 0.4, 0.9, 1.1],
     'portland-in': [0.2, 0.3, 0.6, 1],
@@ -457,7 +458,6 @@ export const CENSUS: Record<string, Record<string, number[]>> = {
     'mount-vernon': [0.6, 1, 1.9, 2.9],
     boonville: [0.3, 0.5, 0.9, 1.3],
     rockport: [0.4, 0.7, 1.2, 1.7],
-    sullivan: [0.2, 0.3, 0.6, 1],
     auburn: [0.2, 0.4, 0.8, 1.3],
     angola: [0.2, 0.4, 0.8, 1.3],
     'columbia-city': [0.1, 0.3, 0.7, 1.6],
@@ -466,10 +466,7 @@ export const CENSUS: Record<string, Record<string, number[]>> = {
     'winamac': [0.1, 0.2, 0.5, 0.8],
     'knox': [0.05, 0.1, 0.3, 0.5],
     'oxford-in': [0.1, 0.3, 0.4, 0.5],
-    'camden-in': [0.25, 0.4, 0.5, 0.6],
     'burlington-in': [0.25, 0.3, 0.4, 0.4],
-    'battle-ground': [0.05, 0.1, 0.3, 0.4],
-    'brookston': [0.05, 0.1, 0.4, 0.6],
     'monon': [0.05, 0.05, 0.3, 0.5],
     'medaryville': [0.05, 0.05, 0.25, 0.4],
     'remington': [0.05, 0.05, 0.1, 0.6],
@@ -488,7 +485,6 @@ export const CENSUS: Record<string, Record<string, number[]>> = {
     'danville-in': [0.3, 0.6, 1.0, 1.2],
     'lagrange': [0.1, 0.3, 0.6, 0.9],
     'cannelton': [0.05, 0.8, 2.2, 2.3],
-    'rome-in': [0.2, 0.3, 0.3, 0.2],
     'petersburg': [0.2, 0.4, 0.6, 0.7],
     'versailles': [0.2, 0.3, 0.4, 0.5],
     'lexington-in': [0.3, 0.4, 0.4, 0.4],
@@ -497,34 +493,22 @@ export const CENSUS: Record<string, Record<string, number[]>> = {
     'mishawaka': [0.6, 1.0, 1.5, 2.6],
     'kendallville': [0.05, 0.1, 1.2, 2.2],
     'ligonier': [0.05, 0.1, 0.5, 1.0],
-    'plainfield': [0.3, 0.4, 0.6, 0.8],
     'brazil-in': [0.05, 0.1, 0.4, 2.2],
-    'mitchell-in': [0.05, 0.05, 0.5, 0.9],
     'seymour': [0.05, 0.05, 0.9, 2.4],
-    'edinburgh-in': [0.3, 0.5, 0.9, 1.2],
     'new-harmony': [0.8, 0.8, 0.8, 0.8],
-    'newburgh': [0.5, 0.8, 1.5, 1.5],
-    'greenwood-in': [0.1, 0.2, 0.4, 0.6],
     'mooresville-in': [0.4, 0.6, 0.8, 0.9],
     'north-vernon': [0.6, 0.7, 0.9, 1.2],
-    'dillsboro': [0.1, 0.2, 0.4, 0.5],
     'batesville': [0.05, 0.05, 0.4, 0.6],
     'thorntown': [0.3, 0.5, 0.8, 1.0],
-    'zionsville': [0.05, 0.05, 0.5, 0.6],
-    'westfield-in': [0.2, 0.3, 0.4, 0.4],
     'pendleton-in': [0.3, 0.5, 0.6, 0.8],
     'alexandria-in': [0.1, 0.2, 0.4, 0.6],
     'hagerstown-in': [0.4, 0.7, 0.9, 1.0],
     'dublin-in': [0.4, 0.6, 0.8, 0.9],
-    'metamora': [0.1, 0.3, 0.5, 0.4],
     'napoleon-in': [0.3, 0.4, 0.4, 0.4],
     'hope-in': [0.2, 0.3, 0.4, 0.4],
-    'morristown-in': [0.2, 0.3, 0.4, 0.4],
     'orleans-in': [0.4, 0.6, 0.8, 0.9],
     'gosport': [0.2, 0.3, 0.6, 0.6],
-    'cloverdale-in': [0.1, 0.2, 0.4, 0.5],
     'bainbridge-in': [0.1, 0.3, 0.4, 0.4],
-    'ladoga': [0.1, 0.3, 0.5, 0.7],
     'waveland': [0.2, 0.3, 0.5, 0.5],
     'clinton-in': [0.3, 0.5, 0.6, 0.8],
     'perrysville': [0.4, 0.6, 0.7, 0.6],
@@ -532,23 +516,13 @@ export const CENSUS: Record<string, Record<string, number[]>> = {
     'merom': [0.3, 0.4, 0.4, 0.4],
     'worthington-in': [0.2, 0.4, 0.6, 0.8],
     'huntingburg': [0.05, 0.2, 0.5, 0.9],
-    'owensville-in': [0.1, 0.3, 0.5, 0.6],
     'troy-in': [0.4, 0.5, 0.6, 0.6],
-    'middlebury-in': [0.1, 0.3, 0.5, 0.6],
     'new-carlisle': [0.2, 0.4, 0.5, 0.6],
     'roanoke-in': [0.1, 0.2, 0.4, 0.5],
     'north-manchester': [0.2, 0.4, 0.7, 1.0],
     'new-haven-in': [0.05, 0.2, 0.5, 0.9],
     'montpelier-in': [0.2, 0.3, 0.4, 0.5],
-    'ridgeville-in': [0.1, 0.2, 0.4, 0.5],
-    'farmland': [0.1, 0.2, 0.3, 0.4],
-    'daleville': [0.1, 0.2, 0.3, 0.3],
-    'fortville': [0.05, 0.05, 0.2, 0.4],
-    'lewisville-in': [0.3, 0.4, 0.4, 0.4],
-    'brownsburg': [0.1, 0.2, 0.4, 0.5],
-    'rossville-in': [0.1, 0.2, 0.4, 0.4],
     'greentown': [0.05, 0.1, 0.3, 0.4],
-    'cicero-in': [0.1, 0.2, 0.3, 0.4],
   },
   // The West. Towns founded after 1860 carry the few hundred people the map gives them as their first figure.
   'pacific-race-1864': {
@@ -641,8 +615,23 @@ SETTLERS['south-1865'] = SETTLERS['trunk-lines-1865']!;
 ARRIVALS['pacific-race-1864'] = ARRIVALS['trunk-lines-1865']!;
 SETTLERS['pacific-race-1864'] = SETTLERS['trunk-lines-1865']!;
 
+CENSUS_YEARS['germany-1844'] = GERMAN_CENSUS_YEARS;
+CENSUS['germany-1844'] = GERMAN_CENSUS;
+// Germany sent people out rather than took them in: the emigrants by sea, in thousands, as the ports counted them.
+ARRIVALS['germany-1844'] = {
+  1843: 23, 1844: 44, 1845: 67, 1846: 95, 1847: 110, 1848: 59, 1849: 60, 1850: 82, 1851: 79, 1852: 146, 1853: 141, 1854: 215,
+  1855: 77, 1856: 71, 1857: 92, 1858: 44, 1859: 37, 1860: 48, 1861: 31, 1862: 27, 1863: 33, 1864: 48, 1865: 84,
+};
+// Country people going to the towns: a flood in the good fifties, a trickle in the hungry years before.
+SETTLERS['germany-1844'] = {
+  1843: 1.0, 1844: 1.0, 1845: 1.0, 1846: 0.95, 1847: 0.85, 1848: 0.75, 1849: 0.85, 1850: 0.9, 1851: 0.95, 1852: 1.0, 1853: 1.1, 1854: 1.1,
+  1855: 1.15, 1856: 1.25, 1857: 1.2, 1858: 0.95, 1859: 0.85, 1860: 0.95, 1861: 1.05, 1862: 1.1, 1863: 1.15, 1864: 1.15, 1865: 1.2,
+};
+
 /** Where the immigrants land: each port's share of all arrivals. */
 export const LANDINGS: Record<string, Record<string, number>> = {
+  // In Germany, where the emigrants sail from.
+  'germany-1844': { bremen: 0.6, hamburg: 0.3 },
   'trunk-lines-1865': { 'new-york': 0.72, boston: 0.07, philadelphia: 0.05, baltimore: 0.06, montreal: 0.04, portland: 0.01 },
   'ny-central-1853': { 'new-york': 0.75, boston: 0.12 },
   'railway-mania-1844': { liverpool: 0.6, glasgow: 0.2, london: 0.08, greenock: 0.04, bristol: 0.03, cardiff: 0.03, birkenhead: 0.02 },
@@ -655,6 +644,7 @@ export const LANDINGS: Record<string, Record<string, number>> = {
 
 /** Where immigrants pass through, the place that receives them by name. */
 export const LANDING_PLACE: Record<string, Record<string, string>> = {
+  'germany-1844': { bremen: 'Bremen', hamburg: 'Hamburg' },
   'trunk-lines-1865': { 'new-york': 'Castle Garden', boston: 'the Boston wharves', philadelphia: 'the Philadelphia docks', baltimore: 'Locust Point', montreal: 'the St. Lawrence quays', portland: 'the Portland wharves' },
   'ny-central-1853': { 'new-york': 'Castle Garden', boston: 'the Boston wharves' },
   'railway-mania-1844': { liverpool: 'the Clarence Dock', glasgow: 'the Broomielaw', london: 'the London docks', greenock: 'the Greenock quays', bristol: 'the Bristol quays', cardiff: 'the Cardiff docks', birkenhead: 'the Birkenhead ferries' },
@@ -663,3 +653,5 @@ export const LANDING_PLACE: Record<string, Record<string, string>> = {
   'south-1865': { baltimore: 'Locust Point', 'new-orleans': 'the New Orleans levee', galveston: 'the Galveston wharves', charleston: 'the Charleston wharves', savannah: 'the Savannah bluff' },
   'pacific-race-1864': { chicago: 'the emigrant trains at Chicago', 'st-louis': 'the St. Louis levee', milwaukee: 'the Milwaukee docks', 'san-francisco': 'the Pacific Mail wharf' },
 };
+// The edge towns off each map grow by their own censuses.
+for (const [id, rows] of Object.entries(EDGE_CENSUS)) CENSUS[id] = { ...(CENSUS[id] ?? {}), ...rows };

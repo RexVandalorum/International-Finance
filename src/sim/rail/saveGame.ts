@@ -1,14 +1,14 @@
+import { journalFor, restoreJournal, type DeskEntry } from './deskJournal';
 import { strategicActorActive } from './rivals';
-import { strategicCount, strategicEnabled, strategicPilot, STRATEGIC_MONTH_PACE } from './strategicTrades';
-// A save is untrusted JSON, not a RailGameState until checked. Version 0 is
-// the raw state written by older versions; version 1 wraps the same state.
-import { constructionPilot } from './constructionAccrual';
-import { isOperatingPilot } from './localAccrual';
+import { strategicCount, STRATEGIC_MONTH_PACE } from './strategicTrades';
+// A save is untrusted JSON, not a RailGameState until checked. Only the
+// current version is read. Raise SAVE_VERSION when an older save would no
+// longer play, and older saves are turned away with a plain message.
 import { compareDates, dateAt, lastDate, type NewsDate } from './chronology';
-import { daysIn, exchangeDay, newClock } from './calendar';
+import { daysIn } from './calendar';
 import { weekOf } from './exchange';
 import { validOrderInput } from './actionValidation';
-import { healFoundersBasis, RAIL_SCENARIOS, type RailGameState } from './railGame';
+import { RAIL_SCENARIOS, worldOf, type RailGameState } from './railGame';
 
 export const SAVE_FORMAT = 'iron-barons';
 export const SAVE_VERSION = 7;
@@ -26,7 +26,7 @@ type Check = (value: unknown, path: string) => void;
 type Fields = Record<string, Check>;
 
 function fail(path: string): never {
-  throw new SaveError('Damaged saved game: invalid or missing ' + path + '.');
+  throw new SaveError('This saved game is damaged. Part of it is missing or wrong (' + path + ').');
 }
 const isDict = (v: unknown): v is Dict => v !== null && typeof v === 'object' && !Array.isArray(v) && (Object.getPrototypeOf(v) === Object.prototype || Object.getPrototypeOf(v) === null);
 function dict(v: unknown, p: string): Dict { return isDict(v) ? v : fail(p); }
@@ -76,11 +76,11 @@ const flow = shape({ from: str, to: str, freight, volume: nonneg, revenue: num }
 const issue = shape({ bank: str, amount: nonneg, rate: nonneg, ...date, sinking: num });
 const company = shape({
   shares: shareCount, price: positive, priceHistory: array(positive), dividend: num,
-  results: array(result), accounts: array(half), rateIndex: positive, topFlows: array(flow),
+  results: array(result), accounts: array(half), rateIndex: positive, topFlows: array(flow), bulk: optional(record(array(nonneg))),
   controller: str, stakes: record(count), condition: num, maintenance: oneOf('defer', 'normal', 'improve'), payout: num,
   meetingMonth: month, challenge: bool, canvassed: bool, treasury: num, bonds: nonneg, bondInterest: num,
-  constructionBonds: nonneg, invested: nonneg, receivership: count,
-  ...opts('split splitBuzz conditionWas disaffection looted charteredAt openMonths carried floated doubt warMonths warHold cooked strike wageLevel upkeepLevel safetyLevel equipment facilities worksBudget conditions morale parRate business legal redMonths directors repudiated printedYear milkRate milked', num),
+  constructionBonds: nonneg, invested: nonneg, receivership: count, crown: optional(str), managed: optional(str), guaranteed: optional(positive),
+  ...opts('split splitBuzz conditionWas disaffection looted charteredAt openMonths carried floated doubt fever warMonths warHold cooked strike wageLevel upkeepLevel safetyLevel equipment facilities worksBudget conditions morale parRate business legal redMonths directors repudiated printedYear milkRate milked trust', num),
   ...opts('defending distress founded panicked aid officerCut cutUnpaid milking', bool),
   ...opts('rivals overrides benefits cutRefused', strings),
   ...opts('lease paperShares motions injunction divEnjoined sale', obj),
@@ -103,7 +103,7 @@ const segmentFields: Fields = { from: str, to: str, miles: nonneg, via: optional
   junction: optional(shape({ on: strings, at: point, along: point })),
 };
 const railroad = shape({ id: str, name: str, short: str, gauge: oneOf('standard', 'broad', 'provincial'), chartered: num, control: str, stock: nonneg, bonds: nonneg, segments: array(shape(segmentFields)), blurb: str });
-const project = shape({ id: str, railroad: str, from: str, to: str, miles: nonneg, cost: nonneg, spent: nonneg, stage: oneOf('charter', 'building'), monthsLeft: num, workCarry: optional(nonneg), workReview: optional(count), spec: optional(obj) });
+const project = shape({ id: str, railroad: str, from: str, to: str, miles: nonneg, cost: nonneg, spent: nonneg, stage: oneOf('charter', 'building'), monthsLeft: num, workCarry: optional(nonneg), stockCarry: optional(nonneg), workReview: optional(count), spec: optional(obj) });
 const bond = shape({ face: nonneg, cost: num, of: optional(nonneg) });
 const position = shape({ proceeds: nonneg, deposit: num, shares: shareCount });
 const orderShape = shape({ id: str, market: oneOf('rail', 'exchange'), asset: str, side: oneOf('buy', 'sell', 'cover'), qty: shareCount,
@@ -138,26 +138,53 @@ const closeShape = shape({
   roads: record(shape({ operatingNet: num, localPosted: num, settlement: num, constructionCash: num, result })),
   reports: shape({ '1': reportShape, '3': reportShape, '12': reportShape }),
 });
+const goodsBook = shape({ scale: positive,
+  rows: record(shape({ plant: positive, fair: positive, price: positive, stock: nonneg, opening: nonneg, made: nonneg, used: nonneg, inward: nonneg, outward: nonneg, exported: nonneg, landed: nonneg, short: nonneg, held: optional(nonneg) })),
+  trades: array((v, p) => { if (!Array.isArray(v) || v.length !== 3) fail(p); str(v[0], p + '[0]'); str(v[1], p + '[1]'); nonneg(v[2], p + '[2]'); }),
+  history: record(array(positive)),
+  usual: optional(record(shape({ send: array(positive), take: array(positive) }))), charge: optional(record(nonneg)), waiting: optional(record(nonneg)) });
 const stateShape = shape({
+  regionMarkets: optional(shape({ ...date, goods: shape({ grain: goodsBook, coal: goodsBook, iron: goodsBook }) })),
   monthClose: optional(closeShape),
   strategicLedger: optional(shape({ ...date, reviews: shareCount, accounts: record(shape({
     budget: nonneg, spent: nonneg, raid: nonneg, defense: record(nonneg), aged: optional(oneOf(true)),
   })) })),
-  constructionAccrual: optional(shape({ ...date, days: shareCount, roads: record(integer) })),
+  constructionAccrual: optional(shape({ ...date, days: shareCount, roads: record(integer), paper: optional(record(shape({ bonds: num, interest: num }))) })),
   operatingAccrual: optional(shape({ ...date, days: shareCount, roads: record(shape({ revenue: nonneg, runningCost: nonneg, wear: nonneg, payable: num, posted: integer })) })),
   scenarioId: str, seed: uint32, rngState: uint32, ...date, cash: num, holdings: record(count),
   economy: positive, market: positive, costLevel: positive, companies: record(company), baronCash: numbers,
   density: record(nonneg), news: array(news), archive: array(shape({ ...date, items: array(news) })), worthHistory: array(num),
   finished: bool, projects: array(project), built: array(shape({ railroad: str, ...segmentFields })),
   legislatures: record(shape({ mood: num, lobbied: num, bought: num })), tariff: oneOf('war', 'reduced'), founded: array(railroad),
-  nextId: shareCount, pools: array(shape({ id: str, members: strings, invited: strings, formed: shape(date) })),
+  nextId: shareCount, pools: array(shape({ id: str, members: strings, invited: strings, formed: shape(date),
+    assoc: optional(shape({ allot: record(nonneg), deposit: record(nonneg), carried: record(nonneg), last: record(shape({ carried: nonneg, paid: num })), barred: record(count) })) })),
   raids: record(shape({ target: str, months: num, reported: num })), notoriety: num, trend: nullable(shape({ economy: num, market: num, months: num })), creditCrunch: num, events: strings,
   ...opts('eraScale priceDrift priceOpen nextLine nextWorks nextRivalWorks lobbySpend bondMood bondBlockSeq nextClaim lendingEarned nextLoanOut nextScheme treasuryMan nextSpeculator nextLoanRequest nextMergerOffer backgroundYear backgroundScale patentEnds armyLots', num),
+  endorsements: optional(record(shape({ railroad: str, state: str, at: count, status: oneOf('open', 'closed', 'honored', 'scaled', 'repudiated'), sold: nonneg,
+    jobs: record(shape({ from: str, to: str, miles: nonneg, certified: nonneg })), ahead: nonneg, cut: nonneg, taken: nonneg }))),
+  endorseAsks: optional(record(shape({ railroad: str, state: str, support: num, monthsLeft: num, by: optional(str) }))),
+  redemptionSides: optional(record(oneOf('republicans', 'redeemers'))),
+  debtCommissions: optional(record(shape({ opens: count, reports: count, roads: record(shape({ support: num, monthsLeft: num })) }))),
+  convicts: optional(record(shape({ men: shareCount, keep: oneOf('bare', 'decent'), since: count, dead: count, part: nonneg, seen: numbers, working: count, made: num }))),
+  convictDead: optional(count),
+  morgan: optional(shape({ plans: record(shape({ assess: nonneg, until: count, paid: count })), done: strings, southern: optional(str), given: num })),
+  cotton: optional(shape({ year: integer, crop: positive, price: positive })),
+  germany: optional(shape({ subscribed: record(nonneg), opened: strings, done: strings, stage: optional(oneOf(0, 1, 2)),
+    guarantees: record(shape({ advanced: nonneg, calls: count, year: nonneg, since: count })), fund: nonneg, taxed: record(nonneg), coal: record(count),
+    paper: optional(record(shape({ face: nonneg, fresh: nonneg, mine: nonneg }))), inquiry: optional(shape({ until: count, sums: record(nonneg), stood: optional(bool) })),
+    sale: optional(shape({ miles: nonneg, wave: count, beaten: count, until: optional(count), bill: optional(count), laid: optional(bool),
+      offers: record(shape({ pct: nonneg, asked: optional(oneOf('won', 'lost')), answer: optional(oneOf('take', 'refuse')) })),
+      refused: record(shape({ pct: nonneg, at: count })), sold: array(shape({ id: str, pct: nonneg, year: count, mine: bool })) })),
+    war: optional(shape({ id: oneOf('denmark', 'austria', 'france'), near: count, began: optional(count), grades: record(nonneg), firsts: record(oneOf('army', 'trade')), paid: record(nonneg), wanted: strings })) })),
+  gaugeDay: optional(shape({ done: optional(bool), saved: record(count), late: record(count) })),
+  holdingCos: optional(record(shape({ status: oneOf('buying', 'holding', 'selling', 'failed'), shares: shareCount, price: nonneg, mine: count, cost: nonneg, bonds: nonneg,
+    bid: optional(shape({ railroad: str, premium: nonneg, since: count, raises: count, hostile: optional(bool) })), sale: optional(shape({ railroad: str, discount: nonneg, until: count })),
+    next: optional(str), rested: record(count), ended: optional(bool) }))),
   ...opts('continued shot fled ruined routeBillsBroke', bool),
   ...opts('playingAs lobbyHire lobbyBudget', str),
-  ...opts('worksDeferred advised lobbyInfluence landGrants judges bondTone bondPrev opinion campaigns partyDrift shareIncome corners specAway mergerAsked ruin aidActs routeRefused experience', numbers),
+  ...opts('worksDeferred advised lobbyInfluence landGrants judges bondTone bondPrev opinion campaigns partyDrift shareIncome corners specAway mergerAsked ruin aidActs routeRefused endorseRefused redeemed experience', numbers),
   ...opts('worthBook cashBook illicitBook upgrades regauges works worksAsks crossings bridgeWorks bridgeAsks facilities rivalWorks finds lots lobbyOrders bondBlocks roadLaws races agentJobs claims loanRequests schemes speculators bogus promoted ledger mergerOffers receiverWarnings terminals pledges', array(obj)),
-  ...opts('milestones uncalled wound surveyed lobbyPresets listedBonds specGone risen rushing pledged pledgeVotes routeBillsWithdrawn defaulted dueNoted', strings),
+  ...opts('beyond milestones uncalled wound surveyed lobbyPresets listedBonds specGone risen rushing pledged pledgeVotes routeBillsWithdrawn defaulted fellRoads dueNoted', strings),
   ...opts('race legal federal stateBills favours office candidacy bosses officeholders press rebates agents agentAfter exchangeBan railCorner shortfall cycle chanceHistory backers wageWarning indiana trunks aidTally', obj),
   ...opts('lobbyGains stateLaws houses routeBills routeAsks', record(obj)),
   ...opts('cut charters stayOut', record(strings)),
@@ -197,7 +224,7 @@ export function validateGame(value: unknown): asserts value is RailGameState {
   stateShape(value, 'state');
   const state = value as RailGameState;
   const scenario = RAIL_SCENARIOS.find(s => s.id === state.scenarioId);
-  if (!scenario) throw new SaveError('This saved game uses an unknown scenario: ' + state.scenarioId + '.');
+  if (!scenario) throw new SaveError('This saved game uses a scenario this version does not have (' + state.scenarioId + ').');
   const all = [...scenario.railroads, ...(state.sandbox?.madeRoads ?? []), ...state.founded];
   const closed = new Set([...(state.sandbox?.closed ?? []), ...(state.wound ?? []), ...Object.keys(state.merged ?? {})]);
   const active = new Set(all.filter(r => !closed.has(r.id)).map(r => r.id));
@@ -207,7 +234,7 @@ export function validateGame(value: unknown): asserts value is RailGameState {
     if ((state.holdings[id] ?? 0) > c.shares) fail('state.holdings.' + id);
   }
   for (const [id, shares] of Object.entries(state.holdings)) if (shares && !active.has(id)) fail('state.holdings.' + id);
-  shape({ day: shareCount, phase: oneOf('open', 'monthClosed'), sequence: count, legacyMonth: optional(oneOf(true)), events: optional(oneOf('dated', 'legacy')), strikeReviewed: optional(oneOf(true)), operations: optional(oneOf('daily', 'legacy')), construction: optional(oneOf('daily', 'legacy')), strategy: optional(oneOf('weekly', 'legacy')) })(state.clock, 'state.clock');
+  shape({ day: shareCount, phase: oneOf('open', 'monthClosed'), sequence: count, events: optional(oneOf('dated')), strikeReviewed: optional(oneOf(true)), operations: optional(oneOf('daily')), construction: optional(oneOf('daily')), strategy: optional(oneOf('weekly')) })(state.clock, 'state.clock');
   if (state.clock.day > daysIn(state.year, state.month)) fail('state.clock.day');
   const week = state.exchange?.week ?? 0;
   if (week > 3) fail('state.exchange.week');
@@ -217,8 +244,7 @@ export function validateGame(value: unknown): asserts value is RailGameState {
   if (state.clock.strikeReviewed && (state.clock.events !== 'dated' || state.clock.day < 15)) fail('state.clock.strikeReviewed');
   const ledger = state.operatingAccrual;
   if (ledger) {
-    if (!isOperatingPilot(state) || state.clock.operations !== 'daily' || state.clock.phase !== 'open' ||
-        state.clock.legacyMonth || state.clock.events === 'legacy' || ledger.year !== state.year ||
+    if (state.clock.operations !== 'daily' || state.clock.phase !== 'open' || ledger.year !== state.year ||
         ledger.month !== state.month || ledger.days !== state.clock.day - 1) fail('state.operatingAccrual (date mismatch)');
     for (const rr of scenario.railroads) {
       if (state.companies[rr.id] && !ledger.roads[rr.id]) fail('state.operatingAccrual.roads.' + rr.id + ' (missing road)');
@@ -234,19 +260,16 @@ export function validateGame(value: unknown): asserts value is RailGameState {
   } else if (state.clock.operations === 'daily') fail('state.operatingAccrual (missing daily ledger)');
   const construction = state.constructionAccrual;
   if (construction) {
-    if (!constructionPilot(state) || state.clock.construction !== 'daily' || state.clock.phase !== 'open' ||
-        state.clock.legacyMonth || state.clock.events === 'legacy' || state.clock.operations === 'legacy' ||
+    if (state.clock.construction !== 'daily' || state.clock.phase !== 'open' ||
         construction.year !== state.year || construction.month !== state.month || construction.days !== state.clock.day - 1)
       fail('state.constructionAccrual (date mismatch)');
-    for (const id of Object.keys(construction.roads)) if (!state.companies[id]) fail('state.constructionAccrual.roads.' + id);
+    for (const id of [...Object.keys(construction.roads), ...Object.keys(construction.paper ?? {})]) if (!state.companies[id]) fail('state.constructionAccrual.roads.' + id);
   } else if (state.clock.construction === 'daily') fail('state.constructionAccrual (missing daily ledger)');
   const strategy = state.strategicLedger;
   if (strategy) {
-    if (!strategicPilot(state) || state.clock.strategy !== 'weekly' || state.clock.phase !== 'open' ||
-        state.clock.legacyMonth || state.clock.events === 'legacy' || state.clock.operations === 'legacy' ||
-        state.clock.construction === 'legacy' || strategy.year !== state.year || strategy.month !== state.month ||
+    if (state.clock.strategy !== 'weekly' || state.clock.phase !== 'open' || strategy.year !== state.year || strategy.month !== state.month ||
         strategy.reviews !== strategicCount(state.clock.day)) fail('state.strategicLedger (date mismatch)');
-    const expected = new Set(scenario.barons.filter(b => strategicActorActive(state, b)).map(b => b.id));
+    const expected = new Set(worldOf(state).scenario.barons.filter(b => strategicActorActive(state, b)).map(b => b.id));
     if (Object.keys(strategy.accounts).length !== expected.size) fail('state.strategicLedger.accounts (missing or extra baron)');
     for (const [id, a] of Object.entries(strategy.accounts)) {
       if (!expected.has(id) || a.spent > a.budget + 1e-6 ||
@@ -293,116 +316,40 @@ export function validateGame(value: unknown): asserts value is RailGameState {
   }
 }
 
-export interface SaveEnvelope { format: typeof SAVE_FORMAT; version: typeof SAVE_VERSION; state: RailGameState }
-
-// A live v6 state past its first review must not lose both the ledger and
-// the mode marker. Low-level legacy ticks without the two daily ledgers are
-// still valid; older envelope versions are migrated before enforcing this.
-function validateLiveStrategy(state: RailGameState): void {
-  if (strategicEnabled(state) && strategicCount(state.clock.day) > 0 &&
-      state.operatingAccrual && state.constructionAccrual && !state.strategicLedger)
-    fail('state.strategicLedger (missing live weekly ledger)');
-}
+export interface SaveEnvelope { format: typeof SAVE_FORMAT; version: typeof SAVE_VERSION; state: RailGameState; deskJournal?: DeskEntry[] }
 
 export function makeSave(state: RailGameState): SaveEnvelope {
   validateGame(state);
-  validateLiveStrategy(state);
-  return { format: SAVE_FORMAT, version: SAVE_VERSION, state };
-}
-
-// The exact day was never recorded in v0/v1. The exchange week is the
-// earliest day that can be recovered without repeating already committed work.
-function migrateClock(value: unknown): RailGameState {
-  jsonValues(value, 'state');
-  stateShape(value, 'state');
-  const old = value as RailGameState;
-  if (old.operatingAccrual) fail('state.operatingAccrual (not part of a legacy save)');
-  if (old.strategicLedger) fail('state.strategicLedger (not part of a legacy save)');
-  const week = old.exchange?.week ?? 0;
-  if (week > 3) fail('state.exchange.week');
-  const migrated = { ...structuredClone(old), clock: { ...newClock(), day: exchangeDay(week), legacyMonth: true as const, events: 'legacy' as const } };
-  validateGame(migrated);
-  return migrated;
+  const deskJournal = journalFor(state);
+  return { format: SAVE_FORMAT, version: SAVE_VERSION, state, ...(deskJournal.length ? {deskJournal} : {}) };
 }
 
 /** Decode stored values as well as imported files, without mutating the input. */
 export function readSave(value: unknown): RailGameState {
   const entry = dict(value, 'save');
-  if ('format' in entry || 'version' in entry) {
-    if (entry.format !== SAVE_FORMAT) throw new SaveError('That file is not an Iron Barons saved game.', true);
-    if (entry.version === 1) return migrateClock(entry.state);
-    if (entry.version === 2) {
-      validateGame(entry.state);
-      const old = entry.state;
-      if (old.strategicLedger || old.clock.strategy === 'weekly') fail('state.strategicLedger (not part of v2)');
-      if (old.operatingAccrual || old.clock.operations === 'daily') fail('state.operatingAccrual (not part of v2)');
-      return { ...old, clock: { ...old.clock, events: 'legacy', strikeReviewed: undefined } };
-    }
-    if (entry.version === 3) {
-      validateGame(entry.state);
-      const old = entry.state;
-      if (old.strategicLedger || old.clock.strategy === 'weekly') fail('state.strategicLedger (not part of v3)');
-      if (old.operatingAccrual || old.clock.operations === 'daily') fail('state.operatingAccrual (not part of v3)');
-      // Exact dates and already committed 3D events survive. An elapsed
-      // month without a local ledger cannot be reconstructed safely.
-      return isOperatingPilot(old) && old.clock.day > 1
-        ? { ...old, clock: { ...old.clock, operations: 'legacy' } }
-        : old;
-    }
-    if (entry.version === 4) {
-      validateGame(entry.state);
-      const old = entry.state;
-      if (old.strategicLedger || old.clock.strategy === 'weekly') fail('state.strategicLedger (not part of v4)');
-      if (old.constructionAccrual || old.clock.construction === 'daily') fail('state.constructionAccrual (not part of v4)');
-      // Preserve the exact Step 3E ledger and all cash. Only construction
-      // waits until the next opening; never backfill earlier paid work.
-      return constructionPilot(old) && old.clock.day > 1 && old.clock.phase === 'open'
-        ? { ...old, clock: { ...old.clock, construction: 'legacy' } }
-        : old;
-    }
-    if (entry.version === 5) {
-      validateGame(entry.state);
-      const old = entry.state;
-      if (old.strategicLedger || old.clock.strategy === 'weekly') fail('state.strategicLedger (not part of v5)');
-      // Preserve existing local/construction ledgers. An earlier monthly
-      // AI decision cannot be safely reconstructed within an elapsed month.
-      return strategicPilot(old) && old.clock.day > 1 && old.clock.phase === 'open'
-        ? { ...old, clock: { ...old.clock, strategy: 'legacy' } } : old;
-    }
-    if (entry.version === 6) {
-      validateGame(entry.state);
-      validateLiveStrategy(entry.state);
-      if (entry.state.monthClose) fail('state.monthClose (not part of v6)');
-      return entry.state;
-    }
-    if (entry.version !== SAVE_VERSION) throw new SaveError('This saved game was written in an unsupported version (' + String(entry.version) + '). Use a compatible game build.', true);
-    const state = entry.state;
-    validateGame(state);
-    validateLiveStrategy(state);
-    return state;
+  if (entry.format !== SAVE_FORMAT && !('companies' in entry)) throw new SaveError('That file is not an Iron Barons saved game.', true);
+  const version = entry.format === SAVE_FORMAT ? entry.version : 0;
+  if (version !== SAVE_VERSION) {
+    throw new SaveError(typeof version === 'number' && version < SAVE_VERSION
+      ? 'This game was saved by an older version of The Iron Barons and can no longer be opened.'
+      : 'This game was saved by a newer version of The Iron Barons. Open it in that version.', true);
   }
-  // Raw v0 saves also need the historical founder-basis repair. A raw
-  // current state can be read for compatibility with previous export tools.
-  const candidate = 'clock' in entry ? entry : migrateClock(entry);
-  validateGame(candidate);
-  const migrated = healFoundersBasis(structuredClone(candidate));
-  if (!migrated.clock.events && migrated.clock.day > 1) migrated.clock.events = 'legacy';
-  if (isOperatingPilot(migrated) && !migrated.operatingAccrual && migrated.clock.day > 1 && migrated.clock.events !== 'legacy') migrated.clock.operations = 'legacy';
-  if (constructionPilot(migrated) && !migrated.constructionAccrual && migrated.clock.day > 1 && migrated.clock.phase === 'open' && migrated.clock.events !== 'legacy' && migrated.clock.operations !== 'legacy') migrated.clock.construction = 'legacy';
-  if (strategicPilot(migrated) && !migrated.strategicLedger && migrated.clock.day > 1 && migrated.clock.phase === 'open' &&
-      migrated.clock.events !== 'legacy' && migrated.clock.operations !== 'legacy' && migrated.clock.construction !== 'legacy') migrated.clock.strategy = 'legacy';
-  validateGame(migrated);
-  return migrated;
+  const state = withoutOldMarks(entry.state);
+  validateGame(state);
+  restoreJournal(state, entry.deskJournal);
+  return state;
 }
 
-export function legacyDateNotice(state: RailGameState): string | undefined {
-  return state.clock.legacyMonth ? 'Older save: the exact day was not recorded. Restored the earliest day consistent with its completed exchange week; this month uses the existing settlement rules.' : state.clock.events === 'legacy' ? 'Older save: this month retains its original event schedule; dated events begin next month.' : state.clock.operations === 'legacy' ? 'Older save: this month settles operations as before; daily local receipts begin next month.' : state.clock.construction === 'legacy' ? 'Older save: construction keeps its original monthly schedule for this month; daily cash-funded projects begin next month.' : state.clock.strategy === 'legacy' ? 'Older save: rivals keep their original monthly stock reviews for this month; weekly reviews begin next month.' : undefined;
+/** Saves made while some months still ran on the old monthly rules say so. No month does now, and one begun without its daily books settles as a month in any case. */
+function withoutOldMarks(value: unknown): unknown {
+  if (!isDict(value) || !isDict(value.clock) || !Object.values(value.clock).includes('legacy')) return value;
+  return { ...value, clock: Object.fromEntries(Object.entries(value.clock).filter(([k, v]) => v !== 'legacy' && k !== 'legacyMonth')) };
 }
 
 export function parseSave(raw: string): RailGameState {
   if (raw.length > MAX_SAVE_CHARS) throw new SaveError('The saved game is too large to load.');
   let value: unknown;
-  try { value = JSON.parse(raw); } catch { throw new SaveError('That saved game is not valid JSON.'); }
+  try { value = JSON.parse(raw); } catch { throw new SaveError('That file is not a readable saved game.'); }
   return readSave(value);
 }
 export function stringifySave(state: RailGameState): string {

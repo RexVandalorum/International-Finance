@@ -1,10 +1,11 @@
+import { distinctOfficerOffers, officerPortrait } from './npcPortraits';
 import { hash, makeOfficer, SEVERANCE, fillIn, type Executive, type Post } from './executives';
 import { fx } from './officerTraits';
-import { officerName } from './officerNames';
+import { officerIdentity } from './officerNames';
 import type { RailGameState, RailNews } from './railGame';
 import { SIZES, WORKS_SPECS, type Works } from './industry';
 import { VESSELS, type ShippingLine } from './shipping';
-import { cur } from './money';
+import { coin } from './money';
 
 // The officers of your other corporations: a president, a manager, a
 // treasurer and a counsel for each works and each shipping line. The
@@ -102,11 +103,12 @@ export function corpCandidates(state: RailGameState, kind: CorpKind, id: number,
   const base = `${state.seed}|${kind}-${id}|${post}|${state.year}${salt ? `|${salt}` : ''}`;
   const h = corpOf(state, kind, id);
   const scale = h ? corpPostPay(h as Sized, state.costLevel ?? 1) / RAIL_AVG_SALARY : CORP_MIN_PAY / RAIL_AVG_SALARY;
-  return Array.from({ length: n }, (_, i) => {
-    const e = makeOfficer(state, `${base}|${i}`, officerName(state.scenarioId, base, i), CORP_AS[post], i);
+  const offers = Array.from({ length: n }, (_, i) => {
+    const e = makeOfficer(state, `${base}|${i}`, officerIdentity(state.scenarioId, base, i, state.year), CORP_AS[post], i);
     e.salary = Math.max(100, Math.round((e.salary * scale) / 50) * 50);
     return e;
   });
+  return salt === 'board' ? offers : distinctOfficerOffers(state,offers);
 }
 
 /** Empty offices. */
@@ -175,7 +177,7 @@ export function hireCorp(state: RailGameState, kind: CorpKind, id: number, post:
   if (!e) return false;
   appointCorp(state, kind, id, post, e);
   const h = corpOf(state, kind, id)!;
-  state.news.push({ kind: 'personal', tab: 'industry', text: `${e.name} becomes ${corpLabel(kind, post).toLowerCase()} of ${kind === 'line' ? 'the ' : ''}${h.name}, at ${cur()}${e.salary.toLocaleString('en-US')} a year.` });
+  state.news.push({ kind: 'personal', tab: 'industry', text: `${e.name} becomes ${corpLabel(kind, post).toLowerCase()} of ${kind === 'line' ? 'the ' : ''}${h.name}, at ${coin(e.salary)} a year.` });
   return true;
 }
 
@@ -198,7 +200,7 @@ export function fireCorp(state: RailGameState, kind: CorpKind, id: number, post:
   return true;
 }
 
-const money = (n: number) => `${cur()}${Math.round(n).toLocaleString('en-US')}`;
+const money = (n: number) => `${coin(n)}`;
 
 /** The officers' year and their temptations. Mutates the state. */
 export function corpOfficersMonth(state: RailGameState, news: RailNews[]): void {
@@ -221,6 +223,6 @@ export function corpOfficersMonth(state: RailGameState, news: RailNews[]): void 
     if (kind === 'line') (h as ShippingLine).treasury -= taken;
     else state.cash -= taken;
     delete h.officers!.treasurer;
-    news.push({ pop: 'embezzled', kind: 'scandal', tab: 'industry', text: `${tre.name}, treasurer of ${kind === 'line' ? 'the ' : ''}${h.name}, is gone, and ${money(taken)} with him. The post is vacant.` });
+    news.push({ pop: 'embezzled', kind: 'scandal', tab: 'industry', subjectPortrait: officerPortrait(tre), text: `${tre.name}, treasurer of ${kind === 'line' ? 'the ' : ''}${h.name}, is gone, and ${money(taken)} with him. The post is vacant.` });
   }
 }

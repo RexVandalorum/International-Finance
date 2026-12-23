@@ -1,0 +1,109 @@
+import { PAINTED_SITTERS, randomPaintedPortrait, type PaintedSitter, type PaintedPortrait, type PortraitAge, type PortraitGender, type PortraitRole } from './portraitDesign';
+
+export const ANCESTRIES = ['European','African','Middle Eastern','South Asian','East Asian','Indigenous American'] as const;
+export const HAIR_COLORS = ['Black','Dark brown','Brown','Auburn','Blond','Grey','White'] as const;
+export const HAIR_STYLES = ['Bald / shaved','Side-parted','Swept back','Short curls','Receding','Pinned bun','Pinned curls','Braided crown','Waved updo'] as const;
+export const FACIAL_HAIR = ['Clean-shaven','Trimmed mustache','Handlebar mustache','Sideburns','Muttonchops','Goatee','Boxed beard','Full beard','Long beard'] as const;
+export type Ancestry = typeof ANCESTRIES[number];
+type HairColor = typeof HAIR_COLORS[number];
+type HairStyle = typeof HAIR_STYLES[number];
+type FacialHair = typeof FACIAL_HAIR[number];
+export type CatalogAge = Exclude<PortraitAge,'any'>;
+export type CatalogGender = Exclude<PortraitGender,'any'>;
+export const AGE_LABELS: Record<CatalogAge,string> = { young:'Young', mature:'Middle-aged', senior:'Elderly' };
+export interface CatalogFilters {
+  age?: CatalogAge;
+  gender?: CatalogGender;
+  ancestry?: Ancestry;
+  hairColor?: HairColor;
+  hairStyle?: HairStyle;
+  facialHair?: FacialHair;
+}
+export const DEFAULT_CATALOG_FILTERS: CatalogFilters = { gender:'male' };
+export const CATALOG_PAGE_SIZE = 8;
+export function portraitAgeAt(arrival: number, born: number): CatalogAge {
+  const years = arrival - born;
+  return years < 35 ? 'young' : years < 60 ? 'mature' : 'senior';
+}
+// Fictional character design tags, provisional pending art review; unknown/hidden
+// traits are not assigned a value and only appear when that filter is unrestricted.
+type Tags = readonly [Ancestry | undefined, HairColor | undefined, HairStyle | undefined, FacialHair | undefined];
+const E='European', A='African', EA='East Asian', SA='South Asian', ME='Middle Eastern';
+const B='Black', D='Dark brown', R='Auburn', BL='Blond', G='Grey', W='White';
+const P='Side-parted', S='Swept back', C='Short curls', RC='Receding', BN='Pinned bun', PC='Pinned curls', WA='Waved updo';
+const N='Clean-shaven', M='Trimmed mustache', H='Handlebar mustache', SB='Sideburns', MC='Muttonchops', GO='Goatee', FB='Full beard', LB='Long beard', BB='Boxed beard';
+const U=undefined;
+const TAGS: Record<PaintedSitter,Tags> = {
+ '01':[E,D,P,N], '02':[E,G,S,SB], '03':[E,G,S,LB], '04':[A,B,C,H],
+ '05':[EA,B,P,N], '06':[E,R,C,H], '07':[E,W,RC,SB], '08':[ME,D,C,FB],
+ '09':[A,B,C,N], '10':[SA,G,S,BB], '11':[E,D,C,N], '12':[E,G,RC,GO],
+ '13':[E,BL,P,SB], '14':[A,B,C,BB], '15':[EA,B,P,M], '16':[E,R,C,FB],
+ '17':[ME,D,P,M], '18':[SA,B,S,N], '19':[E,G,C,N], '20':[E,D,RC,BB],
+ '21':[A,G,C,FB], '22':[E,D,S,N], '23':[E,W,RC,M], '24':[SA,B,P,MC],
+ '25':[E,D,RC,H], '26':[A,B,C,N], '27':[EA,G,S,M], '28':[E,BL,S,SB],
+ '29':[SA,U,U,FB], '30':[E,R,C,U], '31':[A,B,RC,M], '32':[ME,B,C,GO],
+ '33':[E,W,S,FB], '34':[EA,B,P,N], '35':[SA,G,S,M], '36':[E,U,U,N],
+ '37':[E,D,PC,N], '38':[A,B,PC,N], '39':[EA,B,BN,N], '40':[E,G,PC,N],
+ '41':[SA,B,WA,N], '42':[U,D,PC,N], '43':[E,R,WA,N], '44':[A,G,PC,N],
+ '45':[E,BL,PC,N], '46':[EA,B,BN,N], '47':[E,G,WA,N], '48':[ME,D,PC,N],
+ '49':[A,G,BN,N], '50':[E,R,PC,N], '51':[EA,B,BN,N], '52':[E,D,PC,N],
+ '53':[SA,B,'Braided crown',N], '54':[E,D,PC,N], '55':[E,U,U,N], '56':[A,B,BN,N],
+ '57':[SA,G,BN,N], '58':[EA,B,BN,N], '59':[E,BL,PC,N], '60':[ME,D,PC,N],
+};
+export const PORTRAIT_CATALOG = PAINTED_SITTERS.map(s => {
+  const [ancestry,hairColor,hairStyle,facialHair] = TAGS[s.id];
+  return { ...s, ancestry,hairColor,hairStyle,facialHair };
+});
+export type CatalogEntry = typeof PORTRAIT_CATALOG[number];
+function matches(s: CatalogEntry, f: CatalogFilters): boolean {
+  return (!f.age || s.age===f.age) && (!f.gender || s.gender===f.gender)
+    && (!f.ancestry || s.ancestry===f.ancestry) && (!f.hairColor || s.hairColor===f.hairColor)
+    && (!f.hairStyle || s.hairStyle===f.hairStyle) && (!f.facialHair || s.facialHair===f.facialHair);
+}
+export function filterPortraitCatalog(f: CatalogFilters = {}) {
+  return PORTRAIT_CATALOG.filter(s => matches(s,f));
+}
+export function selectCatalogPortrait(design: PaintedPortrait, entries: readonly CatalogEntry[]): PaintedPortrait | undefined {
+  const sitter=entries.find(s=>s.id===design.sitter) ?? entries[0];
+  return sitter ? {...design, sitter:sitter.id} : undefined;
+}
+// Keep the initial 60 IDs fixed for this generator revision; persist the chosen
+// design when creating a new character. No simulation RNG or display names.
+const REVISION_ONE = PORTRAIT_CATALOG.slice(0,60);
+export function catalogRevisionOne(filters: CatalogFilters = {}) { return REVISION_ONE.filter(s=>matches(s,filters)); }
+export function generateCatalogPortrait(seed: number|string, characterId: string, role: PortraitRole='npc', filters: CatalogFilters={}): PaintedPortrait | undefined {
+  const pool=catalogRevisionOne(filters);
+  if (!pool.length) return undefined;
+  let hash=2166136261;
+  for (const c of JSON.stringify(['catalog-v1',seed,characterId])) hash=Math.imul(hash^c.charCodeAt(0),16777619);
+  return {...randomPaintedPortrait(seed,characterId,role,{version:2}),sitter:pool[(hash>>>0)%pool.length]!.id};
+}
+export function catalogCoverage() {
+  return (['male','female'] as const).flatMap(gender => (['young','mature','senior'] as const).flatMap(age=>ANCESTRIES.map(ancestry=>({
+    gender,age,ancestry,count:filterPortraitCatalog({gender,age,ancestry}).length
+  }))));
+}
+
+/**
+ * A face for a generated man or woman: one of the catalog sitters of that
+ * gender and age band whose ancestry is one of those given, always the same
+ * for the same key. If no sitter of that age fits, any age of the right
+ * ancestry will do. The whole catalog is used, so portraits added later join
+ * the pool for people made after they arrive; callers save the result so a
+ * person keeps his face. `slot` spreads a list of candidates drawn from one key
+ * over different faces. `upTo` limits the pool to the first sitters, for
+ * fallbacks that must not change when art is added.
+ */
+export function pickCatalogFace(seed: number|string, characterId: string, role: PortraitRole,
+  want: { gender: CatalogGender; age?: CatalogAge; ancestries: readonly Ancestry[] }, slot = 0, upTo?: number): PaintedPortrait | undefined {
+  const all = upTo ? PORTRAIT_CATALOG.slice(0, upTo) : PORTRAIT_CATALOG;
+  const fits = all.filter(s => s.gender===want.gender && !!s.ancestry && want.ancestries.includes(s.ancestry));
+  const aged = want.age ? fits.filter(s => s.age===want.age) : fits;
+  const pool = aged.length ? aged : fits;
+  if (!pool.length) return undefined;
+  let hash=2166136261;
+  for (const c of JSON.stringify(['face-v1',seed,characterId])) hash=Math.imul(hash^c.charCodeAt(0),16777619);
+  // FNV's low bits barely mix, and the pools are small, so finish the hash before taking a remainder.
+  hash^=hash>>>16; hash=Math.imul(hash,0x85ebca6b); hash^=hash>>>13; hash=Math.imul(hash,0xc2b2ae35); hash^=hash>>>16;
+  return {...randomPaintedPortrait(seed,`${characterId}|${slot}`,role,{version:2}),sitter:pool[((hash>>>0)+slot)%pool.length]!.id};
+}

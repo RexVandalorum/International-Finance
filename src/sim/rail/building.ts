@@ -1,8 +1,9 @@
 import { defaultStops, normalizeStops, pointMiles, STOP_RULES, stopsSurveyBetween, type StopLevel, type StopsSurvey } from './towns';
-import { eraOf, isIndiana, isMania, onEra } from './era';
+import { eraOf, isIndiana, onEra, inNation } from './era';
 import type { Network } from './network';
 import { bridgeBarred, bridgeFactor, bridgeOpens, isMajorRiver, RIVERS, riversCrossed, type River } from './rivers';
 import type { City, Railroad } from './types';
+import { offMapReason } from './edgeTowns';
 import { BRIDGE_TYPES, bridgeTypeOpen, chosenType, crossingCost, crossingMonths, type BridgeType, type CrossingSurvey } from './bridgeTypes';
 
 // Building new track and paying for it. A president surveys a route, buys a
@@ -94,8 +95,9 @@ export interface PayMix {
   stock: number;
 }
 
-/** The mix a contract is paid in: its own, or the one way of paying older saves named. */
-export function payMix(spec: { payment?: Payment; mix?: PayMix } | undefined): PayMix {
+/** The mix a contract is paid in: its own, or the one way of paying older saves named. A general contractor is paid in shares and nothing else. */
+export function payMix(spec: { contractor?: string; payment?: Payment; mix?: PayMix } | undefined): PayMix {
+  if (spec?.contractor === GENERAL) return { cash: 0, bonds: 0, stock: 1 };
   const m = spec?.mix;
   if (m) {
     const c = Math.max(0, Number(m.cash) || 0);
@@ -117,7 +119,7 @@ export type BuildQuality = 'cheap' | 'standard' | 'first-class';
 
 export const QUALITY: Record<BuildQuality, { label: string; cost: number; condition: number; text: string }> = {
   cheap: { label: 'Cheap and quick', cost: 0.75, condition: 0.45, text: 'Light rail on unballasted dirt, with wooden trestles. It wears out fast and wrecks trains.' },
-  standard: { label: 'Standard', cost: 1, condition: 0.7, get text() { return isMania(eraOf()) ? 'A sound English line, well ballasted, with stone bridges and work left for later.' : 'The usual American road, sound enough, with work left for later.'; } },
+  standard: { label: 'Standard', cost: 1, condition: 0.7, get text() { return inNation(eraOf(), 'The usual American road, sound enough, with work left for later.', 'A sound English line, well ballasted, with stone bridges and work left for later.', 'A sound German line, one track on a bed graded for two, with work left for later.'); } },
   'first-class': { label: 'First class', cost: 1.3, condition: 0.92, text: 'Stone ballast, heavy rail and iron bridges, built to the English standard.' },
 };
 
@@ -150,14 +152,25 @@ const BRITISH_CONTRACTOR_WORDS: Record<string, { name: string; blurb: string }> 
   crocker: { name: 'McIntosh and Son', blurb: 'Old canal men who will tunnel through anything the engineer puts in front of them. They are not cheap, and they keep their own books.' },
   bascom: { name: 'Tapley, Rudge and Company', blurb: 'The lowest tender in every county. Their bills have a way of growing, and their ballast of shrinking.' },
 };
+// German companies mostly built for themselves, letting the work in short lots under their own engineers. All but Strousberg are invented.
+const GERMAN_CONTRACTOR_WORDS: Record<string, { name: string; blurb: string }> = {
+  local: { name: 'Local contractors', blurb: 'Master masons and carpenters along the route, each with a mile or two to build under your own engineer. Fair prices and steady work.' },
+  casement: { name: 'Wiebe and Sons', blurb: 'They march their gangs from line to line with their own barracks, kitchens and paymaster, and grade faster than anyone in Prussia. The northern plain suits them best.' },
+  crocker: { name: 'Pfeiffer and Company', blurb: 'Black Forest and Harz men who learned their trade in the mines and will tunnel through anything. They are not cheap, and they keep their own books.' },
+  bascom: { name: 'Windig and Partners', blurb: 'The lowest tender in every district. Their bills have a way of growing, and their ballast of shrinking.' },
+};
 onEra((id) => {
-  CONTRACTORS.forEach((c, i) => Object.assign(c, AMERICAN_CONTRACTORS[i], isMania(id) ? BRITISH_CONTRACTOR_WORDS[c.id] ?? {} : {}));
+  CONTRACTORS.forEach((c, i) => Object.assign(c, AMERICAN_CONTRACTORS[i], inNation<Record<string, { name: string; blurb: string }>>(id, {}, BRITISH_CONTRACTOR_WORDS, GERMAN_CONTRACTOR_WORDS)[c.id] ?? {}));
 });
 
 /** Your own construction company: it sublets the work at cost and keeps the markup for you. */
 export const SHELL_CONTRACTOR: Contractor = { id: 'shell', name: 'Your construction company', blurb: 'It sublets the work to honest gangs at cost and sends you the difference.', price: 1, pace: 1, honesty: 1, hills: 1 };
 
-export const contractorById = (id: string | undefined): Contractor => (id === 'shell' ? SHELL_CONTRACTOR : CONTRACTORS.find((c) => c.id === id) ?? CONTRACTORS[0]!);
+/** The contractor of the founders' years, who takes a whole line for a round sum in new shares at par (boom.ts). */
+export const GENERAL = 'general';
+export const GENERAL_CONTRACTOR: Contractor = { id: GENERAL, name: 'A general contractor', blurb: 'Dr. Strousberg\'s way. He takes the whole line for a round sum, all of it in new shares at par, and sells them for what they fetch.', price: 1.6, pace: 1.3, honesty: 0.3, hills: 1 };
+
+export const contractorById = (id: string | undefined): Contractor => (id === 'shell' ? SHELL_CONTRACTOR : id === GENERAL ? GENERAL_CONTRACTOR : CONTRACTORS.find((c) => c.id === id) ?? CONTRACTORS[0]!);
 
 /** Your company's markup on a contract, from its name. */
 /** Markups your construction company can bill at, by percent over cost. */
@@ -196,13 +209,15 @@ export interface ContractTerms {
 export function termsFactor(t: ContractTerms | undefined): number {
   if (!t) return 1;
   const k = contractorById(t.contractor);
+  // His round sum has everything in it.
+  if (t.contractor === GENERAL) return k.price;
   const markup = t.contractor === 'shell' ? SHELL_MARKUPS[t.markup ?? ''] ?? 1 : 1;
   return k.price * markup * payPremium(payMix(t));
 }
 
 /** Why these terms can't be had, or null. */
 export function termsProblem(t: ContractTerms): string | null {
-  if (t.contractor === 'shell' ? !(t.markup && t.markup in SHELL_MARKUPS) : !CONTRACTORS.some((c) => c.id === t.contractor)) return 'Unknown contractor.';
+  if (t.contractor === 'shell' ? !(t.markup && t.markup in SHELL_MARKUPS) : t.contractor !== GENERAL && !CONTRACTORS.some((c) => c.id === t.contractor)) return 'Unknown contractor.';
   if (t.payment !== undefined && !(t.payment in PAYMENT_PREMIUM)) return 'Unknown payment.';
   if (t.mix && ![t.mix.cash, t.mix.bonds, t.mix.stock].every((n) => Number.isFinite(n) && n >= 0)) return 'Unknown payment.';
   if (t.mix && t.mix.cash + t.mix.bonds + t.mix.stock <= 0) return 'Say how the contract is to be paid.';
@@ -229,7 +244,7 @@ export function specProblem(spec: BuildSpec, year: number): string | null {
   const t = termsProblem(spec);
   if (t) return t;
   if (!(spec.quality in QUALITY)) return 'Unknown standard.';
-  if (spec.rail === 'steel' && year < STEEL_YEAR) return `No American mill rolls Bessemer steel rails until ${STEEL_YEAR}.`;
+  if (spec.rail === 'steel' && year < STEEL_YEAR) return `No mill here rolls Bessemer steel rails until ${STEEL_YEAR}.`;
   for (const [river, type] of Object.entries(spec.crossings ?? {})) {
     if (!(type in BRIDGE_TYPES)) return 'Unknown kind of crossing.';
     if (!bridgeTypeOpen(type, year)) return `No one can build ${BRIDGE_TYPES[type].label.toLowerCase()} over the ${river} until about ${BRIDGE_TYPES[type].from}.`;
@@ -255,8 +270,10 @@ export interface Project {
   miles: number;
   cost: number;
   spent: number;
-  /** Fraction of a dollar earned but not paid yet by the daily cash pilot. */
+  /** Fraction of a dollar earned but not yet billed, when paid by the day. */
   workCarry?: number;
+  /** Dollars of new stock due to the contractors, short of a whole share. */
+  stockCarry?: number;
   /** Last month the daily cost-overrun review was made (year × 12 + month). */
   workReview?: number;
   stage: 'charter' | 'building';
@@ -535,7 +552,7 @@ export function spurProblem(network: Network, railroad: Railroad, projects: Proj
   if (railroad.segments.some((seg) => seg.from === target || seg.to === target)) return 'The road already reaches it.';
   if (projects.some((p) => p.railroad === railroad.id && (p.to === target || p.from === target))) return 'A line to it is already under way.';
   const far = network.cities.get(target);
-  if (far?.edge) return offMap(far);
+  if (far?.edge) return offMap(network, far);
   const j = spurJunction(network, railroad, target);
   if (!j) return 'Unknown city.';
   const name = (id: string) => network.cities.get(id)?.name ?? id;
@@ -546,7 +563,7 @@ export function spurProblem(network: Network, railroad: Railroad, projects: Proj
 }
 
 /** Why no line may be built to a far end off the map's edge. */
-const offMap = (c: City) => `${c.name} lies off the map, far to the east. Its trunk line comes west on its own date, and no one builds to it from here.`;
+const offMap = (network: Network, c: City) => offMapReason(network.scenario, c);
 
 const samePair = (a1: string, b1: string, a2: string, b2: string) => (a1 === a2 && b1 === b2) || (a1 === b2 && b1 === a2);
 
@@ -555,7 +572,7 @@ export function surveyProblem(network: Network, railroad: Railroad, projects: Pr
   if (!from || !to) return 'Choose both ends.';
   if (from === to) return 'Choose two different cities.';
   const far = [from, to].map((id) => network.cities.get(id)).find((c) => c?.edge);
-  if (far) return offMap(far);
+  if (far) return offMap(network, far);
   const s = survey(network, from, to, DEFAULT_SPEC, year);
   if (!s) return 'Unknown city.';
   if (s.miles > MAX_SURVEY_MILES) return `That is ${s.miles} miles, and charters run to ${MAX_SURVEY_MILES} at most.`;

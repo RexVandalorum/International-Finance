@@ -17,6 +17,8 @@ import { budgetMonthly, BUDGETS, bodies, LOBBY_SPEND_MAX, tierAt, isTarget, LOBB
 import { GUARD_TIERS, guardTier, payJudgment, payProblem, quash, quashProblem, refuseJudgment } from '../legal';
 import { officialProblem, workOfficial } from '../charters';
 import { askRouteBill, routeMove, routeMoveProblem, pressProblem, pressRouteBill, routeClaimProblem } from '../routeBills';
+import { askEndorsement, askMove, askMoveProblem, askProblem, aheadProblem, backProblem, backSide, certifyAhead, commissionMove, commissionMoveProblem, cutProblem, endorsement } from '../endorsements';
+import { endLease, leaseProblem, signLease } from '../convicts';
 import { canManage, type RailGameState, type RailAction } from '../railGame';
 
 /** The politics actions: the new state, the old one when refused, or null for an action not of this kind. */
@@ -40,6 +42,51 @@ export function politicsStep(state: RailGameState, action: RailAction): RailGame
       if (pressProblem(state, action.bill)) return state;
       const next = structuredClone(state);
       pressRouteBill(next, action.bill, next.news);
+      return next;
+    }
+    case 'askEndorsement': {
+      if (askProblem(state, action.railroad, action.state)) return state;
+      const next = structuredClone(state);
+      askEndorsement(next, action.railroad, action.state, next.news);
+      return next;
+    }
+    case 'endorseMove': case 'commissionMove': {
+      const [problem, move] = action.type === 'endorseMove' ? [askMoveProblem, askMove] : [commissionMoveProblem, commissionMove];
+      if ((action.side !== 1 && action.side !== -1) || !(action.move in MOVES) || problem(state, action.railroad, action.state, action.move)) return state;
+      const next = structuredClone(state);
+      const rng = new Rng(next.rngState);
+      move(next, action.railroad, action.state, action.move, action.side, rng, next.news);
+      next.rngState = rng.state;
+      return next;
+    }
+    case 'certifyAhead': {
+      if (aheadProblem(state, action.railroad, action.state)) return state;
+      const next = structuredClone(state);
+      certifyAhead(next, action.railroad, action.state, next.news);
+      return next;
+    }
+    case 'endorseCut': {
+      if (cutProblem(state, action.railroad, action.state, action.cut)) return state;
+      const next = structuredClone(state);
+      endorsement(next, action.railroad, action.state)!.cut = action.cut;
+      return next;
+    }
+    case 'backSide': {
+      if ((action.side !== 'republicans' && action.side !== 'redeemers') || backProblem(state, action.state)) return state;
+      const next = structuredClone(state);
+      backSide(next, action.state, action.side, next.news);
+      return next;
+    }
+    case 'leaseConvicts': {
+      if (leaseProblem(state, action.state, action.men, action.keep)) return state;
+      const next = structuredClone(state);
+      signLease(next, action.state, action.men, action.keep, next.news);
+      return next;
+    }
+    case 'endConvicts': {
+      if (!state.convicts?.[action.state]) return state;
+      const next = structuredClone(state);
+      endLease(next, action.state, next.news);
       return next;
     }
     case 'startProject': {

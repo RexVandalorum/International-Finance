@@ -1,9 +1,10 @@
 import { buildPrice } from '../../sim/rail/prices';
-import { cur } from '../../sim/rail/money';
+import { coin } from '../../sim/rail/money';
 import { useCallback, useMemo, useState } from 'react';
 import { RESERVE_CHOICES, reservedShares } from '../../sim/rail/treasuryStock';
 import { createPortal } from 'react-dom';
 import { bondSizes, CHARTER_COST, DEFAULT_SPEC, MIN_FOUNDING_CAPITAL, MIN_OWNERSHIP, specProblem, stopLevel, surveyRoute, type BuildSpec } from '../../sim/rail/building';
+import { generalProblem, isGeneral } from '../../sim/rail/boom';
 import { chartersNeeded } from '../../sim/rail/charters';
 import { CHARTER_CREDIT_MAX, CHARTER_CREDIT_MIN, charterBondLimit, charterCredit, ownBuilder } from '../../sim/rail/charterCredit';
 import { CONGRESS, LEGISLATURES } from '../../sim/rail/politics';
@@ -86,7 +87,7 @@ export function CharterModal({ game, act, onClose, onFounded }: { game: RailGame
   const stops = [from, ...via, to].filter(Boolean);
   const cityName = (c: string) => network.cities.get(c)?.name ?? c;
   const rr = network.railroads.get(id);
-  const routeProblem = founded && rr && from && to ? routeProblemOf(base, id, stops) ?? specProblem(spec, game.year) : null;
+  const routeProblem = founded && rr && from && to ? routeProblemOf(base, id, stops) ?? specProblem(spec, game.year) ?? generalProblem(base, id, spec) : null;
   const route = founded && from && to && !routeProblem ? surveyRoute(network, stops, spec, game.year, buildPrice(game)) : null;
   const s = route?.total ?? null;
   const needed = s ? [...new Set(stops.slice(1).flatMap((b, k) => chartersNeeded(base, id, stops[k]!, b)))] : [];
@@ -158,7 +159,7 @@ export function CharterModal({ game, act, onClose, onFounded }: { game: RailGame
 
         <fieldset className="charter-part">
           <legend>Stock subscriptions</legend>
-          <label className="desk-row" data-tip={`Shares go at par, ${cur()}${PAR}, so the company starts out worth ${cur()}${PAR} a share. The bond houses lend a new road ${credit.multiple} times its share capital on your name.`}><span>Shares</span>
+          <label className="desk-row" data-tip={`Shares go at par, ${coin(PAR)}, so the company starts out worth ${coin(PAR)} a share. The bond houses lend a new road ${credit.multiple} times its share capital on your name.`}><span>Shares</span>
             <select value={total} onChange={(e) => setTotal(Number(e.target.value))}>
               {SHARE_COUNTS.map((n) => <option key={n} value={n}>{n.toLocaleString('en-US')}, worth {formatDollars(n * PAR)}</option>)}
             </select>
@@ -238,7 +239,7 @@ export function CharterModal({ game, act, onClose, onFounded }: { game: RailGame
           <div><span>Bonds</span><strong>{formatDollars(bondCash)}</strong></div>
           {needed.length > 0 && <div><span>Charter fees</span><strong>−{formatDollars(CHARTER_COST * needed.length)}</strong></div>}
           <div className="total"><span>Treasury to start</span><strong>{formatDollars(treasury)}</strong></div>
-          {s && <p className="small quiet">{treasury >= s.cost ? 'Enough to pay for the line as it is built.' : `${formatDollars(s.cost - treasury)} short of the line's cost, so earnings, more bonds or floating debt must cover the rest.`}</p>}
+          {s && <p className="small quiet">{isGeneral(spec) ? 'The contractor takes new shares for the line, and no cash.' : treasury >= s.cost ? 'Enough to pay for the line as it is built.' : `${formatDollars(s.cost - treasury)} short of the line's cost, so earnings, more bonds or floating debt must cover the rest.`}</p>}
         </div>
 
         {problem && name && <p className="small down">{problem}</p>}

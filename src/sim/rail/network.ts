@@ -1,4 +1,5 @@
 import type { City, Railroad, RailScenario, Route, RouteLeg, Segment } from './types';
+import { beyondRoad, isBeyond } from './edgeTowns';
 
 /** Extra cost, in equivalent miles, of handing freight to another company. */
 export const INTERCHANGE_PENALTY = 10;
@@ -26,16 +27,22 @@ export interface Network {
    * bound by contract to send its cars to the other, more where it may not.
    */
   interchange?: Record<string, number>;
+  /** Roads of different gauges take none of each other's cars. */
+  gaugeShut?: boolean;
+  /** The connecting lines beyond the map that no road on it owns (edgeTowns.ts): in the edges, but not among the railroads, for they are no company. */
+  beyond?: Railroad[];
 }
 
 /** The key of a pair of roads in a network's interchange costs, the same whichever way the freight goes. */
 export const roadPair = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`);
 
-export function buildNetwork(scenario: RailScenario, interchange?: Record<string, number>): Network {
+export function buildNetwork(scenario: RailScenario, interchange?: Record<string, number>, gaugeShut = false): Network {
   const cities = new Map(scenario.cities.map((c) => [c.id, c]));
   const railroads = new Map(scenario.railroads.map((r) => [r.id, r]));
   const edges = new Map<string, Edge[]>(scenario.cities.map((c) => [c.id, []]));
-  for (const railroad of scenario.railroads) {
+  // Lines beyond the map that no road on it owns carry freight to the edge towns, as a road of their own that is no company.
+  const beyond = (scenario.edgeLines ?? []).filter((l) => !l.road && !l.opens).map(beyondRoad);
+  for (const railroad of [...scenario.railroads, ...beyond]) {
     for (const segment of railroad.segments) {
       const j = segment.junction;
       if (!j) {
@@ -52,7 +59,7 @@ export function buildNetwork(scenario: RailScenario, interchange?: Record<string
       });
     }
   }
-  return { scenario, cities, railroads, edges, ...(interchange && Object.keys(interchange).length ? { interchange } : {}) };
+  return { scenario, cities, railroads, edges, ...(beyond.length ? { beyond } : {}), ...(interchange && Object.keys(interchange).length ? { interchange } : {}), ...(gaugeShut ? { gaugeShut } : {}) };
 }
 
 export function routeMiles(railroad: Railroad): number {
@@ -72,11 +79,17 @@ export function citiesServed(railroad: Railroad): string[] {
   return seen;
 }
 
+/** A road of the network by id: one on the map, or a connecting line beyond it. */
+export function roadIn(network: Network, id: string): Railroad | undefined {
+  return network.railroads.get(id) ?? network.beyond?.find((r) => r.id === id);
+}
+
 /** Railroads with track into a city. */
 export function railroadsAt(network: Network, cityId: string): Railroad[] {
   const out: Railroad[] = [];
   for (const edge of network.edges.get(cityId) ?? []) {
-    if (!out.includes(edge.railroad)) out.push(edge.railroad);
+    // The connecting lines beyond the map are no company: they carry freight, but no road on the map is at a town by them.
+    if (!out.includes(edge.railroad) && !isBeyond(edge.railroad.id)) out.push(edge.railroad);
   }
   return out;
 }
@@ -134,7 +147,7 @@ function findRouteIn(network: Network, from: string, to: string, exclude?: Reado
       } else {
         if (last) {
           interchanges.push(stepFrom);
-          if (net.railroads.get(last.railroad)!.gauge !== edge.railroad.gauge) gaugeBreaks.push(stepFrom);
+          if (roadIn(net, last.railroad)!.gauge !== edge.railroad.gauge) gaugeBreaks.push(stepFrom);
         }
         legs.push({ railroad: edge.railroad.id, from: stepFrom, to: edge.to, miles: edge.miles, cities: [stepFrom, edge.to] });
       }
@@ -187,7 +200,7 @@ function indexOf(network: Network): NetworkIndex {
   if (ix) return ix;
   const ids = [...network.cities.keys()];
   const city = new Map(ids.map((id, i) => [id, i]));
-  const roads = [...network.railroads.values()];
+  const roads = [...network.railroads.values(), ...(network.beyond ?? [])];
   const road = new Map(roads.map((r, i) => [r.id, i]));
   const out = ids.map((id) => (network.edges.get(id) ?? []).map((edge) => ({ to: city.get(edge.to)!, road: road.get(edge.railroad.id)!, miles: edge.miles, edge })));
   let extra: Float64Array | undefined;
@@ -317,6 +330,7 @@ function routeTree(network: Network, from: string, exclude?: ReadonlySet<string>
     const m = tree.miles[n]!;
     for (const e of ix.out[here]!) {
       if (barred[e.road]) continue;
+      if (network.gaugeShut && arrivedOn && on !== e.road && arrivedOn.gauge !== e.edge.railroad.gauge) continue;
       let next = c + e.miles;
       if (arrivedOn && on !== e.road) {
         next += INTERCHANGE_PENALTY;

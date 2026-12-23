@@ -27,11 +27,13 @@ import { rightOfWayFactor } from '../lobbying';
 import { askConsent, consentPending } from '../stateBills';
 import { chartersNeeded } from '../charters';
 import { absorb, mergerProblem, mixOf } from '../merger';
-import { cur } from '../money';
+import { coin } from '../money';
+import { newRoadGauge } from '../gaugeDay';
 import {
   newTech
   ,
 } from '../technology';
+import { generalProblem } from '../boom';
 import { canManage, worldOf, routeProblem, railStep, PAR, foundingProblem, getRailScenario, shortName, MONTH_NAMES, subscriptionProceeds, YEARLY_RATE_DRIFT, recordDeal, type RailGameState, type RailAction } from '../railGame';
 
 /** The building actions: the new state, the old one when refused, or null for an action not of this kind. */
@@ -45,6 +47,7 @@ export function buildingStep(state: RailGameState, action: RailAction): RailGame
       const spec = withTerminal(network, action.railroad, [action.from, action.to], { ...DEFAULT_SPEC, ...action.spec });
       if (specProblem(spec, state.year) || terminalProblem(state, network, action.railroad, [action.from, action.to], spec)) return state;
       if (spec.contractor === 'shell' && !shellActive(state)) return state;
+      if (generalProblem(state, action.railroad, spec)) return state;
       if (payMix(spec).stock > 0 && state.companies[action.railroad]!.shares === 0) return state;
       const s0 = survey(network, action.from, action.to, spec, state.year, buildPrice(state))!;
       const ends = [action.from, action.to].map((c) => network.cities.get(c)?.state ?? '');
@@ -67,6 +70,7 @@ export function buildingStep(state: RailGameState, action: RailAction): RailGame
       const spec = withTerminal(network, action.railroad, [action.to], { ...DEFAULT_SPEC, ...action.spec });
       if (specProblem(spec, state.year) || terminalProblem(state, network, action.railroad, [action.to], spec)) return state;
       if (spec.contractor === 'shell' && !shellActive(state)) return state;
+      if (generalProblem(state, action.railroad, spec)) return state;
       if (payMix(spec).stock > 0 && state.companies[action.railroad]!.shares === 0) return state;
       const s0 = surveySpur(network, rr, action.to, spec, state.year, buildPrice(state))!;
       const ends = [s0.from, action.to].map((c) => network.cities.get(c)?.state ?? '');
@@ -127,8 +131,8 @@ export function buildingStep(state: RailGameState, action: RailAction): RailGame
       const name = action.name.trim().slice(0, 48);
       const base = getRailScenario(state.scenarioId);
       next.founded.push({
-        id, name, short: shortName(name), gauge: 'standard', chartered: state.year, control: 'Founded by you', stock: capital, bonds: 0,
-        insiders: 0, condition: 1, segments: [], blurb: `A company you chartered in ${MONTH_NAMES[state.month - 1]} ${state.year}, with ${cur()}${capital.toLocaleString('en-US')} of your own money.`,
+        id, name, short: shortName(name), gauge: newRoadGauge(state), chartered: state.year, control: 'Founded by you', stock: capital, bonds: 0,
+        insiders: 0, condition: 1, segments: [], blurb: `A company you chartered in ${MONTH_NAMES[state.month - 1]} ${state.year}, with ${coin(capital)} of your own money.`,
       });
       const mine = capital / PAR;
       const shares = mine + offered;
@@ -149,7 +153,7 @@ export function buildingStep(state: RailGameState, action: RailAction): RailGame
       const reserved = reservedShares(shares, reserve);
       if (reserved > 0) next.companies[id]!.treasuryStock = reserved;
       if (action.home && LEGISLATURES[action.home] && action.home !== CONGRESS) (next.charters ??= {})[id] = [action.home];
-      next.news.push({ kind: 'building', text: `You charter the ${name}${action.home ? ` in ${action.home}` : ''} with ${cur()}${capital.toLocaleString('en-US')} of your own money${offered ? `, and the public subscribes for ${offered.toLocaleString('en-US')} shares, bringing in ${cur()}${raised.toLocaleString('en-US')}` : ''}.${reserved ? ` A further ${reserved.toLocaleString('en-US')} shares are authorized and held back in the treasury, to be sold when the road needs money.` : ''}${action.route ? '' : ' It has no track yet, so apply for a charter for its first line.'}` });
+      next.news.push({ kind: 'building', text: `You charter the ${name}${action.home ? ` in ${action.home}` : ''} with ${coin(capital)} of your own money${offered ? `, and the public subscribes for ${offered.toLocaleString('en-US')} shares, bringing in ${coin(raised)}` : ''}.${reserved ? ` A further ${reserved.toLocaleString('en-US')} shares are authorized and held back in the treasury, to be sold when the road needs money.` : ''}${action.route ? '' : ' It has no track yet, so apply for a charter for its first line.'}` });
       let done = next;
       // The line first: bankers lend on a line under construction.
       if (action.route) {

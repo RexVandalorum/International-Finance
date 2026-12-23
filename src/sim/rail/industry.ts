@@ -1,10 +1,12 @@
 import { nextRandom, type Rng } from '../rng';
-import { isMania, isPacific } from './era';
-import { cityNumber, milesFrom, railroadsAt, type Network } from './network';
+import { eraOf, isMania, isPacific, isSouth, inNation, nationOf, type Nation, isGermany } from './era';
+import { cottonTown } from './cotton';
+import { cityNumber, milesFrom, railroadsAt, roadIn, type Network } from './network';
+import { isBeyond, onMapCities } from './edgeTowns';
 import { haulTaper, type Shipment } from './operations';
 import { pointMiles } from './towns';
-import { cur } from './money';
-import { BASE_RATE, candidateRoutes, draw, GAUGE_BREAK_COST, INTERCHANGE_COST, shareRoutes, WATER_SHARE, waterOpen, type Rates, type RouteOption } from './traffic';
+import { coin } from './money';
+import { BASE_RATE, candidateRoutes, draw, GAUGE_BREAK_COST, INTERCHANGE_COST, shareRoutes, WATER_SHARE, riversOpen, waterOpen, type Rates, type RouteOption } from './traffic';
 import { openShare } from './winter';
 import type { City, Freight, Route } from './types';
 import { PLAYER } from './control';
@@ -40,7 +42,8 @@ import type { Executive } from './executives';
 
 export type WorksKind =
   | 'colliery' | 'furnace' | 'sawmill' | 'oilwells' | 'saltworks' | 'quarry' | 'ranch' | 'stockfarm' | 'farm' | 'mine'
-  | 'flourmill' | 'packing' | 'rollingmill' | 'refinery' | 'textile' | 'distillery' | 'wharves';
+  | 'flourmill' | 'packing' | 'rollingmill' | 'refinery' | 'textile' | 'distillery' | 'wharves'
+  | 'phosphate' | 'tobacco' | 'resort';
 
 export type OutputLevel = 'shut' | 'half' | 'full' | 'push';
 export type WageLevel = 'low' | 'fair' | 'high';
@@ -85,7 +88,7 @@ export interface SupplyContract {
 }
 
 /** Where in the world a game is set, for the industries it can have. */
-type Country = 'us' | 'gb';
+type Country = Nation;
 
 interface InputSpec {
   /** What it is, in a few words. */
@@ -141,8 +144,10 @@ export interface WorksSpec {
   wagon?: boolean;
   /** Wharves earn on what passes over them rather than on what they make. */
   trade?: boolean;
+  /** What its output is counted in, where that is not tons. */
+  unit?: 'guest';
   /** What the map marks it with, among the marks it already draws. */
-  mark: 'oil' | 'coal' | 'iron' | 'lumber' | 'salt' | 'stockyards' | 'manufactures' | 'port' | 'grain' | 'livestock';
+  mark: 'oil' | 'coal' | 'iron' | 'lumber' | 'salt' | 'stockyards' | 'manufactures' | 'port' | 'grain' | 'livestock' | 'phosphate' | 'tobacco' | 'resort';
 }
 
 const PLAINS = new Set(['Kansas', 'Nebraska', 'Texas', 'Colorado', 'Wyoming', 'Dakota', 'Dakota Territory', 'Montana', 'Indian Territory', 'New Mexico']);
@@ -151,6 +156,12 @@ const FARMING = new Set(['Indiana', 'Ohio', 'Illinois', 'Iowa', 'Missouri', 'Ken
 
 const ships = (c: City, f: Freight, at = 1) => (c.ships?.[f] ?? 0) >= at;
 const grainCountry = (c: City) => ships(c, 'grain', 5) || (c.draws?.grain ?? 0) > 0;
+/** Coal at hand. Birmingham alone has the coal and the ore both in sight of its furnaces. */
+const coalCountry = (c: City) => c.industry === 'coal' || ships(c, 'coal', 40) || (c.id === 'birmingham' && c.industry === 'iron');
+/** Where raw cotton is sold: the ports, and in the South the towns of the cotton country too. */
+/** Families come down from the hills to the Southern mills for this share of the Northern wage. */
+const MILL_HANDS = 0.7;
+const cottonMarket = (c: City) => c.port === 'sea' || (isSouth(eraOf()) && cottonTown(c));
 const cattleCountry = (c: City) => c.industry === 'stockyards' || ships(c, 'livestock', 5);
 
 export const WORKS_SPECS: Record<WorksKind, WorksSpec> = {
@@ -158,13 +169,13 @@ export const WORKS_SPECS: Record<WorksKind, WorksSpec> = {
     label: 'Colliery', product: 'coal', freight: 'coal', mark: 'coal',
     blurb: 'Shafts and a tipple over a coal seam. Coal is cheap and heavy, so it pays only where a railroad carries it to the cities and the mills.',
     output: 40_000, price: 4.6, swing: 1, supplies: 1.5, labor: 52_000, cost: 130_000, months: 8, luck: [0.8, 1.25],
-    site: (c) => c.industry === 'coal' || ships(c, 'coal', 40), siteWhy: 'No coal seam here.',
+    site: coalCountry, siteWhy: 'No coal seam here.',
   },
   furnace: {
     label: 'Iron furnace', product: 'pig iron', freight: 'merchandise', mark: 'iron',
     blurb: 'A blast furnace on the local ore, burning coal. Iron fetches a fine price in good times and nothing in a slump.',
     output: 5_000, price: 36, swing: 1.6, supplies: 2, labor: 70_000, cost: 190_000, months: 10,
-    inputs: [{ label: 'Coal', own: ['colliery'], freight: 'coal', per: 2, price: 2.2, from: (c) => c.industry === 'coal' || ships(c, 'coal', 40) }],
+    inputs: [{ label: 'Coal', own: ['colliery'], freight: 'coal', per: 2, price: 2.2, from: coalCountry }],
     site: (c) => c.industry === 'iron' || (c.industry === 'coal' && !!c.hilly), siteWhy: 'No iron ore here. Furnaces go where the ore is, in the iron towns and the hill coal country.',
   },
   sawmill: {
@@ -184,7 +195,7 @@ export const WORKS_SPECS: Record<WorksKind, WorksSpec> = {
     label: 'Salt works', product: 'salt', freight: 'merchandise', mark: 'salt',
     blurb: 'Brine wells and boiling sheds. Salt is wanted everywhere for curing meat, and the price hardly moves.',
     output: 9_000, price: 12.5, swing: 0.4, supplies: 1, labor: 28_000, cost: 65_000, months: 5,
-    inputs: [{ label: 'Coal', own: ['colliery'], freight: 'coal', per: 0.5, price: 2.2, from: (c) => c.industry === 'coal' || ships(c, 'coal', 40) }],
+    inputs: [{ label: 'Coal', own: ['colliery'], freight: 'coal', per: 0.5, price: 2.2, from: coalCountry }],
     site: (c) => c.industry === 'salt', siteWhy: 'No brine springs here.',
   },
   quarry: {
@@ -204,7 +215,7 @@ export const WORKS_SPECS: Record<WorksKind, WorksSpec> = {
     label: 'Stock farm', product: 'hogs and cattle', freight: 'livestock', mark: 'livestock',
     blurb: 'Feeding hogs and steers on the corn around a country town, for the packing houses.',
     output: 1_600, price: 52, swing: 0.6, supplies: 24, labor: 26_000, cost: 50_000, months: 6,
-    site: (c, country) => c.population < 25_000 && !c.hilly && (country === 'gb' || FARMING.has(c.state)), siteWhy: 'Stock farms want open farming country around a small town.',
+    site: (c, country) => c.population < 25_000 && !c.hilly && (country !== 'us' || FARMING.has(c.state)), siteWhy: 'Stock farms want open farming country around a small town.',
   },
   farm: {
     label: 'Grain farm', product: 'wheat and corn', freight: 'grain', mark: 'grain',
@@ -240,7 +251,7 @@ export const WORKS_SPECS: Record<WorksKind, WorksSpec> = {
     output: 3_000, price: 90, swing: 1.6, supplies: 4, labor: 70_000, cost: 255_000, months: 10,
     inputs: [
       { label: 'Pig iron', own: ['furnace'], freight: 'merchandise', per: 1.15, price: 30, from: (c) => c.industry === 'iron' },
-      { label: 'Coal', own: ['colliery'], freight: 'coal', per: 2, price: 2.2, from: (c) => c.industry === 'coal' || ships(c, 'coal', 40) },
+      { label: 'Coal', own: ['colliery'], freight: 'coal', per: 2, price: 2.2, from: coalCountry },
     ],
     site: (c) => c.industry === 'iron' || c.population >= 25_000, siteWhy: 'A rolling mill wants an iron town or a city.',
   },
@@ -255,8 +266,8 @@ export const WORKS_SPECS: Record<WorksKind, WorksSpec> = {
     label: 'Cotton mill', product: 'cloth', freight: 'merchandise', mark: 'manufactures',
     blurb: 'Spindles and power looms. Raw cotton comes in from the ports and cloth goes out to every town.',
     output: 1_500, price: 240, swing: 0.8, supplies: 2, labor: 90_000, cost: 190_000, months: 9,
-    inputs: [{ label: 'Raw cotton', freight: 'merchandise', per: 1.1, price: 130, from: (c) => c.port === 'sea' }],
-    site: (c, country) => c.population >= 8_000 && (country === 'gb' || (!c.west && (!!c.water || !!c.port))), siteWhy: 'A mill wants a manufacturing town with water power, in the East or in Britain.',
+    inputs: [{ label: 'Raw cotton', freight: 'merchandise', per: 1.1, price: 130, from: cottonMarket }],
+    site: (c, country) => c.industry === 'mills' || (c.population >= 8_000 && (country !== 'us' || (!c.west && (!!c.water || !!c.port)))), siteWhy: 'A mill wants a manufacturing town with water power, in the East or in Britain.',
   },
   distillery: {
     label: 'Distillery', product: 'whiskey', freight: 'merchandise', mark: 'manufactures',
@@ -270,6 +281,24 @@ export const WORKS_SPECS: Record<WorksKind, WorksSpec> = {
     blurb: 'Piers, sheds and an elevator where the railroads meet the boats. It earns on every ton that changes hands here, more for every railroad that reaches the water.',
     output: 60_000, price: 0.5, swing: 0.9, supplies: 0, labor: 24_000, cost: 110_000, months: 6, trade: true,
     site: (c) => !!c.port, siteWhy: 'Wharves need a harbor or a landing.',
+  },
+  phosphate: {
+    label: 'Phosphate works', product: 'fertilizer', freight: 'merchandise', mark: 'phosphate',
+    blurb: 'Pits or river dredges, a grinding mill and acid chambers. The worn cotton fields take all it can make, and they buy most when cotton is high.',
+    output: 6_000, price: 24, swing: 0.7, supplies: 7, labor: 44_000, cost: 90_000, months: 6, from: 1867,
+    site: (c) => c.industry === 'phosphate', siteWhy: 'There is no phosphate here.', countries: ['us'],
+  },
+  tobacco: {
+    label: 'Tobacco factory', product: 'plug and smoking tobacco', freight: 'merchandise', mark: 'tobacco',
+    blurb: 'Drying lofts, presses and long tables of stemmers and rollers. The bright leaf comes in by wagon from the farms around, and people chew and smoke in good times and bad.',
+    output: 700, price: 430, swing: 0.3, supplies: 230, labor: 85_000, cost: 125_000, months: 6,
+    site: (c) => c.industry === 'tobacco', siteWhy: 'A tobacco factory wants a tobacco town.', countries: ['us'],
+  },
+  resort: {
+    label: 'Resort hotel', product: 'guests', unit: 'guest', freight: 'passengers', mark: 'resort',
+    blurb: 'Three hundred rooms, an orchestra and a string of palms. The guests come from the Northern cities by rail and pay handsomely, until a panic keeps them home. They come only where the cars will bring them.',
+    output: 5_000, price: 78, swing: 1.4, supplies: 26, labor: 95_000, cost: 260_000, months: 14,
+    site: (c) => c.industry === 'resort', siteWhy: 'No one of fashion comes here yet.', countries: ['us'],
   },
 };
 
@@ -331,7 +360,7 @@ export const SAFETY_RULES: Record<SafetyRule, { label: string; upkeep: number; d
 };
 
 export const UNION_STANCES: Record<UnionStance, { label: string; tip: string }> = {
-  fight: { label: 'Break it', tip: 'Discharge the leaders, blacklist the members and bring in Pinkertons and strikebreakers when they walk. Strikes are short, but the hands are bitter and the papers notice.' },
+  fight: { label: 'Break it', tip: 'Discharge the leaders, blacklist the members and bring in hired guards and strikebreakers when they walk. Strikes are short, but the hands are bitter and the papers notice.' },
   tolerate: { label: 'Ignore it', tip: 'Neither treat with the lodge nor fight it. It calls strikes when it can win them.' },
   recognize: { label: 'Recognize it', tip: 'Treat with the lodge over pay and grievances. A twentieth more on the wage bill, but the hands are content and seldom strike.' },
 };
@@ -493,12 +522,13 @@ export function handsOf(w: Pick<Works, 'kind' | 'size' | 'output' | 'building'>)
 }
 
 export function countryOf(scenarioId: string): Country {
-  return isMania(scenarioId) ? 'gb' : 'us';
+  return nationOf(scenarioId);
 }
 
 /** The year steel replaces iron in the rolling mills. */
 export function steelYear(scenarioId: string): number {
-  return isMania(scenarioId) ? 1860 : 1867;
+  // Krupp blew the first Bessemer steel in Germany in 1862, and sold rails of it from 1864.
+  return inNation(scenarioId, 1867, 1860, 1864);
 }
 
 /** What a works is called in this year and country. */
@@ -507,6 +537,7 @@ export function worksLabel(kind: WorksKind, year: number, scenarioId: string): s
   if (kind === 'textile' && countryOf(scenarioId) === 'us') return 'Woolen and cotton mill';
   if (kind === 'stockfarm' && countryOf(scenarioId) === 'gb') return 'Grazing farm';
   if (kind === 'distillery' && countryOf(scenarioId) === 'gb') return 'Distillery and maltings';
+  if (kind === 'distillery' && countryOf(scenarioId) === 'de') return 'Schnapps distillery';
   return WORKS_SPECS[kind].label;
 }
 
@@ -675,7 +706,7 @@ export function sellProblem(state: RailGameState, id: number): string | null {
   const w = worksOf(state).find((x) => x.id === id);
   if (!w) return 'No such works.';
   const got = salePrice(w);
-  if (got < 0 && state.cash < -got) return `Its bonds are more than a buyer would pay, so you would have to put up ${cur()}${(-got).toLocaleString('en-US')} to be rid of it.`;
+  if (got < 0 && state.cash < -got) return `Its bonds are more than a buyer would pay, so you would have to put up ${coin(-got)} to be rid of it.`;
   return null;
 }
 
@@ -743,7 +774,7 @@ function railhead(network: Network, cityId: string, drive?: number): { city: str
   if (!drive) return null;
   const here = network.cities.get(cityId)!;
   let best: { city: string; miles: number } | null = null;
-  for (const c of network.scenario.cities) {
+  for (const c of onMapCities(network.scenario.cities)) {
     if (!network.edges.get(c.id)?.length) continue;
     const m = pointMiles([here.lon, here.lat], [c.lon, c.lat]) * 1.15;
     if (m <= drive && (!best || m < best.miles)) best = { city: c.id, miles: m };
@@ -791,7 +822,7 @@ export function chargePerTon(network: Network, route: Route, freight: Freight, r
   const taper = haulTaper(route.miles);
   let c = 0;
   for (const leg of route.legs) {
-    const rr = network.railroads.get(leg.railroad)!;
+    const rr = roadIn(network, leg.railroad)!;
     c += (leg.miles * BASE_RATE[freight] * (rates[rr.id] ?? rr.rateIndex ?? 1) * taper) / 100;
   }
   return c + route.interchanges.length * INTERCHANGE_COST + route.gaugeBreaks.length * GAUGE_BREAK_COST;
@@ -1047,7 +1078,9 @@ function integrate(ctx: PlanContext, list: Works[]): void {
 function payCarriers(plan: WorksPlan, ctx: PlanContext, options: RouteOption[], tons: number, freight: Freight): void {
   for (const o of options) {
     for (const leg of o.route.legs) {
-      const rr = ctx.network.railroads.get(leg.railroad)!;
+      const rr = roadIn(ctx.network, leg.railroad)!;
+      // The connecting lines beyond the map are paid off it.
+      if (isBeyond(rr.id)) continue;
       plan.carriers[rr.id] = (plan.carriers[rr.id] ?? 0) + (o.share * tons * leg.miles * BASE_RATE[freight] * (ctx.rates[rr.id] ?? rr.rateIndex ?? 1) * haulTaper(o.route.miles)) / 100;
     }
   }
@@ -1081,7 +1114,8 @@ export function planWorks(ctx: PlanContext, w: PlanWorks): WorksPlan {
     interest: worksInterest(w), forfeits: 0, net: 0, price, shipments: [], byRail: 0, byWater: 0, local: 0, markets: [], suppliers: [], captive: [], contracts: [], carriers: {},
   };
   const wageBill = pay.cost * STORE_RULES[w.store ? 'yes' : 'no'].wages * (w.lodge && w.union === 'recognize' ? UNION_WAGES : 1);
-  const fullWages = (s.labor * scale * ctx.costLevel * wageBill) / 12;
+  const hands = s.labor * (w.kind === 'textile' && city.industry === 'mills' && isSouth(eraOf()) ? MILL_HANDS : 1);
+  const fullWages = (hands * scale * ctx.costLevel * wageBill) / 12;
   const contracts = liveContracts(w, now);
   const coverPrice = contracts.length ? contractMarket(ctx, w.kind) : 0;
   const captiveOut = w.id !== undefined ? ctx.captiveOut?.get(w.id) ?? [] : [];
@@ -1112,7 +1146,7 @@ export function planWorks(ctx: PlanContext, w: PlanWorks): WorksPlan {
   }
   const capacity = capacityOf(w);
   plan.capacity = capacity;
-  const open = ctx.water ?? (isMania(ctx.scenarioId) || waterOpen(ctx.month) ? 1 : 0);
+  const open = ctx.water ?? (isMania(ctx.scenarioId) || (isGermany(ctx.scenarioId) ? riversOpen(ctx.month) : waterOpen(ctx.month)) ? 1 : 0);
 
   if (s.trade) {
     // Wharves handle what the town's railroads bring to the water, and the boats while they run.
@@ -1378,7 +1412,7 @@ export function industryMonth(state: RailGameState, world: Pick<World, 'network'
   if (!list.length) return;
   const ctx = planContext(state, world);
   const now = monthIndex(state.year, state.month);
-  const money = (n: number) => `${cur()}${Math.round(Math.abs(n)).toLocaleString('en-US')}`;
+  const money = (n: number) => `${coin(Math.abs(n))}`;
   const roadName = (id: string) => world.network.railroads.get(id)?.short ?? id;
   const delivered: Delivered[] = [];
   for (const w of list) {
@@ -1481,7 +1515,7 @@ export function industryMonth(state: RailGameState, world: Pick<World, 'network'
           w.strike = 1;
           w.morale = Math.max(0.05, moraleOf(w) - 0.08);
           state.notoriety = Math.min(100, state.notoriety + 1);
-          news.push({ pop: 'strikebreakers', kind: 'personal', tab: 'industry', text: `The lodge at ${w.name} calls the hands out. Your Pinkertons bring in strikebreakers and the works is going again within the month, but there is blood at the gates and the papers say so.` });
+          news.push({ pop: 'strikebreakers', kind: 'personal', tab: 'industry', text: `The lodge at ${w.name} calls the hands out. Your ${inNation(state.scenarioId, 'Pinkertons', 'hired constables', 'hired watchmen')} bring in strikebreakers and the works is going again within the month, but there is blood at the gates and the papers say so.` });
         } else {
           w.strike = 1 + Math.floor(rng.next() * (w.lodge ? 4 : 3));
           news.push({ kind: 'personal', tab: 'industry', text: `The hands at ${w.name} strike for better pay and walk out. ${w.wages === 'low' ? 'Paying the going rate would bring fewer such troubles.' : moraleOf(w) < 0.45 ? 'They are bitter about their hours and their treatment as much as their pay.' : ''}`.trim() });

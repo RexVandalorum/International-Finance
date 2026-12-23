@@ -1,7 +1,9 @@
+import { LaskerInquiry } from './LaskerInquiry';
+import { PurchasePanel } from './SalePanel';
 import { useState, type ReactNode } from 'react';
-import { isMania } from '../../sim/rail/era';
+import { isMania, inNation, nationOf, isGermany, eraOf } from '../../sim/rail/era';
 import { Help } from './Icons';
-import { nextElection } from '../../sim/rail/elections';
+import { nextElection, nextReichstag } from '../../sim/rail/elections';
 import { BILL_ORDER, BILLS, federalProblem, MOVE_ORDER, moveCost, moveLabel, MOVES, movePush, passed, type BillId, type BillTrack, type FederalMove } from '../../sim/rail/federal';
 import { billBefore, billEffect, billTitle, hasLaw, roadLawsIn, roadLawTitle, introduceCost, introduceProblem, introducible, LAW_TITLES, lawLeft, STATE_BILLS, stateMoveProblem, wantOf, type StateBillId, type StateLawId } from '../../sim/rail/stateBills';
 import { CONGRESS } from '../../sim/rail/politics';
@@ -23,11 +25,13 @@ export function LegislaturesSection({ network, game, act, onSelect }: {
   const [floating, setFloating] = useLegisFloat();
   return (
     <div className="legislatures">
-      <h3>{isMania(game.scenarioId) ? 'Parliament' : 'The Legislatures'}<Help topic="legislatures" />
+      <h3>{inNation(game.scenarioId, 'The Legislatures', 'Parliament', 'The Governments')}<Help topic="legislatures" />
         <label className="check legis-float" data-tip="Open the map in its own window over the main map">
           <input type="checkbox" checked={floating} onChange={(e) => setFloating(e.target.checked)} /> Float
         </label>
       </h3>
+      <LaskerInquiry game={game} act={act} panel />
+      <PurchasePanel game={game} onSelect={onSelect} />
       {floating
         ? <p className="quiet small">In its own window.</p>
         : <LegislaturesBody network={network} game={game} act={act} onSelect={onSelect} />}
@@ -44,13 +48,14 @@ export function LegislaturesBody({ network, game, act, onSelect }: {
   network: Network; game: RailGameState; act: (a: RailAction) => void; onSelect: (s: Selection) => void;
 }) {
   const next = nextElection(game);
-  const election = isMania(game.scenarioId)
+  const reich = nextReichstag(game);
+  const election = isGermany(game.scenarioId) ? `Prussia chooses its next chamber in ${next.year}${reich ? `, and the next Reichstag is elected in ${reich}` : '. Nobody else here votes on railroads'}` : isMania(game.scenarioId)
     ? `Next general election in ${next.year}`
     : `Next election in November ${next.year}, for legislatures and Congress${next.governor ? ', and governors' : ''}${next.president ? ', and the President' : ''}`;
   const head = (
     <>
       {game.office && <span className="tag mine legis-office" data-tip={`Until January ${game.office.until}`}>{officeTitle(game, game.office)}</span>}
-      <span className="legis-election quiet small" data-tip={election}><Icon name="meeting" size={12} /> {isMania(game.scenarioId) ? next.year : `Nov. ${next.year}`}</span>
+      <span className="legis-election quiet small" data-tip={election}><Icon name="meeting" size={12} /> {nationOf(game.scenarioId) !== 'us' ? next.year : `Nov. ${next.year}`}</span>
     </>
   );
   return (
@@ -62,7 +67,7 @@ export function LegislaturesBody({ network, game, act, onSelect }: {
 
 /** His friends in a state, in a word. */
 export function influenceWord(inf: number): string {
-  if (inf >= 2) return 'the state house is yours';
+  if (inf >= 2) return inNation(eraOf(), 'the state house is yours', 'the committees are yours', 'the ministry is yours');
   if (inf >= 1) return 'a good many friends';
   if (inf >= 0.4) return 'some friends';
   if (inf > 0.02) return 'a few friends';
@@ -97,7 +102,8 @@ export function BillCard({ game, body, title, blurb, ifPassed, lobby, track, wan
         {mine && <span className="tag mine" data-tip="Brought in for you">yours</span>}
         {by && <span className="tag rival" data-tip={`${by} is paying members to pass it`}>{by}</span>}
         {!!escrow && <span className="tag" data-tip="The cash part of the price, held out of the buyer's treasury until the vote. Paid over if the act passes, returned if it fails">{formatDollars(escrow)} in escrow</span>}
-        {track.amended && <span className="tag" data-tip="Your attorney's amendments are in it, so if it passes, a bad law lapses in two years">amended</span>}
+        {track.staked && <span className="tag" data-tip="Bismarck has staked himself on it. Your moves count for half, and the same move made again for half of that.">Bismarck's own</span>}
+        {track.amended && <span className="tag" data-tip={track.staked ? 'Your attorney\'s amendments are in it, so if it passes, every road is paid 3% more' : 'Your attorney\'s amendments are in it, so if it passes, a bad law lapses in two years'}>amended</span>}
         <span className="quiet small">{track.monthsLeft} mo.</span>
       </div>
       <div className="bill-meter" role="meter" data-tip-at="below" data-tip={`${odds}.${who ? ` ${who}.` : ''}`} aria-label={`Votes for ${title}, ${odds.toLowerCase()}`} aria-valuemin={-1} aria-valuemax={1} aria-valuenow={Math.round(track.support * 100) / 100}>

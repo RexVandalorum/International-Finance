@@ -1,10 +1,12 @@
 import { contractorById, CONTRACTOR_CREDIT, SHELL_MARKUPS, termsFactor, type ContractTerms, type PayMix } from './building';
-import { isMania, isSouth, onEra } from './era';
+import { isMania, isSouth, onEra, isGermany } from './era';
+import { gaugeDayAhead, southernPerMile } from './gaugeDay';
 import { routeMiles } from './network';
+import { billDue, billingOf, opensNow, type Billing } from './constructionAccrual';
 import { canManage, cashDue, payContract, receivershipLimit, worldOf, type RailGameState, type RailNews } from './railGame';
 import { shellActive } from './shell';
 import type { Gauge } from './types';
-import { cur } from './money';
+import { coin } from './money';
 
 // Changing gauge: new ties where the rail moves, every car and engine
 // trucked or rebuilt, and on the day itself the whole road shifts one rail.
@@ -25,7 +27,13 @@ export interface Regauge {
   contractor?: string;
   /** How it is paid; cash when missing. */
   mix?: PayMix;
+  /** What a day's bill leaves over for the next, in dollars and in new stock. */
+  workCarry?: number;
+  stockCarry?: number;
   stalled?: boolean;
+  /** Let for the day the whole South changes, at its price, and whether it is paid for and waiting. */
+  shared?: boolean;
+  ready?: boolean;
 }
 
 /** The terms a change of gauge runs on, reading older saves. */
@@ -40,7 +48,7 @@ export function regaugeMonths(contractor: string | undefined): number {
 
 export const GAUGE_NAME: Record<Gauge, string> = { standard: 'standard gauge', broad: 'the six-foot gauge', provincial: 'the Canadian gauge' };
 // In Britain the broad gauge is Mr. Brunel's seven feet, and the standard is the narrow gauge of the north.
-onEra((id) => Object.assign(GAUGE_NAME, isMania(id) ? { standard: 'the narrow gauge', broad: 'the broad gauge' } : isSouth(id) ? { standard: 'standard gauge', broad: 'the five-foot gauge' } : { standard: 'standard gauge', broad: 'the six-foot gauge' }));
+onEra((id) => Object.assign(GAUGE_NAME, isMania(id) ? { standard: 'the narrow gauge', broad: 'the broad gauge' } : isSouth(id) ? { standard: 'standard gauge', broad: 'the five-foot gauge' } : isGermany(id) ? { standard: 'standard gauge', broad: 'the Baden gauge' } : { standard: 'standard gauge', broad: 'the six-foot gauge' }));
 
 /** A road's gauge now, after any change. */
 export function gaugeOf(state: RailGameState, railroad: string): Gauge | undefined {
@@ -51,7 +59,7 @@ export function gaugeOf(state: RailGameState, railroad: string): Gauge | undefin
 export function regaugeQuote(state: RailGameState, railroad: string): number {
   const rr = worldOf(state).network.railroads.get(railroad);
   if (!rr) return 0;
-  return Math.round((routeMiles(rr) * REGAUGE_PER_MILE * state.costLevel) / 1000) * 1000;
+  return Math.round((routeMiles(rr) * (rr.gauge === 'broad' ? southernPerMile(state, railroad) ?? REGAUGE_PER_MILE : REGAUGE_PER_MILE) * state.costLevel) / 1000) * 1000;
 }
 
 export function regaugeProblem(state: RailGameState, railroad: string, gauge: Gauge, markup?: string): string | null {
@@ -73,13 +81,14 @@ export function orderRegauge(state: RailGameState, railroad: string, gauge: Gaug
     id: `g${state.nextId++}`, railroad, gauge, cost, spent: 0,
     ...(t.contractor === 'shell' ? { markup: t.markup } : t.contractor !== 'local' ? { contractor: t.contractor } : {}),
     ...(t.mix ? { mix: t.mix } : {}),
+    ...(gaugeDayAhead(state) && gauge === 'standard' ? { shared: true } : {}),
   });
   const rr = worldOf(state).network.railroads.get(railroad)!;
-  news.push({ kind: 'building', text: `The ${rr.short} lets contracts to change over to ${GAUGE_NAME[gauge]} for ${cur()}${cost.toLocaleString('en-US')}, with ${regaugeMonths(t.contractor)} months of preparation before the day the rails are moved.` });
+  news.push({ kind: 'building', text: `The ${rr.short} lets contracts to change over to ${GAUGE_NAME[gauge]} for ${coin(cost)}, with ${regaugeMonths(t.contractor)} months of preparation before the day the rails are moved.` });
 }
 
-/** A month of preparation; on the last, the road changes over. Mutates the state. */
-export function regaugeMonth(state: RailGameState, news: RailNews[]): void {
+/** Preparation for the change, billed by the month or by the day. When it is paid for, the road changes over at the month's end. Mutates the state. */
+export function regaugeMonth(state: RailGameState, news: RailNews[], billing: Billing = billingOf(state)): void {
   if (!state.regauges?.length) return;
   const { network } = worldOf(state);
   const keep: Regauge[] = [];
@@ -97,7 +106,7 @@ export function regaugeMonth(state: RailGameState, news: RailNews[]): void {
       continue;
     }
     const terms = regaugeTerms(r);
-    const spend = Math.min(r.cost - r.spent, Math.ceil(r.cost / regaugeMonths(terms.contractor)));
+    const { spend, carry } = billDue(r, Math.ceil(r.cost / regaugeMonths(terms.contractor)), billing);
     const cash = cashDue(terms, spend, state, r.railroad);
     if (cash > 0 && cash - c.treasury > receivershipLimit(c) * CONTRACTOR_CREDIT) {
       if (!r.stalled) news.push({ kind: 'building', text: `Work stops on the ${rr.short}'s change of gauge. The contractors want paying.` });
@@ -105,11 +114,21 @@ export function regaugeMonth(state: RailGameState, news: RailNews[]): void {
       keep.push(r);
       continue;
     }
-    r.stalled = false;
-    r.spent += spend;
-    payContract(state, r.railroad, terms, spend);
-    c.invested += spend;
-    if (r.spent >= r.cost) {
+    if (billing !== 'close') {
+      r.stalled = false;
+      r.spent += spend;
+      r.workCarry = carry;
+      payContract(state, r.railroad, terms, spend, true, billing === 'month' ? undefined : r);
+      c.invested += spend;
+    }
+    if (r.spent >= r.cost && opensNow(billing)) {
+      // A contract let for the common day waits for it, paid and ready (gaugeDay.ts).
+      if (r.shared && gaugeDayAhead(state)) {
+        if (!r.ready) news.push({ kind: 'building', railroad: r.railroad, text: `Every spike on the ${rr.short} is ready to draw, and its cars and engines are fitted. It waits for the day the South changes together.` });
+        r.ready = true;
+        keep.push(r);
+        continue;
+      }
       state.gauges = { ...state.gauges, [r.railroad]: r.gauge };
       news.push({ kind: 'building', text: `Gangs all along the ${rr.short} move one rail in a single day. The road now runs on ${GAUGE_NAME[r.gauge]}, and its cars go through to every line of that gauge.` });
     } else keep.push(r);

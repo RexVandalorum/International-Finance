@@ -1,8 +1,8 @@
 import { priced } from './prices';
 import { PLAYER } from './control';
-import { isMania } from './era';
+import { isMania, inNation, isGermany } from './era';
 import { defaulted, fundamentals, instrument, instrumentsOf, listed } from './exchange';
-import { cur } from './money';
+import { coin } from './money';
 import { claimName, fileClaim } from './claims';
 import { CONGRESS, LEGISLATURES } from './politics';
 import { floatingDebt, PAR, receivershipLimit, trailing, worldOf, type RailGameState, type RailNews } from './railGame';
@@ -70,7 +70,7 @@ export const RECEIVER_SETTLES = 0.6;
 /** What a government or company that defaults pays on the note. */
 export const DEFAULT_SETTLES = 0.35;
 
-const money = (x: number) => `${cur()}${Math.round(Math.abs(x)).toLocaleString('en-US')}`;
+const money = (x: number) => `${coin(Math.abs(x))}`;
 const pct = (x: number) => `${(x * 100).toFixed(1).replace(/\.0$/, '')}%`;
 const round = (x: number) => Math.max(0, Math.floor(x / LOAN_STEP_OUT) * LOAN_STEP_OUT);
 
@@ -83,8 +83,8 @@ function owedBy(state: RailGameState, kind: BorrowerKind, id: string): number {
 }
 
 function governmentName(state: RailGameState, id: string): string {
-  if (id === CONGRESS) return isMania(state.scenarioId) ? 'The Exchequer' : 'The United States';
-  return `The state of ${id}`;
+  if (id === CONGRESS) return inNation(state.scenarioId, 'The United States', 'The Exchequer', 'The Prussian Treasury');
+  return isGermany(state.scenarioId) ? `The government of ${id}` : `The state of ${id}`;
 }
 
 /** Who would borrow from you, and on what terms. */
@@ -128,7 +128,7 @@ export function borrowerName(state: RailGameState, kind: BorrowerKind, id: strin
 /** A short name for a narrow table. */
 export function borrowerShort(state: RailGameState, kind: BorrowerKind, id: string): string {
   if (kind === 'road') return worldOf(state).network.railroads.get(id)?.short ?? id;
-  if (kind === 'government') return id === CONGRESS ? (isMania(state.scenarioId) ? 'The Exchequer' : 'United States') : id;
+  if (kind === 'government') return id === CONGRESS ? inNation(state.scenarioId, 'United States', 'The Exchequer', 'Prussian Treasury') : id;
   return instrument(id)?.short ?? id;
 }
 
@@ -314,8 +314,8 @@ export function borrowerReport(state: RailGameState, kind: BorrowerKind, id: str
         { label: 'Floating debt', value: money(floating), bad: floating > limit * 0.5 },
         { label: 'Floating debt a receiver steps in at', value: money(limit) },
         { label: 'Cash in its treasury', value: `${c.treasury < 0 ? '−' : ''}${money(c.treasury)}`, bad: c.treasury < 0 },
-        { label: 'Dividend a share, a year', value: `${cur()}${c.dividend.toFixed(2)}` },
-        { label: 'Share price', value: `${cur()}${c.price.toFixed(2)}` },
+        { label: 'Dividend a share, a year', value: `${coin(c.dividend, 2)}` },
+        { label: 'Share price', value: `${coin(c.price, 2)}` },
         { label: 'In the chair', value: who },
         owes,
       ],
@@ -348,16 +348,16 @@ export function borrowerReport(state: RailGameState, kind: BorrowerKind, id: str
         { label: 'Net earnings, a year', value: money(f.eps * i.books.shares) },
         { label: 'Bonded debt', value: money(f.debt ?? 0) },
         { label: 'Worth at the market', value: money(f.cap ?? 0) },
-        { label: 'Earnings a share', value: `${cur()}${f.eps.toFixed(2)}` },
+        { label: 'Earnings a share', value: `${coin(f.eps, 2)}` },
       ]
     : [];
   return {
     title: name,
     lines: [
       ...books,
-      { label: 'Share price', value: `${cur()}${price.toFixed(2)}` },
+      { label: 'Share price', value: `${coin(price, 2)}` },
       { label: 'Over the year', value: `${change >= 0 ? '+' : '−'}${Math.round(Math.abs(change) * 100)}%`, bad: change < -0.15 },
-      { label: 'Dividend a share, a year', value: i?.income ? `${cur()}${i.income.toFixed(2)}` : 'None' },
+      { label: 'Dividend a share, a year', value: i?.income ? `${coin(i.income, 2)}` : 'None' },
       { label: 'Yield at the price', value: i?.income && price > 0 ? pct(i.income / price) : '—' },
       { label: 'Chance of default', value: state.creditCrunch > 0 ? 'About 1 in 10 a year' : 'About 2 in 100 a year', bad: state.creditCrunch > 0 },
       owes,

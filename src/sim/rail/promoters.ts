@@ -1,6 +1,7 @@
 import { buildPrice } from './prices';
 import { CHARTER_COST, CHARTER_MONTHS, MAX_SURVEY_MILES, survey, surveyProblem } from './building';
-import { isMania } from './era';
+import { isMania, isGermany } from './era';
+import { newRoadGauge } from './gaugeDay';
 import { chartersNeeded } from './charters';
 import { BOARD, PLAYER } from './control';
 import { hash } from './executives';
@@ -8,7 +9,8 @@ import { BOND_INTEREST } from './operations';
 import { bondRoom, PAR, PAYOUT, shortName, trailing, worldOf, type RailGameState, type RailNews } from './railGame';
 import { baronActive } from './rivals';
 import type { Baron, City, RailScenario } from './types';
-import { cur } from './money';
+import { coin } from './money';
+import { onMapCities } from './edgeTowns';
 
 // New companies founded by others: the barons put their money into fresh roads, and the towns
 // left off the map get up local companies of their own. Most of all when the map is empty.
@@ -49,7 +51,7 @@ function bestLine(state: RailGameState, from: City, roadId?: string): { to: stri
   }
   const rr = roadId ? network.railroads.get(roadId) : undefined;
   let best: { to: string; miles: number; cost: number; score: number } | null = null;
-  const near = [...network.cities.values()].filter((c) => c.id !== from.id && !linked.has(c.id)).map((c) => ({ c, d: crow(from, c) })).filter((x) => x.d >= 15 && x.d <= MAX_SURVEY_MILES * 0.8).sort((a, b) => a.d - b.d).slice(0, 10);
+  const near = onMapCities(network.cities.values()).filter((c) => c.id !== from.id && !linked.has(c.id)).map((c) => ({ c, d: crow(from, c) })).filter((x) => x.d >= 15 && x.d <= MAX_SURVEY_MILES * 0.8).sort((a, b) => a.d - b.d).slice(0, 10);
   for (const { c } of near) {
     if (rr && surveyProblem(network, rr, state.projects, from.id, c.id, state.year)) continue;
     const s = survey(network, from.id, c.id, undefined, state.year, buildPrice(state));
@@ -64,7 +66,9 @@ function bestLine(state: RailGameState, from: City, roadId?: string): { to: stri
 function roadName(state: RailGameState, a: City, b: City): string {
   const taken = new Set([...worldOf(state).network.railroads.values()].map((r) => r.name));
   const word = isMania(state.scenarioId) ? 'Railway' : 'Railroad';
-  const forms = isMania(state.scenarioId)
+  const forms = isGermany(state.scenarioId)
+    ? [`${a.name}-${b.name} Railroad`, `${b.name}-${a.name} Railroad`, `${a.name}-${b.name} Joint Stock Railroad`]
+    : isMania(state.scenarioId)
     ? [`${a.name} and ${b.name} Railway`, `${a.name} and ${b.name} Junction Railway`, `${a.name}, ${b.name} and Direct Railway`, `${b.name} and ${a.name} Railway`]
     : [`${a.name} & ${b.name} Railroad`, `${a.name} and ${b.name} Rail Road`, `${a.name}, ${b.name} & Western Railroad`, `${b.name} & ${a.name} Railroad`];
   return forms.find((n) => !taken.has(n)) ?? `${a.name} & ${b.name} ${word} No. ${state.nextId}`;
@@ -80,7 +84,7 @@ export function promotersMonth(state: RailGameState, scenario: RailScenario, new
   const roads = Object.keys(state.companies).length;
   if (luck(state, 'found') >= foundingChance(roads)) return;
   // A baron with the money puts it up; otherwise the towns raise it among themselves.
-  const backers = scenario.barons.filter((b) => baronActive(state, b));
+  const backers = scenario.barons.filter((b) => !b.firm && baronActive(state, b));
   foundRoad(state, news, luck(state, 'baron') < 0.65 ? backers : []);
 }
 
@@ -119,7 +123,7 @@ export function foundRoad(state: RailGameState, news: RailNews[], offered: Baron
   const stake = Math.round(shares * (baron ? 0.5 : 0.15));
   if (baron) state.baronCash[baron.id] = (state.baronCash[baron.id] ?? 0) - stake * PAR;
   state.founded.push({
-    id, name, short: shortName(name), gauge: 'standard', chartered: state.year, control: baron ? `Founded by ${baron.name}` : 'Founded by local men',
+    id, name, short: shortName(name), gauge: newRoadGauge(state), chartered: state.year, control: baron ? `Founded by ${baron.name}` : 'Founded by local men',
     ...(baron ? { baron: baron.id } : {}), stock: capital, bonds: 0, insiders: stake / shares, condition: 1, segments: [],
     blurb: baron ? `A road ${baron.name} chartered in ${state.year} to join ${from.name} and ${to.name}.` : `A road the merchants of ${from.name} got up in ${state.year} to reach ${to.name}.`,
   });
@@ -130,8 +134,8 @@ export function foundRoad(state: RailGameState, news: RailNews[], offered: Baron
   };
   startLine(state, id, holder, from.id, to.id, line, line.cost * 1.15 - capital);
   news.push({ kind: 'building', railroad: id, text: (at ? `${at.lead} ` : '') + (baron
-    ? `${baron.name} charters the ${name} with ${`${cur()}${capital.toLocaleString('en-US')}`} of stock, half of it his own, to build from ${from.name} to ${to.name}, ${line.miles} miles.`
-    : `The merchants of ${from.name} charter the ${name}, ${cur()}${capital.toLocaleString('en-US')} of stock, to build ${line.miles} miles to ${to.name}.`) });
+    ? `${baron.name} charters the ${name} with ${`${coin(capital)}`} of stock, half of it his own, to build from ${from.name} to ${to.name}, ${line.miles} miles.`
+    : `The merchants of ${from.name} charter the ${name}, ${coin(capital)} of stock, to build ${line.miles} miles to ${to.name}.`) });
   return true;
 }
 

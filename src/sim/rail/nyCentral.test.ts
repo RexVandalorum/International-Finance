@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { eraOf } from './era';
-import { cur } from './money';
+import { coin, cur } from './money';
 import { bankOffers, getRailScenario, newRailGame, railStep, worldOf, type RailGameState } from './railGame';
 import { INSTRUMENTS, listed } from './exchange';
 import { BROKERS, houseOpen } from './broker';
@@ -32,7 +32,7 @@ describe('the New York Central scenario', () => {
     }
     for (const c of s.consolidations ?? []) for (const m of c.members) expect(roads.has(m.railroad), m.railroad).toBe(true);
     const served = new Set(s.railroads.flatMap((r) => r.segments.flatMap((x) => [x.from, x.to])));
-    for (const c of s.cities) expect(served.has(c.id) || c.town, c.id).toBe(true);
+    for (const c of s.cities) expect(served.has(c.id) || c.town || c.edge, c.id).toBe(true);
     for (const c of s.cities) expect(CENSUS[ID]![c.id], c.id).toHaveLength(4);
   });
 
@@ -65,7 +65,7 @@ describe('the New York Central scenario', () => {
     expect(nyc.segments.some((s) => s.to === 'buffalo' || s.from === 'buffalo')).toBe(true);
     // A share at par for every share, and fifty dollars on each hundred in bonds, sold for cash.
     expect(g.holdings['utica-schenectady']).toBe(held);
-    expect(g.news.some((n) => n.text.includes(`Your share of the premium bonds sells for ${cur()}${(held * 50).toLocaleString('en-US')}`))).toBe(true);
+    expect(g.news.some((n) => n.text.includes(`Your share of the premium bonds sells for ${coin(held * 50)}`))).toBe(true);
     expect(g.companies['utica-schenectady']!.bonds).toBeGreaterThan(9_000_000);
     expect(g.news.some((n) => n.text.includes('New York Central Railroad is organized'))).toBe(true);
   });

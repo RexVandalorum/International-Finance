@@ -2,7 +2,7 @@ import { BOARD, PLAYER } from './control';
 import { isGateway } from './era';
 import { riotNews } from './gaugeRiot';
 import { leaseAsk, leasedBy, leaseRental, signLease } from './leases';
-import { cur } from './money';
+import { coin } from './money';
 import { INTERCHANGE_PENALTY, roadPair, type Network } from './network';
 import { canManage, parOf, trailing, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
 import { pointMiles } from './towns';
@@ -224,7 +224,7 @@ function contestsMonth(state: RailGameState, network: Network, news: RailNews[])
       if (trunkValue(state, t, c.road, network) < bid) continue;
       c.bids[t] = bid;
       top = { trunk: t, bid };
-      raises.push(`the ${short(t)} ${raises.length ? 'answers with' : 'bids'} ${cur()}${bid.toFixed(2)}`);
+      raises.push(`the ${short(t)} ${raises.length ? 'answers with' : 'bids'} ${coin(bid, 2)}`);
     }
     const l = state.companies[c.road]!;
     const par = parOf(l);
@@ -275,8 +275,8 @@ function seekChicago(state: RailGameState, network: Network, news: RailNews[]): 
     const l = state.companies[best.road]!;
     const name = network.railroads.get(best.road)?.name;
     news.push(l.controller === PLAYER
-      ? { kind: 'advice', tab: 'railroads', railroad: best.road, text: `The ${network.railroads.get(t)?.name} offers to lease your ${name} for 999 years at ${cur()}${best.ask.toFixed(2)} a share a year, guaranteed, as part of its line to Chicago. Other trunks may bid against it. Take the best bid from the road's window when you like it.` }
-      : { kind: 'rivals', railroad: best.road, text: `The ${network.railroads.get(t)?.name} offers to lease the ${name}, at ${cur()}${best.ask.toFixed(2)} a share a year, for its line to Chicago.` });
+      ? { kind: 'advice', tab: 'railroads', railroad: best.road, text: `The ${network.railroads.get(t)?.name} offers to lease your ${name} for 999 years at ${coin(best.ask, 2)} a share a year, guaranteed, as part of its line to Chicago. Other trunks may bid against it. Take the best bid from the road's window when you like it.` }
+      : { kind: 'rivals', railroad: best.road, text: `The ${network.railroads.get(t)?.name} offers to lease the ${name}, at ${coin(best.ask, 2)} a share a year, for its line to Chicago.` });
   }
 }
 
@@ -407,7 +407,7 @@ export function trunksMonth(state: RailGameState, news: RailNews[]): void {
 export const RAILHEADS = ['buffalo', 'dunkirk', 'pittsburgh', 'wheeling', 'meadville'];
 
 /** Your roads and the roads they lease. */
-function yourLines(state: RailGameState, network: Network): Set<string> {
+export function yourLines(state: RailGameState, network: Network): Set<string> {
   const out = new Set<string>();
   for (const [id, c] of Object.entries(state.companies)) if (c.controller === PLAYER && network.railroads.has(id)) out.add(id);
   for (const id of [...out]) for (const l of leasedBy(state, id)) if (network.railroads.has(l)) out.add(l);
@@ -455,7 +455,7 @@ export function gatewayGoals(state: RailGameState): { label: string; value: stri
     {
       label: 'Kingmaker',
       value: exit
-        ? `The ${exit.name ?? network.railroads.get(exit.road)?.name ?? exit.road}, leased to the ${network.railroads.get(exit.trunk)?.short ?? exit.trunk} in ${exit.year}${exit.rental ? ` for ${cur()}${Math.round(exit.rental).toLocaleString('en-US')} a year` : ''}, ${exit.ratio.toFixed(1)} times what it earned`
+        ? `The ${exit.name ?? network.railroads.get(exit.road)?.name ?? exit.road}, leased to the ${network.railroads.get(exit.trunk)?.short ?? exit.trunk} in ${exit.year}${exit.rental ? ` for ${coin(exit.rental)} a year` : ''}, ${exit.ratio.toFixed(1)} times what it earned`
         : 'Not yet',
       tip: 'Let the trunk lines bid against each other for the lease of a road of yours, and take the best rental. The best price against what the road earned counts, even after the road is gone.',
     },
@@ -494,7 +494,7 @@ export function bidProblem(state: RailGameState, road: string, trunk: string): s
   const top = topBid(c)!;
   if (top.trunk === trunk) return 'Yours is the best bid.';
   const bid = top.bid + step(state, road);
-  if (state.companies[trunk]!.treasury < leaseRental(state, road, bid) / 4) return `Your treasury should hold a quarter's rental, ${cur()}${Math.round(leaseRental(state, road, bid) / 4).toLocaleString('en-US')}.`;
+  if (state.companies[trunk]!.treasury < leaseRental(state, road, bid) / 4) return `Your treasury should hold a quarter's rental, ${coin(leaseRental(state, road, bid) / 4)}.`;
   return null;
 }
 
@@ -512,7 +512,7 @@ export function raiseBid(state: RailGameState, road: string, trunk: string, news
   c.bids[trunk] = bid;
   c.quiet = 0;
   const { network } = worldOf(state);
-  news.push({ kind: 'rivals', railroad: road, text: `The ${network.railroads.get(trunk)?.short} bids ${cur()}${bid.toFixed(2)} a share a year for the lease of the ${network.railroads.get(road)?.name}.` });
+  news.push({ kind: 'rivals', railroad: road, text: `The ${network.railroads.get(trunk)?.short} bids ${coin(bid, 2)} a share a year for the lease of the ${network.railroads.get(road)?.name}.` });
 }
 
 /** Why you cannot answer a trunk's contract offer, or null. */

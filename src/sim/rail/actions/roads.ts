@@ -1,3 +1,5 @@
+import { answerInquiry, inquiryProblem } from '../boom';
+import { answerSale, saleProblem } from '../theSale';
 import { BRIEFS, railBoardHire } from '../boardHire';
 import {
   canTakeControl, controllerName,
@@ -9,6 +11,7 @@ import {
   SHELL_MARKUPS, payMix, termsFactor, type BuildSpec,
 } from '../building';
 import { laborPolicyProblem, setLaborPolicy } from '../labor';
+import { enroll, strike, type Association } from '../association';
 import { rateCap } from '../politics';
 import {
   candidates, leverValueOk, refreshSelf, setLeverValue, takePost, takePostProblem, POST_LABEL, POST_LEVERS, POSTS, SEVERANCE
@@ -22,8 +25,11 @@ import {
 import { orderWork, workProblem } from '../works';
 import { askFor, deferAsk, fundAsk } from '../worksOfficer';
 import { orderRegauge, regaugeProblem } from '../gauge';
+import { coalRateProblem, haulsAtPfennig, setCoalRate } from '../coalRate';
+import { askCrown, crownAskProblem } from '../crownStock';
+import { setWarOrder, warOrderProblem } from '../germanWars';
 import { bridgeAskFor, crossingProblem, deferCrossing, orderCrossing } from '../bridges';
-import { cur } from '../money';
+import { coin } from '../money';
 import { survey as surveyTown } from '../resources';
 import { worldOf, canManage, RATE_RANGE, noteOverrule, stopProblem, stopOptions, divisionOf, contractTermsOf, upgradeProblem, upgradeQuote, YEARLY_RATE_DRIFT, type RailGameState, type RailAction } from '../railGame';
 
@@ -88,7 +94,7 @@ export function roadsStep(state: RailGameState, action: RailAction): RailGameSta
       const nc = next.companies[action.railroad]!;
       nc.execs = { ...nc.execs, [action.post]: e };
       nc.overrides = (nc.overrides ?? []).filter((l) => !POST_LEVERS[action.post].includes(l));
-      next.news.push({ kind: 'control', text: `${e.name} takes office as ${POST_LABEL[action.post].toLowerCase()} of the ${worldOf(state).network.railroads.get(action.railroad)!.short}, at ${cur()}${e.salary.toLocaleString('en-US')} a year.` });
+      next.news.push({ kind: 'control', text: `${e.name} takes office as ${POST_LABEL[action.post].toLowerCase()} of the ${worldOf(state).network.railroads.get(action.railroad)!.short}, at ${coin(e.salary)} a year.` });
       return next;
     }
     case 'fire': {
@@ -145,6 +151,36 @@ export function roadsStep(state: RailGameState, action: RailAction): RailGameSta
       const cost = Math.round((upgradeQuote(state, action.railroad, action.from, action.to, action.kind) * termsFactor(terms)) / 1000) * 1000;
       const spec: BuildSpec = { ...DEFAULT_SPEC, double: action.kind === 'double', contractor: terms.contractor, ...(terms.markup ? { markup: terms.markup } : {}), ...(terms.mix ? { mix: terms.mix } : {}) };
       next.projects.push({ id: `p${next.nextId++}`, railroad: action.railroad, owner: PLAYER, from: seg.from, to: seg.to, miles: seg.miles, cost, spent: 0, stage: 'building', monthsLeft: 0, spec, upgrade: action.kind });
+      return next;
+    }
+    case 'askCrown': {
+      if (!['guarantee', 'shares', 'management'].includes(action.ask) || crownAskProblem(state, action.railroad, action.ask)) return state;
+      const next = structuredClone(state);
+      askCrown(next, action.railroad, action.ask, next.news);
+      return next;
+    }
+    case 'lasker': {
+      if ((action.answer !== 'settle' && action.answer !== 'stand') || inquiryProblem(state, action.answer)) return state;
+      const next = structuredClone(state);
+      answerInquiry(next, action.answer, next.news);
+      return next;
+    }
+    case 'answerSale': {
+      if (!['take', 'refuse', 'more'].includes(action.answer) || saleProblem(state, action.railroad, action.answer)) return state;
+      const next = structuredClone(state);
+      answerSale(next, action.railroad, action.answer, next.news);
+      return next;
+    }
+    case 'coalRate': {
+      if (typeof action.on !== 'boolean' || coalRateProblem(state, action.railroad) || haulsAtPfennig(state, action.railroad) === action.on) return state;
+      const next = structuredClone(state);
+      setCoalRate(next, action.railroad, action.on, next.news);
+      return next;
+    }
+    case 'warOrder': {
+      if ((action.order !== 'army' && action.order !== 'trade') || warOrderProblem(state, action.railroad)) return state;
+      const next = structuredClone(state);
+      setWarOrder(next, action.railroad, action.order);
       return next;
     }
     case 'orderWork': {
@@ -223,17 +259,21 @@ export function roadsStep(state: RailGameState, action: RailAction): RailGameSta
       const np = next.pools.find((p) => p.id === action.pool)!;
       np.invited = np.invited.filter((id) => id !== action.railroad);
       if (action.type === 'joinPool') {
-        np.members.push(action.railroad);
+        if (np.assoc) enroll(next, np as Association, action.railroad);
+        else np.members.push(action.railroad);
         const rr = worldOf(state).network.railroads.get(action.railroad)!;
         next.companies[action.railroad]!.rateIndex = (rr.rateIndex ?? 1) * Math.pow(YEARLY_RATE_DRIFT, Math.max(0, state.year - worldOf(state).scenario.startYear));
-        next.news.push({ kind: 'pool', text: `Your ${rr.short} joins the pool and charges the standard tariff. Cutting below it will break the pool.` });
+        next.news.push({ kind: 'pool', text: `Your ${rr.short} joins the pool and charges the standard tariff. ${np.assoc ? `It is allotted ${((np.assoc.allot[action.railroad] ?? 0) * 100).toFixed(1)}% of the traffic the members compete for.` : 'Cutting below it will break the pool.'}` });
       }
       return next;
     }
     case 'leavePool': {
       if (!canManage(state, action.railroad) || !state.pools.some((p) => p.members.includes(action.railroad))) return state;
       const next = structuredClone(state);
-      for (const p of next.pools) p.members = p.members.filter((id) => id !== action.railroad);
+      for (const p of next.pools) {
+        if (p.assoc && p.members.includes(action.railroad)) strike(next, p as Association, action.railroad);
+        else p.members = p.members.filter((id) => id !== action.railroad);
+      }
       next.pools = next.pools.filter((p) => p.members.length >= 2);
       return next;
     }

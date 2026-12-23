@@ -101,7 +101,7 @@ export function GameMenu({ game, snapshot, saveNotice, onNew, onLoad, onBiograph
   return (
     <>
       <details className="game-menu" ref={menu}>
-        <summary aria-label={saveNotice ? "Game menu — save warning" : "Game menu"} data-tip={saveNotice ?? "Game menu to save, load and set options"}><Icon name="menu" size={18} />{saveNotice && <strong aria-hidden="true">!</strong>}</summary>
+        <summary aria-label={saveNotice ? "Game menu, with a save warning" : "Game menu"} data-tip={saveNotice ?? "Game menu to save, load and set options"}><Icon name="menu" size={18} />{saveNotice && <strong aria-hidden="true">!</strong>}</summary>
         <div className="game-menu-pop" role="menu">
           {saveNotice && <p className="small" role="status">{saveNotice}</p>}
           <button role="menuitem" onClick={() => open('new')}>Start a new game</button>

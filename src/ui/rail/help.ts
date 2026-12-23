@@ -210,8 +210,57 @@ export const HELP = {
   },
   pools: {
     title: 'Pools',
-    game: 'Agreements among rival roads to share traffic or hold rates. A pool ends rate wars and raises earnings, but members cheat and pools break. Members charge the standard tariff, and a member who cuts its rates breaks the pool.',
+    game: 'Agreements among rival roads to share traffic or hold rates. A pool ends rate wars and raises earnings, but members cheat and pools break. Members charge the standard tariff, and a member who cuts its rates breaks the pool. In the South a pool of the whole region forms in 1875. It divides the traffic its members compete for by allotment, and a road that carries more than its part pays half the excess to those that carried less. Every January the allotments move toward what each road carried in the year, so a member who draws freight with secret rebates does well by it, until the inspectors read his waybills. Then he loses his deposit and is out for two years, with the others cutting rates against him.',
     history: 'The trunk lines formed pools on Chicago and New York traffic through the 1870s. The Interstate Commerce Act of 1887 made pooling illegal.',
+  },
+  holding: {
+    title: 'Holding companies',
+    game: 'A company that runs no trains and buys the control of roads that do. It bids for the block of shares a road\'s directors hold, at a premium, and takes the chair with it. While its bid is out you may bid higher, and either it raises you or the block is yours. It buys your shares too, and gives the most for the chair of a road you run. With a tenth of its own stock you are a partner. It then leaves your roads alone and goes after the road you name. If you are not, it may buy into a road of yours in the market, unless you hold the majority. When its money runs out it sells its roads one at a time, well under the market, to whoever comes first.',
+    history: 'The Pennsylvania Railroad\'s officers had a charter for the Southern Railway Security Company in 1871 and bought into the roads from Richmond to Atlanta through it before the panic of 1873. The Richmond Terminal company gathered thousands of miles more on borrowed money and failed in 1892. J. P. Morgan made the Southern Railway out of what was left.',
+  },
+  morgan: {
+    title: 'Mr. Morgan\'s terms',
+    game: 'From the spring of 1892 a Southern road that falls into receivership stays there until J. P. Morgan makes a plan for it. His plans begin in June 1893. Each one asks so many dollars on every share, and a share nobody has paid on when his books close is canceled. The road\'s debt is cut to what it can carry, its bondholders take stock for the rest, and his trustees vote all the shares for five years, so you keep your stake and lose the chair, and they pay no dividends. In the meantime the shares sell at a discount, and anyone who buys them and pays the assessment has a part of what comes after. In June 1894 he joins his roads into the Southern Railway.',
+    points: ['A bankrupt road put up for a foreclosure sale goes to the highest bidder and never reaches him', 'A road that stays out of receivership owes him nothing'],
+    history: 'The Richmond Terminal\'s committees begged Morgan to take it on, and he refused until every one of them put its securities in his hands. His plan of May 1893 made one company of more than thirty. The Southern Railway opened its books in 1894 with about 4,400 miles, and he, Charles Lanier and George F. Baker voted its stock for years.',
+  },
+  crown: {
+    title: 'The Crown',
+    game: 'Prussia takes a seventh of the stock of a road it wants built, and promises the other shareholders three and a half percent a year. When the road earns less, the Crown makes up the dividend, so its shares sell and its bonds are trusted. In return the Crown votes its shares, for you while Berlin likes you and against you when it does not, and takes a third of what the road earns above five percent. After three years running of making up the dividend it may take over the management. You keep your shares and lose the chair.',
+    points: ['The first three years of a guarantee are not counted against a road', 'From 1853 the railroad tax buys the Crown more shares each January, unless the chamber says otherwise', 'The King sells cheaply when he needs money, as he did before the war of 1866', 'To have a road back you must own most of the shares the Crown does not, have friends in Berlin, and repay what it laid out'],
+    history: 'The Prussian railroad fund of 1842 paid for the guarantees that built the Cologne and Minden, the Lower Silesian and the Upper Silesian. August von der Heydt, minister of trade from 1848 to 1862, used them to bring one road after another under the state. In July 1865 the Cologne and Minden bought off the Crown\'s right to purchase it for thirteen million thalers, which paid for a war.',
+  },
+  founders: {
+    title: 'The founders\' years',
+    game: 'From June 1870 to October 1873 you can let a whole new line to a general contractor. He asks 60% more than local contractors, and takes all of it in new shares at par, so no cash leaves the treasury. He sells the shares as he gets them, which presses on the price, and your part of the votes shrinks with every one. The track he leaves is poor. While the fever lasts the public overpays for any road that has not opened yet, and after the crash it will hardly have one as a gift. In March 1873 a commission reads the contracts you signed. In October the contractors fail, and what they have not finished must be built for cash.',
+    history: 'Prussia founded more joint-stock companies in 1871, 1872 and 1873 than in the whole century before. Bethel Henry Strousberg had shown them how a railroad could be built without money. The shares of the companies founded in those years lost about half their value in twelve months.',
+  },
+  purchase: {
+    title: 'The state buys the railroads',
+    game: 'From the summer of 1879 the minister, Maybach, writes to the private railroads of Prussia in groups, and offers their shareholders four percent consols. He pays by the dividend, last year\'s before the rest, and marks a road down for worn track. A sale needs two thirds of the votes, so more than a third of the shares can stop it. Then the chamber must vote the money. If the bill is beaten no letters go out until after the next election, and the next bill has every road in it that is due.',
+    points: ['A road with a letter out rises toward the offer, so shares bought early can be sold to the state', 'Bismarck has staked himself on the bill, so your moves on it count for half, and the same move made again for half of that', 'What the chamber thinks of you, what the public thinks, and who sits in it all count before the first speech', 'A road that refuses while the state buys the rest loses up to a tenth of its traffic', 'From 1887 a bill that passes takes roads over thirty years old whether they like it or not', 'Private railroads last if more than half of Prussia\'s private miles of 1879 are private at the end of 1889'],
+    history: 'The first act passed on December 20, 1879, by 216 votes to 160 in the lower house and 60 to 31 in the upper. It bought four companies and more than two thousand miles for over a thousand million marks. By 1887 hardly a main line in Prussia was left in private hands. No purchase bill was ever beaten.',
+  },
+  staff: {
+    title: 'The General Staff',
+    game: 'When a war is looked for, the Staff in Berlin draws up a timetable for every army corps and grades the lines on it, from A, ready, to D, which will jam. Second track, good order and bridges in place of ferries raise a grade, and the state pays a quarter of the cost of second track on the miles it needs. When the army mobilizes, ordinary trains stop for some weeks, the army pays a fixed rate below what you would have earned, and the track wears.',
+    points: ['A road that is on time makes you friends in Berlin and raises your standing', 'A road that jams is paid half, and Berlin remembers it', 'Putting the army first helps a poor line through. Keeping trade moving earns more and risks a jam'],
+    history: 'Moltke had studied railroads since 1843 and held stock in one. In 1866 five lines carried nearly two hundred thousand men to Saxony and Silesia in three weeks. In 1870 nine lines carried more than twice as many to the Rhine in eighteen days, and the French, with better lines and no timetable, never caught up.',
+  },
+  gaugeDay: {
+    title: 'The South\'s gauge',
+    game: 'Roads in Virginia and North Carolina run on the standard gauge, and nearly all the rest of the South on five feet. Freight that crosses from one to the other is unloaded and loaded again, which costs money and sends shippers another way. In the summer of 1885 the roads agree to change together. A change of gauge ordered between then and the last day of May 1886 costs less than a third of what it does alone, takes up to six months to prepare, so it should be let by December, and then waits for the day. On that day every road that has paid goes over at once. A road that has not is cut off, and no neighbor takes its cars until it changes.',
+    history: 'On May 31 and June 1, 1886 the Southern roads moved one rail three inches on more than 13,000 miles of line. The spikes had been half drawn and the new ones set beforehand. It cost under a hundred dollars a mile, besides what had been spent on engines and cars.',
+  },
+  cotton: {
+    title: 'The cotton season',
+    game: 'Cotton is most of what the Southern roads carry. The bales reach the depots in September, the cars are full from October to February, and the summer is slack, so a road needs money put by to reach the fall. The papers tell the size of each crop in September. Farmers plant more after a winter of high prices and less after a poor one. When the crop brings good money the cotton towns buy more and grow faster, and when it does not they stop.',
+    history: 'Middling cotton brought 43 cents a pound in New York in 1866, 12 cents in 1880 and 7 in 1894. The South grew more every year and was paid less for it.',
+  },
+  newSouth: {
+    title: 'New South industry',
+    game: 'As the years go by new trades come to Southern towns, and each is marked on the map when it does. From then works of that kind may be founded there, by you or by others. They are phosphate at Charleston and later Ocala, coal at Knoxville, iron at Birmingham, where the coal is at hand too, tobacco at Durham and Winston, cotton mills in the Piedmont, pine at Waycross and Brookhaven, and resort hotels in the mountains and in Florida. Lots in a town bought before its trade arrives are the cheapest.',
+    history: 'Birmingham was a cornfield in 1870 and had 26,000 people in 1890. Flagler\'s Ponce de Leon opened at St. Augustine in January 1888 and Plant\'s Tampa Bay Hotel in 1891.',
   },
   lobbyist: {
     title: 'Your lobbyist',
@@ -221,6 +270,11 @@ export const HELP = {
   debates: {
     title: 'Before the legislatures',
     game: 'Charters and bills now before Congress and the state houses. Click a bill to work it. Testify, buy space in the papers, give dinners (your lobbyist makes them go further), or keep a member on retainer, who leans every bill in that house your way for a year. Each agent adds a move. Your newspaper man takes the bill up in his paper, your attorney drafts amendments (a bad law passed with them lapses in two years), your detective finds something on the chairman, and your guards pack the gallery. The rougher moves can come out, and then the votes swing the other way. A state house where your roads run takes up a railroad bill now and then. Aid acts, right-of-way acts and general railroad laws help you, while taxes on earnings, stock-killing laws and anti-pass laws do not. From a state\'s own page you can have a friendly member bring in a bill of yours, or a repeal of a law you dislike, if you keep a lobbyist or have friends there.',
+  },
+  stateAid: {
+    title: 'Endorsed bonds',
+    game: 'In Reconstruction the Southern states put their names on railroad bonds, so much for every mile of new line in the state. Ask a house for it from the state\'s tile here or its own page. The bonds sell near par as each ten miles is certified, and the road owes the interest. If the road fails, the state takes it and has it sold. The endorsement lasts as long as the Republicans hold the house. When the Democrats take it they endorse no more, and a debt commission goes through what is out. It honors the bonds of a road that built what it said, scales down doubtful ones to half, and repudiates the rest, which leaves the road owing them alone with no banker to turn to. Miles certified early and a president\'s cut both count against you. You can work the commission like any bill, and before the state changes hands you may put money behind either side.',
+    history: 'Alabama endorsed at $16,000 a mile and settled at a fraction. Georgia repudiated its endorsements in 1872 and wrote the repudiation into its constitution in 1877. North Carolina\'s special tax bonds were repudiated in 1879.',
   },
   bosses: {
     title: 'The bosses',
@@ -306,6 +360,15 @@ export const HELP = {
     title: 'Conditions',
     game: 'Each box is one market. Click it for a window with its figures and a chart you can turn. Agriculture shows the year\'s harvest, exports and imports for each crop, and lets you chart prices, dealings and trade together. The state of trade, the money market and the harvest. Good times raise traffic and share prices, but they also stretch the money market. Call money grows more costly, gold goes out, a bank or two shuts, and if the boom runs on it ends in a panic. The Money Market news prints each warning once, so a careful reader can be in cash before the break. The crop reports of June and August say roughly what the harvest will be, and September tells the truth, and the grain trade runs heavy or light on it for a year. In a slump the barons open rate wars sooner, and a road that cannot earn its interest is sold under foreclosure, which waters its stock and lightens its debt.',
     history: 'The Panic of 1873, set off by the failure of Jay Cooke & Company, began a depression that lasted until 1879.',
+  },
+  goods: {
+    title: 'Goods by region',
+    game: 'What a ton of grain, coal or pig iron fetches at each trade center, and what is in store there. Each town trades at the center nearest to it. Farms, mines and furnaces fill the stores, people and works draw them down, and merchants carry a good wherever it fetches more than it costs at home and the freight there. Prices rise where the stores run low. When the lakes and canals freeze, grain piles up in the West and grows costly in the East. The freight counted is what the railroads charge now, so cheap rates bring two markets closer together. Click a market for its month line by line. Grain and coal on the railroads follow these markets. A big crop, a cheap market at one end, a costly one at the other or a cut in rates sends more over the line. What the roads have no room for waits in store, so it grows cheaper where it is and more costly where it was going. Your works still sell at the country\'s price.',
+    history: 'Chicago\'s Board of Trade dates from 1848.',
+  },
+  carsWanted: {
+    title: 'Grain and coal',
+    game: 'What shippers offered this road last month and what it carried. How much they have to send depends on the crop, the mines and the prices at each end, which are under Goods in Markets. Grain and coal take the room other freight and the passengers leave. A division takes no more once it is a quarter over what its track should carry. A strike or a lost bridge turns much of it away as well. Shippers then try the next road, and the boats if the water is open, and the rest waits. A second track, a new bridge or better engines win it back.',
   },
   barons: {
     title: 'The barons',

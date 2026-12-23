@@ -1,11 +1,13 @@
 import type { Rng } from '../rng';
 import { hash } from './executives';
-import { isMania } from './era';
+import { isGermany, isMania } from './era';
 import { railroadsAt } from './network';
-import { cur } from './money';
+import { coin } from './money';
+import { tradeToCome } from './newSouth';
 import { RUSH_MONTHS } from './growth';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 import type { City, Industry } from './types';
+import { onMapCities } from './edgeTowns';
 
 // What lies under the country. Here and there a town no one yet counts a
 // coal town stands over a seam, a brine spring or an oil pool, or in good
@@ -22,7 +24,8 @@ export type Deposit = Extract<Industry, 'coal' | 'oil' | 'iron' | 'salt' | 'lumb
 /** A strike: a deposit found at a town. */
 export interface Find {
   city: string;
-  industry: Deposit;
+  /** A deposit, or in the South a trade that came to the town on its date (newSouth.ts). */
+  industry: Deposit | 'phosphate' | 'tobacco' | 'mills' | 'resort';
   year: number;
   month: number;
   /** Found by a party of yours, and kept quiet until this month (counted as year * 12 + month - 1). */
@@ -64,6 +67,15 @@ function likely(c: City, scenarioId: string): Deposit[] {
     if (c.state === 'Wales' || c.state === 'Scotland' || (north && c.hilly)) out.push('coal');
     if (c.hilly) out.push('iron');
     if (c.lat > 52.9 && c.lat < 53.4 && c.lon > -2.9 && c.lon < -2.1) out.push('salt');
+    return out;
+  }
+  if (isGermany(scenarioId)) {
+    // Germany: the Ruhr, Aachen, the Saar, Saxony and the two Silesian fields for coal, the ore of the hills, the salt between the Harz and Halle and in the Alps, and the forests.
+    const within = (w: number, e: number, s: number, n: number) => c.lon >= w && c.lon <= e && c.lat >= s && c.lat <= n;
+    if (within(6.6, 8, 51.35, 51.75) || within(5.9, 6.4, 50.7, 50.95) || within(6.6, 7.3, 49.1, 49.5) || within(12.2, 13.8, 50.65, 51.05) || within(15.9, 16.6, 50.5, 50.9) || within(18.3, 19.3, 49.9, 50.5)) out.push('coal');
+    if (within(7.4, 9, 50.3, 51.2) || within(18.3, 19.2, 50.3, 50.7) || within(11.4, 12.2, 49.2, 49.9) || within(10, 11, 51.5, 52.2)) out.push('iron');
+    if (within(10.8, 12.2, 51.2, 52.1) || within(12.6, 13.2, 47.5, 47.9) || within(10.2, 10.6, 53.1, 53.4)) out.push('salt');
+    if (c.hilly || c.lon > 16.5) out.push('lumber');
     return out;
   }
   // Indiana's coal lies in the southwest of the state.
@@ -111,12 +123,17 @@ export function surveyCost(state: Pick<RailGameState, 'costLevel'>): number {
   return Math.round((SURVEY_COST * state.costLevel) / 100) * 100;
 }
 
+/** What a town lives by, in the middle of a sentence. */
+export const INDUSTRY_WORD: Record<Industry, string> = {
+  oil: 'oil', coal: 'coal', iron: 'iron', lumber: 'lumber', salt: 'salt', stockyards: 'stockyards', phosphate: 'phosphate', tobacco: 'tobacco', mills: 'cotton mills', resort: 'hotels',
+};
+
 /** Why you cannot send a party to look over this town, or null if you can. */
 export function surveyProblem(state: RailGameState, cityId: string): string | null {
   if (state.finished) return 'The game is over.';
   const city = worldOf(state).network.cities.get(cityId);
   if (!city) return 'No such place.';
-  if (city.industry) return `${city.name} already lives by its ${city.industry === 'stockyards' ? 'stockyards' : city.industry}.`;
+  if (city.industry) return `${city.name} already lives by its ${INDUSTRY_WORD[city.industry]}.`;
   if (findAt(state, cityId)) return 'It has been found already.';
   if (state.surveyed?.includes(cityId)) return 'Your party has looked it over already.';
   if (city.population > SEARCHED_ABOVE) return 'A city this size was looked over long ago.';
@@ -130,7 +147,7 @@ export function survey(state: RailGameState, cityId: string, news: RailNews[]): 
   const city = worldOf(state).network.cities.get(cityId)!;
   state.cash -= surveyCost(state);
   (state.surveyed ??= []).push(cityId);
-  const d = depositAt(state.seed, state.scenarioId, city);
+  const d = tradeToCome(state, cityId) ? null : depositAt(state.seed, state.scenarioId, city);
   if (!d || !workable(d, state.year)) {
     news.push({ kind: 'personal', tab: 'industry', text: `Your prospectors go over the country round ${city.name} with picks, drills and a geologist from the college, and find nothing worth the working.` });
     return null;
@@ -152,7 +169,7 @@ function strikeNews(d: Deposit, town: string): string {
 }
 
 /** Fortune seekers pour into a town once a strike is known. */
-function startRush(state: RailGameState, city: string): void {
+export function startRush(state: RailGameState, city: string): void {
   if (state.cityGrowth) (state.cityGrowth.rush ??= {})[city] = RUSH_MONTHS;
 }
 
@@ -167,12 +184,12 @@ export function resourcesMonth(state: RailGameState, rng: Rng, news: RailNews[])
     if (worked || f.secretUntil <= now || rng.chance(LEAK_ODDS)) {
       delete f.secretUntil;
       const town = network.cities.get(f.city)?.name ?? f.city;
-      news.push({ kind: 'event', tab: 'industry', text: `${worked ? 'Your works there give it away. ' : 'Word gets out. '}${strikeNews(f.industry, town)}` });
+      news.push({ kind: 'event', tab: 'industry', text: `${worked ? 'Your works there give it away. ' : 'Word gets out. '}${strikeNews(f.industry as Deposit, town)}` });
       startRush(state, f.city);
     }
   }
-  for (const c of network.scenario.cities) {
-    if (findAt(state, c.id)) continue;
+  for (const c of onMapCities(network.scenario.cities)) {
+    if (findAt(state, c.id) || tradeToCome(state, c.id)) continue;
     const d = depositAt(state.seed, state.scenarioId, c);
     if (!d || !workable(d, state.year)) continue;
     const odds = FIND_ODDS * (railroadsAt(network, c.id).length ? RAILROAD_FINDS : 1);
@@ -185,5 +202,5 @@ export function resourcesMonth(state: RailGameState, rng: Rng, news: RailNews[])
 
 /** The cost of a party, in words, for the button. */
 export function surveyWords(state: RailGameState): string {
-  return `${cur()}${surveyCost(state).toLocaleString('en-US')}`;
+  return `${coin(surveyCost(state))}`;
 }

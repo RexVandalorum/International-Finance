@@ -2,6 +2,7 @@ import type { Baron, City, Railroad, RailScenario } from '../types';
 import { CENSUS } from '../growthData';
 import { between, GATEWAY_TOWNS } from './gatewayTowns';
 import { indiana1840 } from './indiana1840';
+import { edgeLinesOf, edgeTownsOf } from './edgeTowns';
 
 // The Gateway to Chicago: the Old Northwest, 1847 to 1874.
 //
@@ -43,7 +44,7 @@ const LEFT_OUT = [
 ];
 const FEVER_CENSUS = CENSUS['indiana-1840'] ?? {};
 
-const fever: City[] = indiana1840.cities.filter((c) => (!c.town || c.population >= 700 || RAILROAD_TOWNS.includes(c.id)) && !LEFT_OUT.includes(c.id)).map((c) => {
+const fever: City[] = indiana1840.cities.filter((c) => !c.edge && (!c.town || c.population >= 700 || RAILROAD_TOWNS.includes(c.id)) && !LEFT_OUT.includes(c.id)).map((c) => {
   const row = FEVER_CENSUS[c.id];
   const grown = row ? between(row, [1840, 1850, 1860, 1870], 1847) / row[0]! : 1.3;
   const population = Math.max(50, Math.round((c.population * grown) / 100) * 100);
@@ -237,7 +238,8 @@ export const gateway1847: RailScenario = {
   startingCash: 150_000,
   buildCost: 0.55,
   opening: 'Chicago has no railroad, the trunk lines are still east of the mountains, and the West is served by its rivers and a handful of little local roads.',
-  cities,
+  cities: [...cities, ...edgeTownsOf('gateway-1847')],
+  edgeLines: edgeLinesOf('gateway-1847'),
   railroads: lines1847,
   barons,
   census: 1847,

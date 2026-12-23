@@ -1,13 +1,16 @@
+import { distinctOfficerOffers, newOfficerPortrait } from './npcPortraits';
+import type { PaintedPortrait } from './portraitDesign';
 import { priced } from './prices';
 import { nextCondition, PLAYER, UPKEEP_FOR, type Maintenance } from './control';
 import { rateCap } from './politics';
 import { PAR, RATE_RANGE, standardRate, trailing, type CompanyState, type RailGameState, type RailNews } from './railGame';
 import type { TraitId } from './traits';
-import { cur } from './money';
+import { coin } from './money';
 import { aggrieved, groupPay, LABOR_COST_SHARE, laborCostFactor, laborMorale } from './labor';
 import { officerWorksBudget } from './worksOfficer';
 import { drawBackground, drawTraits, fx, roadFx, type OfficerTraitId } from './officerTraits';
-import { officerName } from './officerNames';
+import { officerIdentity, type Identity } from './officerNames';
+import { originOfName } from './peopleOrigins';
 import { behind, EQUIPMENT_PARTS, FACILITIES_PARTS, frontier as frontierOf, plantMorale, type Budget, type TechPart } from './technology';
 
 // The men who run a railroad for you. You set every lever yourself until you
@@ -151,6 +154,8 @@ const TEMPERS = {
 } as const;
 
 export interface Executive {
+  /** Cosmetic only, absent on legacy or self-held posts. */
+  portrait?: PaintedPortrait;
   name: string;
   post: Post;
   temper: string;
@@ -284,7 +289,10 @@ export function temperText(post: Post, temper: string): string {
 }
 
 /** A man who would take the post, drawn from a key: his age and years first, then his skill, which the years raise, and his traits. */
-export function makeOfficer(state: Pick<RailGameState, 'year' | 'scenarioId' | 'priceDrift'>, key: string, name: string, post: Post, i: number, payScale = 1): Executive {
+export function makeOfficer(state: Pick<RailGameState, 'year' | 'scenarioId' | 'priceDrift'>, key: string, who: string | Identity, post: Post, i: number, payScale = 1): Executive {
+  // A bare name (tests, old callers) is given the origin its surname belongs to.
+  const id: Identity = typeof who === 'string' ? { name: who, origin: originOfName(who, state.scenarioId), faceKey: key, slot: 0 } : who;
+  const name = id.name;
   const list = tempers(post);
   const b = drawBackground((salt) => hash(`${key}|bg-${salt}`));
   // Talent and the years each count: a green man is rarely first rate, an old hand rarely poor.
@@ -300,6 +308,7 @@ export function makeOfficer(state: Pick<RailGameState, 'year' | 'scenarioId' | '
     hired: state.year,
     age: b.age,
     years: b.years,
+    portrait: newOfficerPortrait(state.scenarioId, id, b.age),
     ...(traits.length ? { traits } : {}),
     ...(post === 'president' ? (() => { const t = PRESIDENT_TRAITS[Math.floor(hash(key + 'trait') * PRESIDENT_TRAITS.length)]!; return t.trait ? { trait: t.trait } : {}; })() : {}),
   };
@@ -309,7 +318,7 @@ export function makeOfficer(state: Pick<RailGameState, 'year' | 'scenarioId' | '
 
 /** Three men who would take the post this year. */
 export function candidates(state: RailGameState, railroad: string, post: Post): Executive[] {
-  return [0, 1, 2].map((i) => makeOfficer(state, `${state.seed}|${railroad}|${post}|${state.year}|${i}`, officerName(state.scenarioId, `${state.seed}|${railroad}|${post}|${state.year}`, i), post, i));
+  return distinctOfficerOffers(state, [0, 1, 2].map((i) => makeOfficer(state, `${state.seed}|${railroad}|${post}|${state.year}|${i}`, officerIdentity(state.scenarioId, `${state.seed}|${railroad}|${post}|${state.year}`, i, state.year), post, i)));
 }
 
 /** A man hired before officers had ages: give him one, and traits if he had none, from his name. Mutates him. */
@@ -417,7 +426,7 @@ export function workforceMonth(state: RailGameState, names: Record<string, strin
       const cost = Math.round((10_000 + hash(`${state.seed}|${id}|${state.year}|${state.month}|sabotage-cost`) * 30_000) / 1000) * 1000;
       c.treasury -= cost;
       c.condition = Math.max(0.2, c.condition - 0.02);
-      news.push({ kind: 'event', railroad: id, text: `Someone has pulled spikes and fouled switches on your ${names[id] ?? id}. The men say nothing. Repairs cost ${cur()}${cost.toLocaleString('en-US')}.` });
+      news.push({ kind: 'event', railroad: id, text: `Someone has pulled spikes and fouled switches on your ${names[id] ?? id}. The men say nothing. Repairs cost ${coin(cost)}.` });
     }
   }
 }

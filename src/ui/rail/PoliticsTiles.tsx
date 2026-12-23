@@ -1,7 +1,7 @@
-import { isMania } from '../../sim/rail/era';
+import { inNation } from '../../sim/rail/era';
 import { BILLS, federalProblem, MOVE_ORDER, type FederalMove } from '../../sim/rail/federal';
 import { FAVOURS, iousIn } from '../../sim/rail/favours';
-import { stateMoveProblem } from '../../sim/rail/stateBills';
+import { houseWords, stateMoveProblem } from '../../sim/rail/stateBills';
 import { arrestChance, CONTEMPT_FINE, judgmentDue, payProblem, quashCost, quashProblem, saleableAssets, suitWinChance } from '../../sim/rail/legal';
 import { debates, projectCost, projectOdds, projectProblem, projectsFor, type Debate, type ProjectKind } from '../../sim/rail/lobbyist';
 import type { Network } from '../../sim/rail/network';
@@ -14,6 +14,8 @@ import { ActionTiles, bullets, type ActionTile } from './ActionTiles';
 import { Help, IconButton, tipIcon, type IconName } from './Icons';
 import { BillCard, MOVE_ICON, StateBillCard } from './LegislaturesPanel';
 import { shortName } from './LegislatureMap';
+import { hasEndorsements } from '../../sim/rail/endorsements';
+import { southTiles } from './StateAid';
 import { OddsMarks, tipOdds } from './OddsMarks';
 import { Favours, PROJECT_ICON, ProjectList, type ProjectForm } from './LobbyPanel';
 
@@ -67,7 +69,7 @@ function billTile(network: Network, game: RailGameState, act: (a: RailAction) =>
   return {
     id, kind: 'bill', icon: DEBATE_ICON[d.kind], title: d.title,
     sub: <><span className="tile-state">{where}</span>{d.waiting ? ' · waiting' : d.odds !== undefined ? <> <OddsMarks odds={d.odds} /></> : ''}</>,
-    tip: bullets(`Before ${federal ? CONGRESS : `the ${d.body} house`}`, d.detail,
+    tip: bullets(`Before ${houseWords(d.body)}`, d.detail,
       d.kind === 'charter' ? (d.mine ? 'Your charter' : 'A rival charter') : d.kind === 'granger' ? 'A rate law' : null,
       d.waiting && 'Waits for the bill before it',
       moves.length > 0 && moves.map((m) => tipIcon(MOVE_ICON[m])).join(' '),
@@ -285,12 +287,13 @@ export function PoliticsTiles({ network, game, act }: { network: Network; game: 
   const tiles = [
     ...debates(game).map((d) => billTile(network, game, act, d)),
     ...routeBillTiles(network, game, act),
+    ...southTiles(network, game, act),
     favoursTile(game, act),
     ...lawTiles(network, game, act),
   ];
   return (
     <section className="panel politics-tiles">
-      <h2>{isMania(game.scenarioId) ? 'Parliament and the Courts' : 'The Houses and the Courts'}<Help topic="debates" /><Help topic="law" /></h2>
+      <h2>{inNation(game.scenarioId, 'The Houses and the Courts', 'Parliament and the Courts', 'The Governments and the Courts')}<Help topic="debates" /><Help topic="law" />{hasEndorsements(game) && <Help topic="stateAid" />}</h2>
       <ActionTiles tiles={tiles} label="Bills, favors and the law" className="politics-row" menu />
     </section>
   );

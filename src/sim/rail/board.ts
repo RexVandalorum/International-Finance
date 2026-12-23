@@ -1,7 +1,7 @@
 import { directorRepaid } from './directorLoans';
 import { askConsent, consentPending } from './stateBills';
 import { retireBonds, bondLedger, RETIRE_PREMIUM } from './banks';
-import { blockHeld, canvassCost, CANVASS_SWING, COMMITTEE_LOOT, controllerName, countVotes, LOOT_FADE, lootShare, poorResults, PLAYER, BOARD } from './control';
+import { blockHeld, canvassCost, CANVASS_SWING, COMMITTEE_LOOT, controllerName, countVotes, inTrust, LOOT_FADE, lootShare, poorResults, PLAYER, BOARD } from './control';
 import { barred } from './darkArts';
 import { hash } from './executives';
 import { offence, SUIT_MONTHS, suitVenue, statesOf } from './legal';
@@ -11,7 +11,7 @@ import { baronActive } from './rivals';
 import { splitWords } from './scrip';
 import { closelyHeld, creditDividend, MONTH_NAMES, rescaleHolding, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
 import type { RailScenario } from './types';
-import { cur } from './money';
+import { coin } from './money';
 
 // The board of directors. Every road's board sits once a year, in the month
 // of its annual meeting. Where you run the road, or hold a twentieth of its
@@ -53,7 +53,7 @@ export const MOTIONS: Record<Motion, { label: string; blurb: string }> = {
   merge: { label: 'Offer a merger', blurb: 'Offer for a connecting road of the same gauge, at 15% over the market, in treasury cash, the proceeds of a bond issue, this road\'s shares, or a mixture. The other board must accept, and likes money better than paper.' },
 };
 
-const money = (n: number) => `${cur()}${Math.round(n).toLocaleString('en-US')}`;
+const money = (n: number) => `${coin(n)}`;
 
 function stake(state: RailGameState, id: string): number {
   const c = state.companies[id];
@@ -241,7 +241,7 @@ export function electBoard(state: RailGameState, id: string, news: RailNews[]): 
 /** Each meeting closes at the month's end: a vote nobody called is held then. Mutates the state. */
 export function closeMeetings(state: RailGameState, news: RailNews[]): void {
   for (const [id, c] of Object.entries(state.companies)) {
-    if (c.meetingMonth !== state.month || c.receivership > 0) continue;
+    if (c.meetingMonth !== state.month || c.receivership > 0 || inTrust(state, c)) continue;
     if (!voted(state, id) && (c.controller === PLAYER || c.challenge || onBoard(state, id))) electBoard(state, id, news);
     c.canvassed = false;
     c.challenge = false;
@@ -529,13 +529,13 @@ export function motionProblem(state: RailGameState, id: string, motion: Motion, 
     if (!(SPLIT_RATIOS as readonly number[]).includes(k)) return 'Choose three for two, two for one or three for one.';
     if (done(c, state.year, 'reverseSplit')) return 'The board has consolidated the stock this year already.';
     const need = SPLIT_FLOOR * k;
-    if (c.price < need) return `The shares must sell at ${cur()}${need.toFixed(0)} or better before a ${splitWords(k)} split is worth the printing.`;
+    if (c.price < need) return `The shares must sell at ${coin(need, 0)} or better before a ${splitWords(k)} split is worth the printing.`;
   } else if (motion === 'reverseSplit') {
     const k = ratio ?? 0.5;
     if (!(REVERSE_RATIOS as readonly number[]).includes(k)) return 'Choose one for two, one for five or one for ten.';
     if (done(c, state.year, 'split')) return 'The board has split the stock this year already.';
-    if (c.price >= REVERSE_SPLIT_PRICE) return `The shares must sell under ${cur()}${REVERSE_SPLIT_PRICE} before the board will call them in.`;
-    if (c.price / k >= AUTO_SPLIT_PRICE) return `That would put a share over ${cur()}${AUTO_SPLIT_PRICE}, where it is split again at once.`;
+    if (c.price >= REVERSE_SPLIT_PRICE) return `The shares must sell under ${coin(REVERSE_SPLIT_PRICE)} before the board will call them in.`;
+    if (c.price / k >= AUTO_SPLIT_PRICE) return `That would put a share over ${coin(AUTO_SPLIT_PRICE)}, where it is split again at once.`;
   } else if (motion === 'merge') {
     if (!target) return 'Name the road to offer for.';
     if (!mergeTargets(state, id).includes(target)) return 'The offer must be for a solvent, connecting road of the same gauge.';
@@ -569,7 +569,7 @@ export function putMotion(state: RailGameState, id: string, motion: Motion, targ
       news.push({ kind: 'control', railroad: id, text: `The ${rr.short} board votes to ${what}, but ${controllerName(scenario, fighter.who)}'s directors go to court the same afternoon. A judge enjoins it, and the motion is dead for the year.` });
       return;
     }
-    news.push({ kind: 'control', railroad: id, text: `${controllerName(scenario, fighter.who)}'s men on the ${rr.short} board vote against the motion to ${what} and enter their protest in the minutes.` });
+    news.push({ kind: 'control', railroad: id, text: `${controllerName(scenario, fighter.who).replace(/^t/, 'T')}'s men on the ${rr.short} board vote against the motion to ${what} and enter their protest in the minutes.` });
   }
   if (motion === 'retireDebt') {
     const offer = retireOffer(c)!;
@@ -584,19 +584,19 @@ export function putMotion(state: RailGameState, id: string, motion: Motion, targ
     state.cash += toYou;
     creditDividend(state, id, toYou);
     for (const [who, n] of Object.entries(c.stakes)) if (scenario.barons.some((b) => b.id === who)) state.baronCash[who] = (state.baronCash[who] ?? 0) + n * per;
-    news.push({ kind: 'dividend', railroad: id, text: `The board of ${the} ${rr.short} votes a special dividend of ${cur()}${per.toFixed(2)} a share, ${money(total)} in all.${toYou >= 1 ? ` ${money(toYou)} of it comes to you.` : ''}` });
+    news.push({ kind: 'dividend', railroad: id, text: `The board of ${the} ${rr.short} votes a special dividend of ${coin(per, 2)} a share, ${money(total)} in all.${toYou >= 1 ? ` ${money(toYou)} of it comes to you.` : ''}` });
   } else if (motion === 'split') {
     const k = ratio ?? 2;
     const before = c.price;
     splitShares(state, id, k);
     if (yours) state.notoriety = Math.min(100, state.notoriety + SPLIT_NOTORIETY);
-    news.push({ kind: 'finance', railroad: id, text: `The board of ${the} ${rr.short} splits the stock ${splitWords(k)}. There are now ${c.shares.toLocaleString('en-US')} shares, quoted at ${cur()}${c.price.toFixed(2)} against ${cur()}${before.toFixed(2)} before.${(state.holdings[id] ?? 0) > 0 ? ` You hold ${(state.holdings[id] ?? 0).toLocaleString('en-US')} of them.` : ''} The Herald asks what stands behind the new certificates.` });
+    news.push({ kind: 'finance', railroad: id, text: `The board of ${the} ${rr.short} splits the stock ${splitWords(k)}. There are now ${c.shares.toLocaleString('en-US')} shares, quoted at ${coin(c.price, 2)} against ${coin(before, 2)} before.${(state.holdings[id] ?? 0) > 0 ? ` You hold ${(state.holdings[id] ?? 0).toLocaleString('en-US')} of them.` : ''} The Herald asks what stands behind the new certificates.` });
   } else if (motion === 'reverseSplit') {
     const k = ratio ?? 0.5;
     const before = c.price;
     const paid = splitShares(state, id, k);
     const held = state.holdings[id] ?? 0;
-    news.push({ kind: 'finance', railroad: id, text: `The board of ${the} ${rr.short} consolidates the stock ${splitWords(k)}. There are now ${c.shares.toLocaleString('en-US')} shares, quoted at ${cur()}${c.price.toFixed(2)} against ${cur()}${before.toFixed(2)} before.${held > 0 ? ` You hold ${held.toLocaleString('en-US')} of them, worth what your old shares were.` : ''}${paid >= 1 ? ` Your odd shares are paid off in cash, ${money(paid)}.` : ''}` });
+    news.push({ kind: 'finance', railroad: id, text: `The board of ${the} ${rr.short} consolidates the stock ${splitWords(k)}. There are now ${c.shares.toLocaleString('en-US')} shares, quoted at ${coin(c.price, 2)} against ${coin(before, 2)} before.${held > 0 ? ` You hold ${held.toLocaleString('en-US')} of them, worth what your old shares were.` : ''}${paid >= 1 ? ` Your odd shares are paid off in cash, ${money(paid)}.` : ''}` });
   } else if (motion === 'repudiate') {
     const struck = Math.round((c.bonds * REPUDIATION_CUT) / 1000) * 1000;
     const keep = 1 - struck / c.bonds;
@@ -621,7 +621,7 @@ export function putMotion(state: RailGameState, id: string, motion: Motion, targ
     const t = state.companies[target!]!;
     const terms = mergerTerms(state, id, target!, mix)!;
     if (luck(`merge-${target}`) >= mergerChance(state, id, target!, mix)) {
-      news.push({ kind: 'control', railroad: id, text: `The board of ${the} ${rr.short} offers ${cur()}${terms.perShare.toFixed(2)} a share for the ${z.name}, ${mixWords(terms, rr.short)}. The ${z.short} board ${t.controller === BOARD ? 'declines the offer' : 'will not hear of it'}.` });
+      news.push({ kind: 'control', railroad: id, text: `The board of ${the} ${rr.short} offers ${coin(terms.perShare, 2)} a share for the ${z.name}, ${mixWords(terms, rr.short)}. The ${z.short} board ${t.controller === BOARD ? 'declines the offer' : 'will not hear of it'}.` });
       return;
     }
     // The state must consent; where none need, they join at once.
@@ -687,7 +687,7 @@ export const AUTO_SPLIT_PRICE = 400;
 export function autoSplits(state: RailGameState, news: RailNews[]): void {
   const { network } = worldOf(state);
   for (const [id, c] of Object.entries(state.companies)) {
-    if (c.price < AUTO_SPLIT_PRICE || c.shares <= 0) continue;
+    if (c.price < AUTO_SPLIT_PRICE || c.shares <= 0 || c.crown) continue;
     const before = c.price;
     let ways = 1;
     while (c.price >= AUTO_SPLIT_PRICE && ways < 64) {
@@ -696,7 +696,7 @@ export function autoSplits(state: RailGameState, news: RailNews[]): void {
     }
     const rr = network.railroads.get(id);
     const held = state.holdings[id] ?? 0;
-    news.push({ kind: 'finance', railroad: id, text: `The ${rr?.short ?? id} splits its stock ${ways} for one, its shares having run to ${cur()}${before.toFixed(2)}. There are now ${c.shares.toLocaleString('en-US')} shares, quoted at ${cur()}${c.price.toFixed(2)}.${held > 0 ? ` You hold ${held.toLocaleString('en-US')} of them, worth what your old ones were.` : ''}` });
+    news.push({ kind: 'finance', railroad: id, text: `The ${rr?.short ?? id} splits its stock ${ways} for one, its shares having run to ${coin(before, 2)}. There are now ${c.shares.toLocaleString('en-US')} shares, quoted at ${coin(c.price, 2)}.${held > 0 ? ` You hold ${held.toLocaleString('en-US')} of them, worth what your old ones were.` : ''}` });
   }
 }
 

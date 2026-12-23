@@ -9,7 +9,7 @@ export type Gauge = 'standard' | 'broad' | 'provincial';
 /** What moves on the railroads. Passengers are counted in trips, freight in tons. */
 export type Freight = 'grain' | 'livestock' | 'coal' | 'merchandise' | 'passengers';
 
-export type Industry = 'oil' | 'coal' | 'iron' | 'lumber' | 'salt' | 'stockyards';
+export type Industry = 'oil' | 'coal' | 'iron' | 'lumber' | 'salt' | 'stockyards' | 'phosphate' | 'tobacco' | 'mills' | 'resort';
 
 export interface City {
   id: string;
@@ -88,6 +88,10 @@ export interface Railroad {
   localFactor?: number;
   /** Share of the stock held by the controlling baron, or by the board when there is none. */
   insiders?: number;
+  /** The state that owns it outright. No share of it is for sale and no one votes it out (crown.ts). */
+  crown?: string;
+  /** Another country's road, which only brings its trains to the border. */
+  foreign?: boolean;
   /** State of the track and equipment in 1865, from 0 (worn out) to 1 (first class). Defaults to 0.7. */
   condition?: number;
   /** Share of the line out of service when the game opens: bridges burned, track torn up and twisted round trees by the armies. See reconstruction.ts. */
@@ -127,6 +131,38 @@ export interface Baron {
   leavesText?: string;
   /** A line the baron takes over from another in a given year, if it is still theirs; or several, each in its year. */
   takesOver?: TakeOver | TakeOver[];
+  /** A holding company and not a man: how it raises its money and what it buys (holding.ts). */
+  firm?: HoldingRules;
+}
+
+/** How a holding company lives and dies. Its founding is the arrival of the baron it stands for. */
+export interface HoldingRules {
+  /** Its name on the map's key. */
+  short: string;
+  /** Who runs it, first to last: the first still in the game is named. */
+  sponsors: string[];
+  /** Money paid in by its subscribers, on the calendar. The first founds it. */
+  calls: { at: [number, number]; amount: number; text?: string }[];
+  /** The roads it most wants, in order. */
+  targets: string[];
+  /** Roads it goes after on dates of history, if it can. */
+  dated?: { railroad: string; at: [number, number] }[];
+  /** What the bankers lend it on its stocks, as a share of their price. It buys only with its own money when missing. */
+  borrows?: number;
+  /** From this date it pays its holders out of new borrowing, this share of its stocks' price each half-year. */
+  milks?: { at: [number, number]; share: number };
+  /** When it stops buying, and whether a panic stops it sooner. */
+  until: [number, number];
+  stopsInPanic?: boolean;
+  stopText: string;
+  /** When it begins to sell, after it has stopped. */
+  sells?: { at: [number, number]; text: string };
+  /** When it fails, if it is deep enough in debt. It fails sooner if it cannot meet its interest. */
+  fails?: { at: [number, number]; text: string; /** Its roads go down with it, into receivers' hands. */ receivers?: boolean };
+  /** How far under the market it sells. */
+  discount: number;
+  /** The baron who takes what nobody else does. */
+  heir?: string;
 }
 
 /** A line passing from one baron (or the board) to another on the historical calendar. */
@@ -204,6 +240,8 @@ export interface RailScenario {
   railroads: Railroad[];
   barons: Baron[];
   sourceNote: string;
+  /** The smallest flow between two towns worth following, where the usual one would follow too many: a country of close-set towns trades every one with every other. */
+  minFlow?: number;
   /** The money the scenario counts in: '$' when missing. */
   currency?: string;
   /** A sentence on the state of things in the first January, for the opening report. */
@@ -220,8 +258,46 @@ export interface RailScenario {
   bounds?: { west: number; east: number; south: number; north: number };
   /** Charters the roads hold when the game opens, beyond the states they run in: an Act of Congress for the Pacific roads. */
   charters?: Record<string, string[]>;
+  /** A rate pool of the whole region, formed on a date of history (association.ts). */
+  association?: AssociationRules;
   /** A race to a goal on the map, with its rules. */
   race?: RaceRules;
+  /** Lines beyond the map that join its edge towns to the towns where they come in. See edgeTowns.ts. */
+  edgeLines?: EdgeLine[];
+}
+
+/**
+ * A line beyond the map, from an edge town (a City with `edge`) to the town
+ * on the map where it comes in. The miles are the real distance between them.
+ */
+export interface EdgeLine {
+  /** The edge town. */
+  edge: string;
+  /** The town on the map where the line comes in. */
+  gate: string;
+  miles: number;
+  /** The road on the map that owns the line, and earns on its miles. When missing, connecting lines nobody on the map owns carry it, and the money they earn leaves the map. */
+  road?: string;
+  /** Who carries it, in words, for a line no road on the map owns: "the Louisville and Nashville", "the Dublin packets". */
+  by?: string;
+  /** When it opens, as [year, month]. Open from the first when missing. */
+  opens?: [number, number];
+  /** The news when it opens. */
+  news?: string;
+  /** Its gauge, for a line no road on the map owns: standard when missing. */
+  gauge?: Gauge;
+}
+
+/** A pool of every road in a region, with a commissioner over it. */
+export interface AssociationRules {
+  name: string;
+  short: string;
+  commissioner: string;
+  /** When it forms, and when the law ends it. */
+  from: [number, number];
+  until: [number, number];
+  text: string;
+  endText: string;
 }
 
 /**

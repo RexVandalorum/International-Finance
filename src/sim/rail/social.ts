@@ -2,8 +2,9 @@ import { hash } from './executives';
 import { baronActive } from './rivals';
 import type { BackgroundId } from './backgrounds';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
-import { isMania, onEra, refill } from './era';
+import { onEra, refill, inNation } from './era';
 import { paintingsOf } from './personal';
+import { GERMAN_ALONE, GERMAN_WITH } from './germanLife';
 import { BRITISH_ALONE, BRITISH_WITH } from './socialBritain';
 
 // How you pass your evenings. Most months something of your private life gets
@@ -123,8 +124,8 @@ const ALONE: Entry[] = [
 const AMERICAN_WITH = { ...WITH };
 const AMERICAN_ALONE = [...ALONE];
 onEra((id) => {
-  refill(WITH, isMania(id) ? BRITISH_WITH : AMERICAN_WITH);
-  refill(ALONE, isMania(id) ? BRITISH_ALONE : AMERICAN_ALONE);
+  refill(WITH, inNation(id, AMERICAN_WITH, BRITISH_WITH, GERMAN_WITH));
+  refill(ALONE, inNation(id, AMERICAN_ALONE, BRITISH_ALONE, GERMAN_ALONE));
 });
 
 const fits = (e: Entry, state: RailGameState) =>

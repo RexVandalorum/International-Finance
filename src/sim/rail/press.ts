@@ -4,7 +4,7 @@ import { puffOpinion } from './opinion';
 import type { Rng } from '../rng';
 import { notorietyFloor } from './backgrounds';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
-import { cur } from './money';
+import { coin } from './money';
 
 // A newspaper man on your payroll. For a fee he writes you up as a public
 // benefactor, writes a rival down as a scoundrel, booms the country along a
@@ -64,10 +64,10 @@ export function storyProblem(state: RailGameState, story: Story, target?: string
   const terms = pressTerms(state);
   if (!terms) return 'You have no newspaper man. Hire one under Agents.';
   const cost = storyCost(state, story);
-  if (state.cash < cost) return `He wants ${cur()}${cost.toLocaleString('en-US')} for it.`;
+  if (state.cash < cost) return `He wants ${coin(cost)} for it.`;
   const { scenario } = worldOf(state);
   if (s.target === 'baron') {
-    if (!target || target === state.playingAs || !scenario.barons.some((b) => b.id === target)) return 'Name the rival.';
+    if (!target || target === state.playingAs || !scenario.barons.some((b) => b.id === target && !b.firm)) return 'Name the rival.';
     if ((state.press?.smears?.[target] ?? 0) > 0) return 'The campaign against him is still running.';
   }
   if (s.target === 'road') {
@@ -111,7 +111,7 @@ export function runStory(state: RailGameState, story: Story, target: string | un
     who = `the ${rr.short}`;
     const c = state.companies[rr.id]!;
     c.price = cut(c.price, BEAR_PRICE);
-    news.push({ kind: 'market', railroad: rr.id, text: `A paragraph in the Tribune says the paper of the ${rr.short} was refused at two banks this week. The shares break to ${cur()}${c.price.toFixed(2)} before the company can deny it.` });
+    news.push({ kind: 'market', railroad: rr.id, text: `A paragraph in the Tribune says the paper of the ${rr.short} was refused at two banks this week. The shares break to ${coin(c.price, 2)} before the company can deny it.` });
   }
   if (rng.chance(Math.min(0.95, s.exposure * (pressTerms(state)?.exposure ?? 1)))) {
     state.notoriety = Math.min(100, state.notoriety + EXPOSED_NOTORIETY[story]);

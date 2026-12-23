@@ -3,6 +3,7 @@
 // bring as much or as little money as you like; play with the panics and
 // fires of history or without them; and stop in 1880, later, or never.
 
+import { type Nation } from './era';
 import type { GrowthMode } from './growth';
 import type { Arrivals } from './sandboxSetup';
 import type { Baron, Railroad } from './types';
@@ -102,16 +103,18 @@ export const LATE_ENDS = [0, 10, 20];
 // opens: its people times what each of them produced and bought. A calendar
 // moved back to 1840 carries a third of the 1865 traffic; one moved on to 1900
 // three and a half times as much.
-const PEOPLE: Record<'us' | 'gb', [number, number][]> = {
+const PEOPLE: Record<Nation, [number, number][]> = {
   // The census, in millions.
   us: [[1830, 12.9], [1840, 17.1], [1850, 23.2], [1860, 31.4], [1870, 38.6], [1880, 50.2], [1890, 63], [1900, 76.2], [1910, 92.2], [1920, 106], [1930, 123.2]],
   gb: [[1831, 24.1], [1841, 26.7], [1851, 27.4], [1861, 28.9], [1871, 31.5], [1881, 35], [1891, 37.7], [1901, 41.5], [1911, 45.2], [1921, 47], [1931, 46]],
+  // Within the borders of 1871.
+  de: [[1830, 29.5], [1840, 32.8], [1850, 35.4], [1860, 37.7], [1870, 40.8], [1880, 45.2], [1890, 49.4], [1900, 56.4], [1910, 64.9], [1920, 61.8], [1930, 65.1]],
 };
 /** Growth of what each person produced, a year. */
-const PER_HEAD: Record<'us' | 'gb', number> = { us: 0.015, gb: 0.01 };
+const PER_HEAD: Record<Nation, number> = { us: 0.015, gb: 0.01, de: 0.014 };
 
 /** The country's people in a year, in millions. */
-export function peopleIn(country: 'us' | 'gb', year: number): number {
+export function peopleIn(country: Nation, year: number): number {
   const t = PEOPLE[country];
   if (year <= t[0]![0]) return t[0]![1];
   for (let i = 1; i < t.length; i++) {
@@ -123,7 +126,7 @@ export function peopleIn(country: 'us' | 'gb', year: number): number {
 }
 
 /** Traffic in a moved calendar against the scenario's own year: 1 when the calendar is not moved. */
-export function eraScale(country: 'us' | 'gb', scenarioYear: number, year: number): number {
+export function eraScale(country: Nation, scenarioYear: number, year: number): number {
   if (year === scenarioYear) return 1;
   const grown = (peopleIn(country, year) / peopleIn(country, scenarioYear)) * Math.pow(1 + PER_HEAD[country], year - scenarioYear);
   // Later on, more lines share the trade, so one road's traffic grows far slower than the country's:

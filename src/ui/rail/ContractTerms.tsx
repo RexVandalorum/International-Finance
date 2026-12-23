@@ -1,12 +1,15 @@
 import { useState } from 'react';
 import {
-  CONTRACTOR_STOCK_PRICE, contractorById, CONTRACTORS, PAYMENT_PREMIUM, payMix, SHELL_CONTRACTOR, SHELL_MARKUPS,
+  CONTRACTOR_STOCK_PRICE, contractorById, GENERAL, GENERAL_CONTRACTOR, CONTRACTORS, PAYMENT_PREMIUM, payMix, SHELL_CONTRACTOR, SHELL_MARKUPS,
   type Contractor, type ContractTerms, type PayMix, type Payment,
 } from '../../sim/rail/building';
 import type { RailGameState } from '../../sim/rail/railGame';
 import { shellActive } from '../../sim/rail/shell';
 import { formatDollars, formatDollarsCompact } from '../format';
+import { bullets } from './ActionTiles';
+import { Help } from './Icons';
 import { MixSliders, wholeMix, type MixPart as Part } from './MixSliders';
+import { generalOffered, generalProblem, generalShares } from '../../sim/rail/boom';
 import { contractorBondTerms, paperLimits, stockLeft, stockProblem } from '../../sim/rail/contractPaper';
 
 // Who builds and how the company pays: the same choices for new track, a
@@ -90,15 +93,16 @@ export function PayMixPicker({ mix, setMix, total, game, railroad }: { mix: PayM
 export type ContractorQuote = (contractor: string) => { cost: number; months: number } | null;
 
 /** The contractors, each in a box with its bid and its pace; hovering one tells what it is like to work with. */
-export function ContractorPicker({ game, terms, setTerms, localOnly = false, quote }: { game: RailGameState; terms: ContractTerms; setTerms: (t: ContractTerms) => void; localOnly?: boolean; quote?: ContractorQuote }) {
+export function ContractorPicker({ game, terms, setTerms, localOnly = false, wholeLine = false, quote }: { game: RailGameState; terms: ContractTerms; setTerms: (t: ContractTerms) => void; localOnly?: boolean; wholeLine?: boolean; quote?: ContractorQuote }) {
   const shell = shellActive(game) ? game.shell!.name : undefined;
-  const list = localOnly ? CONTRACTORS.filter((c) => c.id === 'local') : CONTRACTORS;
+  // In the founders' years a whole new line can be let to a general contractor.
+  const list = localOnly ? CONTRACTORS.filter((c) => c.id === 'local') : wholeLine && generalOffered(game) ? [...CONTRACTORS, GENERAL_CONTRACTOR] : CONTRACTORS;
   const chosen = terms.contractor === 'shell' && !shell ? 'local' : terms.contractor;
   const box = (k: Contractor, name: string, mine = false) => {
     const q = quote?.(k.id);
     const on = chosen === k.id;
     return (
-      <li key={k.id}>
+      <li key={k.id} role="none">
         <button type="button" role="radio" aria-checked={on} className={`contractor-box${on ? ' active' : ''}`}
           data-tip={`${k.blurb} ${mine ? 'Its margin comes to you.' : `${contractorTerms(k)}.`}`}
           onClick={() => setTerms({ ...terms, contractor: k.id, markup: k.id === 'shell' ? terms.markup ?? '5' : undefined })}>
@@ -130,6 +134,20 @@ export function ContractorPicker({ game, terms, setTerms, localOnly = false, quo
   );
 }
 
+/** What a general contractor is paid, in the place where the others' pay is mixed. */
+export function GeneralPay({ game, railroad, total }: { game: RailGameState; railroad: string; total: number }) {
+  const c = game.companies[railroad];
+  const why = generalProblem(game, railroad, { contractor: GENERAL });
+  if (!c) return null;
+  const n = generalShares(game, railroad, total);
+  const honest = total / GENERAL_CONTRACTOR.price;
+  return (
+    <p className="span small" data-tip={bullets('He sells them as he gets them, and the price feels it', 'Your part of the votes shrinks with every one', `The same line costs about ${formatDollars(honest)} from local contractors`, 'No cash leaves the treasury')}>
+      {why ?? (total > 0 ? <>Paid with <strong>{n.toLocaleString('en-US')} new shares</strong> at par, against {c.shares.toLocaleString('en-US')} now.</> : 'Paid in new shares at par.')}<Help topic="founders" />
+    </p>
+  );
+}
+
 /** The terms an upgrade or a change of gauge is let on, in the shape the actions take. */
 export function termsAction(t: ContractTerms): { contractor: string; markup?: string; mix?: PayMix } {
   const mix = payMix(t);
@@ -139,6 +157,7 @@ export function termsAction(t: ContractTerms): { contractor: string; markup?: st
 /** The terms in a few words: who builds and how the bill is paid. */
 export function termsSummary(game: RailGameState, t: ContractTerms): string {
   const who = t.contractor === 'shell' ? `${game.shell?.name ?? 'your company'} at ${t.markup ?? '5'}% over cost` : contractorById(t.contractor).name;
+  if (t.contractor === GENERAL) return `${who}, in shares at par`;
   const m = payMix(t);
   const paid = m.cash >= 1 ? 'all in cash' : [m.cash && `${pct(m.cash)} cash`, m.bonds && `${pct(m.bonds)} bonds`, m.stock && `${pct(m.stock)} stock`].filter(Boolean).join(', ');
   return `${who}, ${paid}`;

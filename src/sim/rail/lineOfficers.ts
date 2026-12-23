@@ -5,7 +5,7 @@ import {
   callable, classesFor, estimateLineYear, fleetValue, KIND_SPECS, LINE_BOND_SHARE, lineBondRate, lineDebt, linesOf, orderVessel, planLine,
   sellVessel, vesselCost, vesselValue, VESSELS, type ShippingLine, type Vessel, type VesselClass,
 } from './shipping';
-import { cur } from './money';
+import { coin } from './money';
 
 // A shipping line's officers run it as a going concern, unless you keep the
 // running in your own hands. Twice a year, each line at its own months:
@@ -38,7 +38,7 @@ const RESERVE_MONTHS = 3;
 /** Bond terms the officers sell. */
 const BOND_YEARS = 10;
 
-const money = (n: number) => `${cur()}${Math.round(Math.abs(n)).toLocaleString('en-US')}`;
+const money = (n: number) => `${coin(Math.abs(n))}`;
 
 /** Whether this line's officers make its calls: yours alone if you keep the running. */
 export const officersRun = (l: Pick<ShippingLine, 'keepHand'>) => !l.keepHand;

@@ -28,7 +28,8 @@ describe('the Railway Mania', () => {
   it('every city and line on the British map is in England, Wales or Scotland', () => {
     const s = getRailScenario('railway-mania-1844');
     const ids = new Set(s.cities.map((c) => c.id));
-    for (const c of s.cities) expect(['England', 'Wales', 'Scotland']).toContain(c.state);
+    // Edge towns off the map, Dublin and Paris, are the exception.
+    for (const c of s.cities.filter((t) => !t.edge)) expect(['England', 'Wales', 'Scotland']).toContain(c.state);
     for (const rr of s.railroads) for (const seg of rr.segments) {
       expect(ids.has(seg.from), `${rr.id} ${seg.from}`).toBe(true);
       expect(ids.has(seg.to), `${rr.id} ${seg.to}`).toBe(true);

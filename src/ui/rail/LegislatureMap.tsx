@@ -1,11 +1,11 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { opinionTarget, opinionWord } from '../../sim/rail/opinion';
-import { hasLaw, LAW_TITLES, roadLawsIn, roadLawTitle, type StateLawId } from '../../sim/rail/stateBills';
+import { hasLaw, houseWords, LAW_TITLES, roadLawsIn, roadLawTitle, type StateLawId } from '../../sim/rail/stateBills';
 import { createPortal } from 'react-dom';
 import { GAINS, influence, type GainKind } from '../../sim/rail/lobbying';
 import { debates, hired, isTarget, lobbyistName, lobbySpend, PRESET_ORDER, PRESETS, presetBodies, projectsFor } from '../../sim/rail/lobbyist';
 import { BOSSES, bossesNow, bossPrice } from '../../sim/rail/bosses';
-import { isMania } from '../../sim/rail/era';
+import { inNation, eraOf } from '../../sim/rail/era';
 import { formatDollars } from '../format';
 import { BossRow } from './BossesPanel';
 import { CONGRESS, effectiveMood, LEGISLATURES, moodWord } from '../../sim/rail/politics';
@@ -27,11 +27,11 @@ import { control, controlWords, houseOf, PARTIES, seatWords } from '../../sim/ra
 type RGB = [number, number, number];
 export type Overlay = 'mood' | 'party' | 'public' | 'laws' | 'influence' | 'lobbyist' | 'warrants';
 export const OVERLAYS: { id: Overlay; label: string; tip: string }[] = [
-  { id: 'mood', label: 'Mood', tip: 'How friendly each legislature is to the railroads' },
-  { id: 'party', label: 'Party', tip: 'Which party holds each house, paler where its hold is narrow. Whigs and Republicans lean toward aid and the roads, and Grangers, Greenbackers and Populists toward rate laws.' },
-  { id: 'public', label: 'Public', tip: 'How the people feel about you where your roads run, by your rates, wrecks, strikes and name. The legislatures lean their way.' },
+  { id: 'mood', label: 'Mood', tip: 'How friendly each house is to the railroads' },
+  { id: 'party', label: 'Party', tip: 'Which party holds each house, paler where its hold is narrow.' },
+  { id: 'public', label: 'Public', tip: 'How the people feel about you where your roads run, by your rates, wrecks, strikes and name. The houses lean their way.' },
   { id: 'laws', label: 'Laws', tip: 'Railroad laws in force, such as aid acts, rate laws, taxes, and what your lobbyist has got through' },
-  { id: 'influence', label: 'Influence', tip: 'How many friends you have in each legislature' },
+  { id: 'influence', label: 'Influence', tip: 'How many friends you have in each house' },
   { id: 'lobbyist', label: 'Lobbyist', tip: 'Where your lobbyist works, darker where he has done more. Click a state to send him there or call him off. The drop-down sets broad selections.' },
   { id: 'warrants', label: 'Warrants', tip: 'Where there are warrants out for you, suits against you, or judges in your pocket' },
 ];
@@ -77,12 +77,13 @@ export function bodyFor(drawn: string): string | undefined {
 
 // The regions of each country, worked out once.
 const REGIONS = new Map<string, { regions: StateRegions | null; seeds: { name: string; at: [number, number] }[]; width: number; height: number }>();
-function regionsOf(scenario: string) {
-  let r = REGIONS.get(scenario);
+const regionKey = (scenario: string, stage: number) => `${scenario}|${stage}`;
+function regionsOf(scenario: string, stage: number) {
+  let r = REGIONS.get(regionKey(scenario, stage));
   if (!r) {
-    const input = paintInput(scenario);
+    const input = paintInput(scenario, false, stage);
     r = { regions: stateRegions(input, 1), seeds: input.seeds, width: input.width, height: input.height };
-    REGIONS.set(scenario, r);
+    REGIONS.set(regionKey(scenario, stage), r);
   }
   return r;
 }
@@ -139,7 +140,7 @@ function factsOf(game: RailGameState, name: string, coming: ReturnType<typeof de
   const laws = [
     ...(act > 0 ? [`railroad aid act, ${act} months`] : []),
     ...LAW_GAINS.filter((k) => (gains[k] ?? 0) > 0).map((k) => `${GAINS[k].label.toLowerCase()}, ${gains[k]} months`),
-    ...(hasLaw(game, name, 'incorporation') ? [LAW_TITLES.incorporation.replace(/^the /, '')] : []),
+    ...(['incorporation', 'taxToBudget'] as const).filter((k) => hasLaw(game, name, k)).map((k) => LAW_TITLES[k].replace(/^the /, '')),
   ];
   const badLaws = [
     ...BAD_LAWS.filter((k) => hasLaw(game, name, k)).map((k) => LAW_TITLES[k].replace(/^the /, '')),
@@ -236,7 +237,7 @@ function tipOf(name: string, f: Facts, overlay: Overlay, game: RailGameState): s
 }
 
 function influenceWords(inf: number): string {
-  if (inf >= 2) return 'the state house is yours';
+  if (inf >= 2) return inNation(eraOf(), 'the state house is yours', 'the committees are yours', 'the ministry is yours');
   if (inf >= 1) return 'a good many friends';
   if (inf >= 0.4) return 'some friends';
   if (inf > 0.02) return 'a few friends';
@@ -249,7 +250,7 @@ const KEYS: Record<Overlay, [RGB, string][]> = {
   mood: [[HOSTILE, 'Hostile'], [NEUTRAL, 'Wary'], [FRIENDLY, 'Friendly'], [OWNED, 'Bought']],
   public: [[HOSTILE, 'Angry'], [NEUTRAL, 'Grumbling'], [FRIENDLY, 'Content']],
   laws: [[GOOD_LAW, 'In your favor'], [RATE_LAW, 'Against you'], [MIXED, 'Both']],
-  influence: [[mix(PAPER, INFLUENCE, 0.35), 'A few friends'], [INFLUENCE, 'The state house']],
+  influence: [[mix(PAPER, INFLUENCE, 0.35), 'A few friends'], [INFLUENCE, 'The house is yours']],
   lobbyist: [[PAPER, 'Not worked'], [LOBBY_LIGHT, 'He works here'], [LOBBY_DARK, 'Much done']],
   warrants: [[WARRANT, 'Warrant'], [CONTEMPT, 'Contempt'], [SUIT, 'Suit or judgment'], [SHIELD, 'Friendly judges']],
 };
@@ -328,13 +329,14 @@ export function LegislatureMap({ network, game, act, onSelect, head }: {
 }) {
   const [overlay, setOverlayState] = useState<Overlay>(() => (OVERLAYS.find((o) => o.id === read(OVERLAY_KEY))?.id ?? 'lobbyist'));
   const setOverlay = (o: Overlay) => { setOverlayState(o); write(OVERLAY_KEY, o); };
-  const [r, setR] = useState<ReturnType<typeof regionsOf> | null>(() => REGIONS.get(game.scenarioId) ?? null);
+  const stage = game.germany?.stage ?? 0;
+  const [r, setR] = useState<ReturnType<typeof regionsOf> | null>(() => REGIONS.get(regionKey(game.scenarioId, stage)) ?? null);
   // Worked out after the first paint, so opening the drawer never waits on it.
   useEffect(() => {
-    if (r && REGIONS.get(game.scenarioId) === r) return;
-    const t = window.setTimeout(() => setR(regionsOf(game.scenarioId)), 0);
+    if (r && REGIONS.get(regionKey(game.scenarioId, stage)) === r) return;
+    const t = window.setTimeout(() => setR(regionsOf(game.scenarioId, stage)), 0);
     return () => window.clearTimeout(t);
-  }, [game.scenarioId, r]);
+  }, [game.scenarioId, stage, r]);
 
   const box = useRef<HTMLDivElement>(null);
   const cv = useRef<HTMLCanvasElement>(null);
@@ -554,7 +556,7 @@ export function LegislatureMap({ network, game, act, onSelect, head }: {
     }
     return (
       <>
-        <strong>Before {h.name === CONGRESS ? CONGRESS : `the ${h.name} house`}</strong>
+        <strong>Before {houseWords(h.name)}</strong>
         {f.coming.map((d, i) => (
           <div key={i} className="legis-tip-bill">
             {d.title}{d.mine ? ' (yours)' : ''}: {d.waiting ? 'waits for the bill before it' : d.odds !== undefined ? `about ${Math.round(d.odds * 100)} in 100 to pass` : d.detail}
@@ -574,7 +576,7 @@ export function LegislatureMap({ network, game, act, onSelect, head }: {
         onContextMenu={(e) => { e.preventDefault(); onSelect({ kind: 'state', id: name }); }}
         onPointerMove={(e) => { if (!(e.target as Element).closest('.legis-glyph')) setHover({ kind: 'state', name, x: e.clientX, y: e.clientY }); }} onPointerLeave={() => setHover(null)}>
         <span className="legis-swatch" style={{ background: css(colorOf(f, overlay)) }} aria-hidden="true" />
-        <span className="state-name">{name}</span>
+        <span className="state-name">{name.replace(/^the /, 'The ')}</span>
         {inline(name, f, true)}
       </button>
     );
@@ -607,7 +609,7 @@ export function LegislatureMap({ network, game, act, onSelect, head }: {
             return (
               <g key={s.name} id={body && s.name === labels.find((o) => bodyFor(o.name) === body)?.name ? legislatureAnchor(body) : undefined}
                 className={`legis-label${dark ? ' on-dark' : ''}${f ? '' : ' none'}`} transform={`translate(${LABEL_AT[s.name] ? project(...LABEL_AT[s.name]!).join(',') : `${s.at[0]},${s.at[1]}`})`}
-                tabIndex={f ? 0 : undefined} role={f ? 'button' : undefined} aria-label={f && body ? `${tipOf(body, f, overlay, game)} Enter for its projects.` : undefined}
+                tabIndex={f ? 0 : undefined} role={f ? 'button' : undefined} aria-label={f && body ? `${SHORT[s.name] ?? s.name}. ${tipOf(body, f, overlay, game)} Enter for its projects.` : undefined}
                 onKeyDown={body && f ? (e) => keyDown(e, body) : undefined}>
                 <text fontSize={font} textAnchor="middle" dominantBaseline="middle">{SHORT[s.name] ?? s.name}</text>
                 {g && <g transform={`translate(0,${font * 0.7})`}>{g}</g>}
@@ -624,7 +626,7 @@ export function LegislatureMap({ network, game, act, onSelect, head }: {
             onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); setMenu(null); onSelect({ kind: 'state', id: CONGRESS }); }}
             onPointerMove={(e) => { if (!(e.target as Element).closest('.legis-glyph')) setHover({ kind: 'state', name: CONGRESS, x: e.clientX, y: e.clientY }); }}
             onPointerLeave={() => setHover(null)}>
-            <span className={luminance(colorOf(congress, overlay)) < 0.45 ? 'on-dark' : ''}>{CONGRESS}</span>
+            <span className={luminance(colorOf(congress, overlay)) < 0.45 ? 'on-dark' : ''}>{CONGRESS.replace(/^the /, 'The ')}</span>
             {inline(CONGRESS, congress, true)}
           </button>
         )}
@@ -715,7 +717,7 @@ function StateMenu({ network, game, act, body, x, y, facts, onClose, onPage }: {
   return createPortal(
     <div ref={ref} className="legis-menu" role="dialog" aria-label={`${body} special projects`} style={pos}>
       <div className="legis-menu-head">
-        <strong>{body}</strong>
+        <strong>{body.replace(/^the /, 'The ')}</strong>
         <span className="quiet small">{facts.bought > 0 ? `bought, ${facts.bought} mo.` : moodWord(facts.mood).toLowerCase()}</span>
         <button className="link small" onClick={onPage} data-tip="Its people, officials, roads and laws (or right-click the state)">Open page</button>
         <button className="close" aria-label="Close" onClick={onClose}>×</button>
@@ -736,7 +738,7 @@ function StateMenu({ network, game, act, body, x, y, facts, onClose, onPage }: {
       )}
       {bosses.length > 0 && (
         <>
-          <h4 className="label">{isMania(game.scenarioId) ? 'Election agents' : 'Bosses'}</h4>
+          <h4 className="label">{inNation(game.scenarioId, 'Bosses', 'Election agents', 'Friends at court')}</h4>
           <ul className="plain legis-menu-bosses">{bosses.map((b) => <BossRow key={b.id} game={game} act={act} id={b.id} />)}</ul>
         </>
       )}

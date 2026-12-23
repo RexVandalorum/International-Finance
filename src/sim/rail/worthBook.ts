@@ -10,7 +10,7 @@ import { linesOf, lineWorth } from './shipping';
 import { bondQuote } from './wrecking';
 import { ITEMS, saleLots, type ItemId } from './personal';
 import { backersCapital } from './backgrounds';
-import { cur } from './money';
+import { coin } from './money';
 import { lotsOf, lotValue } from './townLots';
 import { SCHEMES } from './schemes';
 
@@ -71,6 +71,9 @@ export function worthSnap(state: RailGameState, names: (railroad: string) => str
   for (const [id, n] of Object.entries(state.holdings)) {
     const p = state.companies[id] ? markPrice(state.companies[id]!) : 0;
     if (n > 0) add(shares, id, { n: names(id), v: n * p, q: n, p });
+  }
+  for (const [id, co] of Object.entries(state.holdingCos ?? {})) {
+    if (co.mine > 0) add(shares, `firm:${id}`, { n: worldOf(state).scenario.barons.find((b) => b.id === id)?.firm?.short ?? id, v: co.mine * co.price, q: co.mine, p: co.price });
   }
   put('shares', total(shares), shares);
 
@@ -203,16 +206,21 @@ export function actionCashLabel(a: RailAction, names: (railroad: string) => stri
     case 'charity': return 'Gifts to charity';
     case 'marry': return 'Your marriage';
     case 'moveHome': return 'Moving house';
-    case 'stand': case 'canvass': case 'campaign': case 'boardSlate': return 'Canvassing and campaigns';
+    case 'stand': case 'canvass': case 'campaign': case 'boardSlate': case 'backSide': return 'Canvassing and campaigns';
     case 'takeControl': case 'callVote': case 'boardMotion': case 'boardDelegate': case 'meetingCall': case 'adjournMeeting': return 'The boardroom';
     case 'absorb': case 'stayOut': case 'answerMergerOffer': case 'spinOff': case 'foreclosureBid': return 'Mergers and foreclosures';
-    case 'lobbyBudget': case 'lobbySpend': case 'lobbyPreset': case 'lobbyTarget': case 'lobbyOrder': case 'hireLobbyist': case 'buyLegislature': case 'federal': case 'bribe': return 'Lobbying and bribes';
+    case 'lobbyBudget': case 'lobbySpend': case 'lobbyPreset': case 'lobbyTarget': case 'lobbyOrder': case 'hireLobbyist': case 'buyLegislature': case 'federal': case 'bribe': case 'endorseMove': case 'commissionMove': case 'certifyAhead': return 'Lobbying and bribes';
     case 'workOfficial': case 'quashWarrant': case 'payJudgment': case 'refuseJudgment': case 'hireGuards': case 'injunction': case 'decideClaim': return 'Lawyers, judges and claims';
     case 'shellHire': case 'shellFire': case 'shellAllot': case 'shellSell': case 'organizeShell': case 'shellCongress': case 'shellPayout': case 'shellCapital': case 'shellGift': return 'Your construction company';
     case 'startScheme': case 'endScheme': case 'callCorner': case 'tradeBogus': case 'startSqueeze': case 'lockUp': case 'treasuryMan': return 'Schemes on the Street';
     case 'cookBooks': case 'sabotage': case 'breakStrike': case 'enjoinDividend': case 'milkRoad': case 'passCoupon': case 'setWages': return 'The dark arts';
     case 'hireAgent': case 'story': return 'Your press men and detectives';
     case 'rebate': case 'endRebate': return 'Rebates';
+    case 'holdingStock': return 'Holding company shares';
+    case 'holdingTender': return `Sold shares in the ${names(a.railroad)}`;
+    case 'holdingOutbid': case 'holdingBlock': return 'Bought control of a road';
+    case 'payAssessment': return 'Morgan\'s assessments';
+    case 'leaseConvicts': return 'Leased convicts';
     case 'coverShortfall': return 'Covering a shortfall';
     default: return 'Other business';
   }
@@ -269,7 +277,6 @@ const VERBS: Partial<Record<PartId, { came: string; went: string; moved: string 
   possessions: { came: 'bought', went: 'sold or lost', moved: 'valued again' },
 };
 
-const dollars = (n: number) => Math.round(Math.abs(n)).toLocaleString('en-US');
 const price = (p: number) => (p >= 1 ? (Math.round(p * 8) / 8).toString() : p.toFixed(2));
 
 /** For each line of your own account, where it stood n months ago, where it stands, and what moved it. */
@@ -342,7 +349,7 @@ function changesOf(id: PartId, then: WorthSnap, now: WorthSnap, deals: NonNullab
       traded += k * amt;
       q += k * qty;
       if (side === 'buy' && qty > 0) paid = amt / qty / (id === 'exchange' ? (instrument(key)?.lot ?? 1) : 1);
-      out.push({ label: `${side === 'buy' ? 'Bought' : 'Sold'} ${name}`, amount: k * amt, detail: `${qty.toLocaleString('en-US')} ${qty === 1 ? unit.slice(0, -1) : unit} for ${cur()}${dollars(amt)}` });
+      out.push({ label: `${side === 'buy' ? 'Bought' : 'Sold'} ${name}`, amount: k * amt, detail: `${qty.toLocaleString('en-US')} ${qty === 1 ? unit.slice(0, -1) : unit} for ${coin(Math.abs(amt))}` });
     }
     const rest = w1 - w0 - traded;
     if (Math.abs(rest) < 0.5) continue;

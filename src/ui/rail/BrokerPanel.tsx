@@ -8,6 +8,7 @@ import { INSTRUMENTS, KIND_LABEL, exchangeOf, type AssetKind } from '../../sim/r
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { formatDollars, formatPct } from '../format';
 import { Help } from './Icons';
+import { CoinInput } from './CoinInput';
 
 // Your broker: a house you hire to manage money for you. A lump sum to start,
 // so much a month if you like, and a slider for how bold he is to be.
@@ -113,7 +114,7 @@ function Hire({ game, act }: { game: RailGameState; act: (a: RailAction) => void
       </ul>
       {h && (
         <div className="broker-form">
-          <label className="desk-row"><span>To start</span><span className="broker-pair"><input type="number" min={h.minimum} step={1000} value={amount} onChange={(e) => setAmount(Number(e.target.value))} /><span className="small quiet">of {formatDollars(game.cash)} in hand</span></span></label>
+          <label className="desk-row"><span>To start</span><span className="broker-pair"><CoinInput min={h.minimum} step={1000} value={amount} onSum={setAmount} /><span className="small quiet">of {formatDollars(game.cash)} in hand</span></span></label>
           <label className="desk-row"><span>Each month</span>
             <select value={monthly} onChange={(e) => setMonthly(Number(e.target.value))}>{MONTHLY.map((m) => <option key={m} value={m}>{m ? formatDollars(m) : 'Nothing more'}</option>)}</select>
           </label>
@@ -175,7 +176,7 @@ function Account({ game, act }: { game: RailGameState; act: (a: RailAction) => v
             {[...new Set([...MONTHLY, a.monthly])].sort((p, q) => p - q).map((m) => <option key={m} value={m}>{m ? formatDollars(m) : 'Nothing more'}</option>)}
           </select>
         </label>
-        <label className="desk-row"><span>Sum</span><span className="broker-pair"><input type="number" min={0} step={1000} value={sum} onChange={(e) => setSum(Number(e.target.value))} /></span></label>
+        <label className="desk-row"><span>Sum</span><span className="broker-pair"><CoinInput min={0} step={1000} value={sum} onSum={setSum} /></span></label>
         <div className="broker-go">
           <button className="secondary" disabled={!!depositProblem(game, sum)} data-tip={depositProblem(game, sum) ?? `${formatDollars(sum)} from your cash, for him to invest`} onClick={() => act({ type: 'brokerDeposit', amount: sum })}>Pay in</button>
           <button className="secondary" disabled={!!withdrawProblem(game, sum)} data-tip={withdrawProblem(game, sum) ?? 'He sells a little of everything to pay you'} onClick={() => act({ type: 'brokerWithdraw', amount: sum })}>Take out</button>

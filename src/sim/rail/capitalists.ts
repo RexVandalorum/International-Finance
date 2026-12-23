@@ -1,13 +1,15 @@
+import { inNation } from './era';
 import type { Rng } from '../rng';
 import { railroadsAt } from './network';
 import { pointMiles } from './towns';
-import { cur } from './money';
+import { coin } from './money';
 import type { Shipment } from './operations';
 import {
   foundingCostAt, handsOf, siteCostOf, kindOpen, PEOPLE_PER_HAND, planContext, planWorks, siteProblemFor, SIZES, worksLabel, worksOf, WORKS_SPECS,
   type PlanContext, type Works, type WorksKind,
 } from './industry';
 import { worldOf, type RailGameState, type RailNews, type World } from './railGame';
+import { onMapCities } from './edgeTowns';
 
 // Other men's works. The country does not wait for you to build its mills:
 // capitalists from the big cities found collieries, furnaces, sawmills and
@@ -45,7 +47,7 @@ const HURDLE = 0.12;
 const TOWNS_PER_WORKS = 10;
 const MOST = 16;
 /** What other capitalists put their money into: the works that live on what lies under a town or grows round it, and the heavy trades that follow them. */
-const THEIR_KINDS: WorksKind[] = ['colliery', 'furnace', 'sawmill', 'oilwells', 'saltworks', 'quarry', 'mine', 'ranch', 'refinery', 'rollingmill', 'packing'];
+const THEIR_KINDS: WorksKind[] = ['colliery', 'furnace', 'sawmill', 'oilwells', 'saltworks', 'quarry', 'mine', 'ranch', 'refinery', 'rollingmill', 'packing', 'phosphate', 'tobacco', 'textile', 'resort'];
 /** Largest size others build to. */
 const LARGEST = 2;
 /** Monthly odds of enlarging a works that pays this well a year on its cost. */
@@ -132,22 +134,23 @@ export function buyOut(state: RailGameState, id: number, news: RailNews[]): bool
     id: wid, kind: r.kind, city: r.city, name: r.name, size: r.size, building: 0, output: 'full', wages: 'fair', shipping: 'cheapest',
     yield: r.yield, invested: price, founded: [state.year, state.month], books: [], paid: 0,
   });
-  news.push({ kind: 'personal', tab: 'industry', text: `You buy ${r.name} from the ${r.owner} for ${cur()}${price.toLocaleString('en-US')}.` });
+  news.push({ kind: 'personal', tab: 'industry', text: `You buy ${r.name} from the ${r.owner} for ${coin(price)}.` });
   return true;
 }
 
 /** The big city nearest a town, whose men put their money into works there. */
-function ownersFor(world: World, cityId: string, gb: boolean): string {
+function ownersFor(world: World, cityId: string): string {
   const here = world.network.cities.get(cityId)!;
-  const big = world.scenario.cities.filter((c) => c.population >= 100_000);
-  const pool = big.length ? big : [...world.scenario.cities].sort((a, b) => b.population - a.population).slice(0, 3);
+  const cities = onMapCities(world.scenario.cities);
+  const big = cities.filter((c) => c.population >= 100_000);
+  const pool = big.length ? big : [...cities].sort((a, b) => b.population - a.population).slice(0, 3);
   let best = pool[0]!;
   let near = Infinity;
   for (const c of pool) {
     const m = pointMiles([here.lon, here.lat], [c.lon, c.lat]);
     if (m < near) { near = m; best = c; }
   }
-  return gb ? `${best.name} men` : `${best.name} capitalists`;
+  return `${best.name} ${inNation(world.scenario.id, 'capitalists', 'men', 'merchants')}`;
 }
 
 /** A year of what a small works of this kind would earn here, to other men, on the times as they are. */
@@ -161,7 +164,6 @@ function theirYear(ctx: PlanContext, kind: WorksKind, city: string, cost: number
 export function capitalistsMonth(state: RailGameState, rng: Rng, news: RailNews[]): void {
   const world = worldOf(state);
   const { network } = world;
-  const gb = state.scenarioId === 'railway-mania-1844';
   const list = rivalWorksOf(state);
   const ctx = list.length ? theirContext(state, world) : null;
   const town = (id: string) => network.cities.get(id)?.name ?? id;
@@ -192,7 +194,7 @@ export function capitalistsMonth(state: RailGameState, rng: Rng, news: RailNews[
   const odds = FOUND_ODDS * (state.economy > 1.03 ? 1.5 : state.economy < 0.92 ? 0.35 : 1);
   if (rivalWorksOf(state).length >= most || !rng.chance(odds)) return;
   // They go where the railroad meets something worth working: a town known for its coal, ore, oil, salt, timber or cattle.
-  const served = network.scenario.cities.filter((c) => railroadsAt(network, c.id).length > 0 && (!!c.industry || !!c.hilly || !!c.west));
+  const served = onMapCities(network.scenario.cities).filter((c) => railroadsAt(network, c.id).length > 0 && (!!c.industry || !!c.hilly || !!c.west));
   if (!served.length) return;
   const fresh = new Set((state.finds ?? []).filter((f) => f.secretUntil === undefined && (state.year - f.year) * 12 + state.month - f.month < 36).map((f) => f.city));
   // Towns with a fresh strike are looked at first.
@@ -212,7 +214,7 @@ export function capitalistsMonth(state: RailGameState, rng: Rng, news: RailNews[
     for (const kind of THEIR_KINDS) {
       if (!kindOpen(kind, state.scenarioId, state.year)) continue;
       // The mills and refineries follow the iron and the oil, not the big cities: those have their own.
-      if ((kind === 'rollingmill' && here.industry !== 'iron') || (kind === 'refinery' && here.industry !== 'oil') || (kind === 'packing' && here.industry !== 'stockyards')) continue;
+      if ((kind === 'rollingmill' && here.industry !== 'iron') || (kind === 'refinery' && here.industry !== 'oil') || (kind === 'packing' && here.industry !== 'stockyards') || (kind === 'textile' && here.industry !== 'mills')) continue;
       if (siteProblemFor(state, network, kind, city, false)) continue;
       if (worksOf(state).some((w) => w.kind === kind && w.city === city) || rivalWorksOf(state).some((w) => w.kind === kind && w.city === city)) continue;
       const cost = foundingCostAt(state, network, kind, city);
@@ -223,12 +225,12 @@ export function capitalistsMonth(state: RailGameState, rng: Rng, news: RailNews[
   if (!best) return;
   const id = state.nextRivalWorks ?? 1;
   state.nextRivalWorks = id + 1;
-  const owner = ownersFor(world, best.city, gb);
+  const owner = ownersFor(world, best.city);
   const label = worksLabel(best.kind, state.year, state.scenarioId);
   const yieldK = Math.round((0.8 + 0.4 * rng.next()) * 100) / 100;
   (state.rivalWorks ??= []).push({
     id, kind: best.kind, city: best.city, name: `${town(best.city)} ${label}`.slice(0, 48), owner, size: 0, building: WORKS_SPECS[best.kind].months,
     yield: yieldK, invested: best.cost, founded: [state.year, state.month], earn: 0,
   });
-  news.push({ kind: 'report', text: `A company of ${owner} puts up a ${label.toLowerCase()} at ${town(best.city)}.` });
+  news.push({ kind: 'report', text: `A company of ${owner} puts up ${/^[aeiou]/i.test(label) ? 'an' : 'a'} ${label.toLowerCase()} at ${town(best.city)}.` });
 }

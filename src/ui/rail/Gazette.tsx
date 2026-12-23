@@ -1,10 +1,12 @@
 import { arrivalDay, arrivedNews } from './pauseNews';
-import { strategicEnabled, STRATEGIC_DAYS } from '../../sim/rail/strategicTrades';
+import { STRATEGIC_DAYS } from '../../sim/rail/strategicTrades';
 import { useEffect, useRef, useState } from 'react';
+import { southGoals } from '../../sim/rail/morgan';
+import { germanGoals } from '../../sim/rail/theSale';
 import { gatewayGoals } from '../../sim/rail/trunks';
 import { Help, Icon, type IconName } from './Icons';
 import { PLAYER } from '../../sim/rail/control';
-import { isMania } from '../../sim/rail/era';
+import { inNation } from '../../sim/rail/era';
 import { standings } from '../../sim/rail/ending';
 import { baronActivity } from '../../sim/rail/rivals';
 import { MONTH_NAMES, type Deal, type RailGameState, type RailNews } from '../../sim/rail/railGame';
@@ -53,14 +55,14 @@ function SideFilter({ side, setSide }: { side: 'all' | Side; setSide: (s: 'all' 
 
 /** The papers on the stand: each prints only its own kinds of news. */
 export type Paper = 'digest' | 'economic' | 'capitol' | 'muck';
-const PAPERS: { id: Paper; name: string; mania: string; tip: string }[] = [
-  { id: 'digest', name: 'The Digest', mania: 'The Digest', tip: 'Everything, as it comes over the wire' },
-  { id: 'economic', name: 'The Economic Times', mania: 'The Economist', tip: 'Trade, money, dividends, pools, the harvest and the market' },
-  { id: 'capitol', name: 'The Capitol News', mania: 'The Parliamentary Gazette', tip: 'Politics, charters, laws and what the lobbyists are about' },
-  { id: 'muck', name: 'The Muck Sheet', mania: 'The Scandal Sheet', tip: 'Scandals, whispers of wrongdoing, suits and warrants' },
+const PAPERS: { id: Paper; name: string; mania: string; german: string; tip: string }[] = [
+  { id: 'digest', name: 'The Digest', mania: 'The Digest', german: 'The Digest', tip: 'Everything, as it comes over the wire' },
+  { id: 'economic', name: 'The Economic Times', mania: 'The Economist', german: 'The Berlin Exchange Gazette', tip: 'Trade, money, dividends, pools, the harvest and the market' },
+  { id: 'capitol', name: 'The Capitol News', mania: 'The Parliamentary Gazette', german: 'The Cologne Gazette', tip: 'Politics, charters, laws and what the lobbyists are about' },
+  { id: 'muck', name: 'The Muck Sheet', mania: 'The Scandal Sheet', german: 'Kladderadatsch', tip: 'Scandals, whispers of wrongdoing, suits and warrants' },
 ];
 const ECONOMIC: Kind[] = ['market', 'finance', 'dividend', 'pool', 'season', 'event'];
-const CAPITOL_WORDS = /charter|legislat|lobby|bill\b|congress|parliament|\blaws?\b|senat|governor|election|committee/i;
+const CAPITOL_WORDS = /charter|legislat|lobby|bill\b|congress|parliament|\blaws?\b|senat|governor|concession|minist|chamber|customs union|diet\b|election|committee/i;
 const MUCK_WORDS = /\bsu(it|ed|es|ing)\b|warrant|whisper|rumou?r|indict|scandal|bribe|court|prosecut|contempt|swindl|fraud/i;
 
 /** Whether a paper prints this item. */
@@ -219,14 +221,14 @@ export function estimate(n: number): number {
 function BaronsPage({ game, network, onSelect }: { game: RailGameState; network: Network; onSelect?: (s: Selection) => void }) {
   const list = standings(game);
   const top = Math.max(1, ...list.map((s) => s.worth));
-  const goals = gatewayGoals(game);
+  const goals = [...gatewayGoals(game), ...southGoals(game), ...germanGoals(game)];
   const nextReview = STRATEGIC_DAYS.find(day => day > game.clock.day);
-  const coming = network.scenario.barons.filter((b) => b.id !== game.playingAs && !b.debut && b.arrives && game.year < b.arrives);
+  const coming = network.scenario.barons.filter((b) => b.id !== game.playingAs && !b.firm && !b.debut && b.arrives && game.year < b.arrives);
   return (
     <section className="panel barons-page">
       <div className="panel-head"><h2>The Barons<Help topic="barons" /></h2></div>
-      {strategicEnabled(game) && <p className="quiet small" data-tip="Rival share purchases and defensive buying are reviewed on the 8th, 15th, 22nd and 28th. Rates, dividends, meetings and other monthly business retain their usual schedules.">
-        Rival stock reviews: {game.strategicLedger?.reviews ?? 0} of 4 this month{nextReview ? ` · next: ${MONTH_NAMES[game.month - 1]} ${nextReview}` : ' · complete'}.
+      {!game.finished && <p className="quiet small" data-tip="Rival share purchases and defensive buying are reviewed on the 8th, 15th, 22nd and 28th. Rates, dividends, meetings and other monthly business retain their usual schedules.">
+        {nextReview ? `Rivals next go to market on ${MONTH_NAMES[game.month - 1]} ${nextReview}.` : 'Rivals have done their buying for this month.'}
       </p>}
       <table className="standings">
         <thead><tr><th scope="col">#</th><th scope="col">Name</th><th scope="col" className="num">Worth</th><th scope="col" className="num">Roads</th><th scope="col" className="num">Miles</th></tr></thead>
@@ -254,7 +256,7 @@ function BaronsPage({ game, network, onSelect }: { game: RailGameState; network:
       {coming.length > 0 && <p className="quiet small">Not yet on the Street are {coming.map((b) => `${b.name} (${b.arrives})`).join(', ')}.</p>}
       {goals.length > 0 && (
         <>
-          <h3 data-tip="Besides your fortune, two ways to win the Gateway to Chicago, and they pull opposite ways. Build a trunk line of your own, or sell the link everyone needs at the top of the bidding.">Goals</h3>
+          <h3 data-tip={inNation(game.scenarioId, 'Besides your fortune, two ways to win the Gateway to Chicago, and they pull opposite ways. Build a trunk line of your own, or sell the link everyone needs at the top of the bidding.', '', 'Besides your fortune, three ways to win, and they pull apart. Build a road across the kingdom, sell to the state at the top, or beat it.')}>Goals</h3>
           <dl className="exploits">
             {goals.map((g) => <div key={g.label} data-tip={g.tip}><dt>{g.label}</dt><dd>{g.value}</dd></div>)}
           </dl>
@@ -306,7 +308,6 @@ function NewsLog({ game, network, day, prefs, setPrefs, onSelect }: { game: Rail
       // Only a convenience.
     }
   };
-  const mania = isMania(game.scenarioId);
   const thePaper = PAPERS.find((x) => x.id === paper)!;
   // The item whose window is open. Its own kind stays in the log while the window is open, so unticking a box does not pull it away.
   const [open, setOpen] = useState<RailNews | null>(null);
@@ -331,12 +332,12 @@ function NewsLog({ game, network, day, prefs, setPrefs, onSelect }: { game: Rail
       <nav className="paper-stand" aria-label="Papers">
         {PAPERS.map((p) => (
           <button key={p.id} type="button" aria-pressed={paper === p.id} className={paper === p.id ? 'active' : ''} data-tip={p.tip} onClick={() => setPaper(p.id)}>
-            {mania ? p.mania : p.name}
+            {inNation(game.scenarioId, p.name, p.mania, p.german)}
           </button>
         ))}
       </nav>
       <div className="panel-head">
-        <h2>{mania ? thePaper.mania : thePaper.name}<Help topic="gazette" /></h2>
+        <h2>{inNation(game.scenarioId, thePaper.name, thePaper.mania, thePaper.german)}<Help topic="gazette" /></h2>
         <SideFilter side={side} setSide={setSide} />
       </div>
       {hidden && <p className="quiet small">Some kinds of news are left out. Change that under Options.</p>}
@@ -351,7 +352,7 @@ function NewsLog({ game, network, day, prefs, setPrefs, onSelect }: { game: Rail
                 <div className="news-body">
                   <span className="news-kind">
                     <KindMark kind={n.kind} />
-                    {n.day ? <time title={n.occurred && n.arrival ? `Occurred ${n.occurred.day} ${MONTH_NAMES[n.occurred.month - 1]} ${n.occurred.year}; reported ${n.arrival.day} ${MONTH_NAMES[n.arrival.month - 1]} ${n.arrival.year}` : undefined}>{n.day} {MONTH_NAMES[m.month - 1]!.slice(0, 3)}</time> : null}
+                    {n.day ? <time title={n.occurred && n.arrival ? `Occurred ${n.occurred.day} ${MONTH_NAMES[n.occurred.month - 1]} ${n.occurred.year}, reported ${n.arrival.day} ${MONTH_NAMES[n.arrival.month - 1]} ${n.arrival.year}` : undefined}>{n.day} {MONTH_NAMES[m.month - 1]!.slice(0, 3)}</time> : null}
                   </span>
                   <span className="news-text"><RoadText text={n.text} network={network} onSelect={onSelect} /></span>
                 </div>
@@ -388,7 +389,6 @@ export function PeriodGazette({ game, network, months, prefs, onSelect }: {
 }) {
   const [side, setSide] = useState<'all' | Side>('all');
   const [paper, setPaper] = useState<Paper>(loadPaper);
-  const mania = isMania(game.scenarioId);
   const keep = (n: RailNews) => shown(n, prefs, game, network) && inPaper(paper, n) && (side === 'all' || sideOf(n, game, network) === side);
   const hidden = Object.values(prefs.hide).some((l) => l.length > 0);
   return (
@@ -396,7 +396,7 @@ export function PeriodGazette({ game, network, months, prefs, onSelect }: {
       <nav className="paper-stand" aria-label="Papers">
         {PAPERS.map((p) => (
           <button key={p.id} type="button" aria-pressed={paper === p.id} className={paper === p.id ? 'active' : ''} data-tip={p.tip} onClick={() => setPaper(p.id)}>
-            {mania ? p.mania : p.name}
+            {inNation(game.scenarioId, p.name, p.mania, p.german)}
           </button>
         ))}
       </nav>
@@ -416,7 +416,7 @@ export function PeriodGazette({ game, network, months, prefs, onSelect }: {
                   <li key={n.id ?? i} className={`news-item ${n.kind} ${sideOf(n, game, network)}`}>
                     <span className="news-kind">
                       <KindMark kind={n.kind} />
-                      {n.day ? <time title={n.occurred && n.arrival ? `Occurred ${n.occurred.day} ${MONTH_NAMES[n.occurred.month - 1]} ${n.occurred.year}; reported ${n.arrival.day} ${MONTH_NAMES[n.arrival.month - 1]} ${n.arrival.year}` : undefined}>{n.occurred?.day ?? n.day} {MONTH_NAMES[m.month - 1]!.slice(0, 3)}</time> : null}
+                      {n.day ? <time title={n.occurred && n.arrival ? `Occurred ${n.occurred.day} ${MONTH_NAMES[n.occurred.month - 1]} ${n.occurred.year}, reported ${n.arrival.day} ${MONTH_NAMES[n.arrival.month - 1]} ${n.arrival.year}` : undefined}>{n.occurred?.day ?? n.day} {MONTH_NAMES[m.month - 1]!.slice(0, 3)}</time> : null}
                     </span>
                     <span className="news-text"><RoadText text={n.text} network={network} onSelect={onSelect} /></span>
                   </li>

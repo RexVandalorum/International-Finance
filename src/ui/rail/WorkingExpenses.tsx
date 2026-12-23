@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { costBreakdown, type CostLine, type Quantity } from '../../sim/rail/costs';
 import type { RailGameState } from '../../sim/rail/railGame';
-import { cur } from '../../sim/rail/money';
+import { coin } from '../../sim/rail/money';
 import { formatDollarsCompact, formatPct } from '../format';
 import { Help } from './Icons';
 import { Tile } from './FinanceTab';
@@ -10,7 +10,7 @@ import { Tile } from './FinanceTab';
 // its annual report. Each head opens on its wages and goods; goods bought by
 // the unit show what the money bought.
 
-const price = (p: number) => `${cur()}${p < 10 ? p.toFixed(2) : Math.round(p).toLocaleString('en-US')}`;
+const price = (p: number) => coin(p, p < 10 ? 2 : 0);
 const bought = (q: Quantity) => `about ${q.amount.toLocaleString('en-US')} ${q.unit} at ${price(q.price)}`;
 
 export function WorkingExpenses({ game, railroad, miles }: { game: RailGameState; railroad: string; miles: number }) {
@@ -26,7 +26,7 @@ export function WorkingExpenses({ game, railroad, miles }: { game: RailGameState
         <Tile label="Goods bought" value={formatDollarsCompact(b.goods)} sub="Fuel, rails, ties, oil and the rest" />
         <Tile label="A mile of road" value={miles > 0 ? formatDollarsCompact(b.expenses / miles) : '—'} sub={b.months < 12 ? `over ${b.months} month${b.months === 1 ? '' : 's'}` : 'a year'} />
         {b.men > 0 && <Tile label="Men employed" value={b.men.toLocaleString('en-US')} sub={miles > 0 ? `${(b.men / miles).toFixed(1)} to the mile` : undefined} />}
-        {b.men > 0 && <Tile label="Average pay" value={`${cur()}${Math.round(b.wages / b.months * 12 / b.men).toLocaleString('en-US')}`} sub="a man, a year" />}
+        {b.men > 0 && <Tile label="Average pay" value={`${coin(b.wages / b.months * 12 / b.men)}`} sub="a man, a year" />}
         {fuel?.quantity && <Tile label="Fuel burned" value={`${fuel.quantity.amount.toLocaleString('en-US')}`} sub={`${fuel.quantity.unit}, ${formatDollarsCompact(fuel.amount)}`} />}
         {b.newPlant !== 0 && <Tile label={b.newPlant > 0 ? 'New plant' : 'Saved making do'} value={formatDollarsCompact(Math.abs(b.newPlant))} sub="Engines, cars and shops, in the upkeep" />}
       </dl>

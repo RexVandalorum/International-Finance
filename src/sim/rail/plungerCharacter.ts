@@ -5,6 +5,7 @@
 // often the papers hear from him. The men of history have the tempers, the
 // sayings and the quirks the Street knew them by.
 
+import { type Nation } from './era';
 import type { SpecStyle } from './speculators';
 
 export type Temper = 'bold' | 'cautious' | 'stubborn' | 'flash' | 'silent' | 'braggart' | 'vengeful' | 'pious' | 'nervous';
@@ -190,6 +191,11 @@ const ORIGIN_UK = [
   'A Manchester cotton broker', 'A half-pay officer', 'A Yorkshire wool-stapler', 'A country parson\'s son', 'A Lombard Street bill broker',
   'A retired East India captain', 'A Liverpool corn factor', 'A solicitor from Leeds', 'A Bristol sugar merchant', 'A former actor of Drury Lane',
 ];
+const ORIGIN_DE = [
+  'A cashiered hussar', 'A Danzig grain merchant', 'A Bremen tobacco importer', 'A Silesian linen dealer whose looms stopped', 'A pastor\'s son from the Mark',
+  'A lottery collector from Magdeburg', 'A privy counselor retired in a hurry', 'A Leipzig bookseller', 'A Pomeranian squire with one estate left', 'A Cologne sugar boiler',
+  'An actor from the Royal Theater', 'A Frankfurt money changer', 'A Bavarian brewer', 'A clerk of the Royal Bank, who left it at night',
+];
 
 const HABIT: Record<Temper, string> = {
   bold: 'who plays for the whole pot',
@@ -204,8 +210,8 @@ const HABIT: Record<Temper, string> = {
 };
 
 /** A line on where an invented man comes from and what he is like. */
-export function inventedBio(temper: Temper, draw: number, mania: boolean): string {
-  const list = mania ? ORIGIN_UK : ORIGIN_US;
+export function inventedBio(temper: Temper, draw: number, nation: Nation): string {
+  const list = nation === 'gb' ? ORIGIN_UK : nation === 'de' ? ORIGIN_DE : ORIGIN_US;
   return `${list[Math.floor(draw * list.length) % list.length]!}, ${HABIT[temper]}.`;
 }
 
@@ -225,9 +231,9 @@ const TALK: Record<Temper, string[]> = {
 /** What a vengeful man says when you are on his list. */
 export const GRUDGE_TALK = ['{n} has not forgotten what you cost him, and is selling whatever you hold.', '{n} tells his friends he will see you broken.'];
 
-export function talkLine(temper: Temper, draw: number, name: string, mania: boolean, grudge = false): string {
+export function talkLine(temper: Temper, draw: number, name: string, nation: Nation, grudge = false): string {
   const list = grudge ? GRUDGE_TALK : TALK[temper];
   return list[Math.floor(draw * list.length) % list.length]!
     .replace('{n}', name)
-    .replace('{club}', mania ? 'the coffee-houses of Capel Court' : 'Delmonico\'s');
+    .replace('{club}', nation === 'gb' ? 'the coffee-houses of Capel Court' : nation === 'de' ? 'Kranzler\'s on the Linden' : 'Delmonico\'s');
 }

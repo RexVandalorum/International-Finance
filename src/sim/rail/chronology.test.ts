@@ -5,9 +5,9 @@ import { datedNews, newsIdentity } from './chronology';
 import { PLAYER } from './control';
 import { assessWageStrike, reviewWageStrikes } from './events';
 import { exchangeOf, shocksDue } from './exchange';
-import { newRailGame, railStep, type RailGameState, type RailNews } from './railGame';
+import { newRailGame, type RailGameState, type RailNews } from './railGame';
 import { command, nextDay } from './scheduler';
-import { makeSave, readSave, parseSave, stringifySave, SAVE_FORMAT } from './saveGame';
+import { makeSave, parseSave, stringifySave } from './saveGame';
 
 const fresh = () => newRailGame('trunk-lines-1865', 271);
 const until = (g: RailGameState, day: number): RailGameState => {
@@ -17,7 +17,7 @@ const until = (g: RailGameState, day: number): RailGameState => {
 const close = (g: RailGameState) => nextDay(until(g, daysIn(g.year, g.month)));
 const shock = (g: RailGameState) => g.news.filter(n => n.text.includes('Black Friday.') || n.text.includes('Gold is run up to 162'));
 
-describe('Step 3D dated event pilot', () => {
+describe('Step 3D dated events', () => {
   it('commits the two Black Friday effects and notices on the 24th, exactly once through save and close', () => {
     const g = until({ ...fresh(), year: 1869, month: 9 }, 23);
     expect(shock(g)).toHaveLength(0);
@@ -44,37 +44,19 @@ describe('Step 3D dated event pilot', () => {
     expect(closed.events.filter(x => x === 'exchange-shock:gold:1869-9')).toHaveLength(1);
   });
 
-  it('never exposes month-close completion before the track opens; notices arrive on day one', () => {
-    let g = railStep(fresh(), { type: 'found', name: 'Lake Erie & Western Railroad', capital: 800_000, publicShares: 8_000 });
-    const id = g.founded[0]!.id;
-    g.projects.push({ id: 'test-completion', railroad: id, owner: PLAYER, from: 'toledo', to: 'detroit', miles: 55,
-      cost: 1, spent: 0, stage: 'building', monthsLeft: 0, months: 1 });
-    g.clock.construction = 'legacy'; // exercise the retained monthly opening path
+  it('opens a depot paid for by the day only at the month close, with its notice on day one', () => {
+    let g = fresh();
+    g.projects.push({ id: 'test-steel', railroad: 'ny-central', owner: g.companies['ny-central']!.controller, from: 'albany', to: 'utica', miles: 95,
+      cost: 1000, spent: 0, stage: 'building', monthsLeft: 0, months: 1, upgrade: 'double' });
     g = until(g, 31);
-    expect(g.built.some(x => x.railroad === id)).toBe(false);
-    expect(g.news.some(n => n.text.includes('opens its line from Toledo to Detroit'))).toBe(false);
+    expect(g.upgrades ?? []).toHaveLength(0);
     const next = nextDay(g);
-    expect(next.built.some(x => x.railroad === id)).toBe(true);
-    const n = next.news.find(n => n.text.includes('opens its line from Toledo to Detroit'))!;
-    expect(n).toBeDefined();
+    expect(next.upgrades).toHaveLength(1);
+    const n = next.news.find(n => n.text.includes('second track opens'))!;
     expect(n.occurred).toEqual({ year: g.year, month: 1, day: 31 });
     expect(n.arrival).toEqual({ year: g.year, month: 2, day: 1 });
     expect(next.news.every(n => n.day === 1 && n.id)).toBe(true);
     expect(() => makeSave(next)).not.toThrow();
-  });
-
-  it('keeps an imported v2 month on its original schedule before turning on dated events', () => {
-    const old = until({ ...fresh(), year: 1869, month: 9, clock: { ...fresh().clock, events: 'legacy' } }, 23);
-    const { events: _mode, strikeReviewed: _review, ...clock } = old.clock;
-    const migrated = readSave({ format: SAVE_FORMAT, version: 2, state: { ...old, clock } });
-    expect(migrated.clock.events).toBe('legacy');
-    expect(migrated.clock.day).toBe(23);
-    const next = nextDay(migrated);
-    expect(shock(next)).toHaveLength(0);
-    const opened = close(next);
-    expect(opened.clock.events).toBe('dated');
-    expect(shock(opened)).toHaveLength(2);
-    expect(shock(opened).every(n => n.day === 1)).toBe(true);
   });
 
   it('preserves the original strike probability across seeds without rerolling each day', () => {

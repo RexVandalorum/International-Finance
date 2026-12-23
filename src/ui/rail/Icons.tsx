@@ -1,5 +1,6 @@
-import { eraOf, isMania } from '../../sim/rail/era';
+import { eraOf, isMania, nationOf, isGermany } from '../../sim/rail/era';
 import { BRITISH_HELP } from './helpBritain';
+import { GERMAN_HELP } from './helpGermany';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { OddsMarks } from './OddsMarks';
@@ -203,8 +204,10 @@ export function Help({ topic }: { topic: HelpTopic }) {
   const [at, setAt] = useState<{ x: number; y: number } | null>(null);
   const button = useRef<HTMLButtonElement>(null);
   const pop = useRef<HTMLDivElement>(null);
-  // In a game of the Mania the notes speak of Britain; where none is written, the American history is left out.
-  const entry: HelpEntry = isMania(eraOf()) ? { ...HELP[topic], history: undefined, ...BRITISH_HELP[topic] } : HELP[topic];
+  // In a game of the Mania the notes speak of Britain, and in one of the German states of Germany; where none is written, the American history is left out.
+  const entry: HelpEntry = nationOf(eraOf()) === 'us' ? HELP[topic] : { ...HELP[topic], history: undefined, ...(isMania(eraOf()) ? BRITISH_HELP : GERMAN_HELP)[topic] };
+  // The notes on the game give their sums in dollars; in Germany they are read in marks.
+  const said = (t: string) => (isGermany(eraOf()) ? t.replace(/\$([\d,]+)(?: \(£[^)]*\))?/g, (_, n: string) => `ℳ${(Number(n.replace(/,/g, '')) * 3).toLocaleString('en-US')}`) : t);
   useEffect(() => {
     if (!at) return;
     const away = (e: MouseEvent) => {
@@ -232,8 +235,8 @@ export function Help({ topic }: { topic: HelpTopic }) {
             <strong>{entry.title}</strong>
             <button type="button" className="close" aria-label="Close" onClick={() => setAt(null)}>×</button>
           </div>
-          {entry.game && <p>{entry.game}</p>}
-          {entry.points && <ul className="help-points">{entry.points.map((t) => <li key={t}>{t}</li>)}</ul>}
+          {entry.game && <p>{said(entry.game)}</p>}
+          {entry.points && <ul className="help-points">{entry.points.map((t) => <li key={t}>{said(t)}</li>)}</ul>}
           {entry.history && <p className="help-history"><span className="label">In history</span> {entry.history}</p>}
         </div>,
         document.body,

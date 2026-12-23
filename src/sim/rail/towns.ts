@@ -1,14 +1,16 @@
 import type { Network } from './network';
-import { eraOf, isGateway, isIndiana, isMania, isPacific, isSouth, onEra, refill } from './era';
-import { indiana1840 } from './scenarios/indiana1840';
+import { eraOf, isGateway, isGermany, isIndiana, isMania, isPacific, isSouth, onEra, refill } from './era';
+import { FEVER_CUT_TOWNS, indiana1840 } from './scenarios/indiana1840';
 import { gateway1847 } from './scenarios/gateway1847';
 import { south1865 } from './scenarios/south1865';
+import { germany1844 } from './scenarios/germany1844';
 import { railwayMania1844 } from './scenarios/railwayMania1844';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
 import { NY_CENTRAL_1853, nyCentral1853 } from './scenarios/nyCentral1853';
 import { BRITISH_PLACES, BRITISH_VILLAGES } from './townsBritain';
 import { WEST_PLACES, WEST_VILLAGES } from './townsWest';
 import { SOUTH_VILLAGES } from './townsSouth';
+import { GERMAN_VILLAGES } from './townsGermany';
 import { pacificRace1864 } from './scenarios/pacificRace1864';
 import type { City } from './types';
 
@@ -700,7 +702,9 @@ function britishTowns(): typeof AMERICA {
 function indianaTowns(): typeof AMERICA {
   const taken = stationAt(indiana1840.cities);
   // The Indiana list has its own spot for a village the American list has too; a namesake elsewhere stays.
-  const villages = [...AMERICA.villages.filter((v) => !taken(v) && !INDIANA_VILLAGES.some((i) => sameSpot(i, v, 0.5))), ...INDIANA_VILLAGES.filter((v) => !taken(v))];
+  // The small towns cut to thin out a crowded map leave no village behind either.
+  const cut = (v: { name: string; at: Pt }) => FEVER_CUT_TOWNS.some((c) => sameSpot(c, v, 0.3));
+  const villages = [...AMERICA.villages.filter((v) => !taken(v) && !INDIANA_VILLAGES.some((i) => sameSpot(i, v, 0.5))), ...INDIANA_VILLAGES.filter((v) => !taken(v))].filter((v) => !cut(v));
   return { places: AMERICA.places, villages, towns: townsOf(villages, indiana1840.cities) };
 }
 // The Gateway to Chicago: Railroad Fever's villages and its towns that are not stations here, and the Iowa villages of the West.
@@ -709,7 +713,7 @@ function gatewayTowns(): typeof AMERICA {
   const fever = indianaTowns();
   const taken = stationAt(gateway1847.cities);
   const kept = new Set(gateway1847.cities.map((c) => c.id));
-  const dropped = indiana1840.cities.filter((c) => !kept.has(c.id)).map((c) => ({ name: c.name, at: [c.lon, c.lat] as Pt }));
+  const dropped = [...indiana1840.cities.filter((c) => !kept.has(c.id)).map((c) => ({ name: c.name, at: [c.lon, c.lat] as Pt })), ...FEVER_CUT_TOWNS];
   const west = WEST_VILLAGES.filter((v) => v.at[0] < -90.3 && v.at[0] > -94.2 && v.at[1] > 38.5 && v.at[1] < 43.6);
   const villages = [...fever.villages, ...dropped, ...west].filter((v, i, all) => !taken(v) && all.findIndex((o) => sameSpot(o, v, 0.1)) === i);
   return { places: AMERICA.places, villages, towns: townsOf(villages, gateway1847.cities) };
@@ -730,8 +734,15 @@ function southTowns(): typeof AMERICA {
   const villages = [...old, ...SOUTH_VILLAGES].filter((v, i, all) => !taken(v) && all.findIndex((o) => sameSpot(o, v, 0.1)) === i);
   return { places: AMERICA.places, villages, towns: townsOf(villages, south1865.cities) };
 }
+let germany: typeof AMERICA | undefined;
+function germanTowns(): typeof AMERICA {
+  const taken = stationAt(germany1844.cities);
+  const villages = GERMAN_VILLAGES.filter((v) => !taken(v));
+  return { places: [], villages, towns: townsOf(villages, germany1844.cities) };
+}
 onEra((id) => {
   const g = isMania(id) ? (britain ??= britishTowns())
+    : isGermany(id) ? (germany ??= germanTowns())
     : isPacific(id) ? (west ??= { places: WEST_PLACES, villages: WEST_VILLAGES, towns: townsOf(WEST_VILLAGES, pacificRace1864.cities) })
     : isIndiana(id) ? (indiana ??= indianaTowns())
     : isGateway(id) ? (gateway ??= gatewayTowns())

@@ -1,45 +1,46 @@
+import { attachJournal, journalFor, recordOrder } from '../../sim/rail/deskJournal';
+import { BaronsDesk } from './BaronsDesk';
+import { buildDeskModel, type DeskTarget } from './deskModel';
+import { CompareRoads } from './CompareRoads';
+import { cityTrade, regionPrices } from './mapLayers';
+import { GoodPicker } from './GoodsPanel';
+import { useGood } from './goodPick';
+import { GOOD_LABEL, hasRegionMarkets } from '../../sim/rail/regionMarkets';
+import { showCompare, useCompare } from './compare';
 import { dateAt } from '../../sim/rail/chronology';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { isMania } from '../../sim/rail/era';
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { isMania, inNation } from '../../sim/rail/era';
 import { Ticker, useTickerPrefs } from './Ticker';
-import { ReportPanel, useReportEvery, useReportPopUp } from './Report';
+import { useReportEvery, useReportPopUp } from './Report';
 import { reportDue } from '../../sim/rail/report';
 import type { Network } from '../../sim/rail/network';
 import { FloatWindow } from './FloatWindow';
-import { Help, Icon, IconButton, TooltipLayer, type IconName } from './Icons';
+import { Help, Icon, IconButton, TooltipLayer } from './Icons';
 import { routeMiles } from '../../sim/rail/network';
-import { navigationOpen, newRailGame, RAIL_SCENARIOS, worldOf, railNetWorth, type RailAction, type RailGameState, type RailNews } from '../../sim/rail/railGame';
-import { callRate } from '../../sim/rail/margin';
-import { grainWord, moneyWord } from '../../sim/rail/cycle';
+import { newRailGame, RAIL_SCENARIOS, worldOf, railNetWorth, type RailAction, type RailGameState, type RailNews } from '../../sim/rail/railGame';
 import { formatDate, formatDollars } from '../format';
-import { ClockControls, useClock } from './Clock';
+import { ClockControls, useClock, type Speed } from './Clock';
 import { orderedReasons, type PauseReason } from './pauseGate';
 import { arrivalDay, collectNewsPauses } from './pauseNews';
 import { EventPopup, PopupSettings, popsUp, usePopPrefs } from './EventPopup';
 import { bridgeAskDay, claimDay, hasArrived, meetingDay, offerDay, wagesDay, warningDay, workAskDay } from './arrivals';
 import { AgentWordPopup, loadAgentWord } from './AgentWord';
 import { closesMonth, nextDay, SimulationSession, type SettlementActivity } from '../../sim/rail/scheduler';
-import { legacyDateNotice } from '../../sim/rail/saveGame';
 import { settleMonth } from './settleMonth';
 import { SettlementFeedback } from './SettlementFeedback';
 import { arrived, Gazette, GazetteOptions, pauseFor, useGazettePrefs } from './Gazette';
-import { exchangeOf, exchangeWorth } from '../../sim/rail/exchange';
-import { businessWord, MarketDetail, moodWord, TOPIC_LABEL, type MarketTopic } from './MarketDetail';
-import { LobbyPanel } from './LobbyPanel';
-import { PoliticsTiles } from './PoliticsTiles';
-import { RailDetail, RoadTools, Swatch } from './RailDetail';
+import { MarketDetail, TOPIC_LABEL, type MarketTopic } from './MarketDetail';
+import { RailDetail, RoadTools } from './RailDetail';
 import { DeskRailMap, type MapMode, type MapRoads } from './RailMap';
 import { IndustryDrawer, NO_INDUSTRY, picksSite, type IndustryPick } from './IndustryDrawer';
 import { buildRoad, ConstructionDrawer, NO_PICK, pickCity, picksCities, trackPick, type BuildPick, type BuildTab } from './ConstructionMenu';
 import { LegislaturesBody } from './LegislaturesPanel';
 import { useLegisFloat } from './LegislatureMap';
 import { StateDetail } from './StateDetail';
-import { PoolsPanel } from './PoolsPanel';
 import { charterOddsPenalty, loyaltyPenalty, notorietyPremium, notorietyWord } from '../../sim/rail/darkArts';
-import { baronActive } from '../../sim/rail/rivals';
 import { ShareList } from './ShareList';
 import { HirePrompt } from './HirePrompt';
-import { assignKey, DIGITS, hotkeysNow, useHotkeys, type KeyTarget } from './hotkeys';
+import { assignKey, hotkeysNow, type KeyTarget } from './hotkeys';
 import { pickShareView, shareViewName } from './shareColumns';
 import { ShortfallModal } from './ShortfallModal';
 import { MergerOfferModal } from './MergerOfferModal';
@@ -60,26 +61,21 @@ import { RoadText } from './RoadText';
 import { Dock } from './Dock';
 import { Biographies, GameMenu } from './GameMenu';
 import { TitleScreen } from './TitleScreen';
-import { loadAutoSave, writeAutoSave } from './saveStorage';
-import { ExchangePanel } from './ExchangePanel';
+import { clearOldSaves, loadAutoSave, writeAutoSave } from './saveStorage';
 import { AgentsPanel } from './AgentsPanel';
 import { standingWord } from './PersonalPanel';
 import { standingTarget } from '../../sim/rail/personal';
-import { BrokerPanel } from './BrokerPanel';
-import { StreetPanel } from './StreetPanel';
-import { StandingOrders } from './Orders';
 import { EndGame } from './EndGame';
 import { PersonalPanel } from './PersonalPanel';
 import { ResizeHandle, usePanelWidth } from './PanelResize';
 import { alertCount, alertItems, loadAlertPrefs, saveAlertPrefs, triggerOn, TRIGGERS, type AlertPrefs, type Drawer } from './alerts';
-import { JumpBar, type Jump } from './Controls';
-import { LendingDesk } from './LendingDesk';
-import { heldRoadBonds } from './RailBonds';
-import { TradeSizeBar } from './TradeSize';
-import { SchemesList } from './SchemeDesk';
+import { JumpBar } from './Controls';
 import { controlledBy, PLAYER } from '../../sim/rail/control';
-import { baronColor, INDEPENDENT_COLOR, PLAYER_COLOR, playerColor, setBaronColor, useBaronColors, type Controllers, type Selection } from './selection';
-
+import { useBaronColors, type Controllers, type Selection } from './selection';
+import { DRAWER_GROUPS, DRAWERS, drawerLabel, jumpsFor, Shortcuts } from './railNav';
+import { MapTool, MapKey } from './MapChrome';
+import { AlertMenu, PoliticsDrawer } from './DrawerParts';
+import { MarketConditions, MarketsDrawer } from './MarketsDrawer';
 const SCENARIO_ID = 'trunk-lines-1865';
 const TERRAIN_KEY = 'trunk-lines-terrain';
 const VIEW_KEY = 'international-finance:rail:drawer';
@@ -96,78 +92,6 @@ interface RoadWin {
   top: number;
 }
 
-const DRAWERS: { id: Drawer; label: string; key: string; icon: IconName }[] = [
-  { id: 'gazette', label: 'Gazette', key: 'g', icon: 'newspaper' },
-  { id: 'report', label: 'Report', key: 'q', icon: 'ledger' },
-  { id: 'markets', label: 'Markets', key: 'm', icon: 'chart' },
-  { id: 'railroads', label: 'Railroads', key: 'r', icon: 'engine' },
-  { id: 'industry', label: 'Industry', key: 'i', icon: 'industry' },
-  { id: 'construction', label: 'Construction', key: 'c', icon: 'shovel' },
-  { id: 'politics', label: 'Politics', key: 'p', icon: 'lobby' },
-  { id: 'agents', label: 'Agents', key: 'a', icon: 'agents' },
-  { id: 'personal', label: 'Private life', key: 'l', icon: 'yours' },
-];
-
-/** The sections a long drawer's jump bar lists, top to bottom. */
-function jumpsFor(drawer: Drawer, mania: boolean): Jump[] | undefined {
-  if (drawer === 'politics') return [
-    { icon: 'meeting', label: 'Debates', sel: '.debates' },
-    { icon: 'law', label: 'The law', sel: '.legal' },
-    { icon: 'lobby', label: 'Lobbying', sel: '.lobbyist' },
-    { icon: 'charter', label: mania ? 'Parliament' : 'Legislatures', sel: '.legislatures' },
-    { icon: 'join', label: 'Pools', sel: '.pools' },
-  ];
-  return undefined;
-}
-
-/** The keys, as the list of them shows. */
-const SHORTCUTS: [string, string][] = [
-  ['Space', 'Stop or start the clock'],
-  ['↑  ↓', 'Faster or slower, and slower than slow stops the clock'],
-  ['G', 'Gazette'],
-  ['R', 'Railroads'],
-  ['I', 'Industry'],
-  ['C', 'Construction'],
-  ['P', 'Politics'],
-  ['M', 'Markets'],
-  ['L', 'Private life'],
-  ['Q', 'The report'],
-  ['W', 'Roll the open window up or down'],
-  ['T', 'Terrain on or off'],
-  ['N', 'Town names on or off'],
-  ['Esc', 'Close this list or the open window'],
-  ['?', 'This list'],
-  ['1 to 0', 'Yours to set, as a railroad\'s window or a view of the share list'],
-  ['Shift 1 to 0', 'Give that number to the railroad whose window is open'],
-];
-
-function Shortcuts({ onClose, name }: { onClose: () => void; name: (t: KeyTarget) => string | undefined }) {
-  const mine = useHotkeys();
-  const set = DIGITS.filter((d) => mine[d] && name(mine[d]!));
-  return (
-    <div className="modal-back" role="presentation" onClick={onClose}>
-      <div className="modal shortcuts" role="dialog" aria-modal="true" aria-labelledby="keys-title" onClick={(e) => e.stopPropagation()}>
-        <h2 id="keys-title">Keyboard Shortcuts</h2>
-        <dl>
-          {SHORTCUTS.map(([k, what]) => <div key={k}><dt><kbd>{k}</kbd></dt><dd>{what}</dd></div>)}
-        </dl>
-        {set.length > 0 && (
-          <>
-            <h3>Your Number Keys</h3>
-            <dl>
-              {set.map((d) => (
-                <div key={d}><dt><kbd>{d}</kbd></dt><dd>{mine[d]!.kind === 'view' ? 'Share list, ' : ''}{name(mine[d]!)} <button className="link small" onClick={() => assignKey(d, null)}>Clear</button></dd></div>
-              ))}
-            </dl>
-          </>
-        )}
-        <p className="quiet small">Set a number key from a railroad's window or from a view's editor in the share list. The keys do nothing while you are typing in a box.</p>
-        <div className="modal-actions"><button className="primary" onClick={onClose}>Close</button></div>
-      </div>
-    </div>
-  );
-}
-
 const freshGame = () => newRailGame(SCENARIO_ID, Math.floor(Math.random() * 2 ** 32));
 
 /** The railroad empire: the map fills the screen, with drawers for everything else. */
@@ -176,19 +100,46 @@ export function RailApp() {
   const hadSave = !!initialSave.state;
   const [saveNotice, setSaveNotice] = useState(initialSave.notice);
   const [game, setGame] = useState<RailGameState>(() => initialSave.state ?? freshGame());
-  const { network } = worldOf(game);
+  const { network, flows } = worldOf(game);
   const scenario = network.scenario;
   const [selection, setSelection] = useState<Selection>(null);
   /** A road the share list should open out, when its window's Shares button sends you there. */
   const [shareOpen, setShareOpen] = useState<{ id: string; at: number } | null>(null);
-  // A drawer is always open beside the map; only on a phone can it be put away.
-  const [drawer, setDrawer] = useState<Drawer | null>('gazette');
+  // The desk is the first left drawer; the map remains mounted and interactive.
+  const [drawer, setDrawerState] = useState<Drawer | null>('desk');
+  const [personalRequest, setPersonalRequest] = useState<'banker' | 'spending' | undefined>();
+  /** The drawer a link inside another drawer brought you from, for the Back button. */
+  const [cameFrom, setCameFrom] = useState<Drawer | null>(null);
+  const setDrawer = (d: Drawer | null) => {
+    setCameFrom(null);
+    setPersonalRequest(undefined);
+    if (d === 'desk') { setCover(false); setCoverPause(false); }
+    setDrawerState(d);
+  };
+  /** Open a drawer from a link in another, remembering the way back. */
+  const follow = (d: Drawer) => {
+    const from = drawer === 'report' ? 'desk' : drawer;
+    setDrawer(d);
+    if (from && from !== d) setCameFrom(from);
+  };
+  const [roadRequest, setRoadRequest] = useState<{ id: string; tab: 'finances' | 'labor'; at: number } | null>(null);
   // The panels' widths, dragged by their inner edges and kept in this browser.
   const [drawerW, setDrawerW] = usePanelWidth('international-finance:rail:drawer-w', 420);
   const [wideW, setWideW] = usePanelWidth('international-finance:rail:wide-w', 1180);
   // Leave the map at least a strip of screen between the two panels.
   const fitDrawer = (w: number) => setDrawerW(Math.min(w, (typeof window === 'undefined' ? 1600 : window.innerWidth) - 300));
-  const [mapMode, setMapMode] = useState<MapMode>('control');
+  const [mapMode0, setMapMode] = useState<MapMode>('control');
+  // Only some maps keep regional markets.
+  const mapMode = mapMode0 === 'prices' && !hasRegionMarkets(game) ? 'control' : mapMode0;
+  const good = useGood();
+  const prices = useMemo(() => mapMode === 'prices' ? regionPrices(game, good, (id) => network.cities.get(id)?.name ?? id) : undefined, [mapMode, good, game, network]);
+  // What each city makes or takes in, for the map's trade layers. Growth moves it a little each month.
+  const tradeSide = mapMode === 'production' || mapMode === 'demand' ? mapMode : null;
+  const bubbles = useMemo(() => tradeSide ? {
+    values: cityTrade(flows, tradeSide, game),
+    color: tradeSide === 'production' ? '#4f7a3a' : '#3a5f8a',
+    tip: (city: string, v: number) => `${city} ${tradeSide === 'production' ? 'sends out' : 'takes in'} about ${Math.round(v).toLocaleString('en-US')} thousand tons of freight a year`,
+  } : undefined, [tradeSide, flows, game.cityGrowth]);
   const [mapRoads, setMapRoads] = useState<MapRoads>('all');
   const [resources, setResources] = useState(true);
   const [legend, setLegend] = useState(true);
@@ -235,6 +186,7 @@ export function RailApp() {
       // Only a convenience.
     }
   }, [drawer]);
+  useLayoutEffect(() => { if (drawer === 'desk' || drawer === 'report') document.querySelector('.baron-drawer')?.scrollTo(0, 0); }, [drawer]);
   const turn = game.worthHistory.length;
   const arrivedToday = useMemo(() => arrived(game.news, game.clock.day, game), [game.news, game.clock.day, game.year, game.month]);
   // What raised a tab's bubble, kept at the top of the tab when you open it.
@@ -251,21 +203,31 @@ export function RailApp() {
   const [simulationNotice, setSimulationNotice] = useState<string>();
   const [settlementActivity, setSettlementActivity] = useState<SettlementActivity | null>(null);
   const [settlementError, setSettlementError] = useState<string>();
+  /** What went wrong, for a bug report: the fault, where it came from, and the date. */
+  const [settlementDetail, setSettlementDetail] = useState<string>();
   const pauseClock = useRef<() => void>(() => {});
+  const journal = useRef(journalFor(game));
   const sessionRef = useRef<SimulationSession | null>(null);
   if (!sessionRef.current) {
-    sessionRef.current = new SimulationSession(game, setGame,
+    sessionRef.current = new SimulationSession(game, next => { attachJournal(next, journal.current); setGame(next); },
       (before, after, action) => {
+        journal.current = recordOrder(journal.current, before, after, action);
+        setSimulationNotice(undefined);
         // A newly chartered company asks for its officers at once.
         if (action.type === 'found' && after !== before) {
           const id = `own-${before.nextId}`;
           setToStaff(q => q.some(s => s.id === id) ? q : [...q, { id, settled: false }]);
         }
       },
-      action => setSimulationNotice(`A queued ${action.type} order was no longer valid when processed. Review it and try again.`),
+      (_action, why) => setSimulationNotice(why ?? 'An order you gave while the month closed no longer held good when the books opened. Look it over and give it again.'),
       error => {
         console.error('Day settlement failed', error);
-        setSettlementError('The day could not be settled. The last committed date is safe. Resume the clock to retry.');
+        const at = sessionRef.current?.state;
+        setSettlementDetail([
+          at ? `${at.scenarioId} ${at.year}-${at.month}-${at.clock.day}` : '',
+          error instanceof Error ? `${error.message}\n${error.stack ?? ''}` : String(error),
+        ].join('\n').trim());
+        setSettlementError('The day could not be settled, and your game is safe as it stands. Start the clock to try again. If it stops here twice, restore the previous autosave from Load on the title screen.');
         pauseClock.current();
       },
       setSettlementActivity,
@@ -312,7 +274,11 @@ export function RailApp() {
   }, [report, reportWindow, drawer]);
   const closeReport = () => { setReport(false); setReportWindow(false); };
   const dismissReport = () => { clock.pause(); closeReport(); };
-  const resumeReport = () => { closeReport(); clock.resumeAfter(clock.resumeSpeed); };
+  const continueReport = (speed: Speed) => {
+    if (!speed) { dismissReport(); return; }
+    closeReport();
+    clock.resumeAfter(speed);
+  };
   // A single arrival cursor for all three optional news channels. A notice
   // cannot be lost simply because a report or another popup already stopped us.
   const [popPrefs, setPopPrefs] = usePopPrefs();
@@ -334,6 +300,8 @@ export function RailApp() {
     if (notices.gazette.length) setGazettePause(true);
   }, [clock.day, turn, game.news, game.finished]);
   const worth = useMemo(() => railNetWorth(game), [game]);
+  // The Desk's most pressing matters stay in sight in the top bar, whatever drawer is open.
+  const urgent = useMemo(() => game.finished ? [] : buildDeskModel(game, network, worth).notices.filter((n) => n.priority === 0), [game, network, worth]);
   const controllers: Controllers = useMemo(() => Object.fromEntries(Object.entries(game.companies).map(([id, c]) => [id, c.controller])), [game.companies]);
   // A road newly won or founded: offer to fill its offices.
   const [toStaff, setToStaff] = useState<{ id: string; settled: boolean }[]>([]);
@@ -418,7 +386,7 @@ export function RailApp() {
   const goTo = (d: Drawer, r: string, tab?: BuildTab) => {
     if (d === 'construction') setPick({ ...NO_PICK, road: r, tab: tab ?? 'track' });
     if (d === 'railroads') setShareOpen({ id: r, at: Date.now() });
-    setDrawer(d);
+    follow(d);
   };
   // The share list may cover the whole screen, and stop the clock while it does.
   const [cover, setCover] = useState(false);
@@ -438,6 +406,7 @@ export function RailApp() {
   /** Choosing who to play: at the first visit, or from the Game menu. */
   const [setup, setSetup] = useState<'first' | 'menu' | 'main' | null>('first');
   const lastSaved = useRef<{ game: RailGameState; at: number } | null>(null);
+  useEffect(() => clearOldSaves(), []);
   useEffect(() => {
     if (setup === 'first') return;
     const previous = lastSaved.current;
@@ -514,6 +483,23 @@ export function RailApp() {
     if (coverPause) reasons.push('share-cover');
   }
   const primaryPause = orderedReasons(reasons)[0];
+  // A Gazette stop must show the original paper, not hide it behind the desk.
+  useLayoutEffect(() => {
+    if (drawer === 'desk' && primaryPause === 'gazette') setDrawer('gazette');
+  }, [drawer, primaryPause]);
+  const deskTarget = (target: DeskTarget) => {
+    if ('drawer' in target) {
+      if (target.road) goTo(target.drawer, target.road);
+      else if (target.drawer === 'personal' && target.section) {
+        follow(game.personal && game.player ? 'personal' : 'agents');
+        setPersonalRequest(target.section);
+      } else follow(target.drawer);
+      return;
+    }
+    if (!network.railroads.has(target.road)) return;
+    if (target.tab) setRoadRequest({id:target.road, tab:target.tab, at:++wakes.current});
+    select({kind:'railroad',id:target.road});
+  };
   useLayoutEffect(() => {
     clock.sync(reasons, reason => {
       if (reason === 'report') closeReport();
@@ -532,9 +518,10 @@ export function RailApp() {
   const replaceGame = (g: RailGameState) => {
     clock.reset();
     lastSaved.current = null;
+    journal.current = journalFor(g);
     const discarded = session.replace(g);
     setSettlementError(undefined);
-    setSimulationNotice(discarded ? `${discarded} queued command(s) belonged to the game you replaced and were discarded.` : undefined);
+    setSimulationNotice(discarded ? `${discarded === 1 ? 'An order' : `${discarded} orders`} still waiting in the game you left ${discarded === 1 ? 'was' : 'were'} dropped.` : undefined);
     known.current = new Set(controlledBy(g, PLAYER).filter(id => g.companies[id]!.receivership === 0));
     staffTurn.current = g.worthHistory.length;
     newsSeen.current = null;
@@ -553,6 +540,9 @@ export function RailApp() {
     metTurn.current = g.worthHistory.length;
     setSelection(null);
     setRoads([]);
+    setRoadRequest(null);
+    setPersonalRequest(undefined);
+    setDrawerState('desk');
     setWordQueue([]);
     setEndShown(null);
     setWarnsDone({ turn: -1, ids: [] });
@@ -599,6 +589,7 @@ export function RailApp() {
       else if (primaryPause && primaryPause !== 'report' && primaryPause !== 'gazette' && primaryPause !== 'share-cover') return;
       else if (topRoad()) closeRoad(topRoad()!);
       else if (selection && selection.kind !== 'railroad') setSelection(null);
+      else if (drawer === 'desk' || drawer === 'report') setDrawer(null);
       else return;
       e.preventDefault();
       return;
@@ -626,8 +617,12 @@ export function RailApp() {
       setTerrainColor((v) => !v);
     } else if (k === 'n') {
       setNames((v) => !v);
-    } else if (k === 'q' && game.finished) {
-      return;
+    } else if (k === 'backspace') {
+      if (!cameFrom) return;
+      setDrawer(cameFrom);
+    } else if (k === 'q') {
+      if (game.finished) return;
+      setDrawer('report');
     } else if (k === 'w' && selection) {
       document.querySelector<HTMLButtonElement>(`#${selection.kind === 'railroad' ? `road-win-${selection.id}` : 'detail-win'} .float-min`)?.click();
     } else {
@@ -643,40 +638,54 @@ export function RailApp() {
     return () => window.removeEventListener('keydown', down);
   }, []);
 
+  // Q opens the same Desk anchored to the most recent completed period.
+  // Keeping the internal ID preserves the existing report-delivery pause gate.
+  const deskSurface = drawer === 'desk' || drawer === 'report';
+  const showDesk = (closed:boolean, modal=false) => {
+    const due = primaryPause === (modal ? 'report-window' : 'report');
+    return <BaronsDesk key={due?'due-'+turn:closed?'closed':'live'} game={game} network={network} worth={worth}
+      closed={closed} modal={modal} gazettePrefs={gazettePrefs}
+      every={reportEvery} setEvery={setReportEvery} popUp={reportPopUp} setPopUp={setReportPopUp}
+      onSelect={s=>{if(modal) dismissReport();select(s);}}
+      onTarget={t=>{if(modal) dismissReport();deskTarget(t);}}
+      resumeSpeed={due?clock.resumeSpeed:0} onContinue={continueReport}
+      onClose={due?()=>{dismissReport();if(!modal)setDrawer('desk');}:undefined}/>;
+  };
   const content: Record<Drawer, () => ReactNode> = {
+    desk: () => showDesk(false),
     railroads: () => <ShareList network={network} game={game} act={act} selection={selection} onSelect={select} onCover={onCover} expand={shareOpen} />,
     industry: () => <IndustryDrawer network={network} game={game} act={act} pick={industryPick} setPick={setIndustryPick} />,
     construction: () => <ConstructionDrawer network={network} game={game} act={act} onSelect={select} pick={pick} setPick={setPick} />,
     politics: () => <PoliticsDrawer network={network} game={game} act={act} onSelect={select} />,
     markets: () => (
-      <MarketsDrawer network={network} selection={selection} onSelect={select} game={game} act={act} onCover={onCover} onWide={setWideMarkets} top={<>
+      <MarketsDrawer network={network} selection={selection} onSelect={select} game={game} act={act} onCover={onCover} onWide={setWideMarkets} onPrices={() => setMapMode(mapMode === 'prices' ? 'control' : 'prices')} pricesOn={mapMode === 'prices'} top={<>
         <AlertMenu drawer="markets" prefs={alertPrefs} setAlert={setAlert} />
         <MarketConditions game={game} topic={marketTopic} onTopic={(t) => { setMarketTopic(marketTopic === t ? null : t); setMarketWake((w) => w + 1); }} />
       </>} />
     ),
-    agents: () => <AgentsPanel game={game} act={act} onPolitics={() => setDrawer('politics')} />,
-    personal: () => <PersonalPanel network={network} game={game} act={act} />,
-    report: () => <ReportPanel game={game} every={reportEvery} setEvery={setReportEvery} onSelect={select}
-      resumeSpeed={primaryPause === 'report' ? clock.resumeSpeed : 0} morePending={reasons.length > 1} onResume={resumeReport}
-      gazettePrefs={gazettePrefs} setGazettePrefs={setGazettePrefs} popUp={reportPopUp} setPopUp={setReportPopUp} />,
+    agents: () => <AgentsPanel game={game} act={act} onPolitics={() => follow('politics')} />,
+    personal: () => <PersonalPanel network={network} game={game} act={act} requestedTab={personalRequest} />,
+    report: () => showDesk(true),
     gazette: () => <Gazette game={game} network={network} day={clock.day} prefs={gazettePrefs} setPrefs={setGazettePrefs} onSelect={select} />,
   };
 
   const showDetail = !!selection && selection.kind !== 'railroad';
-  const jumps = drawer ? jumpsFor(drawer, isMania(game.scenarioId)) : undefined;
+  const compare = useCompare();
+  const mania = isMania(game.scenarioId);
+  const jumps = drawer ? jumpsFor(drawer, game.scenarioId) : undefined;
   return (
     <div className="desk map-first">
       <TooltipLayer />
       <header className="topbar">
-        <GameMenu game={game} snapshot={() => session.busy ? null : session.state} saveNotice={settlementError ?? simulationNotice ?? legacyDateNotice(game) ?? saveNotice} onNew={() => { clock.pause(); setSetup('menu'); }} onLoad={replaceGame} onBiographies={() => setBios(true)} onPictures={() => setPopSettings(true)} onMain={() => { clock.pause(); setSetup('main'); }} />
+        <GameMenu game={game} snapshot={() => session.busy ? null : session.state} saveNotice={settlementError ?? simulationNotice ?? saveNotice} onNew={() => { clock.pause(); setSetup('menu'); }} onLoad={replaceGame} onBiographies={() => setBios(true)} onPictures={() => setPopSettings(true)} onMain={() => { clock.pause(); setSetup('main'); }} />
         <div className="brand">
           <h1>The Iron Barons</h1>
           <p className="kicker">{scenario.region} · {game.sandbox ? 'Sandbox' : scenario.name}</p>
         </div>
-        <div className="dateline-wrap" title={settlementError ?? simulationNotice ?? legacyDateNotice(game)}>
-          <p className="dateline">{game.finished ? 'The game is over' : `${clock.day} ${formatDate(game.year, game.month)}`}{game.clock.legacyMonth && <small role="status" title={legacyDateNotice(game)}> (estimated day)</small>}</p>
+        <div className="dateline-wrap" title={settlementError ?? simulationNotice }>
+          <p className="dateline">{game.finished ? 'The game is over' : `${clock.day} ${formatDate(game.year, game.month)}`}</p>
           {!game.finished && <div className="month-progress" aria-hidden="true"><span style={{ width: `${(100 * (clock.day - 1)) / clock.days}%` }} /></div>}
-          <SettlementFeedback activity={settlementActivity} error={settlementError} />
+          <SettlementFeedback activity={settlementActivity} error={settlementError} detail={settlementDetail} notice={simulationNotice} onDismiss={() => setSimulationNotice(undefined)} />
         </div>
         <dl className="stats">
           <div data-tip={`Cash in hand ${formatDollars(game.cash)}`}><dt><Icon name="pay" /><span className="sr-only">Cash</span></dt><dd>{formatDollars(game.cash)}</dd></div>
@@ -694,6 +703,14 @@ export function RailApp() {
             <dd className={game.notoriety >= 50 ? 'down' : ''}>{notorietyWord(game.notoriety)}<Help topic="notoriety" /></dd>
             <div className="progress notoriety-bar" role="img" aria-label={`Notoriety ${Math.round(game.notoriety)} out of 100`}><span style={{ width: `${game.notoriety}%` }} /></div>
           </div>
+          {urgent.length > 0 && (
+            <div className="urgent-stat" data-tip={urgent.map((n) => `${n.context} — ${n.title}`).join('\n')}>
+              <dt><Icon name="bell" /><span className="sr-only">Urgent</span></dt>
+              <dd><button type="button" className="link down" onClick={() => urgent.length === 1 ? deskTarget(urgent[0]!.target) : setDrawer('desk')}>
+                {urgent.length === 1 ? urgent[0]!.title : `${urgent.length} urgent matters`}
+              </button></dd>
+            </div>
+          )}
         </dl>
         {game.finished ? (
           <div className="end-buttons">
@@ -705,12 +722,15 @@ export function RailApp() {
         )}
       </header>
       <Ticker key={game.scenarioId} game={game} network={network} day={clock.day} prefs={tickerPrefs} setPrefs={setTickerPrefs} onSelect={select} />
-      <div className="tab-row">
+      <div className="tab-row" role="region" aria-label="Pinned roads and map tools">
         <Dock network={network} game={game} onTarget={goToKey} />
         <div className="map-tools" role="toolbar" aria-label="Map controls" aria-orientation="horizontal">
           <div className="tool-group" role="group" aria-label="Map view">
             <MapTool icon="control" on={mapMode === 'control'} label="Who controls" tip="Color each road by who controls it" onClick={() => setMapMode('control')} />
             <MapTool icon="traffic" on={mapMode === 'traffic'} label="Traffic" tip="Draw each road as wide as its traffic" onClick={() => setMapMode('traffic')} />
+            <MapTool icon="industry" on={mapMode === 'production'} label="Production" tip="Circle each city by the freight it sends out, farms, mines and works together" onClick={() => setMapMode('production')} />
+            <MapTool icon="depot" on={mapMode === 'demand'} label="Demand" tip="Circle each city by the freight it takes in" onClick={() => setMapMode('demand')} />
+            {hasRegionMarkets(game) && <MapTool icon="ingot" on={mapMode === 'prices'} label="Prices" tip="Mark what grain, coal or iron fetches in each region" onClick={() => setMapMode('prices')} />}
           </div>
           <div className="tool-group" role="group" aria-label="Roads shown">
             <MapTool icon="allRoads" on={mapRoads === 'all'} label="All roads" tip="Show every road" onClick={() => setMapRoads('all')} />
@@ -745,7 +765,7 @@ export function RailApp() {
           onClose={() => setEndShown(game.worthHistory.length)} />
       )}
       {setup && (
-        <TitleScreen scenarios={RAIL_SCENARIOS} start={setup === 'menu' ? 'new' : 'home'} canContinue={hadSave || setup !== 'first'} current={game} saveNotice={settlementError ?? simulationNotice ?? legacyDateNotice(game) ?? saveNotice}
+        <TitleScreen scenarios={RAIL_SCENARIOS} start={setup === 'menu' ? 'new' : 'home'} canContinue={hadSave || setup !== 'first'} current={game} saveNotice={settlementError ?? simulationNotice ?? saveNotice}
           onContinue={() => setSetup(null)} onCancel={setup === 'first' ? undefined : () => setSetup(null)}
           onLoad={(g) => { replaceGame(g); setSetup(null); }}
           onStart={(id, o) => {
@@ -766,9 +786,7 @@ export function RailApp() {
       {primaryPause === 'report-window' && (
         <div className="modal-back" role="dialog" aria-modal="true" aria-label="Report">
           <div className="modal report">
-            <ReportPanel game={game} every={reportEvery} setEvery={setReportEvery} onSelect={(s) => { select(s); dismissReport(); }}
-              resumeSpeed={clock.resumeSpeed} morePending={reasons.length > 1} onResume={resumeReport} onClose={dismissReport}
-              gazettePrefs={gazettePrefs} setGazettePrefs={setGazettePrefs} popUp={reportPopUp} setPopUp={setReportPopUp} />
+            {showDesk(true,true)}
           </div>
         </div>
       )}
@@ -797,27 +815,38 @@ export function RailApp() {
       )}
 
       <div
-        className={`stage${drawer ? ' with-drawer' : ''}${drawer === 'railroads' || (drawer === 'markets' && (wideMarkets || cover)) ? ' wide-drawer' : ''}${drawer === 'markets' && (wideMarkets || cover) ? ' markets-wide' : ''}${cover && (drawer === 'railroads' || drawer === 'markets') ? ' cover-drawer' : ''}`}
-        style={{ '--drawer-w': `${drawerW}px`, '--wide-w': `${drawer === 'railroads' ? drawerW : wideW}px` } as CSSProperties}
+        className={`stage${drawer ? ' with-drawer' : ''}${deskSurface ? ' desk-drawer-active' : ''}${drawer === 'railroads' || (drawer === 'markets' && (wideMarkets || cover)) ? ' wide-drawer' : ''}${drawer === 'markets' && (wideMarkets || cover) ? ' markets-wide' : ''}${cover && (drawer === 'railroads' || drawer === 'markets') ? ' cover-drawer' : ''}`}
+        style={{ '--drawer-w': deskSurface ? `min(${drawerW}px, max(280px, calc(100vw - 348px)))` : `${drawerW}px`, '--wide-w': `${drawer === 'railroads' ? drawerW : wideW}px` } as CSSProperties}
       >
         <nav className="drawer-rail" aria-label="Drawers">
-          {DRAWERS.map((d) => {
-            const n = bubble(d.id);
-            const label = d.id === 'railroads' && isMania(game.scenarioId) ? 'Railways' : d.label;
-            return (
-              <button key={d.id} type="button" className={drawer === d.id ? 'active' : ''} aria-pressed={drawer === d.id} aria-keyshortcuts={d.key} aria-label={label}
-                data-tip={`${label} (${d.key.toUpperCase()})`} onClick={() => setDrawer(drawer === d.id ? null : d.id)}>
-                <Icon name={d.icon} size={20} />
-                <span className="rail-word" aria-hidden="true">{label}</span>
-                {n > 0 && <span className="badge-count" aria-label={`${n} new`}>{n}</span>}
-              </button>
-            );
-          })}
+          {DRAWER_GROUPS.map((g) => (
+            <div key={g.label} className="rail-group" role="group" aria-label={g.label}>
+              {g.drawers.map((d) => {
+                const n = bubble(d.id);
+                const active = d.id === 'desk' ? deskSurface : drawer === d.id;
+                const label = drawerLabel(d.id, mania);
+                return (
+                  <Fragment key={d.id}>
+                  {n > 0 && <span className="sr-only" id={`rail-new-${d.id}`}>{n} new</span>}
+                  <button type="button" className={active ? 'active' : ''} aria-pressed={active} aria-keyshortcuts={d.key} aria-label={label} aria-describedby={n > 0 ? `rail-new-${d.id}` : undefined}
+                    data-tip={`${label} (${d.key.toUpperCase()})`} onClick={() => setDrawer(active ? null : d.id)}>
+                    <Icon name={d.icon} size={20} />
+                    <span className="rail-word" aria-hidden="true">{label}</span>
+                    {n > 0 && <span className="badge-count" aria-hidden="true">{n}</span>}
+                  </button>
+                  </Fragment>
+                );
+              })}
+            </div>
+          ))}
         </nav>
 
         {drawer && (
-          <aside className="drawer" aria-label={DRAWERS.find((d) => d.id === drawer)!.label}>
+          <aside className={deskSurface ? 'drawer baron-drawer' : 'drawer'} aria-label={drawerLabel(drawer, mania)}>
             <button className="close" aria-label="Close drawer" onClick={() => setDrawer(null)}>×</button>
+            {cameFrom && cameFrom !== drawer && (
+              <button type="button" className="link drawer-back" data-tip="Back (Backspace)" onClick={() => setDrawer(cameFrom)}>◂ {drawerLabel(cameFrom, mania)}</button>
+            )}
             {drawer === 'gazette' ? (
               <GazetteOptions prefs={gazettePrefs} setPrefs={setGazettePrefs}
                 bubble={triggerOn(alertPrefs, TRIGGERS.find((t) => t.id === 'news')!)} setBubble={(on) => setAlert('news', on)} />
@@ -827,7 +856,7 @@ export function RailApp() {
                   {drawer !== 'personal' && <AlertMenu drawer={drawer} prefs={alertPrefs} setAlert={setAlert} />}
                   <JumpBar jumps={jumps} />
                 </div>
-              ) : drawer === 'personal' || drawer === 'report' ? null : <AlertMenu drawer={drawer} prefs={alertPrefs} setAlert={setAlert} />
+              ) : drawer === 'personal' || drawer === 'report' || drawer === 'desk' ? null : <AlertMenu drawer={drawer} prefs={alertPrefs} setAlert={setAlert} />
             )}
             {fresh?.drawer === drawer && fresh.turn === turn && (
               <section className="alert-fresh" aria-label="New this month">
@@ -850,9 +879,12 @@ export function RailApp() {
           : <ResizeHandle side="left" width={drawerW} setWidth={fitDrawer} label="Drag to widen or narrow the drawer" reset={420} />)}
 
         <main className="map-stage">
-          <DeskRailMap fill network={network} selection={selection} route={null} onSelect={selectFromMap} pick={pickingSite ? { road: '', from: industryPick.city, to: '', via: [], spur: false } : picking ? ({ road, from: pick.tab === 'track' ? pick.from : pick.city, to: pick.tab === 'track' ? pick.to : '', via: pick.tab === 'track' ? pick.via ?? [] : [], spur: pick.tab === 'track' && !!pick.spur }) : undefined} mode={mapMode} density={game.density} controllers={controllers} projects={game.projects} roads={mapRoads} terrainColor={terrainColor} resources={resources} names={names} grown={game.cityGrowth?.index} />
+          <DeskRailMap fill network={network} selection={selection} route={null} onSelect={selectFromMap} pick={pickingSite ? { road: '', from: industryPick.city, to: '', via: [], spur: false } : picking ? ({ road, from: pick.tab === 'track' ? pick.from : pick.city, to: pick.tab === 'track' ? pick.to : '', via: pick.tab === 'track' ? pick.via ?? [] : [], spur: pick.tab === 'track' && !!pick.spur }) : undefined} mode={mapMode} density={game.density} controllers={controllers} projects={game.projects} roads={mapRoads} terrainColor={terrainColor} resources={resources} names={names} grown={game.cityGrowth?.index} bubbles={bubbles} prices={prices} />
           <div className="map-chrome bottom">
-            {mapMode === 'control' ? (legend && <MapKey game={game} />) : <p className="quiet small map-note">Line width is last month's tons and passengers.</p>}
+            {mapMode === 'traffic' ? <p className="quiet small map-note">Line width is last month's tons and passengers.</p>
+              : tradeSide ? <p className="quiet small map-note">Circles are each city's yearly freight {tradeSide === 'production' ? 'sent out' : 'taken in'}.</p>
+              : mapMode === 'prices' ? <div className="quiet small map-note goods-note"><GoodPicker /> {GOOD_LABEL[good]} a ton. Red is the most costly, green the cheapest.</div>
+              : legend && <MapKey game={game} />}
           </div>
         </main>
 
@@ -861,8 +893,13 @@ export function RailApp() {
             <MarketDetail game={game} topic={marketTopic} />
           </FloatWindow>
         )}
+        {compare.open && (
+          <FloatWindow title={mania ? 'Compare Railways' : 'Compare Railroads'} onClose={() => showCompare(false)} storeKey="compare" start={{ x: 60, y: 50 }}>
+            <CompareRoads network={network} game={game} act={act} onSelect={select} />
+          </FloatWindow>
+        )}
         {legisFloat && (
-          <FloatWindow title={isMania(game.scenarioId) ? 'Parliament' : 'The Legislatures'} onClose={() => setLegisFloat(false)} storeKey="legislatures" start={{ x: 40, y: 60 }}>
+          <FloatWindow title={inNation(game.scenarioId, 'The Legislatures', 'Parliament', 'The Governments')} onClose={() => setLegisFloat(false)} storeKey="legislatures" start={{ x: 40, y: 60 }}>
             <LegislaturesBody network={network} game={game} act={act} onSelect={select} />
           </FloatWindow>
         )}
@@ -878,149 +915,11 @@ export function RailApp() {
             storeKey={w.slot ? `road${w.slot + 1}` : undefined} start={w.slot ? { x: -1, y: 12 + 44 * w.slot } : undefined}
             z={7 + roads.filter((x) => x.top < w.top).length} domId={`road-win-${w.id}`} onFront={() => frontRoad(w.id)}
             tools={<RoadTools network={network} game={game} railroad={w.id} goTo={goTo} />}>
-            <RailDetail network={network} game={game} selection={{ kind: 'railroad', id: w.id }} onSelect={select} act={act} onBuild={(r, t) => goTo('construction', r, t)} />
+            <RailDetail network={network} game={game} selection={{ kind: 'railroad', id: w.id }} requestedTab={roadRequest?.id===w.id ? roadRequest : undefined} onSelect={select} act={act} onBuild={(r, t) => goTo('construction', r, t)} />
           </FloatWindow>
         ))}
       </div>
     </div>
-  );
-}
-
-/** One of the map's controls: an icon, its name in the tooltip. */
-function MapTool({ icon, on, label, tip, onClick }: { icon: IconName; on: boolean; label: string; tip: string; onClick: () => void }) {
-  return (
-    <button type="button" className={on ? 'active' : ''} aria-pressed={on} aria-label={label} data-tip={`${label}. ${tip}`} onClick={onClick}>
-      <Icon name={icon} size={18} />
-    </button>
-  );
-}
-
-/** Which news puts a red bubble on this tab. */
-function AlertMenu({ drawer, prefs, setAlert }: { drawer: Drawer; prefs: AlertPrefs; setAlert: (id: string, on: boolean) => void }) {
-  const triggers = TRIGGERS.filter((t) => t.drawer === drawer);
-  return (
-    <details className="alert-menu">
-      <summary>Alerts</summary>
-      <div className="alert-pop">
-        <p className="quiet small">Choose the news that puts a red bubble on this tab.</p>
-        {triggers.map((t) => (
-          <label key={t.id} className="check">
-            <input type="checkbox" checked={triggerOn(prefs, t)} onChange={(e) => setAlert(t.id, e.target.checked)} />
-            {t.label}
-          </label>
-        ))}
-      </div>
-    </details>
-  );
-}
-
-function PoliticsDrawer({ network, game, act, onSelect }: {
-  network: ReturnType<typeof worldOf>['network']; game: RailGameState; act: (a: RailAction) => void; onSelect: (s: Selection) => void;
-}) {
-  return (
-    <>
-      <AgentsPanel game={game} act={act} posts={['lobby', 'attorney', 'press', 'guards']} />
-      <PoliticsTiles network={network} game={game} act={act} />
-      <LobbyPanel network={network} game={game} act={act} onSelect={onSelect} />
-      <PoolsPanel network={network} game={game} act={act} onSelect={onSelect} />
-    </>
-  );
-}
-
-
-/** The state of trade, money and the seasons, as small boxes at the top of Markets: each opens its own window. */
-function MarketConditions({ game, onTopic, topic }: { game: RailGameState; onTopic: (t: MarketTopic) => void; topic: MarketTopic | null }) {
-  const iron = exchangeOf(game).history['pig-iron'] ?? [];
-  const ironMove = iron.length > 1 ? iron[iron.length - 1]! / iron[iron.length - 2]! - 1 : 0;
-  const boxes: { id: MarketTopic; icon: IconName; status: string; full: string }[] = [
-    { id: 'business', icon: 'works', status: businessWord(game), full: businessWord(game) },
-    { id: 'stocks', icon: 'chart', status: moodWord(game), full: moodWord(game) },
-    { id: 'money', icon: 'pay', status: `${Math.round(callRate(game) * 100)}%`, full: `${moneyWord(game)}, call at ${Math.round(callRate(game) * 100)}%` },
-    { id: 'agriculture', icon: 'wheat', status: grainWord(game), full: `Grain trade ${grainWord(game).toLowerCase()}` },
-    { id: 'metals', icon: 'ingot', status: ironMove > 0.01 ? 'Rising' : ironMove < -0.01 ? 'Falling' : 'Steady', full: `Iron ${ironMove > 0.01 ? 'rising' : ironMove < -0.01 ? 'falling' : 'steady'}` },
-    { id: 'bonds', icon: 'bonds', status: game.creditCrunch > 0 ? 'Shut' : 'Open', full: game.creditCrunch > 0 ? `Shut, about ${game.creditCrunch} more months` : 'Open' },
-    { id: 'navigation', icon: 'boat', status: navigationOpen(game) ? 'Open' : 'Ice', full: navigationOpen(game) ? 'Boats running' : 'Closed by ice' },
-  ];
-  return (
-    <div className="condition-boxes" role="group" aria-label="Conditions">
-      {boxes.map((b) => (
-        <button key={b.id} className={`condition-box${topic === b.id ? ' active' : ''}`} aria-pressed={topic === b.id} aria-label={`${TOPIC_LABEL[b.id]}, ${b.full}`} onClick={() => onTopic(b.id)} data-tip={`${TOPIC_LABEL[b.id]}, ${b.full}. Click to open it in its own window.`}>
-          <Icon name={b.icon} />
-          <strong>{b.status}</strong>
-        </button>
-      ))}
-      <Help topic="conditions" />
-    </div>
-  );
-}
-
-type MarketTab = 'portfolio' | 'stocks' | 'companies' | 'bonds' | 'commodities' | 'street' | 'broker';
-const MARKET_TAB_KEY = 'international-finance:rail:market-tab';
-
-/** Markets in pages: what you hold, then each kind of market, then your broker. */
-function MarketsDrawer({ network, selection, onSelect, game, act, top, onCover, onWide }: {
-  network: Network; selection: Selection; onSelect: (s: Selection) => void; game: RailGameState; act: (a: RailAction) => void; top: ReactNode;
-  onCover: (cover: boolean, pause: boolean) => void; onWide: (wide: boolean) => void;
-}) {
-  const mania = isMania(game.scenarioId);
-  const tabs: { id: MarketTab; label: string; icon: IconName; tip: string }[] = [
-    { id: 'portfolio', label: 'Portfolio', icon: 'yours', tip: 'Everything you hold or are short of, your orders, and the notes you have lent' },
-    { id: 'stocks', label: mania ? 'Railways' : 'Railroads', icon: 'engine', tip: mania ? 'Railway shares' : 'Railroad stocks' },
-    { id: 'companies', label: 'Companies', icon: 'works', tip: 'Other companies on the Exchange, such as telegraph, steamships, mines and the like' },
-    { id: 'bonds', label: 'Bonds and Loans', icon: 'bonds', tip: 'Government and corporate bonds, with the banking houses\' offerings of railroad bonds, and lending your own money' },
-    { id: 'commodities', label: 'Commodities', icon: 'wheat', tip: 'Grain, metals and fuel, priced every week' },
-    { id: 'street', label: 'The Street', icon: 'mask', tip: 'The plungers who trade beside you, the pools they ask you into, and the companies floated on nothing' },
-    { id: 'broker', label: 'Broker', icon: 'ledger', tip: 'A house to manage money for you' },
-  ];
-  const [tab, setTabState] = useState<MarketTab>(() => {
-    try {
-      const t = localStorage.getItem(MARKET_TAB_KEY);
-      return tabs.some((x) => x.id === t) ? (t as MarketTab) : 'portfolio';
-    } catch {
-      return 'portfolio';
-    }
-  });
-  const setTab = (t: MarketTab) => {
-    setTabState(t);
-    try {
-      localStorage.setItem(MARKET_TAB_KEY, t);
-    } catch {
-      // Lasts for this visit.
-    }
-  };
-  return (
-    <>
-      {/* Held at the top while the lists scroll under it. */}
-      <div className="drawer-top market-top">
-        {top}
-        <nav className="detail-tabs market-tabs" role="tablist" aria-label="Markets">
-          {tabs.map((t) => (
-            <button key={t.id} role="tab" aria-selected={tab === t.id} aria-label={t.label} data-tip={t.tip} className={tab === t.id ? 'active' : ''} onClick={() => setTab(t.id)}>
-              <Icon name={t.icon} />{tab === t.id && <span>{t.label}</span>}
-            </button>
-          ))}
-        </nav>
-        {tab !== 'broker' && <TradeSizeBar unit={tab === 'stocks' || tab === 'street' ? 'Shares' : tab === 'portfolio' ? 'Shares or lots' : 'Lots'} />}
-      </div>
-      {tab === 'portfolio' && <>
-        <SchemesList game={game} act={act} />
-        <StandingOrders game={game} act={act} />
-        <ShareList flat mineOnly network={network} game={game} act={act} selection={selection} onSelect={onSelect} onCover={onCover} onWide={onWide} />
-        {(exchangeWorth(game) > 0 || Object.keys(exchangeOf(game).short ?? {}).length > 0 || heldRoadBonds(game).length > 0) && <ExchangePanel game={game} act={act} mineOnly title="On the Exchange" onRoad={(id) => onSelect({ kind: 'railroad', id })} />}
-        {(game.loansOut?.length ?? 0) > 0 && <LendingDesk game={game} act={act} notesOnly />}
-      </>}
-      {tab === 'stocks' && <>
-        <ShareList flat noFold network={network} game={game} act={act} selection={selection} onSelect={onSelect} onCover={onCover} onWide={onWide} />
-      </>}
-      {tab === 'companies' && <ExchangePanel game={game} act={act} groups={['stock']} title="Company Stocks" fill />}
-      {tab === 'bonds' && <>
-        <ExchangePanel game={game} act={act} groups={['government', 'corporate']} title="Bonds" onRoad={(id) => onSelect({ kind: 'railroad', id })} />
-        <LendingDesk game={game} act={act} />
-      </>}
-      {tab === 'commodities' && <ExchangePanel game={game} act={act} groups={['agriculture', 'metals', 'energy']} title="Commodities" fill />}
-      {tab === 'street' && <StreetPanel game={game} act={act} />}
-      {tab === 'broker' && <BrokerPanel game={game} act={act} />}
-    </>
   );
 }
 
@@ -1033,42 +932,6 @@ function selectionTitle(network: Network, s: Selection): string {
   return network.scenario.barons.find((b) => b.id === s.id)?.name ?? 'Baron';
 }
 
-function MapKey({ game }: { game: RailGameState }) {
-  const { scenario, network } = worldOf(game);
-  return (
-    <ul className="map-key" aria-label="Map key">
-      {scenario.barons.filter((b) => baronActive(game, b) && Object.values(game.companies).some((c) => c.controller === b.id)).map((b) => (
-        <li key={b.id}><ColorPick id={b.id} color={baronColor(network, b.id)} own={b.color} name={b.name} />{b.name.split(' ').slice(-1)[0]}</li>
-      ))}
-      <li><ColorPick id="player" color={playerColor()} own={PLAYER_COLOR} name="your roads" />You</li>
-      <li><Swatch color={INDEPENDENT_COLOR} />Independent</li>
-      <li><span className="key-broad" aria-hidden="true" />Non-standard gauge</li>
-    </ul>
-  );
-}
-
-/** A key's colour circle: double-click it to pick another colour for that baron's roads. */
-function ColorPick({ id, color, own, name }: { id: string; color: string; own: string; name: string }) {
-  const input = useRef<HTMLInputElement>(null);
-  const changed = color.toLowerCase() !== own.toLowerCase();
-  return (
-    <span className="color-pick" data-tip={`Double-click to recolor ${name}${changed ? ', or right-click for the original' : ''}`}
-      onDoubleClick={() => input.current?.click()}
-      onContextMenu={(e) => { if (!changed) return; e.preventDefault(); setBaronColor(id, null); }}>
-      <Swatch color={color} />
-      <input ref={input} type="color" className="sr-only" tabIndex={-1} aria-label={`Color for ${name}`} value={hex(color)}
-        onChange={(e) => setBaronColor(id, e.target.value.toLowerCase() === own.toLowerCase() ? null : e.target.value)} />
-    </span>
-  );
-}
-
-/** A colour input takes only #rrggbb. */
-function hex(c: string): string {
-  if (/^#[0-9a-f]{6}$/i.test(c)) return c;
-  const m = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(c);
-  return m ? `#${m[1]}${m[1]}${m[2]}${m[2]}${m[3]}${m[3]}` : '#000000';
-}
-
 /** What your notoriety is costing you, for the header's tooltip. */
 function notorietyEffects(game: RailGameState): string {
   const effects = [
@@ -1077,6 +940,6 @@ function notorietyEffects(game: RailGameState): string {
     loyaltyPenalty(game) > 0 && 'shareholders trust you less at meetings',
     game.notoriety > 60 && 'investigators are taking an interest',
   ].filter(Boolean) as string[];
-  return `${Math.round(game.notoriety)} out of 100. ${effects.length ? `For now, ${effects.join(', ')}.` : 'Your name is good on Wall Street and in the legislatures.'} It fades slowly if you keep your hands clean.`;
+  return `${Math.round(game.notoriety)} out of 100. ${effects.length ? `For now, ${effects.join(', ')}.` : `Your name is good ${inNation(game.scenarioId, 'on Wall Street and in the legislatures', 'in the City and at Westminster', 'on the Exchange and in the ministries')}.`} It fades slowly if you keep your hands clean.`;
 }
 

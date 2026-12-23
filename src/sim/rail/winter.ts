@@ -1,6 +1,6 @@
-import { isGateway, isMania, isSouth } from './era';
+import { isGateway, isMania, isSouth, isGermany } from './era';
 import { hash } from './executives';
-import { waterOpen } from './traffic';
+import { riversOpen, waterOpen } from './traffic';
 
 // The winters on the lakes. In the Gateway to Chicago each winter has its own
 // severity: a hard one lays the boats up by the middle of November and holds the
@@ -55,6 +55,7 @@ export function iceDates(state: WinterGame, winter: number): { close: number; op
 /** The share of a month the boats run, from 0 (laid up all month) to 1. */
 export function openShare(state: WinterGame, year = state.year, month = state.month): number {
   if (isMania(state.scenarioId) || isSouth(state.scenarioId)) return 1;
+  if (isGermany(state.scenarioId)) return riversOpen(month) ? 1 : 0;
   if (!variableWinters(state)) return waterOpen(month) ? 1 : 0;
   if (month >= 7) return clamp(iceDates(state, year).close - month);
   return clamp(month + 1 - iceDates(state, year - 1).open);

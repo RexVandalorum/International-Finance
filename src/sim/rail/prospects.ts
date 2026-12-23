@@ -1,4 +1,4 @@
-import { cur } from './money';
+import { coin } from './money';
 import { bookValue, cookFactor, earningsPerShare, parOf, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
 
 // A road that has not yet run a train has no earnings to be priced on. Its
@@ -21,6 +21,8 @@ export const PROSPECT_BETA = 1.5;
 export const SEASONING_MONTHS = 12;
 /** Each month the Street's doubts about a road fade by this share. */
 export const DOUBT_FADE = 0.08;
+/** What the founders' fever adds to the price of an unopened road at its height, and takes off it after the crash (boom.ts). */
+export const FEVER_PRICE = 0.3;
 /** The most the Street can doubt a road: shares never fall below this share of paid-in value on doubts alone. */
 export const MAX_DOUBT = 0.6;
 /** A contractor's bill for extras costs the stock this many times its share of the road's capital. */
@@ -82,7 +84,7 @@ export function floatMarket(c: CompanyState): number {
 
 /** What the Street will pay for a share of an unopened road: what was paid in, in the humour of the market against the one it floated in, less its doubts. */
 export function prospectValue(c: CompanyState, market: number): number {
-  return paidIn(c) * Math.pow(market / floatMarket(c), PROSPECT_BETA) * (1 - (c.doubt ?? 0));
+  return paidIn(c) * Math.pow(market / floatMarket(c), PROSPECT_BETA) * (1 - (c.doubt ?? 0)) * (1 + FEVER_PRICE * (c.fever ?? 0));
 }
 
 /** Earnings a share at the rate the road has run since its line opened, by the year: early months before the trains ran are not held against it. */
@@ -185,7 +187,7 @@ export function extrasShock(c: CompanyState, extra: number, name: string, news: 
   const hit = Math.min(MAX_EXTRAS_HIT, (EXTRAS_SHOCK * extra) / Math.max(1, c.shares * parOf(c)));
   if (hit < 0.01) return;
   shake(c, hit);
-  news.push({ kind: 'market', railroad: id, text: `${name} stock is offered down on the news of extras, ${cur()}${Math.round(extra).toLocaleString('en-US')} the survey never counted, and holders ask what else it missed.` });
+  news.push({ kind: 'market', railroad: id, text: `${name} stock is offered down on the news of extras, ${coin(extra)} the survey never counted, and holders ask what else it missed.` });
 }
 
 /** Work stopped on an unopened road for want of money. Mutates the company. */

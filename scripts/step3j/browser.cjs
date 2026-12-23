@@ -143,7 +143,7 @@ function init({prefix,mode}) {
      await report(p).waitFor();
      const actual=await current(p),roundoff=referenceMatch(actual,readState(pilot.expected));
      assert.deepEqual(actual,pilotBrowserState);
-     if(mode!=='worker')assert.ok((await p.evaluate(()=>window.__releaseMetrics.settlementLabels)).some(x=>x.includes('Closing books locally')),'visible local fallback');
+     if(mode!=='worker')assert.ok((await p.evaluate(()=>window.__releaseMetrics.settlementLabels)).some(x=>x.includes('Closing the books on this page')),'visible local fallback');
      matrix.push({scenario:pilot.label,roads:pilot.roads,speed:s,mode,result:'exact Chromium state match',roundoff});
      console.log('PASS',s,mode,'exact pilot close');
      await p.context().close();
@@ -164,7 +164,7 @@ function init({prefix,mode}) {
    });
    await speed(failed,'4×').click();
    await failed.locator('.settlement-error').waitFor({state:'visible'});
-   assert.match(await failed.locator('.settlement-error').innerText(),/Resume to retry/);
+   assert.match(await failed.locator('.settlement-error').innerText(),/Start the clock to try again/);
    assert.equal(await failed.getByRole('button',{name:'Pause',exact:true}).getAttribute('aria-pressed'),'true');
    assert.deepEqual(await current(failed),readState(pilot.start));
    await speed(failed,'4×').click();
@@ -185,7 +185,7 @@ function init({prefix,mode}) {
    await speed(q,'4×').click();
    await q.waitForFunction(()=>window.__releaseMetrics.held,{},{timeout:120000});
    const lastDate=await date(q);
-   assert.match(await q.locator('.settlement-feedback').innerText(), /Closing monthly books/);
+   assert.match(await q.locator('.settlement-feedback').innerText(), /Closing the books/);
    for(let i=0;i<3;i++)await buy.click();
    await q.waitForFunction(()=>document.querySelector('.settlement-feedback')?.textContent.includes('3 queued'));
    await pause(q);
@@ -219,6 +219,8 @@ function init({prefix,mode}) {
 
    const perf=await newPage();
    await upload(perf,'perf-start.json');
+   // The Step 4D budget was measured with the ordinary map/Gazette drawer, not the new landing desk.
+   await perf.getByRole('navigation',{name:'Drawers',exact:true}).getByRole('button',{name:'Gazette',exact:true}).click();
    const cdp=await perf.context().newCDPSession(perf);
    await cdp.send('Performance.enable');
    const metrics=async()=>Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map(x=>[x.name,x.value]));
@@ -227,7 +229,8 @@ function init({prefix,mode}) {
    await perf.evaluate(()=>{const m=window.__releaseMetrics;m.active=true;m.start=performance.now();m.dates.push({at:m.start,text:document.querySelector('.dateline').textContent});});
    await speed(perf,'4×').click();
    await waitClose(perf,n+1);await report(perf).waitFor();
-   await report(perf).getByRole('button',{name:'Carry on, paused',exact:true}).click();
+   await report(perf).getByRole('button',{name:'Pause after report',exact:true}).click();
+   await report(perf).getByRole('button',{name:'Carry On',exact:true}).click();
    await report(perf).waitFor({state:'detached'});
    await speed(perf,'4×').click();
    await waitClose(perf,n+2);await report(perf).waitFor();
@@ -253,7 +256,8 @@ function init({prefix,mode}) {
      firstDate:first.text,lastDate:last.text
    };
    console.log('PERFORMANCE',JSON.stringify(result.performance));
-   await report(perf).getByRole('button',{name:'Carry on, paused',exact:true}).click();
+   await report(perf).getByRole('button',{name:'Pause after report',exact:true}).click();
+   await report(perf).getByRole('button',{name:'Carry On',exact:true}).click();
    await perf.getByRole('button',{name:'Traffic',exact:true}).click();
    await perf.waitForFunction(()=>document.querySelector('.map-stage .track .segment title')?.textContent.includes('tons and passengers'));
    await perf.getByRole('button',{name:'Town names',exact:true}).click();

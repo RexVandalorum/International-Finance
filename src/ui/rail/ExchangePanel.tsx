@@ -1,7 +1,7 @@
 import { Fragment, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { buyInPrice, coverProblem, SHORT_MARGIN, shortable, shortEquity, shortProblem, shortValue } from '../../sim/rail/street';
 import { assetFill, assetIncome, assetProblem, exchangeOf, exchangeWorth, defaulted, fundamentals, GROUPS, INSTRUMENTS, listed, lotWords, quote, weekly, type Exchange, type Fundamentals, type Instrument } from '../../sim/rail/exchange';
-import type { RailAction, RailGameState } from '../../sim/rail/railGame';
+import { worldOf, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { formatDollars, formatDollarsCompact } from '../format';
 import { Sparkline } from '../Sparkline';
 import { Help, Icon, IconButton, type IconName } from './Icons';
@@ -9,7 +9,7 @@ import { ColumnOrder, ViewMenu } from './Controls';
 import { useTradeSize } from './TradeSize';
 import { OrderForm } from './Orders';
 import { SchemeDesk } from './SchemeDesk';
-import { cur } from '../../sim/rail/money';
+import { coin } from '../../sim/rail/money';
 import { bondBlocks, listedRoadBonds } from '../../sim/rail/bondBlocks';
 import { BOND_LOT, bondsIncome, bondsWorth } from '../../sim/rail/wrecking';
 import { heldRoadBonds, OfferingRows, RoadBondRows } from './RailBonds';
@@ -77,10 +77,10 @@ const COLS = {
   held: { label: 'Lots', tip: 'Lots you hold, or a minus when short', show: (c) => (shortIn(c) ? `−${shortIn(c)!.lots.toLocaleString('en-US')}` : c.lots ? c.lots.toLocaleString('en-US') : none), cls: (c) => (shortIn(c) ? 'down' : ''), sort: (c) => (shortIn(c) ? -shortIn(c)!.lots : c.lots || undefined) },
   value: { label: 'You hold', tip: 'What your lots are worth at the price, or when short, what buying them back would cost', show: (c) => (has(c) ? `${worth(c) < 0 ? '−' : ''}${formatDollars(Math.abs(worth(c)))}` : none), cls: (c) => (worth(c) < 0 ? 'down' : ''), sort: (c) => (has(c) ? worth(c) : undefined) },
   cost: { label: 'Cost', tip: 'What you paid for what you hold, or when short, what the sale brought', show: (c) => (shortIn(c) ? formatDollars(shortIn(c)!.proceeds) : c.lots ? formatDollars(c.x.cost[c.i.id] ?? 0) : none), sort: (c) => (shortIn(c) ? shortIn(c)!.proceeds : c.lots ? c.x.cost[c.i.id] ?? 0 : undefined) },
-  gain: { label: 'Gain', tip: 'What your position has gained or lost, in dollars', show: (c) => (has(c) ? `${Math.abs(gain(c)) < 0.5 ? '' : gain(c) < 0 ? '−' : '+'}${formatDollars(Math.abs(gain(c)))}` : none), cls: (c) => (has(c) ? moved(gainPct(c)) : ''), sort: (c) => (has(c) ? gain(c) : undefined) },
+  gain: { label: 'Gain', tip: 'What your position has gained or lost', show: (c) => (has(c) ? `${Math.abs(gain(c)) < 0.5 ? '' : gain(c) < 0 ? '−' : '+'}${formatDollars(Math.abs(gain(c)))}` : none), cls: (c) => (has(c) ? moved(gainPct(c)) : ''), sort: (c) => (has(c) ? gain(c) : undefined) },
   gainPct: { label: 'Gain %', tip: 'What your position has gained or lost, against what you paid', show: (c) => (has(c) ? signed(gainPct(c)) : none), cls: (c) => (has(c) ? moved(gainPct(c)) : ''), sort: (c) => (has(c) ? gainPct(c) : undefined) },
   revenue: { label: 'Revenue', tip: 'What the company takes in a year (stocks only)', show: ({ f }) => (f.revenue ? formatDollarsCompact(f.revenue) : dash), cls: ({ f }) => (f.revenue ? '' : 'quiet'), sort: ({ f }) => f.revenue || undefined },
-  eps: { label: 'EPS', tip: 'Earnings a share over the last year (stocks only)', show: ({ f }) => (f.eps !== undefined ? `${cur()}${f.eps.toFixed(2)}` : dash), cls: ({ f }) => (f.eps !== undefined ? '' : 'quiet'), sort: ({ f }) => f.eps },
+  eps: { label: 'EPS', tip: 'Earnings a share over the last year (stocks only)', show: ({ f }) => (f.eps !== undefined ? `${coin(f.eps, 2)}` : dash), cls: ({ f }) => (f.eps !== undefined ? '' : 'quiet'), sort: ({ f }) => f.eps },
   pe: { label: 'P/E', tip: 'The price over a year\'s earnings. The higher, the more costly the stock for what it earns', show: ({ f }) => (f.pe ? f.pe.toFixed(1) : dash), cls: ({ f }) => (f.pe ? '' : 'quiet'), sort: ({ f }) => f.pe || undefined },
   debt: { label: 'Debt', tip: 'The company\'s bonded debt (stocks only)', show: ({ f }) => (f.debt !== undefined ? (f.debt ? formatDollarsCompact(f.debt) : 'None') : dash), cls: ({ f }) => (f.debt !== undefined ? '' : 'quiet'), sort: ({ f }) => f.debt },
   cap: { label: 'Mkt value', tip: 'All the company\'s shares at the price (stocks only)', show: ({ f }) => (f.cap ? formatDollarsCompact(f.cap) : dash), cls: ({ f }) => (f.cap ? '' : 'quiet'), sort: ({ f }) => f.cap || undefined },
@@ -177,6 +177,11 @@ export function ExchangePanel({ game, act, mineOnly = false, groups, title = 'Th
   const income = assetIncome(game) + (mineOnly ? bondsIncome(game) : 0);
   const span = view.cols.length + 1;
   const [kept, setSort] = useTableSort(SORT_KEY);
+  /** Words typed to narrow the table to the names that hold them. */
+  const [find, setFind] = useState('');
+  const want = find.trim().toLowerCase();
+  const roadsNet = worldOf(game).network;
+  const found = (...names: (string | undefined)[]) => !want || names.some((n) => n?.toLowerCase().includes(want));
   // A sort on a column the view no longer shows falls back to the listed order.
   const sort: TableSort = kept.key === 'name' || view.cols.includes(kept.key as ExColId) ? kept : { key: null, desc: false };
   const widths = useColumnWidths(WIDTH_KEY);
@@ -208,6 +213,7 @@ export function ExchangePanel({ game, act, mineOnly = false, groups, title = 'Th
         <ViewMenu views={[EX_STANDARD, ...views.views]} current={view.id} pick={(id) => { views.pick(id); setEditing(false); }}
           onNew={views.views.length < MAX_VIEWS ? () => { views.add(); setEditing(true); } : undefined}
           onEdit={view.id !== EX_STANDARD.id ? () => setEditing(!editing) : undefined} editing={editing} />
+        <input type="search" className="table-find" placeholder="Find" aria-label="Find on the Exchange by name" value={find} onChange={(e) => setFind(e.target.value)} />
       </div>
       {editing && view.id !== EX_STANDARD.id && <ViewEditor view={view} change={views.change} remove={() => { views.remove(view.id); setEditing(false); }} />}
       <div className={`scroll ${fill ? 'fill-scroll' : 'capped-scroll'}`}>
@@ -223,17 +229,17 @@ export function ExchangePanel({ game, act, mineOnly = false, groups, title = 'Th
               const yours = (i: Instrument) => (x.held[i.id] ?? 0) > 0 || !!x.short?.[i.id];
               const ctx = (i: Instrument): Ctx => ({ i, x, price: x.prices[i.id] ?? i.base, lots: x.held[i.id] ?? 0, f: fundamentals(game, i), dead: defaulted(game, i) });
               // Sorted within each group, so bonds stay with bonds and grain with grain.
-              const items = sortRows(INSTRUMENTS.filter((i) => g.has(i) && (mineOnly ? yours(i) : listed(game, i) || yours(i))), sort,
+              const items = sortRows(INSTRUMENTS.filter((i) => g.has(i) && (mineOnly ? yours(i) : listed(game, i) || yours(i)) && found(i.short, i.name)), sort,
                 (i, k) => (k === 'name' ? i.short : col(k as ExColId).sort(ctx(i))));
               // The banking houses' railroad bonds come under the corporate bonds, apart from those on the Exchange.
-              const offers = g.id === 'corporate' && !mineOnly ? bondBlocks(game).length : 0;
+              const offers = g.id === 'corporate' && !mineOnly && !want ? bondBlocks(game).length : 0;
               // So do the roads' bonds the houses have let go to the brokers, each with a line of its own.
-              const roadIds = g.id !== 'corporate' ? [] : mineOnly ? roadsHeld : listedRoadBonds(game);
+              const roadIds = (g.id !== 'corporate' ? [] : mineOnly ? roadsHeld : listedRoadBonds(game)).filter((id) => found(roadsNet.railroads.get(id)?.short, roadsNet.railroads.get(id)?.name));
               const roads = roadIds.length;
-              if (!items.length && !offers && !roads && !(g.id === 'corporate' && !mineOnly && groups)) return null;
+              if (!items.length && !offers && !roads && (want || !(g.id === 'corporate' && !mineOnly && groups))) return null;
               const mine = items.filter(yours).length + (mineOnly ? roads : roadIds.filter((id) => (game.bondsHeld?.[id]?.face ?? 0) >= BOND_LOT).length);
               // A group you hold nothing in stays folded until you open it; showing only yours opens them all.
-              const shut = !mineOnly && (folded[g.id] ?? (mine === 0 && !groups));
+              const shut = !mineOnly && !want && (folded[g.id] ?? (mine === 0 && !groups));
               return (
               <Fragment key={g.id}>
                 <tr className="kind"><th scope="colgroup" colSpan={span}>
@@ -255,7 +261,7 @@ export function ExchangePanel({ game, act, mineOnly = false, groups, title = 'Th
                   );
                 })}
                 {!shut && roads > 0 && <RoadBondRows game={game} act={act} cols={view.cols} lot={lot} onRoad={onRoad} sort={sort} ids={roadIds} />}
-                {!shut && g.id === 'corporate' && !mineOnly && (offers > 0 || groups) && <OfferingRows game={game} act={act} span={span} onRoad={onRoad} />}
+                {!shut && g.id === 'corporate' && !mineOnly && !want && (offers > 0 || groups) && <OfferingRows game={game} act={act} span={span} onRoad={onRoad} />}
               </Fragment>
               );
             })}
@@ -396,7 +402,7 @@ function Desk({ game, act, i, ordering, scheming, lot }: { game: RailGameState; 
       )}
       <dl className="desk-facts small">
         {f.revenue !== undefined && <div><dt>Revenue</dt><dd>{formatDollarsCompact(f.revenue)} a year</dd></div>}
-        {f.eps !== undefined && <div><dt>Earnings</dt><dd>{cur()}{f.eps.toFixed(2)} a share</dd></div>}
+        {f.eps !== undefined && <div><dt>Earnings</dt><dd>{coin(f.eps, 2)} a share</dd></div>}
         {f.eps !== undefined && <div><dt>P/E</dt><dd>{f.pe ? f.pe.toFixed(1) : 'no earnings to speak of'}</dd></div>}
         {f.debt !== undefined && <div><dt>Bonded debt</dt><dd>{f.debt ? formatDollarsCompact(f.debt) : 'None'}</dd></div>}
         {f.cap !== undefined && <div><dt>Market value</dt><dd>{formatDollarsCompact(f.cap)}</dd></div>}

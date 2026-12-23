@@ -1,3 +1,8 @@
+import { LaskerInquiry } from './LaskerInquiry';
+import { SaleLetter } from './SalePanel';
+import { inNation, isGermany, eraOf, isMania } from '../../sim/rail/era';
+import { NpcPortrait } from '../paint/NpcPortrait';
+import { readPaintedPortrait } from '../../sim/rail/portraitDesign';
 import { useEffect, useState } from 'react';
 import { BID_KEEP, BID_TIERS, bidCost, bidOdds, bidProblem, BOSSES } from '../../sim/rail/bosses';
 import { worldOf, type PopId, type RailAction, type RailGameState, type RailNews } from '../../sim/rail/railGame';
@@ -17,10 +22,10 @@ export const GROUP_LABEL: Record<PopGroup, string> = {
 const GROUP_HINT: Record<PopGroup, string> = {
   personal: 'Your wedding, a child born, a mansion or a Newport cottage bought.',
   law: 'Every scandal with your name in it, from exposés, bribes, frauds, court orders, embezzlers, deaths at your works, suits, warrants, arrest and inquiries.',
-  politics: 'Your charters and consolidations granted or refused, a boss of yours sold to a rival, and election day when you have backed candidates.',
+  politics: 'Your charters and consolidations granted or refused, a state\'s offer for your road, a boss of yours sold to a rival, and election day when you have backed candidates.',
   business: 'Winning or losing the chair of a road, a rival cornering your stock, a line opened, a road of yours in receivership, wrecks and strikes on your lines.',
   markets: 'A margin call that sells you out.',
-  economy: 'Panics on Wall Street.',
+  get economy() { return `Panics ${inNation(eraOf(), 'on Wall Street', 'in the City', 'on the Exchanges')}.`; },
   milestones: 'Your first million, ten millions and fifty, and heading the list of great fortunes.',
 };
 
@@ -44,6 +49,7 @@ export const POPS: Record<PopId, Pop> = {
   arrest: { group: 'law', scene: 'jail', title: 'Arrested', headline: 'A week in Ludlow Street', mine: true },
   inquiry: { group: 'law', scene: 'hearing', title: 'The Inquiry', headline: 'Called before the committee', mine: true },
   shot: { group: 'law', scene: 'shot', title: 'Shot', headline: 'Murder on the hotel stairs', mine: true },
+  expelled: { group: 'business', scene: 'hearing', title: 'Out of the Pool', headline: 'The commissioner shuts his books to you', mine: true },
   exposed: { group: 'law', scene: 'papers', title: 'In the Papers', headline: 'Your name on every front page', mine: true },
   bribery: { group: 'law', scene: 'bribe', title: 'Bribery', headline: 'Money in the capitol', mine: true },
   fraud: { group: 'law', scene: 'fraud', title: 'Fraud', headline: 'Wall Street cries swindle', mine: true },
@@ -55,6 +61,11 @@ export const POPS: Record<PopId, Pop> = {
   strikebreakers: { group: 'law', scene: 'pinkertons', title: 'Strikebreakers', headline: 'Blood at the gates', mine: true },
   sabotage: { group: 'law', scene: 'wreck', title: 'A Bridge Down', headline: 'Dirty work on the line', mine: true },
   charter: { group: 'politics', scene: 'charter', title: 'In the Legislature', headline: 'Your charter is granted', mine: true },
+  crownBuy: { group: 'politics', scene: 'charter', title: 'The State', headline: 'The state buys your railroad stock', mine: true },
+  stateOffer: { group: 'politics', scene: 'charter', title: 'The State', headline: 'The minister makes your shareholders an offer', mine: true },
+  billBeaten: { group: 'politics', scene: 'election', title: 'In the Chamber', headline: 'The purchase bill is beaten', mine: false },
+  crownRuns: { group: 'politics', scene: 'charter', title: 'The State', headline: 'The King\'s officials take over your railroad', mine: true },
+  mobilized: { group: 'politics', scene: 'charter', title: 'Mobilization', headline: 'The army takes the railroads', mine: true },
   charterLost: { group: 'politics', scene: 'charter', title: 'In the Legislature', headline: 'Your charter is refused', mine: true },
   consolidated: { group: 'politics', scene: 'charter', title: 'In the Legislature', headline: 'Your consolidation is approved', mine: true },
   unconsolidated: { group: 'politics', scene: 'charter', title: 'In the Legislature', headline: 'Your consolidation is refused', mine: true },
@@ -64,6 +75,8 @@ export const POPS: Record<PopId, Pop> = {
   lost: { group: 'business', scene: 'lost', title: 'The Annual Meeting', headline: 'You lose the chair', mine: true },
   cornered: { group: 'business', scene: 'margin', title: 'A Corner', headline: 'Someone is cornering your stock', mine: true },
   opened: { group: 'business', scene: 'opened', title: 'The Line Is Open', headline: 'The first train runs', mine: true },
+  gaugeDay: { group: 'business', scene: 'opened', title: 'The Change of Gauge', headline: 'The South moves one rail', mine: true },
+  morgan: { group: 'business', scene: 'hearing', title: 'Mr. Morgan\'s Terms', headline: 'Pay, or be wiped out', mine: true },
   receiver: { group: 'business', scene: 'court', title: 'Receivership', headline: 'A receiver takes your road', mine: true },
   wreck: { group: 'business', scene: 'wreck', title: 'A Wreck', headline: 'Disaster on your line', mine: true },
   strike: { group: 'business', scene: 'strike', title: 'The Men Are Out', headline: 'Strike on your road', mine: true },
@@ -72,6 +85,25 @@ export const POPS: Record<PopId, Pop> = {
   fortune: { group: 'milestones', scene: 'fortune', title: 'A Fortune', headline: 'A new rich man', mine: true },
   richest: { group: 'milestones', scene: 'richest', title: 'The Richest Man', headline: 'At the head of the list', mine: true },
 };
+
+/** The same plates in Germany, where the words over them would be American. */
+const GERMAN_POPS: Partial<Record<PopId, { title?: string; headline?: string }>> = {
+  wedding: { headline: 'Married in the cathedral choir' },
+  arrest: { headline: 'A week under lock and key' },
+  warrant: { headline: 'Wanted by the magistrate' },
+  bribery: { headline: 'Money in the ministry' },
+  fraud: { headline: 'The Exchange cries swindle' },
+  disaster: { headline: 'The magistrate asks who is to blame' },
+  charter: { title: 'At the Ministry', headline: 'Your concession is granted' },
+  charterLost: { title: 'At the Ministry', headline: 'Your concession is refused' },
+  consolidated: { title: 'At the Ministry' },
+  unconsolidated: { title: 'At the Ministry' },
+  inquiry: { headline: 'Called before the commission' },
+  defected: { headline: 'Your friend at court changes sides' },
+  receiver: { headline: 'The court puts in a manager' },
+  panic: { headline: 'The Exchange in a panic' },
+};
+const popOf = (id: PopId): Pop => (isGermany(eraOf()) ? { ...POPS[id], ...GERMAN_POPS[id] } : isMania(eraOf()) && id === 'panic' ? { ...POPS[id], headline: 'The City in a panic' } : POPS[id]);
 
 export interface PopPrefs {
   /** The master switch: off, no pictures at all, and the news goes only to the Gazette and the tape. */
@@ -111,7 +143,7 @@ export function usePopPrefs() {
 /** Whether this item comes as a picture, given the player's choices. */
 export function popsUp(n: RailNews, prefs: PopPrefs): boolean {
   if (!n.pop || !prefs.on) return false;
-  const pop = POPS[n.pop];
+  const pop = popOf(n.pop);
   if (!pop || prefs.off.includes(pop.group)) return false;
   return !prefs.mineOnly || pop.mine;
 }
@@ -156,7 +188,7 @@ export function EventPopup({ queue, onNext, resumeSpeed, morePending = false, on
   game: RailGameState; act: (a: RailAction) => void;
 }) {
   const n = queue[0]!;
-  const pop = POPS[n.pop!];
+  const pop = popOf(n.pop!);
   const last = queue.length === 1;
   // A boss you may still bid for: closing the window lets him go.
   const sold = n.pop === 'defected' && n.boss ? game.bosses?.sold[n.boss] : undefined;
@@ -179,12 +211,14 @@ export function EventPopup({ queue, onNext, resumeSpeed, morePending = false, on
         <div className="popup90-picture"><PixelScene scene={pop.scene} label={pop.title} /></div>
         <div className="popup90-paper">
           <h3>{pop.headline}</h3>
-          <p>{n.text}</p>
+          <div className="portrait-correspondence"><NpcPortrait portrait={readPaintedPortrait(n.subjectPortrait)} size={64} /><p>{n.text}</p></div>
           {n.reasons?.length ? (
             <ul className="popup90-reasons" aria-label="Why you are called">
               {n.reasons.map((r) => <li key={r}>{r}</li>)}
             </ul>
           ) : null}
+          {n.pop === 'inquiry' && <LaskerInquiry game={game} act={act} />}
+          {n.pop === 'stateOffer' && n.railroad && <SaleLetter game={game} act={act} railroad={n.railroad} popup />}
           {n.pop === 'defected' && n.boss && <Defection game={game} act={act} id={n.boss} />}
         </div>
         <div className="popup90-buttons">

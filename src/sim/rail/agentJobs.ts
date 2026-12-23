@@ -1,8 +1,8 @@
 import { priced } from './prices';
 import { ATTORNEYS, DETECTIVES, SWEEP_LEGAL, type AgentKind } from './agents';
 import { notorietyFloor } from './backgrounds';
-import { isMania } from './era';
-import { cur } from './money';
+import { inNation, isGermany, onEra } from './era';
+import { coin } from './money';
 import { baronActive } from './rivals';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 import { roll } from './street';
@@ -22,7 +22,7 @@ export interface JobSpec {
   label: string;
   /** For the tooltip: what he does, and what comes of it. */
   blurb: string;
-  /** Its price in the United States; a fifth of it in the Railway Mania. */
+  /** Its price in the United States; a fifth of it in the Railway Mania, and half in Germany. */
   cost: number;
   /** Months it runs. Nought is done at once. */
   months: number;
@@ -75,6 +75,17 @@ export const JOBS: Record<JobId, JobSpec> = {
   },
 };
 
+const AMERICAN_JOBS = { gold: { label: JOBS.gold.label, blurb: JOBS.gold.blurb }, hunt: { label: JOBS.hunt.label, blurb: JOBS.hunt.blurb } };
+const GERMAN_JOBS: typeof AMERICAN_JOBS = {
+  gold: { label: 'Watch the silver', blurb: 'For six months his men count the silver in and out of the Royal Bank and the Hamburg vaults. You hear of a panic the month before it breaks.' },
+  hunt: { label: JOBS.hunt.label, blurb: 'Two months asking in the beer cellars and the barracks. When the men are found and warned off, the odds of an attempt on you are halved for a year.' },
+};
+onEra((id) => {
+  const told = isGermany(id) ? GERMAN_JOBS : AMERICAN_JOBS;
+  Object.assign(JOBS.gold, told.gold);
+  Object.assign(JOBS.hunt, told.hunt);
+});
+
 export const JOB_ORDER = Object.keys(JOBS) as JobId[];
 export const jobsFor = (post: Post): JobId[] => JOB_ORDER.filter((j) => JOBS[j].post === post);
 
@@ -98,7 +109,7 @@ const suits = (state: RailGameState) => (state.claims ?? []).filter((c) => c.sui
 /** What a job costs just now. */
 export function jobCost(state: RailGameState, job: JobId): number {
   const base = JOBS[job].cost * (job === 'hasten' ? Math.max(1, suits(state).length) : 1);
-  return priced(state, isMania(state.scenarioId) ? Math.round(base / 5) : base);
+  return priced(state, Math.round(base * inNation(state.scenarioId, 1, 0.2, 0.5)));
 }
 
 /** Whether the man for this post is in your pay. */
@@ -124,14 +135,14 @@ export function jobProblem(state: RailGameState, job: JobId, target?: string): s
   if (on) return `He is busy (${JOBS[on.job].label.toLowerCase()}), with ${on.months} month${on.months === 1 ? '' : 's'} left.`;
   if (spec.target === 'baron') {
     const b = target ? worldOf(state).scenario.barons.find((x) => x.id === target) : undefined;
-    if (!b || b.id === state.playingAs || !baronActive(state, b)) return 'Name the rival.';
+    if (!b || b.firm || b.id === state.playingAs || !baronActive(state, b)) return 'Name the rival.';
     if (job === 'dig' && (state.agentAfter?.dirt?.[b.id] ?? 0) > 0) return 'His past is out already.';
   }
   if (job === 'hasten' && !suits(state).length) return 'No suit of yours is waiting on a verdict.';
   if (job === 'clean' && state.notoriety <= notorietyFloor(state)) return 'Your name is as clean as it will get.';
   if (job === 'hunt' && (state.agentAfter?.calm ?? 0) > 0) return 'The men are warned off already.';
   const cost = jobCost(state, job);
-  if (state.cash < cost) return `It takes ${cur()}${cost.toLocaleString('en-US')}.`;
+  if (state.cash < cost) return `It takes ${coin(cost)}.`;
   return null;
 }
 

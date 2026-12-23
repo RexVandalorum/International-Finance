@@ -1,6 +1,6 @@
 import type { BondIssue } from './banks';
 import { lendingEarned } from './lending';
-import { cur } from './money';
+import { coin } from './money';
 import { bankOffers, canManage, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
 
 // A director's loan: money out of your own pocket into a road you run. You set
@@ -56,7 +56,7 @@ export interface DirectorTerms {
   months: number;
 }
 
-const money = (n: number) => `${cur()}${Math.round(Math.abs(n)).toLocaleString('en-US')}`;
+const money = (n: number) => `${coin(Math.abs(n))}`;
 const pct = (x: number) => `${(Math.round(x * 10000) / 100).toString()}%`;
 
 export const isDirectorLoan = (issue: Pick<BondIssue, 'bank'>) => issue.bank === DIRECTOR;

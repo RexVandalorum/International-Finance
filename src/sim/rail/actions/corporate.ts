@@ -1,6 +1,8 @@
 import { endRebate, makeRebate, rebateProblem } from '../rebates';
 import { buyOwnTerminal, ownTerminalProblem } from '../terminals';
 import { armyLotProblem, buyArmyLot, rushProblem, setRush } from '../reconstruction';
+import { outbid, outbidFor, saleOf, steerProblem, stockDeal, takeBlock, tenderFor, tenderShares, tradeStock } from '../holding';
+import { assessmentProblem, payAssessment } from '../morgan';
 import { spinOff, spinOffProblem } from '../spinoff';
 import { buyIn, buyInProblem, resaleProblem, resell } from '../treasuryStock';
 import { directorRepaid } from '../directorLoans';
@@ -15,12 +17,52 @@ import { applyDarkArt } from '../darkArts';
 import { leaseProblem, signLease, surrenderLease, surrenderProblem } from '../leases';
 import { answerContract, bidProblem as leaseBidProblem, breakContract, breakProblem, contractProblem, raiseBid, takeBid, takeBidProblem } from '../trunks';
 import { bankById, bankOffer, RETIRE_PREMIUM, retireBonds, retireProblem } from '../banks';
-import { cur } from '../money';
+import { coin } from '../money';
 import { canManage, worldOf, bondInputs, bondTerms, roadShort, type RailGameState, type RailAction } from '../railGame';
 
 /** The corporate actions: the new state, the old one when refused, or null for an action not of this kind. */
 export function corporateStep(state: RailGameState, action: RailAction): RailGameState | null {
   switch (action.type) {
+    case 'holdingStock': {
+      if (typeof stockDeal(state, action.firm, action.shares) === 'string') return state;
+      const next = structuredClone(state);
+      tradeStock(next, action.firm, action.shares, next.news);
+      return next;
+    }
+    case 'holdingTender': {
+      if (typeof tenderFor(state, action.firm, action.railroad) === 'string') return state;
+      const next = structuredClone(state);
+      tenderShares(next, action.firm, action.railroad, next.news);
+      return next;
+    }
+    case 'holdingOutbid': {
+      const o = outbidFor(state, action.firm);
+      if (!o || o.why) return state;
+      const next = structuredClone(state);
+      outbid(next, action.firm, next.news);
+      return next;
+    }
+    case 'holdingBlock': {
+      const s = saleOf(state, action.firm);
+      if (!s || s.why) return state;
+      const next = structuredClone(state);
+      takeBlock(next, action.firm, next.news);
+      return next;
+    }
+    case 'payAssessment': {
+      if (assessmentProblem(state, action.railroad)) return state;
+      const next = structuredClone(state);
+      payAssessment(next, action.railroad, next.news);
+      return next;
+    }
+    case 'holdingSteer': {
+      const co = state.holdingCos?.[action.firm];
+      if (!co || (action.railroad !== null && steerProblem(state, action.firm, action.railroad))) return state;
+      const next = structuredClone(state);
+      if (action.railroad === null) delete next.holdingCos![action.firm]!.next;
+      else next.holdingCos![action.firm]!.next = action.railroad;
+      return next;
+    }
     case 'lease': {
       if (leaseProblem(state, action.lessee, action.lessor)) return state;
       const next = structuredClone(state);
@@ -80,7 +122,7 @@ export function corporateStep(state: RailGameState, action: RailAction): RailGam
       const next = structuredClone(state);
       next.cash += directorRepaid(next.companies[action.railroad]!, action.issue, action.amount, RETIRE_PREMIUM);
       retireBonds(next.companies[action.railroad]!, action.issue, action.amount);
-      next.news.push({ kind: 'finance', text: `The ${worldOf(next).network.railroads.get(action.railroad)!.short} calls in ${cur()}${Math.round(action.amount).toLocaleString('en-US')} of its bonds at ${Math.round(RETIRE_PREMIUM * 100)}% over par.` });
+      next.news.push({ kind: 'finance', text: `The ${worldOf(next).network.railroads.get(action.railroad)!.short} calls in ${coin(action.amount)} of its bonds at ${Math.round(RETIRE_PREMIUM * 100)}% over par.` });
       return next;
     }
     case 'issueBonds': {
@@ -98,7 +140,7 @@ export function corporateStep(state: RailGameState, action: RailAction): RailGam
       c.bondInterest += amount * offer.rate;
       if (offer.security === 'construction') c.constructionBonds += amount;
       if (bank) (c.issues ??= []).push({ bank: bank.id, amount, rate: offer.rate, year: state.year + bank.term, month: state.month, sinking: bank.sinking });
-      next.news.push({ kind: 'finance', railroad: action.railroad, text: `The ${roadShort(next, action.railroad)} sells ${cur()}${amount.toLocaleString('en-US')} of bonds at ${(offer.rate * 100).toFixed(1)}%${bank ? ` through ${bank.name}` : ''}${offer.security === 'construction' ? ', secured on the line now building' : ''}.` });
+      next.news.push({ kind: 'finance', railroad: action.railroad, text: `The ${roadShort(next, action.railroad)} sells ${coin(amount)} of bonds at ${(offer.rate * 100).toFixed(1)}%${bank ? ` through ${bank.name}` : ''}${offer.security === 'construction' ? ', secured on the line now building' : ''}.` });
       return next;
     }
     case 'buyIn': {
@@ -127,7 +169,7 @@ export function corporateStep(state: RailGameState, action: RailAction): RailGam
       const raised = n * c.price * STOCK_ISSUE_DISCOUNT;
       c.price = Math.max(2, Math.round(c.price * (1 - (0.25 * n) / c.shares) * 8) / 8);
       c.shares += n;
-      next.news.push({ kind: 'finance', railroad: action.railroad, text: `The ${roadShort(next, action.railroad)} issues ${n.toLocaleString('en-US')} new shares to the public and takes in ${cur()}${Math.round(raised).toLocaleString('en-US')}. There are now ${c.shares.toLocaleString('en-US')} shares outstanding.` });
+      next.news.push({ kind: 'finance', railroad: action.railroad, text: `The ${roadShort(next, action.railroad)} issues ${n.toLocaleString('en-US')} new shares to the public and takes in ${coin(raised)}. There are now ${c.shares.toLocaleString('en-US')} shares outstanding.` });
       return next;
     }
     case 'waterStock':

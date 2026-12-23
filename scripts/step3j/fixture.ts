@@ -7,6 +7,7 @@ mkdirSync('playtest', { recursive: true });
 const game = newRailGame('trunk-lines-1865', 3);
 const { clock, ...legacy } = game;
 writeFileSync('playtest/legacy.json', JSON.stringify(legacy));
+writeFileSync('playtest/fresh.json', stringifySave(game));
 writeFileSync('playtest/damaged.json', '{broken');
 
 let pilot = { ...newRailGame('trunk-lines-1865', 271), year: 1869, month: 9 };

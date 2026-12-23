@@ -41,7 +41,7 @@ const COLS = {
   income: { label: 'Pays a year', tip: 'Dividends or coupons it brings you in a year at present rates', show: ({ p }) => (p.income ? formatDollars(p.income) : '—'), cls: ({ p }) => (p.income < 0 ? 'down' : p.income ? '' : 'quiet') },
   yield: { label: 'Yield', tip: 'What it pays in a year, against what it is worth', show: ({ p }) => (p.income && p.value !== 0 ? `${p.income < 0 ? '−' : ''}${((Math.abs(p.income) / Math.abs(p.value)) * 100).toFixed(1)}%` : '—'), cls: ({ p }) => (p.income ? '' : 'quiet') },
   cost: { label: 'Cost', tip: 'What you paid for what you hold', show: (c) => (known(c) ? formatDollars(c.p.cost!) : ''), cls: () => 'quiet' },
-  gain: { label: 'Gain', tip: 'What it has gained or lost on what you paid, in dollars', show: (c) => (known(c) ? `${Math.abs(gain(c)) < 0.5 ? '' : gain(c) < 0 ? '−' : '+'}${formatDollars(Math.abs(gain(c)))}` : ''), cls: (c) => (known(c) ? moved(onCost(c)) : 'quiet') },
+  gain: { label: 'Gain', tip: 'What it has gained or lost on what you paid', show: (c) => (known(c) ? `${Math.abs(gain(c)) < 0.5 ? '' : gain(c) < 0 ? '−' : '+'}${formatDollars(Math.abs(gain(c)))}` : ''), cls: (c) => (known(c) ? moved(onCost(c)) : 'quiet') },
   onCost: { label: 'On cost', tip: 'What it has gained or lost, against what you paid', show: (c) => (known(c) ? signed(onCost(c)) : ''), cls: (c) => (known(c) ? moved(onCost(c)) : 'quiet') },
 } satisfies Record<string, Col>;
 
@@ -112,7 +112,7 @@ function useHoldingsViews() {
 }
 
 /** Everything you hold, one line each, in the columns of the view you choose. */
-export function Holdings({ positions, onRoad }: { positions: Position[]; onRoad?: (id: string) => void }) {
+export function Holdings({ positions, onRoad, showChange=true }: { positions: Position[]; showChange?:boolean; onRoad?: (id: string) => void }) {
   const views = useHoldingsViews();
   const view = views.view;
   const [editing, setEditing] = useState(false);
@@ -144,7 +144,7 @@ export function Holdings({ positions, onRoad }: { positions: Position[]; onRoad?
                     </th>
                     {view.cols.map((id) => {
                       const col: Col = COLS[id];
-                      return <td key={id} className={`${id === 'kind' ? '' : 'num '}${col.cls?.(c) ?? ''}`}>{col.show(c)}</td>;
+                      return <td key={id} className={`${id === 'kind' ? '' : 'num '}${col.cls?.(c) ?? ''}`}>{id==='change'&&(!showChange||p.kind==='Railroad bonds')?'—':col.show(c)}</td>;
                     })}
                   </tr>
                 );

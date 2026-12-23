@@ -5,6 +5,7 @@ import { disaffection } from './directorLoans';
 import { loyaltyTrait } from './traits';
 import type { CompanyState, RailGameState, RailNews } from './railGame';
 import type { RailScenario } from './types';
+import { crownBacks, crownPrefersYou } from './crownStock';
 import { barred, loyaltyPenalty } from './darkArts';
 import { smearPenalty } from './press';
 import { paidInCapital } from './legal';
@@ -19,6 +20,8 @@ import { paidInCapital } from './legal';
 export const PLAYER = 'player';
 /** The sitting directors of a line with no baron behind it. */
 export const BOARD = 'board';
+/** The government that owns a state railroad: not a board that can be bought, nor a baron who can be beaten (crown.ts). */
+export const CROWN = 'crown';
 
 /** Share of the public's shares voted at a meeting. */
 export const PUBLIC_TURNOUT = 0.6;
@@ -170,15 +173,23 @@ export interface VoteCount {
   grace?: boolean;
 }
 
+/** No one's shares carry a vote: Morgan's trustees hold every one of them until their term is up (morgan.ts), or a state owns the road (crown.ts) or runs it (crownStock.ts). */
+export function inTrust(state: Pick<RailGameState, 'year' | 'month'>, c: CompanyState): boolean {
+  return !!c.crown || !!c.managed || (c.trust !== undefined && state.year * 12 + state.month - 1 < c.trust);
+}
+
 /** How a meeting held today would go. */
 export function countVotes(state: RailGameState, id: string): VoteCount {
   const c = state.companies[id]!;
+  if (inTrust(state, c)) return { management: c.shares, challenger: 0, winner: 'management', loyalty: 1, publicVotes: 0, playerChallenging: false };
   const ban = barred(c);
   // A court order keeps the enjoined holder's shares out of the vote.
   const mine = ban === PLAYER ? 0 : state.holdings[id] ?? 0;
   const publicVotes = publicShares(state, id) * PUBLIC_TURNOUT;
   let loyalty = MANAGEMENT_LOYALTY - (poorResults(c) ? POOR_RESULTS_PENALTY : 0);
-  const block = blockHeld(c) - (ban && ban !== PLAYER ? c.stakes[ban] ?? 0 : 0);
+  // The Crown votes its shares as Berlin feels about you.
+  const royal = c.stakes[CROWN] ?? 0;
+  const block = blockHeld(c) - royal - (ban && ban !== PLAYER ? c.stakes[ban] ?? 0 : 0);
   if (c.controller === PLAYER) {
     // You are the management; the old insiders vote against you. A notorious president loses the public.
     loyalty -= loyaltyPenalty(state) - loyaltyTrait(state);
@@ -190,8 +201,9 @@ export function countVotes(state: RailGameState, id: string): VoteCount {
     // A baron's agents have been round the shareholders against you.
     if (c.rivalCanvass) loyalty -= CANVASS_SWING;
     loyalty = Math.max(0.05, Math.min(0.95, loyalty));
-    const management = mine + publicVotes * loyalty;
-    const challenger = block + publicVotes * (1 - loyalty);
+    const friendly = royal > 0 && crownBacks(state);
+    const management = mine + publicVotes * loyalty + (friendly ? royal : 0);
+    const challenger = block + publicVotes * (1 - loyalty) + (friendly ? 0 : royal);
     // A road you have just chartered is given time to build and run before its shareholders judge you.
     const grace = founderGrace(state, id);
     return { management, challenger, winner: challenger > management && !grace ? 'challenger' : 'management', loyalty, publicVotes, playerChallenging: false, ...(grace ? { grace } : {}) };
@@ -202,14 +214,15 @@ export function countVotes(state: RailGameState, id: string): VoteCount {
   loyalty -= smearPenalty(state, c.controller) + dirtPenalty(state, c.controller);
   loyalty += loyaltyPenalty(state) - (c.challenge ? loyaltyTrait(state) : 0);
   loyalty = Math.max(0.1, Math.min(0.95, loyalty));
-  const management = block + publicVotes * loyalty;
-  const challenger = c.challenge ? mine + publicVotes * (1 - loyalty) : mine;
+  const swayed = royal > 0 && c.challenge && crownPrefersYou(state);
+  const management = block + publicVotes * loyalty + (swayed ? 0 : royal);
+  const challenger = (c.challenge ? mine + publicVotes * (1 - loyalty) : mine) + (swayed ? royal : 0);
   return { management, challenger, winner: challenger > management ? 'challenger' : 'management', loyalty, publicVotes, playerChallenging: true };
 }
 
 export function canStand(state: RailGameState, id: string): boolean {
   const c = state.companies[id];
-  if (!c || c.controller === PLAYER || c.challenge || c.receivership > 0 || state.finished) return false;
+  if (!c || c.controller === PLAYER || c.challenge || c.receivership > 0 || state.finished || inTrust(state, c)) return false;
   return (state.holdings[id] ?? 0) >= c.shares * MIN_STAKE_TO_STAND && state.cash >= priced(state, STAND_COST);
 }
 
@@ -232,14 +245,16 @@ export function canCanvass(state: RailGameState, id: string): boolean {
 
 export function canTakeControl(state: RailGameState, id: string): boolean {
   const c = state.companies[id];
-  return !!c && c.controller !== PLAYER && c.receivership === 0 && !state.finished && (state.holdings[id] ?? 0) > c.shares / 2;
+  return !!c && c.controller !== PLAYER && c.receivership === 0 && !inTrust(state, c) && !state.finished && (state.holdings[id] ?? 0) > c.shares / 2;
 }
 
 /** Name of whoever controls a line, for the news. */
 export function controllerName(scenario: RailScenario, controller: string | null): string {
   if (controller === PLAYER) return 'you';
   if (!controller || controller === BOARD) return 'its board';
-  return scenario.barons.find((b) => b.id === controller)?.name ?? 'its board';
+  if (controller === CROWN) return 'the state';
+  // A company's name takes a small article inside a sentence.
+  return scenario.barons.find((b) => b.id === controller)?.name.replace(/^The /, 'the ') ?? 'its board';
 }
 
 /** Railroads you control. */
@@ -252,9 +267,9 @@ export function defendLines(state: RailGameState, scenario: RailScenario, news: 
   for (const rr of scenario.railroads) {
     const c = state.companies[rr.id]!;
     const baron = c.controller;
-    if (!baron || baron === PLAYER || baron === BOARD || c.receivership > 0 || (review && !review.active.has(baron))) continue;
+    if (!baron || baron === PLAYER || baron === BOARD || baron === CROWN || c.receivership > 0 || (review && !review.active.has(baron))) continue;
     // The biggest outside holder: you, or another baron.
-    const rival = Object.entries(c.stakes).filter(([k]) => k !== baron && k !== BOARD).sort((a, b) => b[1] - a[1])[0];
+    const rival = Object.entries(c.stakes).filter(([k]) => k !== baron && k !== BOARD && k !== CROWN).sort((a, b) => b[1] - a[1])[0];
     const mine = state.holdings[rr.id] ?? 0;
     const threat = Math.max(mine, rival?.[1] ?? 0);
     if (threat < c.shares * DEFENSE_TRIGGER) continue;
@@ -274,7 +289,7 @@ export function defendLines(state: RailGameState, scenario: RailScenario, news: 
     if (!c.defending) {
       c.defending = true;
       const against = mine >= (rival?.[1] ?? 0) ? 'your raid' : `${controllerName(scenario, rival![0])}`;
-      news.push({ kind: 'control', text: `${controllerName(scenario, baron)} is buying ${rr.short} shares to hold off ${against}.` });
+      news.push({ kind: 'control', text: `${controllerName(scenario, baron).replace(/^t/, 'T')} is buying ${rr.short} shares to hold off ${against}.` });
     }
   }
 }

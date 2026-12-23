@@ -54,7 +54,7 @@ export function BiographyPages({ network }: { network: Network }) {
             {BARON_TRAITS[pick] && <TraitChips traits={BARON_TRAITS[pick]!} />}
             <p className="small"><strong>Born</strong> {bio.born}</p>
             <p className="small"><strong>Died</strong> {bio.died}</p>
-            <p className="small"><strong>Railroads</strong> {bio.roads.join(', ')}</p>
+            {bio.roads.length > 0 && <p className="small"><strong>Railroads</strong> {bio.roads.join(', ')}</p>}
           </div>
         </div>
         {bio.paragraphs.map((p, i) => <p key={i}>{p}</p>)}

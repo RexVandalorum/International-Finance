@@ -1,12 +1,17 @@
+import { unpaidShares } from '../../sim/rail/germany';
+import { inNation } from '../../sim/rail/era';
+import { toggleCompare, useCompare } from './compare';
 import { placeKindNow } from '../../sim/rail/promotion';
 import { Help, Icon } from './Icons';
 import { ThroughTraffic } from './TrunkDesk';
 import { Tenancies } from './TerminalDesk';
+import { ArmyLines, CoalRate } from './CrownPanel';
 import { WarDamage } from './WarDamage';
+import { HoldingPage } from './HoldingPanel';
 import { facilitiesOf } from '../../sim/rail/works';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { delayAt, roadDelay, segmentDensity, segmentLoad, SINGLE_CAPACITY } from '../../sim/rail/operations';
-import { cur } from '../../sim/rail/money';
+import { coin } from '../../sim/rail/money';
 import { growthMode, growthParts, populationNow, tradeMix, trafficGrowth, worksShare } from '../../sim/rail/growth';
 import { TownGround, TownLots, TownWorks } from './TownEconomy';
 
@@ -17,9 +22,12 @@ export function loadWord(load: number): string {
   if (load >= 0.85) return `${pct}, nearly full`;
   return pct;
 }
-import { doubleTrackMiles, neighbours, railroadsAt, routeMiles, type Network } from '../../sim/rail/network';
+import { doubleTrackMiles, neighbours, railroadsAt, roadIn, routeMiles, type Network } from '../../sim/rail/network';
+import { edgeSide, isBeyond, lineOpen } from '../../sim/rail/edgeTowns';
+import type { City } from '../../sim/rail/types';
+import { cottonTown } from '../../sim/rail/cotton';
 import type { RevenueSource } from '../../sim/rail/operations';
-import { earningsPerShare, floatingDebt, MONTH_NAMES, operatingRatio, PAR, plantOf, trailing, type CompanyState, type RailAction, type RailGameState } from '../../sim/rail/railGame';
+import { earningsPerShare, floatingDebt, getRailScenario, MONTH_NAMES, operatingRatio, PAR, plantOf, trailing, type CompanyState, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { roadLog } from '../../sim/rail/roadLog';
 import { historyOf } from '../../sim/rail/history';
 import { ControlPanel } from './ControlPanel';
@@ -30,6 +38,7 @@ import { ActionTiles, bullets, type ActionTile } from './ActionTiles';
 import { assignKey, DIGITS, keyOf, useHotkeys } from './hotkeys';
 import { freeDigit } from './Dock';
 import type { IconName } from './Icons';
+import { associationRules } from '../../sim/rail/association';
 import { baronActivity, poolOf, relativeRate } from '../../sim/rail/rivals';
 import { comingFor, staysOut } from '../../sim/rail/consolidation';
 import { FREIGHT_LABEL, VOLUME_SCALE } from '../../sim/rail/traffic';
@@ -54,15 +63,18 @@ interface Props {
   act: (a: RailAction) => void;
   /** Open the construction drawer for a road at a tab. */
   onBuild?: (road: string, tab: BuildTab) => void;
+  /** An explicit navigation request from the Baron’s Desk. */
+  requestedTab?: { tab: 'finances' | 'labor'; at: number };
 }
 
 const SOURCE_LABEL: Record<RevenueSource, string> = { ...FREIGHT_LABEL, local: 'Local traffic' };
 const SOURCES: RevenueSource[] = ['passengers', 'grain', 'livestock', 'coal', 'merchandise', 'local'];
 
 /** The side panel for whatever is picked on the map. */
-export function RailDetail({ network, game, selection, onSelect, act, onBuild }: Props) {
+export function RailDetail({ network, game, selection, onSelect, act, onBuild, requestedTab }: Props) {
   const ctl = (id: string) => game.companies[id]?.controller;
-  const [tab, setTab] = useState<RailTab>('overview');
+  const [tab, setTab] = useState<RailTab>(requestedTab?.tab ?? 'overview');
+  useEffect(() => { if (requestedTab) setTab(requestedTab.tab); }, [requestedTab]);
   if (!selection) {
     return (
       <section className="panel rail-detail" aria-label="Details">
@@ -86,24 +98,25 @@ export function RailDetail({ network, game, selection, onSelect, act, onBuild }:
   if (selection.kind === 'city') {
     const city = network.cities.get(selection.id)!;
     const lines = railroadsAt(network, city.id);
+    if (city.edge) return <EdgeTownPage network={network} game={game} city={city} link={link} />;
     return (
       <section className="panel rail-detail" aria-label={`${city.name} details`}>
         <p className="label">{placeKindNow(game, city) === 'city' ? 'City' : 'Town'}, {city.state}</p>
         <h2>{city.name}</h2>
         {city.note && <p>{city.note}</p>}
         <Facts rows={[
-          [`Population, ${network.scenario.census ?? (network.scenario.id === 'railway-mania-1844' ? 1841 : network.scenario.id === 'indiana-1840' ? 1840 : 1860)}`, city.population.toLocaleString('en-US')],
+          [`Population, ${network.scenario.census ?? (network.scenario.id === 'railway-mania-1844' ? 1841 : network.scenario.id === 'germany-1844' ? 1843 : network.scenario.id === 'indiana-1840' ? 1840 : 1860)}`, city.population.toLocaleString('en-US')],
           ...(game.cityGrowth ? [['Population now, about', populationNow(game, city).toLocaleString('en-US')] as [string, string]] : []),
           ['Kind of place', placeKindNow(game, city) === 'city' ? 'A city with industry, banks and the merchandise trade' : worksShare(game, city) >= 0.15 ? 'A works town, kept by its mills and pits' : city.industry ? 'A town, with its own industry' : 'A town with some mills and shops, and the farm trade'],
           ['Port', city.port ? { sea: 'Seaport', lake: 'Lake port', river: 'River port' }[city.port] : 'None'],
           ['Railroads', lines.length ? String(lines.length) : 'No railroads serve this area'],
-          ...(city.industry ? [['Industry', { oil: 'Oil wells', coal: 'Coal mines', iron: 'Iron works', lumber: 'Sawmills', salt: 'Salt works', stockyards: 'Stockyards and packing houses' }[city.industry]] as [string, string]] : []),
+          ...(city.industry ? [['Industry', { oil: 'Oil wells', coal: 'Coal mines', iron: 'Iron works', lumber: 'Sawmills', salt: 'Salt works', stockyards: 'Stockyards and packing houses', phosphate: 'Phosphate works', tobacco: 'Tobacco factories', mills: 'Cotton mills', resort: 'Resort hotels' }[city.industry]] as [string, string]] : []),
           ...(city.water ? [['Boats', { lakes: 'Lake steamers in the open season', canal: 'Canal boats in the open season', river: 'River boats', ohio: 'Ohio and Mississippi steamboats' }[city.water]] as [string, string]] : []),
         ]} />
         <CityGrowth game={game} city={city.id} />
         {city.ships && (
           <>
-            <h3 data-tip="Besides what its works ship. The figures grow with the town and its trade, and a town full of works sends more merchandise.">{lines.length ? 'Sends by Rail Each Year' : 'Would Send by Rail Each Year'}</h3>
+            <h3 data-tip="Besides what its works ship. The figures grow with the town and its trade, and a town full of works sends more merchandise.">{lines.length ? 'Sends by Rail Each Year' : 'Would Send by Rail Each Year'}{game.cotton && cottonTown(city) && <Help topic="cotton" />}</h3>
             <ul className="plain">
               {(Object.entries(city.ships) as [Freight, number][]).map(([f, v]) => (
                 <li key={f}>{FREIGHT_LABEL[f]}<span className="quiet"> · about {Math.round(v * VOLUME_SCALE[f] * shipsNow(game, city.id, f)).toLocaleString('en-US')} thousand {f === 'passengers' ? 'passengers' : 'tons'}</span></li>
@@ -129,7 +142,7 @@ export function RailDetail({ network, game, selection, onSelect, act, onBuild }:
           {neighbours(network, city.id).map((n) => (
             <li key={n.city}>
               {link({ kind: 'city', id: n.city }, network.cities.get(n.city)!.name)}
-              <span className="quiet"> · {n.miles} miles by {n.railroads.map((id, i) => <span key={id}>{i > 0 && ' or '}{link({ kind: 'railroad', id }, network.railroads.get(id)!.short)}</span>)}</span>
+              <span className="quiet"> · {n.miles} miles by {n.railroads.map((id, i) => <span key={id}>{i > 0 && ' or '}{isBeyond(id) ? roadIn(network, id)?.name.replace(/^The /, 'the ') : link({ kind: 'railroad', id }, network.railroads.get(id)!.short)}</span>)}</span>
             </li>
           ))}
         </ul>
@@ -141,6 +154,7 @@ export function RailDetail({ network, game, selection, onSelect, act, onBuild }:
 
   if (selection.kind === 'baron') {
     const baron = network.scenario.barons.find((b) => b.id === selection.id)!;
+    if (baron.firm) return <HoldingPage network={network} game={game} act={act} onSelect={onSelect} firm={baron.id} />;
     const lines = network.scenario.railroads.filter((r) => ctl(r.id) === baron.id);
     return (
       <section className="panel rail-detail" aria-label={`${baron.name} details`}>
@@ -203,8 +217,8 @@ export function RailDetail({ network, game, selection, onSelect, act, onBuild }:
         <>
           <JoiningNote game={game} railroad={rr.id} mine={isMine} act={act} />
           <ExecutiveSummary game={game} network={network} railroad={rr.id} />
-          <p className="small route-line"><span className="label">Controlled by</span> {controller === 'player' ? 'You' : baron ? link({ kind: 'baron', id: baron.id }, baron.name) : 'An independent board'}<span className="quiet"> · {miles.toLocaleString('en-US')} miles of road, {doubleTrackMiles(rr).toLocaleString('en-US')} double track</span></p>
-          <ControlPanel network={network} game={game} railroad={rr.id} act={act} part="ownership" onSelect={onSelect} />
+          <p className="small route-line"><span className="label">Controlled by</span> {controller === 'player' ? 'You' : baron ? link({ kind: 'baron', id: baron.id }, baron.name) : company.crown ? `The government of ${company.crown.replace('Netherlands', 'the Netherlands')}` : company.managed ? `The Crown of ${company.managed}` : 'An independent board'}<span className="quiet"> · {miles.toLocaleString('en-US')} miles of road, {doubleTrackMiles(rr).toLocaleString('en-US')} double track</span></p>
+          {!company.crown && <ControlPanel network={network} game={game} railroad={rr.id} act={act} part="ownership" onSelect={onSelect} />}
         </>
       )}
       {active === 'management' && <ControlPanel network={network} game={game} railroad={rr.id} act={act} part="management" onSelect={onSelect} />}
@@ -216,6 +230,7 @@ export function RailDetail({ network, game, selection, onSelect, act, onBuild }:
           <TrafficTiles game={game} network={network} railroad={rr.id} />
           <RatesLine game={game} railroad={rr.id} network={network} onSelect={onSelect} />
           <MoneyMix company={company} />
+          <CarsWanted company={company} />
           <Divisions network={network} game={game} railroad={rr.id} link={link} />
           <ThroughTraffic network={network} game={game} railroad={rr.id} />
           <TopFlows company={company} network={network} onSelect={onSelect} />
@@ -232,6 +247,8 @@ export function RailDetail({ network, game, selection, onSelect, act, onBuild }:
           <PropertyActions network={network} game={game} railroad={rr.id} mine={isMine} onSelect={onSelect} onBuild={onBuild} />
           <PropertyTiles game={game} network={network} railroad={rr.id} />
           <WarDamage game={game} railroad={rr.id} mine={isMine} act={act} />
+          <ArmyLines game={game} railroad={rr.id} act={act} />
+          <CoalRate game={game} railroad={rr.id} act={act} />
           <PlantSection game={game} railroad={rr.id} mine={isMine} />
           <Tenancies network={network} game={game} railroad={rr.id} act={act} />
         </>
@@ -247,6 +264,7 @@ function ExecutiveSummary({ game, network, railroad }: { game: RailGameState; ne
   const t = trailing(c.results);
   const ratio = operatingRatio(c.results);
   const floating = floatingDebt(c);
+  const unpaid = unpaidShares(game, railroad);
   const debt = c.bonds + floating;
   const morale = c.morale ?? MORALE_START;
   const striking = (c.strike ?? 0) > 0;
@@ -257,10 +275,11 @@ function ExecutiveSummary({ game, network, railroad }: { game: RailGameState; ne
       <Tile label="Revenue" value={formatDollarsCompact(t.gross)} tip="Last 12 months" />
       <Tile label="Expenses" value={formatDollarsCompact(t.expenses)} tip="Running and upkeep, last 12 months" />
       <Tile label="Net" value={formatDollarsCompact(t.net)} tone={t.net < 0 ? 'down' : undefined} tip="After interest, last 12 months" />
-      <Tile label="Share price" value={`${cur()}${c.price.toFixed(2)}`} tip={`Par ${cur()}${PAR}`} />
-      <Tile label="Earnings a share" value={`${cur()}${earningsPerShare(c).toFixed(2)}`} tone={earningsPerShare(c) < 0 ? 'down' : undefined} tip="Last 12 months" />
-      <Tile label="Dividend" value={c.dividend > 0 ? `${cur()}${c.dividend.toFixed(2)}` : 'None'} sub={c.dividend > 0 && c.price > 0 ? `${formatPct(c.dividend / c.price)} yield` : 'Nothing paid'} />
-      <Tile label="Market value" value={formatDollarsCompact(c.shares * c.price)} sub={`${c.shares.toLocaleString('en-US')} shares`} />
+      {!c.crown && <Tile label="Share price" value={`${coin(c.price, 2)}`} tip={`Par ${coin(PAR)}`} />}
+      {!c.crown && <Tile label="Earnings a share" value={`${coin(earningsPerShare(c), 2)}`} tone={earningsPerShare(c) < 0 ? 'down' : undefined} tip="Last 12 months" />}
+      {!c.crown && <Tile label="Dividend" value={c.dividend > 0 ? `${coin(c.dividend, 2)}` : 'None'} sub={c.dividend > 0 && c.price > 0 ? `${formatPct(c.dividend / c.price)} yield` : 'Nothing paid'} />}
+      {unpaid > 0 && <Tile label="Still to be called" value={formatDollarsCompact(unpaid)} tip="What the shareholders have signed for and not yet paid. It is called in as the line is built" />}
+      {!c.crown && <Tile label="Market value" value={formatDollarsCompact(c.shares * c.price)} sub={`${c.shares.toLocaleString('en-US')} shares`} />}
       <Tile label="Operating ratio" value={t.gross > 0 ? formatPct(ratio, 0) : '—'} tone={ratio > 1 ? 'down' : undefined} tip="Expenses to gross" />
       <Tile label="Rates" value={`${Math.round(relativeRate(game, railroad) * 100)}%`} tip="Of the standard tariff" />
       <Tile label={floating > 0 ? 'Floating debt' : 'Cash in hand'} value={formatDollarsCompact(floating > 0 ? floating : c.treasury)} tone={floating > 0 ? 'down' : undefined} sub={floating > 0 ? 'At 10% a year' : undefined} />
@@ -374,6 +393,38 @@ function MoneyMix({ company: c }: { company: CompanyState }) {
           </li>
         ))}
       </ul>
+    </>
+  );
+}
+
+/** On maps with regional markets: the grain and coal shippers offered the road last month, and what it could carry. */
+function CarsWanted({ company: c }: { company: CompanyState }) {
+  const rows = (['grain', 'coal'] as const).flatMap((f) => (c.bulk?.[f] && c.bulk[f]!.some((t) => t > 0) ? [{ f, tons: c.bulk[f]! }] : []));
+  if (!rows.length) return null;
+  const n = (t: number) => (t > 0 ? Math.round(t).toLocaleString('en-US') : '—');
+  return (
+    <>
+      <h3>Grain and Coal, Last Month<Help topic="carsWanted" /></h3>
+      <table className="sheet cars-wanted">
+        <thead>
+          <tr>
+            <th scope="col">Cargo</th>
+            <th scope="col" className="num" data-tip="Tons shippers first offered to this road">Wanted</th>
+            <th scope="col" className="num" data-tip="Tons it carried, with what other roads turned away">Carried</th>
+            <th scope="col" className="num" data-tip="Tons offered to this road that it could not take. They went by another road, by boat, or waited">Turned away</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(({ f, tons: [wanted, carried, turned] }) => (
+            <tr key={f}>
+              <th scope="row">{FREIGHT_LABEL[f]}</th>
+              <td className="num">{n(wanted)}</td>
+              <td className="num">{n(carried)}</td>
+              <td className={`num${turned > 0 ? ' down' : ''}`}>{n(turned)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </>
   );
 }
@@ -499,8 +550,39 @@ function RatesLine({ game, railroad, network, onSelect }: { game: RailGameState;
   return (
     <p className="small rates-line">
       Rates at <strong>{Math.round(rel * 100)}%</strong> of the standard tariff
-      {pool ? <>, pooled with the {others.map((m, i) => <span key={m}>{i > 0 && ', '}<button className="link road-link" onClick={() => onSelect({ kind: 'railroad', id: m })}>{network.railroads.get(m)!.short}</button></span>)}</> : rel < 0.9 ? ', in a rate war' : ''}.
+      {pool?.assoc ? `, in the ${associationRules(game)?.short ?? 'pool'}` : pool ? <>, pooled with the {others.map((m, i) => <span key={m}>{i > 0 && ', '}<button className="link road-link" onClick={() => onSelect({ kind: 'railroad', id: m })}>{network.railroads.get(m)!.short}</button></span>)}</> : rel < 0.9 ? ', in a rate war' : ''}.
     </p>
+  );
+}
+
+/** A town off the map's edge: what it is, and the lines beyond the map that reach it, open or to come. */
+function EdgeTownPage({ network, game, city, link }: { network: Network; game: RailGameState; city: City; link: (s: Selection, text: string) => ReactNode }) {
+  const base = getRailScenario(game.scenarioId);
+  const lines = (base.edgeLines ?? []).filter((l) => l.edge === city.id);
+  const carrier = (l: (typeof lines)[number]) => (l.road ? `the ${network.railroads.get(l.road)?.short ?? base.railroads.find((r) => r.id === l.road)?.short ?? l.road}` : l.by ?? 'lines beyond the map');
+  // Gateway's trunk-line ends come in as their roads' own track.
+  const track = (network.edges.get(city.id) ?? []).filter((e) => !isBeyond(e.railroad.id) && !lines.some((l) => l.road === e.railroad.id && l.gate === e.to));
+  return (
+    <section className="panel rail-detail" aria-label={`${city.name} details`}>
+      <p className="label" data-tip="No one builds to a town off the map. Freight for it goes on over the lines beyond the map from the towns where they come in.">Off the map to the {edgeSide(network.scenario.cities, city)}</p>
+      <h2>{city.name}</h2>
+      {city.note && <p>{city.note}</p>}
+      <Facts rows={[
+        ['Population now, about', populationNow(game, city).toLocaleString('en-US')],
+      ]} />
+      <h3>Lines Beyond the Map</h3>
+      <ul className="plain">
+        {track.map((e) => (
+          <li key={`${e.railroad.id}|${e.to}`}>{link({ kind: 'city', id: e.to }, network.cities.get(e.to)?.name ?? e.to)}<span className="quiet"> · {e.miles} miles by {link({ kind: 'railroad', id: e.railroad.id }, `the ${e.railroad.short}`)}</span></li>
+        ))}
+        {lines.map((l) => (
+          <li key={`${l.edge}<${l.gate}`}>
+            {link({ kind: 'city', id: l.gate }, network.cities.get(l.gate)?.name ?? l.gate)}
+            <span className="quiet"> · {l.miles} miles by {carrier(l)}{!lineOpen(l, game.beyond) && l.opens ? `, from ${MONTH_NAMES[l.opens[1] - 1]} ${l.opens[0]}` : ''}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -553,11 +635,11 @@ function CityGrowth({ game, city }: { game: RailGameState; city: string }) {
   const p = growthParts(game, city);
   const reach = p.access === undefined ? null : p.access >= 1 ? `Reach to markets ${Math.round((p.access - 1) * 100)}% better than when the railroad came` : `Reach to markets ${Math.round((1 - p.access) * 100)}% worse than when the railroad came`;
   const pct = (r: number) => `${r >= 0 ? '' : '\u2212'}${(Math.round(Math.abs(r) * 1000) / 10).toFixed(1)}%`;
-  const gb = game.scenarioId === 'railway-mania-1844';
+  const words = inNation(game.scenarioId, ['Immigrants', 'Settlers from the East and the farms'], ['Irish and other newcomers', 'Country people coming to town'], ['Newcomers from abroad', 'Country people coming to town']);
   const rows: [string, number][] = [
     ['Births over deaths', p.natural],
-    [gb ? 'Irish and other newcomers' : 'Immigrants', p.immigrants],
-    [p.settlers < 0 ? 'People moving away' : gb ? 'Country people coming to town' : 'Settlers from the East and the farms', p.settlers],
+    [p.immigrants < 0 ? 'Emigrants to America' : words[0]!, p.immigrants],
+    [p.settlers < 0 ? 'People moving away' : words[1]!, p.settlers],
     [p.railroads >= 0 ? 'Drawn by its railroads and their reach to markets' : 'Lost for want of railroads, or by costly ones', p.railroads],
     [p.works >= 0 ? 'Hands coming to its works, with their families' : 'Hands leaving works that have closed', p.works],
     ['Fortune seekers after the strike', p.rush],
@@ -581,6 +663,7 @@ export function RoadTools({ network, game, railroad, goTo }: {
   network: Network; game: RailGameState; railroad: string; goTo: (drawer: Drawer, road: string, tab?: BuildTab) => void;
 }) {
   const keys = useHotkeys();
+  const comparing = useCompare().ids.includes(railroad);
   const rr = network.railroads.get(railroad);
   if (!rr) return null;
   const c = game.companies[railroad];
@@ -591,6 +674,7 @@ export function RoadTools({ network, game, railroad, goTo }: {
     <>
       <button type="button" aria-label={`${rr.short} shares`} data-tip={`Buy or sell ${rr.short} shares`} onClick={() => goTo('railroads', railroad)}><Icon name="stock" size={14} /></button>
       <button type="button" aria-label={`Build for the ${rr.short}`} aria-disabled={!isMine || undefined} data-tip={isMine ? `Build track, stations and works for the ${rr.short}` : 'Only a road you run can build'} onClick={() => isMine && goTo('construction', railroad, 'track')}><Icon name="shovel" size={14} /></button>
+      <button type="button" className={comparing ? 'pinned' : ''} aria-pressed={comparing} aria-label={comparing ? `Take the ${rr.short} out of the comparison` : `Compare the ${rr.short}`} data-tip={comparing ? 'In the comparison. Click to take it out' : 'Set it beside other roads to compare'} onClick={() => toggleCompare(railroad)}><Icon name="ledger" size={14} /></button>
       <button type="button" aria-label={`Politics for the ${rr.short}`} data-tip={`Charters and lobbying in the states the ${rr.short} runs through`} onClick={() => goTo('politics', railroad)}><Icon name="lobby" size={14} /></button>
       <button type="button" className={`pin-main${pinned ? ' pinned' : ''}`} aria-label={pinned ? `Unpin from key ${pinned}` : 'Pin to a number key'} aria-disabled={(!pinned && !free) || undefined}
         data-tip={pinned ? `Pinned to key ${pinned}. Click to unpin` : free ? `Pin to key ${free}, on the dock` : 'Every number key is taken, so choose one from the arrow'}

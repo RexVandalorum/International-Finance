@@ -1,6 +1,7 @@
+import { agentRosterPortrait } from './npcPortraits';
 import { priced } from './prices';
-import { isMania } from './era';
-import { cur } from './money';
+import { isGermany, isMania, onEra } from './era';
+import { coin } from './money';
 import type { RailGameState, RailNews } from './railGame';
 import { hasTrait, TRAITS, type TraitId } from './traits';
 
@@ -144,8 +145,31 @@ export function agentSpec(kind: AgentKind, id: string): AgentSpec | undefined {
   return kind === 'press' ? PRESS_MEN[id as PressManId] : kind === 'wire' ? WIRES[id as WireId] : kind === 'attorney' ? ATTORNEYS[id as AttorneyId] : DETECTIVES[id as DetectiveId];
 }
 
+// The same men in Germany, before there is a penny press, a Pinkerton or a telegraph for hire.
+type Told = { label: string; blurb: string };
+const GERMAN_AGENTS: Record<string, Told> = {
+  hack: { label: 'A feuilleton hack', blurb: 'Writes theater notices for four papers and anything else for anyone. Cheap, and his stories are traced half again as often.' },
+  daily: { label: 'A man on the Cologne Gazette', blurb: 'A writer on a great daily who will put your story in its columns, at the usual price and the usual risk. The censor reads it too, until 1848.' },
+  editor: { label: 'The editor of a railroad journal', blurb: 'He owns the press and the paper, and has the concession for both. Stories cost a quarter less and are traced half as often.' },
+  captain: { label: 'A pensioned police inspector', blurb: 'Thirty years at the Molkenmarkt, and he still drinks with the men who keep the files. Your schemes are revealed a little less often.' },
+  pinkerton: { label: 'A former privy police counselor', blurb: 'He opened letters for three ministers and kept copies. His people find the clerk who would talk before he does, and the witness a suit needs. Your schemes are revealed far less often, and your suits go better.' },
+  informers: { label: 'Informers on the Burgstrasse', blurb: 'Clerks and messengers in the brokers\' offices who tell you who is asking questions about you.' },
+  courier: { label: 'Couriers and carrier pigeons', blurb: 'Your own riders to Vienna and Paris, and a loft of pigeons at Aachen for the closing prices. You hear of great events a month before the papers print them.' },
+  clerk: { label: 'A clerk in the state telegraph office', blurb: 'He copies the barons\' messages to their brokers. You hear of their raids and corners the month before they start, and of great events early. If he is caught, it is your name in the papers.' },
+  insider: { label: 'A friend in the Finance Ministry', blurb: 'A privy counselor who sees the state\'s books before the minister does. All the clerk hears, and a panic the month before it breaks.' },
+  nassau: { label: 'A young assessor', blurb: 'He has passed all three examinations and waits for a post without pay, as they all do. He can bring a suit for you, though a good firm will run rings round him.' },
+  firm: { label: 'A Cologne advocate and his office', blurb: 'The Rhineland kept Napoleon\'s courts, with juries and speeches, and he learned his trade in them. Your suits go well, and suits against you go better.' },
+  counsel: { label: 'A privy counselor of justice', blurb: 'The man the barons send for. The judges were his students, he wins more than he loses, and with a road\'s own counsel beside him he is better still.' },
+};
+const ALL_AGENTS: Record<string, AgentSpec> = { ...PRESS_MEN, ...DETECTIVES, ...WIRES, ...ATTORNEYS };
+const AMERICAN_AGENTS: Record<string, Told> = Object.fromEntries(Object.entries(ALL_AGENTS).map(([k, a]) => [k, { label: a.label, blurb: a.blurb }]));
+onEra((id) => {
+  const told = isGermany(id) ? GERMAN_AGENTS : AMERICAN_AGENTS;
+  for (const [k, a] of Object.entries(ALL_AGENTS)) Object.assign(a, told[k]);
+});
+
 export const agentName = (state: Pick<RailGameState, 'scenarioId'>, a: AgentSpec) => (isMania(state.scenarioId) ? a.mania : a.label);
-export const agentSalary = (state: Pick<RailGameState, 'scenarioId' | 'priceDrift'>, a: AgentSpec) => priced(state, isMania(state.scenarioId) ? a.maniaSalary : a.salary);
+export const agentSalary = (state: Pick<RailGameState, 'scenarioId' | 'priceDrift'>, a: AgentSpec) => priced(state, isMania(state.scenarioId) ? a.maniaSalary : isGermany(state.scenarioId) ? Math.round(a.salary / 2) : a.salary);
 
 /** Why this man cannot be hired, or null. */
 export function agentProblem(state: RailGameState, kind: AgentKind, id: string): string | null {
@@ -154,7 +178,7 @@ export function agentProblem(state: RailGameState, kind: AgentKind, id: string):
   if (!a) return 'No such man.';
   if (state.agents?.[kind] === id) return 'He is already in your pay.';
   if (a.needs && !a.needs.some((t) => hasTrait(state, t))) return `Only a baron with the ${a.needs.map((t) => TRAITS[t].label).join(' or ')} trait knows where to find him.`;
-  if (state.cash < agentSalary(state, a)) return `He wants ${cur()}${agentSalary(state, a).toLocaleString('en-US')} a month, paid in advance.`;
+  if (state.cash < agentSalary(state, a)) return `He wants ${coin(agentSalary(state, a))} a month, paid in advance.`;
   return null;
 }
 
@@ -173,7 +197,7 @@ export function hireAgent(state: RailGameState, kind: AgentKind, id: string | nu
   else if (kind === 'wire') agents.wire = id as WireId;
   else if (kind === 'attorney') agents.attorney = id as AttorneyId;
   else agents.detective = id as DetectiveId;
-  news.push({ kind: 'personal', text: `You take ${agentName(state, a).replace(/^A /, 'a ').replace(/^The /, 'the ')} into your pay, at ${cur()}${agentSalary(state, a).toLocaleString('en-US')} a month.` });
+  news.push({ kind: 'personal', text: `You take ${agentName(state, a).replace(/^A /, 'a ').replace(/^The /, 'the ')} into your pay, at ${coin(agentSalary(state, a))} a month.` });
 }
 
 /** What your agents cost you each month. */
@@ -208,7 +232,7 @@ export function agentsMonth(state: RailGameState, news: RailNews[]): void {
     if (state.cash >= pay) state.cash -= pay;
     else {
       delete a[kind];
-      news.push({ kind: 'personal', from: kind, text: `${agentName(state, spec)} goes unpaid this month, and leaves your service.` });
+      news.push({ kind: 'personal', from: kind, reporterPortrait:agentRosterPortrait(state,kind,id), text: `${agentName(state, spec)} goes unpaid this month, and leaves your service.` });
     }
   }
 }

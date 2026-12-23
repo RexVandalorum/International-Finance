@@ -1,13 +1,13 @@
-import { isFever } from './era';
+import { officerPortrait } from './npcPortraits';
+import { isFever, inNation } from './era';
 import { pledge, pledgeSize } from './pledges';
 import { PLAYER } from './control';
-import { isMania } from './era';
 import { laborClaimFactor } from './labor';
 import { businessCost, counselWorth, executive, hash, legalCost, legalRisk, presidentTrait, wreckFactor } from './executives';
 import { fx } from './officerTraits';
 import { routeMiles } from './network';
 import { bankOffers, floatingDebt, railStep, trailing, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
-import { cur } from './money';
+import { coin } from './money';
 
 // What the officers do off their own bat each month, beyond setting their
 // levers: the president works the towns along a new line for aid, the
@@ -31,6 +31,16 @@ const AMERICAN_CLAIMS = [
   'a widow whose husband was run down at a crossing',
   'a merchant whose warehouse caught fire from an engine\'s sparks',
 ];
+const GERMAN_CLAIMS = [
+  'a porter who lost a hand coupling wagons',
+  'a peasant whose sheep were killed on the line',
+  'a merchant whose sugar was spoiled in a siding',
+  'a passenger hurt when a carriage left the rails',
+  'a widow whose husband was run down at a level crossing',
+  'a landowner whose pine woods caught fire from an engine\'s sparks',
+  'a carter put out of business by the line, and his four partners',
+  'a miller whose stream the embankment has turned',
+];
 const BRITISH_CLAIMS = [
   'a porter who lost a hand coupling wagons',
   'a farmer whose sheep were killed on the line',
@@ -40,7 +50,7 @@ const BRITISH_CLAIMS = [
   'a farmer whose ricks caught fire from an engine\'s sparks',
 ];
 
-const money = (n: number) => `${cur()}${Math.round(n).toLocaleString('en-US')}`;
+const money = (n: number) => `${coin(n)}`;
 
 /** A number from 0 to 1 that depends only on the game, the road, the month and what is asked. */
 function luck(state: RailGameState, id: string, what: string): number {
@@ -126,7 +136,7 @@ export function officersMonth(state: RailGameState, news: RailNews[]): void {
       const eye = tre ? (tre.self ? tre.skill : Math.min(0.95, tre.skill * (tre.temper === 'cautious' ? 1 : 0.6) * fx(tre, 'eye'))) : 0;
       if (luck(state, id, `caught-${post}`) < eye) {
         delete c.execs![post];
-        news.push({ pop: 'embezzled', kind: 'scandal', railroad: id, text: `${tre!.self ? 'Going over the books, you find' : `${tre!.name}, going over the books, finds`} that ${e.name} has been padding the ${post === 'engineer' ? 'repair' : 'payroll'} accounts of your ${rr.short}. The ${money(taken)} is recovered and he is dismissed.` });
+        news.push({ pop: 'embezzled', kind: 'scandal', railroad: id, subjectPortrait:officerPortrait(e), text: `${tre!.self ? 'Going over the books, you find' : `${tre!.name}, going over the books, finds`} that ${e.name} has been padding the ${post === 'engineer' ? 'repair' : 'payroll'} accounts of your ${rr.short}. The ${money(taken)} is recovered and he is dismissed.` });
       } else {
         c.treasury -= taken;
       }
@@ -140,7 +150,7 @@ export function officersMonth(state: RailGameState, news: RailNews[]): void {
         c.treasury -= taken;
         delete c.execs!.treasurer;
         c.price = Math.max(2, Math.round(c.price * 0.95 * 8) / 8);
-        news.push({ pop: 'embezzled', kind: 'scandal', railroad: id, text: `${tre.name}, treasurer of your ${rr.short}, is gone, and ${money(taken)} of the company's money with him. He was last seen boarding a steamer for Montreal. The post is vacant.` });
+        news.push({ pop: 'embezzled', kind: 'scandal', railroad: id, subjectPortrait: officerPortrait(tre), text: `${tre.name}, treasurer of your ${rr.short}, is gone, and ${money(taken)} of the company's money with him. He was last seen boarding a steamer for ${inNation(state.scenarioId, 'Montreal', 'Boulogne', 'New York')}. The post is vacant.` });
       } else if ((c.redMonths ?? 0) > RED_MONTHS || draining(c)) {
         // Enough to clear the floating debt and leave a little in the till; or, with the till draining, six months' losses.
         const early = (c.redMonths ?? 0) <= RED_MONTHS;
@@ -175,7 +185,7 @@ export function officersMonth(state: RailGameState, news: RailNews[]): void {
     // Counsel and the small claims.
     if (rr.segments.length && luck(state, id, 'claim') < CLAIM_CHANCE * Math.max(0.5, wreckFactor(c)) * legalRisk(c) * laborClaimFactor(c)) {
       const worth = counselWorth(state, c);
-      const CLAIMS = isMania(state.scenarioId) ? BRITISH_CLAIMS : AMERICAN_CLAIMS;
+      const CLAIMS = inNation(state.scenarioId, AMERICAN_CLAIMS, BRITISH_CLAIMS, GERMAN_CLAIMS);
       const who = CLAIMS[Math.floor(luck(state, id, 'claimant') * CLAIMS.length)]!;
       const asked = Math.round((3_000 + luck(state, id, 'claim-size') * 22_000) / 500) * 500;
       const law = executive(c, 'counsel');

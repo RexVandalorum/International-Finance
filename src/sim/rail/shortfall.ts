@@ -3,7 +3,7 @@ import { LOAN_STEP, loanProblem, loanRoom as loanRoomOf, takeLoan } from './loan
 import { repayFromSale } from './margin';
 import { saleLots, sellLot, upkeep } from './personal';
 import { printTrade, sellProceeds, worldOf, type RailGameState, type RailNews } from './railGame';
-import { cur } from './money';
+import { coin } from './money';
 import { shortEquity } from './street';
 
 // When the household bills come due and there is no cash for them. Your
@@ -25,7 +25,7 @@ export const PRESSED_PRICE = 0.03;
 /** Standing lost when the tradesmen have to sue. */
 export const SUED_STANDING = 5;
 
-const money = (n: number) => `${cur()}${Math.round(n).toLocaleString('en-US')}`;
+const money = (n: number) => `${coin(n)}`;
 
 /** Whether you own anything that would fetch money. */
 export function saleable(state: RailGameState): boolean {

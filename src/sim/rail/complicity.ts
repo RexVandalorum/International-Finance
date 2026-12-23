@@ -3,7 +3,7 @@ import { PLAYER } from './control';
 import { hash, POST_LABEL, type Executive, type Post } from './executives';
 import { corruptible, informFactor, upright } from './officerTraits';
 import type { CompanyState, RailGameState, RailNews } from './railGame';
-import { cur } from './money';
+import { coin } from './money';
 
 // Officers and the back-room work. The men who keep a road's books and sign
 // its contracts know when the books are cooked, when a shipper is getting a
@@ -189,7 +189,7 @@ export interface Whistles {
   judge: (state: RailGameState, id: string, rng: Rng, news: RailNews[]) => void;
 }
 
-const money = (n: number) => `${cur()}${Math.round(n).toLocaleString('en-US')}`;
+const money = (n: number) => `${coin(n)}`;
 
 /** Pay the cuts, and see who talks. Mutates the state. */
 export function complicityMonth(state: RailGameState, rng: Rng, news: RailNews[], whistles: Whistles, short: (id: string) => string): void {

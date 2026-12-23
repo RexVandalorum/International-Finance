@@ -1,5 +1,6 @@
 import type { Biography } from './biographies';
 import { BRITISH_FIGURES, BRITISH_RAIL_HISTORIES } from './historyBritain';
+import { GERMAN_EPISODES, GERMAN_FIGURES, GERMAN_RAIL_HISTORIES } from './historyGermany';
 import { SOUTH_EPISODES, SOUTH_FIGURES, SOUTH_RAIL_HISTORIES } from './historySouth';
 
 // The History pages: lives of railroad men who do not sit across the table in
@@ -318,9 +319,9 @@ const AMERICAN_HISTORIES: RailHistory[] = [
   },
 ];
 
-export const FIGURES: Figure[] = [...AMERICAN_FIGURES, ...BRITISH_FIGURES, ...SOUTH_FIGURES];
-export const RAIL_HISTORIES: RailHistory[] = [...AMERICAN_HISTORIES, ...BRITISH_RAIL_HISTORIES, ...SOUTH_RAIL_HISTORIES];
-export const EPISODES: Episode[] = [...SOUTH_EPISODES];
+export const FIGURES: Figure[] = [...AMERICAN_FIGURES, ...BRITISH_FIGURES, ...SOUTH_FIGURES, ...GERMAN_FIGURES];
+export const RAIL_HISTORIES: RailHistory[] = [...AMERICAN_HISTORIES, ...BRITISH_RAIL_HISTORIES, ...SOUTH_RAIL_HISTORIES, ...GERMAN_RAIL_HISTORIES];
+export const EPISODES: Episode[] = [...SOUTH_EPISODES, ...GERMAN_EPISODES];
 
 /** Whether a figure or history belongs to this scenario. */
 export const ofScenario = (x: { scenario?: string }, scenarioId: string) => (x.scenario ?? 'trunk-lines-1865') === scenarioId;

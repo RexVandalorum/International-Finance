@@ -1,6 +1,6 @@
 import { populationNow } from './growth';
 import { PLAYER } from './control';
-import { isMania, onEra } from './era';
+import { inNation, onEra } from './era';
 import { difficultyOf } from './difficulty';
 import { placeKind } from './towns';
 import { contractorById, CONTRACTOR_CREDIT, termsFactor, type ContractTerms, type PayMix } from './building';
@@ -8,10 +8,11 @@ import { takeMarginOn } from './shell';
 import { citiesServed } from './network';
 import { TRACK_WEAR, type RevenueSource } from './operations';
 import type { Rng } from '../rng';
+import { billDue, billingOf, opensNow, type Billing } from './constructionAccrual';
 import { cashDue, payContract, receivershipLimit, takeUpWork, worldOf, type RailGameState, type RailNews } from './railGame';
 import type { Network } from './network';
 import type { City, Industry, Railroad } from './types';
-import { cur } from './money';
+import { coin } from './money';
 
 // Works along a line: stations, yards, elevators, docks and housing.
 // Each is built in one city the railroad reaches, paid from the treasury over
@@ -66,8 +67,20 @@ const BRITISH_WORKS: Partial<Record<WorkKind, { label: string; blurb: string }>>
   stockpens: { label: 'Cattle pens and a market', blurb: 'Pens and a cattle dock on the line. The drovers bring their beasts to the company that can take them.' },
   housing: { label: 'Company cottages', blurb: 'Cottages for the men near the works. They stay on, work steadier, and are slower to strike.' },
 };
+const GERMAN_WORKS: typeof BRITISH_WORKS = {
+  station: { label: 'Grand station', blurb: 'Round arches, two towers and a hall of iron and glass, with a waiting room for princes. It draws the first class and the express trade.' },
+  yard: { label: 'Goods yard and workshops', blurb: 'Room to sort wagons and mend engines, for lower running costs and the road kept in better order.' },
+  elevator: { label: 'Granaries', blurb: 'Brick granaries with hoists beside the line. The grain dealers send by the road that has them.' },
+  docks: { label: 'Harbor and coal quays', blurb: 'Your own basin and quays, so cargo moves straight from barge to wagon.' },
+  colliery: { label: 'Coal mine', blurb: 'Sink a shaft of the company\'s own beside the line, and leave the mines office its tithe. Every ton it raises rides your wagons.' },
+  furnace: { label: 'Coke furnace and rail mill', blurb: 'A furnace on your sidings takes ore and coke in and sends pig iron and rails out, all of it over your line.' },
+  sawmill: { label: 'Sawmill and timber yard', blurb: 'Steam saws at the foot of the forest. The boards go by rail and no longer by raft, and your sleeper contractor is next door.' },
+  saltworks: { label: 'Salt works', blurb: 'Pans and graduation houses on your own ground. The state buys every sack, sets the price, and ships it by your road.' },
+  stockpens: { label: 'Cattle yard and market hall', blurb: 'Pens and a covered market on the line. The Holstein and Pomeranian drovers bring their beasts to the road that can take them.' },
+  housing: { label: 'Workers\' colony', blurb: 'Company cottages, each with a garden and a pig. The men stay on, work steadier, and are slower to strike.' },
+};
 onEra((id) => {
-  for (const k of Object.keys(WORKS) as WorkKind[]) Object.assign(WORKS[k], AMERICAN_WORKS[k], isMania(id) ? BRITISH_WORKS[k] ?? {} : {});
+  for (const k of Object.keys(WORKS) as WorkKind[]) Object.assign(WORKS[k], AMERICAN_WORKS[k], inNation(id, {}, BRITISH_WORKS, GERMAN_WORKS)[k] ?? {});
 });
 
 
@@ -84,6 +97,10 @@ const NO_RESOURCE: Record<Industry, string> = {
   oil: 'No oil hereabouts.',
   salt: 'No brine wells here.',
   stockyards: 'No cattle market here.',
+  phosphate: 'No phosphate here.',
+  tobacco: 'No tobacco trade here.',
+  mills: 'No mills here.',
+  resort: 'No one comes here for their health.',
 };
 
 export interface Facility {
@@ -96,6 +113,9 @@ export interface WorkOrder extends Facility {
   id: string;
   cost: number;
   spent: number;
+  /** What a day's bill leaves over for the next, in dollars and in new stock. */
+  workCarry?: number;
+  stockCarry?: number;
   stalled?: boolean;
   /** Your own construction company holds the contract, at this markup. */
   markup?: string;
@@ -248,11 +268,11 @@ export function orderWork(state: RailGameState, railroad: string, city: string, 
     ...(t?.mix ? { mix: t.mix } : {}),
   });
   const { network } = worldOf(state);
-  news.push({ kind: 'building', text: `The ${network.railroads.get(railroad)!.short} lets contracts for ${WORKS[kind].label.toLowerCase()} at ${network.cities.get(city)!.name}, for ${cur()}${cost.toLocaleString('en-US')} over ${workMonths(kind, t?.contractor)} months.` });
+  news.push({ kind: 'building', text: `The ${network.railroads.get(railroad)!.short} lets contracts for ${WORKS[kind].label.toLowerCase()} at ${network.cities.get(city)!.name}, for ${coin(cost)} over ${workMonths(kind, t?.contractor)} months.` });
 }
 
-/** A month of work on the works. Mutates the state. */
-export function worksMonth(state: RailGameState, news: RailNews[]): void {
+/** Work on the works, billed by the month or by the day. Mutates the state. */
+export function worksMonth(state: RailGameState, news: RailNews[], billing: Billing = billingOf(state)): void {
   if (!state.works?.length) return;
   const { network } = worldOf(state);
   const keep: WorkOrder[] = [];
@@ -274,7 +294,7 @@ export function worksMonth(state: RailGameState, news: RailNews[]): void {
     }
     const terms = workTerms(w);
     const paper = !w.owner && (w.mix || (w.contractor && w.contractor !== 'local'));
-    const spend = Math.min(w.cost - w.spent, Math.ceil(w.cost / workMonths(w.kind, w.contractor)));
+    const { spend, carry } = billDue(w, Math.ceil(w.cost / workMonths(w.kind, w.contractor)), billing);
     const cash = paper ? cashDue(terms, spend, state, w.railroad) : spend;
     if (cash > 0 && cash - c.treasury > receivershipLimit(c) * CONTRACTOR_CREDIT) {
       if (!w.stalled) news.push({ kind: 'building', text: `Work stops on the ${rr.short}'s ${label} at ${where}. The builders want paying.` });
@@ -282,15 +302,18 @@ export function worksMonth(state: RailGameState, news: RailNews[]): void {
       keep.push(w);
       continue;
     }
-    w.stalled = false;
-    w.spent += spend;
-    if (paper) payContract(state, w.railroad, terms, spend);
-    else {
-      c.treasury -= spend;
-      if (w.markup) takeMarginOn(state, w.railroad, w.markup, spend);
+    if (billing !== 'close') {
+      w.stalled = false;
+      w.spent += spend;
+      w.workCarry = carry;
+      if (paper) payContract(state, w.railroad, terms, spend, true, billing === 'month' ? undefined : w);
+      else {
+        c.treasury -= spend;
+        if (w.markup) takeMarginOn(state, w.railroad, w.markup, spend);
+      }
+      c.invested += spend;
     }
-    c.invested += spend;
-    if (w.spent >= w.cost) {
+    if (w.spent >= w.cost && opensNow(billing)) {
       (state.facilities ??= []).push({ railroad: w.railroad, city: w.city, kind: w.kind });
       news.push({ kind: 'building', text: `The ${rr.short} opens its ${label} at ${where}.` });
     } else keep.push(w);

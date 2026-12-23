@@ -83,24 +83,17 @@ describe('authoritative simulation calendar', () => {
   }
 });
 
-describe('save calendar migration', () => {
-  it('recovers the earliest consistent day for v1 and raw v0; never reruns completed weeks', () => {
-    for (const day of [1, 8, 15, 22]) {
-      const yesterday = fresh();
-      yesterday.clock.events = 'legacy';
-      const state = until(yesterday, day);
-      const { clock: _clock, ...old } = state;
-      for (const raw of [old, { format: SAVE_FORMAT, version: 1, state: old }]) {
-        const migrated = readSave(JSON.parse(JSON.stringify(raw)));
-        expect(migrated.clock).toEqual({ day, phase: 'open', sequence: 0, legacyMonth: true, events: 'legacy' });
-        expect(migrated.exchange).toEqual(clean(state).exchange);
-        expect(migrated.cash).toBe(state.cash);
-        const tomorrow = nextDay(migrated);
-        expect(tomorrow.exchange).toBe(migrated.exchange);
-        const end = nextDay(until(migrated, daysIn(state.year, state.month)));
-        expect(end.clock.legacyMonth).toBeUndefined();
-      }
-    }
+describe('saved calendar', () => {
+  it('turns away older and newer saves with a plain message, and drops marks left by the old monthly rules', () => {
+    const state = until(fresh(), 9);
+    for (const old of [state, { format: SAVE_FORMAT, version: 6, state }]) expect(() => readSave(old)).toThrow('older version');
+    expect(() => readSave({ format: SAVE_FORMAT, version: 8, state })).toThrow('newer version');
+    expect(() => readSave({ hello: 1 })).toThrow('not an Iron Barons');
+    const { operatingAccrual: _o, constructionAccrual: _c, strategicLedger: _s, ...rest } = clean(state);
+    const marked = readSave({ format: SAVE_FORMAT, version: 7, state: { ...rest, clock: { day: 9, phase: 'open', sequence: 4, events: 'legacy', legacyMonth: true } } });
+    expect(marked.clock).toEqual({ day: 9, phase: 'open', sequence: 4 });
+    const end = nextDay(until(marked, 31));
+    expect(nextDay(end).operatingAccrual?.days).toBe(1);
   });
 
   it('rejects a bad date, cursor, phase, sequence or absent v7 clock', () => {
@@ -139,6 +132,22 @@ describe('single-writer simulation session', () => {
     expect(seen).toHaveLength(1);
     expect(refused).toEqual(['buy']);
     expect(session.state).toEqual(command(command(next, purchase), { type: 'sell', railroad: purchase.railroad, shares: 1 }));
+  });
+
+  it('says so when the books turn a move away, and does not block every move after a fault already there', () => {
+    const told: (string | undefined)[] = [];
+    const g = fresh();
+    const session = new SimulationSession(g, () => {}, undefined, (_a, why) => told.push(why));
+    session.submit({ ...purchase, shares: NaN });
+    expect(told).toHaveLength(1);
+    expect(told[0]).toContain('could not be read');
+    expect(session.state).toBe(g);
+    const faulty = structuredClone(g);
+    faulty.companies['erie']!.stakes = { ...faulty.companies['erie']!.stakes, board: 10.5 };
+    session.replace(faulty);
+    session.submit(purchase);
+    expect(told).toHaveLength(1);
+    expect(session.state.holdings[purchase.railroad]).toBe(1);
   });
 
   it('does not commit an old reply after replace; a failed tick preserves the date and queued moves', () => {

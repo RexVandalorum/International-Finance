@@ -1,12 +1,15 @@
+import { coalPull } from './coalRate';
 import { railroadsAt, type Network } from './network';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 import { marketAccess } from './access';
 import { townPeopleFromWorks } from './capitalists';
 import { hash } from './executives';
 import { ARRIVALS, CENSUS, CENSUS_YEARS, LANDING_PLACE, LANDINGS, SETTLERS } from './growthData';
-import { isMania } from './era';
+import { isSouth, nationOf, isGermany } from './era';
+import { cottonDraw, cottonMix } from './cotton';
 import { growthFactor } from './operations';
 import type { City, Freight } from './types';
+import { onMapCities } from './edgeTowns';
 
 // How the cities grow. Each year a city adds its own children, the
 // immigrants who land at its wharves or come on from the ports, the settlers
@@ -61,11 +64,11 @@ export interface CityGrowthState {
 }
 
 /** Births over deaths a year. */
-const NATURAL = { us: 0.011, gb: 0.01 };
+const NATURAL = { us: 0.011, gb: 0.01, de: 0.009 };
 /** Traffic per head grows as the country gets richer and trades more. Set so the network's traffic grows about as it did before cities grew one by one. */
-export const PER_CAPITA = { us: 0.007, gb: 0.015 };
+export const PER_CAPITA = { us: 0.007, gb: 0.015, de: 0.012 };
 /** Average immigrants and settlers, for random growth and for years past the tables. */
-const MEAN_ARRIVALS = { us: 330, gb: 80 };
+const MEAN_ARRIVALS = { us: 330, gb: 80, de: 85 };
 /** A place no railroad reaches draws only this share of the newcomers it would. */
 const UNSERVED = 0.5;
 /** A place the railroad has just reached for the first time booms. */
@@ -85,7 +88,7 @@ export const RUSH_MONTHS = 18;
 const RUSH_RATE: Partial<Record<NonNullable<City['industry']>, number>> = { oil: 0.025, coal: 0.009, iron: 0.008, salt: 0.006, lumber: 0.007 };
 const RUSH_ELSE = 0.008;
 
-const country = (scenarioId: string) => (isMania(scenarioId) ? 'gb' : 'us');
+const country = nationOf;
 
 export function growthMode(state: Pick<RailGameState, 'sandbox'>): GrowthMode {
   return state.sandbox?.growth === 'random' ? 'random' : 'historic';
@@ -105,6 +108,27 @@ function censusRate(scenarioId: string, city: string, year: number): number | nu
   if (k < 0) return null;
   if (year < years[0]!) k = 0;
   return Math.pow(p[k + 1]! / p[k]!, 1 / (years[k + 1]! - years[k]!)) - 1;
+}
+
+/** A town growing this fast by the census is a boom town. */
+const BOOM = 0.15;
+/** It may run this far ahead of its census before the boom begins to slacken. */
+const BOOM_AHEAD = 1.3;
+
+/**
+ * How much of its tide a boom town still draws. The census of a place like
+ * Birmingham already counts the railroads and furnaces that made it, so one
+ * that has run ahead of its history draws less, or it would pass Atlanta in
+ * ten years.
+ */
+function boomRoom(state: RailGameState, city: City, people: number, year: number): number {
+  if (!isSouth(state.scenarioId)) return 1;
+  const years = CENSUS_YEARS[state.scenarioId];
+  const row = CENSUS[state.scenarioId]?.[city.id];
+  if (!years || !row || (censusRate(state.scenarioId, city.id, year) ?? 0) < BOOM) return 1;
+  const start = worldOf(state).scenario.startYear;
+  const level = (city.population * along(years, row, year)) / along(years, row, start);
+  return Math.min(1, (level * BOOM_AHEAD) / Math.max(1, people));
 }
 
 /** The census decade a year falls in, as its first and last years. */
@@ -160,7 +184,7 @@ function settlerWave(state: Pick<RailGameState, 'scenarioId' | 'year' | 'sandbox
 /** Newcomers a year a place of its kind draws, before its own fortunes: the West fills fast, the mill and mine towns next. */
 function usualNewcomers(scenarioId: string, city: City, people: number): number {
   let r: number;
-  if (country(scenarioId) === 'gb') {
+  if (country(scenarioId) !== 'us') {
     r = 0.008;
     if (city.industry) r += 0.012;
     if (city.port === 'sea') r += 0.004;
@@ -187,6 +211,8 @@ function fortune(seed: number, city: string, decade: number): number {
 function immigrantShare(scenarioId: string, city: City): number {
   if (LANDINGS[scenarioId]?.[city.id]) return 0.85;
   if (country(scenarioId) === 'gb') return city.industry ? 0.3 : 0.15;
+  // Germany sends its emigrants out and takes few in. Newcomers to its towns are country people.
+  if (country(scenarioId) === 'de') return 0.03;
   if (city.west) return 0.4;
   return city.industry ? 0.55 : 0.45;
 }
@@ -252,10 +278,13 @@ export function growthParts(state: RailGameState, cityId: string, lines?: number
   }
   // Hard times keep people at home; good times bring them.
   newcomers *= Math.min(1.3, Math.max(0.6, 1 + (state.economy - 1)));
+  newcomers *= cottonDraw(state, city);
+  newcomers += coalPull(state, city, () => railroadsAt(network, cityId));
+  if (census !== null) newcomers *= boomRoom(state, city, people, year);
   const share = immigrantShare(state.scenarioId, city);
   const tide = (w: number) => 1 + WAVE * (w - 1);
   const immigrants = newcomers * share * tide(arrivals(state, year).wave);
-  const settlers = newcomers * (1 - share) * (c === 'gb' || city.west ? tide(settlerWave(state, year)) : 1);
+  const settlers = newcomers * (1 - share) * (c !== 'us' || city.west ? tide(settlerWave(state, year)) : 1);
   const n = lines ?? railroadsAt(network, cityId).length;
   const lines0 = g?.lines0[cityId] ?? n;
   const access0 = g?.access0?.[cityId];
@@ -360,12 +389,14 @@ function censusNews(state: RailGameState): string {
   const place = LANDING_PLACE[state.scenarioId]?.[port];
   const thousands = Math.round(last.thousands) * 1000;
   const g = state.cityGrowth!;
-  const big = [...network.cities.values()].filter((c) => c.population * (g.index[c.id] ?? 1) >= 20_000);
+  const big = onMapCities(network.cities.values()).filter((c) => c.population * (g.index[c.id] ?? 1) >= 20_000);
   const fastest = big.sort((a, b) => (g.rate[b.id] ?? 0) - (g.rate[a.id] ?? 0)).slice(0, 2);
   const pct = (r: number) => `${Math.round(r * 1000) / 10}%`;
   const gb = country(state.scenarioId) === 'gb';
   const atPort = Math.round((thousands * share) / 1000) * 1000;
-  const landed = gb
+  const landed = isGermany(state.scenarioId)
+    ? `Some ${thousands.toLocaleString('en-US')} Germans took ship for America last year, most of them by ${place ?? 'Bremen'}.`
+    : gb
     ? `Some ${thousands.toLocaleString('en-GB')} Irish crossed last year, most of them by ${place ?? 'Liverpool'}.`
     : `${thousands.toLocaleString('en-US')} immigrants landed last year, ${atPort.toLocaleString('en-US')} of them at ${place ?? 'New York'}.`;
   const tide = last.wave > 1.15 ? ' A heavy year.' : last.wave < 0.85 ? ' A thin year.' : '';
@@ -402,8 +433,10 @@ export function tradeMix(state: RailGameState): Record<string, Partial<Record<Fr
     if (!city) continue;
     const hands = g.hands?.[id] ?? 0;
     const share = hands > 0 ? Math.min(0.5, hands / Math.max(1, city.population * i)) : 0;
-    const merchandise = Math.pow(Math.max(i, 1), CITY_TRADE) * (1 + WORKS_TRADE * share);
+    const cotton = cottonMix(state, city);
+    const merchandise = Math.pow(Math.max(i, 1), CITY_TRADE) * (1 + WORKS_TRADE * share) * (cotton?.merchandise ?? 1);
     if (Math.abs(merchandise - 1) > 0.002) out[id] = { merchandise: round(merchandise, 4) };
+    if (cotton && Math.abs(cotton.grain - 1) > 0.002) (out[id] ??= {}).grain = round(cotton.grain, 4);
   }
   return out;
 }

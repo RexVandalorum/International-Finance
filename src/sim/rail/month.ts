@@ -1,8 +1,10 @@
+import { reporterPortrait } from './npcPortraits';
 import { captureOperatingClose, publishClose, type RoadClose } from './monthClose';
 import { daysIn } from './calendar';
 import { accrueOperatingDay } from './localAccrual';
 import { datedNews, dateAt, lastDate } from './chronology';
 import { routeBillsMonth } from './routeBills';
+import { edgeMonth } from './edgeTowns';
 import { chanceHistoryMonth } from './randomHistory';
 import { snapTills, watchTills } from './receiverWatch';
 import { watchWages } from './wagesWatch';
@@ -71,6 +73,10 @@ import { leasesMonth } from './leases';
 import { trunksMonth } from './trunks';
 import { terminalsMonth } from './terminals';
 import { armyMonth, rebuildMonth } from './reconstruction';
+import { endorsementsMonth, redemptionMonth } from './endorsements';
+import { convictsMonth } from './convicts';
+import { associationMonth } from './association';
+import { holdingsMonth } from './holding';
 import { stateBillsMonth } from './stateBills';
 import { lobbyistMonth } from './lobbyist';
 import { legalMonth } from './legal';
@@ -79,6 +85,12 @@ import { worksOfficerMonth } from './worksOfficer';
 import { marginMonth } from './margin';
 import { judgesMonth } from './charters';
 import { regaugeMonth } from './gauge';
+import { mineralRoadsMonth } from './mineralRoads';
+import { germanyMonth } from './germany';
+import { newSouthMonth } from './newSouth';
+import { morganMonth } from './morgan';
+import { cottonMonth } from './cotton';
+import { gaugeDayMonth } from './gaugeDay';
 import { bridgesMonth } from './bridges';
 import { brokerMonth } from './broker';
 import { promotersMonth } from './promoters';
@@ -94,10 +106,11 @@ import { corpOfficersMonth } from './corpOfficers';
 import { industryMonth } from './industry';
 import { shippingMonth } from './shipping';
 import { lineOfficersMonth } from './lineOfficers';
+import { regionMarketsMonth } from './regionMarkets';
 import { roadUse } from './worksFinance';
 import { yearlyPriceChange } from './prices';
-import { isMania } from './era';
-import { YEARLY_RATE_DRIFT, YEARLY_COST_DRIFT, RATE_SQUEEZE, worldOf, type RailNews, type NewsFrom, sentBy, stampDays, type RailGameState, bondsMonth, railNetWorth, fillPrice, roadDelays, operate, closeHalf, movePrices, moveConditions, rivalDoubling, plantNews, buildLines, accrueConstructionDay, checkSolvency, advance, endYearOf, roadNames, seasonNews } from './railGame';
+import { nationOf } from './era';
+import { YEARLY_RATE_DRIFT, YEARLY_COST_DRIFT, RATE_SQUEEZE, worldOf, getRailScenario, type RailNews, type NewsFrom, sentBy, stampDays, type RailGameState, bondsMonth, railNetWorth, fillPrice, roadDelays, operate, closeHalf, movePrices, moveConditions, rivalDoubling, plantNews, buildLines, accrueConstructionDay, checkSolvency, advance, endYearOf, roadNames, seasonNews } from './railGame';
 
 /** What a stage of the month works on. */
 export interface MonthWork {
@@ -122,7 +135,7 @@ export interface MonthStage {
 
 const shorts = (s: RailGameState) => Object.fromEntries(worldOf(s).scenario.railroads.map((r) => [r.id, r.short]));
 /** Run a system's work and tag the news it sends with the agent who sent it. */
-const from = (who: NewsFrom, run: (m: MonthWork) => void) => (m: MonthWork) => { const at = m.news.length; run(m); sentBy(m.news, at, who); };
+const from = (who: NewsFrom, run: (m: MonthWork) => void) => (m: MonthWork) => { const at = m.news.length; const portrait=reporterPortrait(m.next,who); run(m); sentBy(m.news, at, who,portrait); };
 /** A rival baron's buying moves the price as yours would. */
 const baronBuys = (next: RailGameState) => (id: string, shares: number) => {
   const c = next.companies[id]!;
@@ -143,6 +156,7 @@ export const MONTH_STAGES: readonly MonthStage[] = [
   { name: 'workforce', run: ({ next, news }) => workforceMonth(next, shorts(next), news) },
   { name: 'labor', run: ({ next }) => laborMonth(next) },
   { name: 'advice', run: ({ next, news }) => adviceMonth(next, news), book: 'Salaries and fees' },
+  { name: 'redemption', run: ({ next, news }) => redemptionMonth(next, news) },
   { name: 'parties', run: ({ next, news }) => partiesMonth(next, news) },
   { name: 'politics', run: ({ next, news }) => politicsMonth(next, news) },
   { name: 'federal', run: ({ next, rng, news }) => federalMonth(next, rng, news) },
@@ -168,7 +182,17 @@ export const MONTH_STAGES: readonly MonthStage[] = [
   { name: 'rivalWorks', run: ({ next, rng, news }) => rivalWorks(next, rng, news) },
   { name: 'rivalDoubling', run: ({ next, rng, news }) => rivalDoubling(next, rng, news) },
   { name: 'regauge', run: ({ next, news }) => regaugeMonth(next, news) },
+  { name: 'gaugeDay', run: ({ next, news }) => gaugeDayMonth(next, news) },
   { name: 'routeBills', run: ({ next, news }) => routeBillsMonth(next, news) },
+  {
+    name: 'endorsements',
+    run: ({ next, news }) => {
+      // State aid draws from a stream of its own, so the rest of the month runs as it would without it.
+      endorsementsMonth(next, new Rng((next.rngState ^ 0x6c8e9cf5) >>> 0), news);
+    },
+    book: 'Your cut of endorsed bonds',
+  },
+  { name: 'convicts', run: ({ next, news }) => convictsMonth(next, new Rng((next.rngState ^ 0x1b56c4e9) >>> 0), news), book: 'Leased convicts' },
   { name: 'bridges', run: ({ next, news }) => bridgesMonth(next, news), book: 'Building and charters' },
   { name: 'lenders', run: ({ next, news }) => lendersMonth(next, news) },
   { name: 'directorLoans', run: ({ next, news }) => directorLoansMonth(next, news), book: 'Interest and repayments on directors\' loans' },
@@ -186,12 +210,17 @@ export const MONTH_STAGES: readonly MonthStage[] = [
   { name: 'solvency', run: ({ next, rng, news }) => checkSolvency(next, rng, news) },
   { name: 'indiana', run: ({ next, news }) => indianaMonth(next, news) },
   { name: 'trunks', run: ({ next, news }) => trunksMonth(next, news) },
+  { name: 'edgeLines', run: ({ next, news }) => edgeMonth(next, getRailScenario(next.scenarioId), news) },
   { name: 'terminals', run: ({ next, news }) => terminalsMonth(next, news) },
   { name: 'rebuild', run: ({ next, news }) => rebuildMonth(next, news) },
   { name: 'army', run: ({ next, news }) => armyMonth(next, news) },
   // The barons' consolidations come before anything that takes the roads as given this month.
   { name: 'baronMergers', run: ({ next, news }) => baronMergersMonth(next, news) },
   { name: 'rivals', run: ({ next, rng, news }) => rivalsMonth(next, rng, news, baronBuys(next)) },
+  { name: 'germany', run: ({ next, news }) => germanyMonth(next, news), book: 'Mergers and foreclosures' },
+  { name: 'mineralRoads', run: ({ next, news }) => mineralRoadsMonth(next, news) },
+  { name: 'holdings', run: ({ next, news }) => holdingsMonth(next, news), book: 'Holding company shares' },
+  { name: 'morgan', run: ({ next, news }) => morganMonth(next, news), book: 'Morgan\'s assessments' },
   { name: 'promoters', run: ({ next, news }) => promotersMonth(next, worldOf(next).scenario, news) },
   { name: 'race', run: ({ next, news }) => raceMonth(next, news) },
   { name: 'rivalTricks', run: ({ next, rng, news }) => rivalTricks(next, rng, news) },
@@ -200,6 +229,7 @@ export const MONTH_STAGES: readonly MonthStage[] = [
   { name: 'prices', run: ({ next, rng }) => movePrices(next, rng) },
   { name: 'splits', run: ({ next, news }) => autoSplits(next, news), book: 'Other business' },
   { name: 'exchange', run: ({ next, news }) => exchangeMonth(next, news), book: 'Coupons and dividends on the Exchange' },
+  { name: 'cotton', run: ({ next, news }) => cottonMonth(next, news) },
   { name: 'street', run: ({ next, news }) => streetMonth(next, news), book: 'Short sales' },
   { name: 'schemes', run: ({ next, news }) => schemesMonth(next, news, new Rng((next.rngState ^ 0x2545f491) >>> 0)), book: 'Schemes on the Street' },
   { name: 'speculators', run: ({ next, news }) => speculatorsMonth(next, news) },
@@ -230,6 +260,7 @@ export const MONTH_STAGES: readonly MonthStage[] = [
   { name: 'seatDirectors', run: ({ next, news }) => seatDirectors(next, worldOf(next).scenario, news) },
   { name: 'rivalMeetings', run: ({ next, news }) => rivalMeetings(next, worldOf(next).scenario, news), book: 'The boardroom' },
   { name: 'reckoning', run: ({ next, rng, news }) => reckoning(next, rng, news), book: 'Other business' },
+  { name: 'association', run: ({ next, news }) => associationMonth(next, news) },
   { name: 'rebates', run: ({ next, rng, news }) => rebatesMonth(next, rng, news) },
   {
     name: 'complicity',
@@ -269,10 +300,13 @@ export const MONTH_STAGES: readonly MonthStage[] = [
     run: ({ next, news }) => {
       // Prospectors and other men's works draw from a stream of their own, so the rest of the month runs as it would without them.
       const side = new Rng((next.rngState ^ 0x27d4eb2f) >>> 0);
+      newSouthMonth(next, news);
       resourcesMonth(next, side, news);
       capitalistsMonth(next, side, news);
     },
   },
+  // The regions' ledgers of grain, coal and iron. They only watch: no other stage reads them.
+  { name: 'regionMarkets', run: ({ next }) => regionMarketsMonth(next) },
   { name: 'lots', run: ({ next, news }) => lotsMonth(next, news), book: 'Town lots' },
   // What you owe the banker and your backers is reckoned once the month's money is in: dividends, coupons, salaries, the shell's profits.
   { name: 'loan', run: ({ next, news }) => loanMonth(next, news), book: 'Interest to your banker' },
@@ -336,7 +370,7 @@ export function endTurn(state: RailGameState): RailGameState {
     if (closing) news.splice(0, closingCount, ...datedNews(news.slice(0, closingCount), closing, dateAt(next), 'settlement'));
     growCities(next, news);
     if (next.month === 1) promotePlaces(next, news);
-    { const at = news.length; newsEdgeMonth(next, news); sentBy(news, at, 'wire'); }
+    { const at = news.length; const portrait=reporterPortrait(next,'wire'); newsEdgeMonth(next, news); sentBy(news, at, 'wire',portrait); }
     news.unshift(...seasonNews(next.month, next));
     openMeetings(next, news);
     callBoards(next, news);
@@ -345,7 +379,7 @@ export function endTurn(state: RailGameState): RailGameState {
     if (next.month === 1) {
       if (next.priceDrift !== undefined) {
         // The year's prices pass on to wages, iron and coal, and to the tariffs, which competition wears down besides.
-        const k = yearlyPriceChange(next, isMania(next.scenarioId) ? 'gb' : 'us');
+        const k = yearlyPriceChange(next, nationOf(next.scenarioId));
         next.priceDrift = Math.round(next.priceDrift * k * 100000) / 100000;
         next.costLevel *= k;
         for (const c of Object.values(next.companies)) c.rateIndex *= k * RATE_SQUEEZE;

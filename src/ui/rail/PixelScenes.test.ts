@@ -10,17 +10,16 @@ const webps = Object.keys(import.meta.glob('../../assets/events/*.webp')).map(pa
 describe('G4 painted event pictures', () => {
   it('contains exactly the twenty-six approved and G4 images', () => {
     expect([...webps].sort()).toEqual([...pilots].sort());
-    const pngs = Object.keys(import.meta.glob('../../assets/events/*.png')).map(path => path.split('/').pop()!.slice(0, -4));
-    expect([...pngs].sort()).toEqual([...pilots].sort());
+    // The old pixel pictures are gone for good.
+    expect(Object.keys(import.meta.glob('../../assets/{events,spending}/*.png'))).toEqual([]);
   });
   it('renders every registered event with correct art treatment and proportions', () => {
-    expect(Object.keys(POPS)).toHaveLength(35);
-    expect(Object.values(POPS).filter(pop => pilots.includes(pop.scene))).toHaveLength(35);
+    expect(Object.keys(POPS)).toHaveLength(43);
+    expect(Object.values(POPS).filter(pop => pilots.includes(pop.scene))).toHaveLength(43);
     for (const [id, pop] of Object.entries(POPS)) {
       const markup = renderToStaticMarkup(createElement(PixelScene, { scene: pop.scene, label: pop.title }));
-      const painted = pilots.includes(pop.scene);
-      expect(markup, id).toContain(painted ? 'class="pixel-scene painted-scene"' : 'class="pixel-scene"');
-      expect(markup, id).toContain(painted ? 'width="1152" height="672"' : 'width="96" height="56"');
+      expect(markup, id).toContain('class="pixel-scene painted-scene"');
+      expect(markup, id).toContain('width="1152" height="672"');
       expect(markup, id).toContain('alt=');
       expect(markup, id).toContain('src=');
     }

@@ -1,6 +1,6 @@
 import { PLAYER } from './control';
 import { ALL_STOCK, absorb } from './merger';
-import { cur } from './money';
+import { coin } from './money';
 import type { MonthResult } from './operations';
 import { canManage, getRailScenario, parOf, rescaleHolding, worldOf, type RailGameState, type RailNews } from './railGame';
 import type { Consolidation } from './types';
@@ -57,7 +57,7 @@ export function setStayOut(state: RailGameState, id: string, railroad: string, o
 }
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
-const money = (n: number) => `${cur()}${Math.round(n).toLocaleString('en-US')}`;
+const money = (n: number) => `${coin(n)}`;
 
 /** The month's consolidations: the terms when they are published, and the joining on its day. Mutates the state. */
 export function consolidationsMonth(state: RailGameState, news: RailNews[]): void {
@@ -173,6 +173,6 @@ export function consolidate(state: RailGameState, c: Consolidation, news: RailNe
   news.push({
     kind: 'control',
     railroad: coreId,
-    text: `${c.text} The ${name(coreId)} carries on under the new name, with the ${others.join(', the ')}.${c.paper ? ` ${c.paper}` : ''} ${c.premiumIn === 'bonds' ? `Premiums of ${money(premiumTotal)} are paid in its ${pct(c.bondRate ?? 0.06)} bonds` : `Scrip of ${money(premiumTotal)} is handed out`}.${toYou > 0 ? ` Your share of the premium bonds sells for ${money(toYou)}.` : ''}${out.length ? ` Your ${out.map((m) => name(m.railroad)).join(' and ')} stays out.` : ''}`,
+    text: `${c.text} The ${name(coreId)} carries on under the new name, with the ${others.join(', the ')}.${c.paper ? ` ${c.paper}` : ''} ${c.premiumIn === 'bonds' ? `Premiums of ${money(premiumTotal)} are paid in its ${pct(c.bondRate ?? 0.06)} bonds` : premiumTotal > 0 ? `Scrip of ${money(premiumTotal)} is handed out` : 'Old shares are changed for new'}.${toYou > 0 ? ` Your share of the premium bonds sells for ${money(toYou)}.` : ''}${out.length ? ` Your ${out.map((m) => name(m.railroad)).join(' and ')} stays out.` : ''}`,
   });
 }

@@ -1,3 +1,4 @@
+import { purchaseLean } from './theSale';
 import { HOUSE_SIZE, PARTY_RECORD, CONGRESS_BLACK } from './partyRecord';
 import { CONGRESS, LEGISLATURES } from './politics';
 import { campaignLift } from './elections';
@@ -132,6 +133,9 @@ export function registerPartyRecord(scenarioId: string, record: Record<string, s
   SCENARIO_SIZES[scenarioId] = { ...(SCENARIO_SIZES[scenarioId] ?? {}), ...sizes };
   for (const k of [...parsed.keys()]) if (k.startsWith(`${scenarioId}|`)) parsed.delete(k);
 }
+
+/** Whether a house has a record of who sat in it, its scenario's own or the common one. */
+export const hasPartyRecord = (scenarioId: string, body: string): boolean => !!(SCENARIO_RECORDS[scenarioId]?.[body] ?? PARTY_RECORD[body]);
 
 function entries(scenarioId: string, body: string): Entry[] | null {
   const own = SCENARIO_RECORDS[scenarioId]?.[body];
@@ -328,6 +332,7 @@ export function agendaOn(state: RailGameState, body: string, id: StateBillId, re
     case 'rightOfWay': a = leanOn(state, body, 'rail'); break;
     case 'incorporation': a = leanOn(state, body, 'corp'); break;
     case 'consolidation': a = (leanOn(state, body, 'rail') - leanOn(state, body, 'reg')) / 2; break;
+    case 'purchase': a = purchaseLean(state); break;
     default: a = leanOn(state, body, 'reg');
   }
   return repeal ? -a : a;

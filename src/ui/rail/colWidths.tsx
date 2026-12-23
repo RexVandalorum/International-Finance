@@ -105,6 +105,7 @@ export function useColumnWidths(storeKey: string): ColumnWidths {
     },
     grip: (id, label) => (
       <span key="grip" className="col-grip" role="separator" aria-orientation="vertical" aria-label={`Width of ${label}`} tabIndex={0}
+        aria-valuenow={Math.round(widths[id] ?? 0)} aria-valuemin={0} aria-valuemax={1000}
         data-tip="Drag to resize · double-click to fit" onPointerDown={down(id)} onKeyDown={key(id)} onDoubleClick={reset} onClick={(e) => e.stopPropagation()} />
     ),
   };

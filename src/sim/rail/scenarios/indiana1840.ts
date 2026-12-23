@@ -1,5 +1,6 @@
 import type { Baron, City, Railroad, RailScenario } from '../types';
 import { NEIGHBOUR_TOWNS } from './indianaNeighbours';
+import { edgeLinesOf, edgeTownsOf } from './edgeTowns';
 
 // Railroad Fever: Indiana, 1840 to 1869.
 //
@@ -34,7 +35,7 @@ const listed: City[] = [
   { id: 'lawrenceburg', name: 'Lawrenceburg', state: 'Indiana', lat: 39.09, lon: -84.85, population: 2_000, port: 'river', water: 'ohio', note: 'Distilleries and the mouth of the Whitewater Canal, twenty miles below Cincinnati. A railroad to Indianapolis was chartered here in 1832 and has been graded and abandoned twice.', ships: { merchandise: 25, grain: 30, passengers: 30 }, draws: { grain: 0.6 } },
   { id: 'new-albany', name: 'New Albany', state: 'Indiana', lat: 38.29, lon: -85.82, population: 4_200, port: 'river', water: 'ohio', note: 'Steamboat yards below the Falls of the Ohio, and Louisville\'s jealous rival on the Indiana shore. Its merchants dream of a road to Lake Michigan.', ships: { merchandise: 50, passengers: 70 }, draws: { grain: 0.6, livestock: 0.5 } },
   { id: 'jeffersonville', name: 'Jeffersonville', state: 'Indiana', lat: 38.305, lon: -85.73, population: 900, port: 'river', water: 'ohio', note: 'The ferry landing opposite Louisville, at the head of the Falls. A road from here to Indianapolis would make Louisville Indiana\'s market town.', ships: { merchandise: 15, passengers: 40 }, draws: { grain: 0.5, livestock: 0.4 } },
-  { id: 'evansville', name: 'Evansville', state: 'Indiana', lat: 37.97, lon: -87.57, population: 2_100, port: 'river', water: 'ohio', note: 'A river landing in the pocket of the state, at the southern end of the canal the state means to dig from Lake Erie. It will be the second city of Indiana if the canal is ever finished.', ships: { merchandise: 20, grain: 30, passengers: 30 }, draws: { grain: 0.6, livestock: 0.4 } },
+  { id: 'evansville', industry: 'coal', name: 'Evansville', state: 'Indiana', lat: 37.97, lon: -87.57, population: 2_100, port: 'river', water: 'ohio', note: 'A river landing in the pocket of the state, at the southern end of the canal the state means to dig from Lake Erie. It will be the second city of Indiana if the canal is ever finished. Coal lies in the river bank at Newburgh, a few miles up.', ships: { merchandise: 20, coal: 10, grain: 30, passengers: 30 }, draws: { grain: 0.6, livestock: 0.4 } },
   // The capital and the middle of the state.
   { id: 'indianapolis', name: 'Indianapolis', state: 'Indiana', lat: 39.77, lon: -86.16, population: 2_700, note: 'The state capital, laid out in the woods in 1821 on a river no boat can use. Two thousand people, the National Road, and nothing else to bring trade in or take it out. Every railroad in Indiana will want to end here.', ships: { merchandise: 30, grain: 40, passengers: 80 }, draws: { merchandise: 1.2 } },
   { id: 'columbus', name: 'Columbus', state: 'Indiana', lat: 39.2, lon: -85.92, population: 800, note: 'A Bartholomew County market town on the East Fork of White River, on the surveyed line of the Madison road.', ships: { grain: 25, livestock: 20, passengers: 10 } },
@@ -113,7 +114,6 @@ const listed: City[] = [
   { id: 'frankfort', town: true, name: 'Frankfort', state: 'Indiana', lat: 40.28, lon: -86.51, population: 300, note: 'The new seat of Clinton County, on the prairie edge.', ships: { grain: 15, livestock: 10, passengers: 5 } },
   { id: 'tipton', town: true, name: 'Tipton', state: 'Indiana', lat: 40.28, lon: -86.04, population: 100, note: 'A clearing in the woods that is to be the Tipton County seat.', ships: { grain: 10, passengers: 5 } },
   { id: 'rochester-in', town: true, name: 'Rochester', state: 'Indiana', lat: 41.06, lon: -86.22, population: 300, note: 'The Fulton County seat, by Lake Manitou.', ships: { grain: 10, passengers: 5 } },
-  { id: 'crown-point', town: true, name: 'Crown Point', state: 'Indiana', lat: 41.42, lon: -87.36, population: 200, note: 'A prairie settlement in Lake County, on the way from Chicago to the Wabash.', ships: { grain: 10, livestock: 10, passengers: 5 } },
   { id: 'bluffton', town: true, name: 'Bluffton', state: 'Indiana', lat: 40.74, lon: -85.17, population: 200, note: 'The Wells County seat on the Wabash, below Fort Wayne.', ships: { grain: 10, passengers: 5 } },
   { id: 'decatur-in', town: true, name: 'Decatur', state: 'Indiana', lat: 40.83, lon: -84.93, population: 200, note: 'The Adams County seat on the St. Marys, near the Ohio line.', ships: { grain: 10, passengers: 5 } },
   { id: 'portland-in', town: true, name: 'Portland', state: 'Indiana', lat: 40.43, lon: -84.98, population: 200, note: 'The Jay County seat, in the swamps of the Black Forest.', ships: { grain: 10, passengers: 5 } },
@@ -125,7 +125,6 @@ const listed: City[] = [
   { id: 'mount-vernon', town: true, port: 'river', water: 'ohio', name: 'Mount Vernon', state: 'Indiana', lat: 37.93, lon: -87.9, population: 600, note: 'An Ohio landing at the bottom of the state, below Evansville.', ships: { grain: 15, passengers: 5 } },
   { id: 'boonville', town: true, industry: 'coal', name: 'Boonville', state: 'Indiana', lat: 38.05, lon: -87.27, population: 300, note: 'The Warrick County seat, over a coal seam.', ships: { coal: 10, grain: 10, passengers: 5 } },
   { id: 'rockport', town: true, port: 'river', water: 'ohio', hilly: true, name: 'Rockport', state: 'Indiana', lat: 37.88, lon: -87.05, population: 400, note: 'A bluff-top landing on the Ohio, where young Lincoln took a flatboat to New Orleans.', ships: { grain: 10, passengers: 5 } },
-  { id: 'sullivan', town: true, industry: 'coal', name: 'Sullivan', state: 'Indiana', lat: 39.1, lon: -87.41, population: 200, note: 'The new seat of Sullivan County, on the coal south of Terre Haute.', ships: { coal: 10, grain: 10, passengers: 5 } },
   { id: 'auburn', town: true, hilly: true, name: 'Auburn', state: 'Indiana', lat: 41.37, lon: -85.06, population: 200, note: 'The DeKalb County seat, north of Fort Wayne.', ships: { grain: 10, passengers: 5 } },
   { id: 'angola', town: true, hilly: true, name: 'Angola', state: 'Indiana', lat: 41.63, lon: -85.0, population: 200, note: 'The Steuben County seat in the lake country by the Michigan line.', ships: { grain: 10, passengers: 5 } },
   { id: 'columbia-city', town: true, name: 'Columbia City', state: 'Indiana', lat: 41.16, lon: -85.49, population: 100, note: 'A cabin or two that is to be the Whitley County seat.', ships: { grain: 10, passengers: 5 } },
@@ -135,10 +134,7 @@ const listed: City[] = [
   { id: 'winamac', town: true, name: 'Winamac', state: 'Indiana', lat: 41.051, lon: -86.603, population: 100, note: 'The Pulaski County seat, on the Tippecanoe among the oak barrens.', ships: { grain: 10, passengers: 5 } },
   { id: 'knox', town: true, name: 'Knox', state: 'Indiana', lat: 41.296, lon: -86.625, population: 50, note: 'A clearing on the Yellow River laid out for the Starke County seat, with the Kankakee marsh all round.', ships: { grain: 5, passengers: 5 } },
   { id: 'oxford-in', town: true, name: 'Oxford', state: 'Indiana', lat: 40.52, lon: -87.25, population: 100, note: 'The Benton County seat, a village of the Grand Prairie with cattle as far as the eye can see.', ships: { livestock: 10, grain: 5, passengers: 5 } },
-  { id: 'camden-in', town: true, name: 'Camden', state: 'Indiana', lat: 40.61, lon: -86.54, population: 250, note: 'A Carroll County mill village on Deer Creek.', ships: { grain: 10, passengers: 5 } },
   { id: 'burlington-in', town: true, name: 'Burlington', state: 'Indiana', lat: 40.48, lon: -86.39, population: 250, note: 'A Michigan Road village in southern Carroll County.', ships: { grain: 10, passengers: 5 } },
-  { id: 'battle-ground', town: true, name: 'Battle Ground', state: 'Indiana', lat: 40.51, lon: -86.84, population: 50, note: 'Where General Harrison fought the Prophet in 1811, now a camp meeting ground on the road north of Lafayette.', ships: { grain: 5, passengers: 5 } },
-  { id: 'brookston', town: true, name: 'Brookston', state: 'Indiana', lat: 40.6, lon: -86.87, population: 50, note: 'A prairie stop north of Lafayette that the surveyors of the New Albany road have their eye on.', ships: { grain: 10, passengers: 5 } },
   { id: 'monon', town: true, name: 'Monon', state: 'Indiana', lat: 40.87, lon: -86.88, population: 50, note: 'New Bethlehem, on the Monon Creek, where a road from Michigan City to Lafayette would cross one from the east.', ships: { grain: 5, passengers: 5 } },
   { id: 'medaryville', town: true, name: 'Medaryville', state: 'Indiana', lat: 41.08, lon: -86.89, population: 50, note: 'A village at the edge of the Kankakee marshes.', ships: { grain: 5, passengers: 5 } },
   { id: 'remington', town: true, name: 'Remington', state: 'Indiana', lat: 40.76, lon: -87.15, population: 50, note: 'Open prairie in southern Jasper County, owned by a few great cattle men.', ships: { livestock: 5, passengers: 5 } },
@@ -158,7 +154,6 @@ const listed: City[] = [
   { id: 'danville-in', town: true, name: 'Danville, Ind.', state: 'Indiana', lat: 39.761, lon: -86.526, population: 300, note: 'The Hendricks County seat, west of the capital on the National Road country.', ships: { grain: 10, livestock: 5, passengers: 5 } },
   { id: 'lagrange', town: true, name: 'LaGrange', state: 'Indiana', lat: 41.642, lon: -85.417, population: 100, note: 'The LaGrange County seat, among prairies and lakes by the Michigan line.', ships: { grain: 10, livestock: 5, passengers: 5 } },
   { id: 'cannelton', town: true, port: 'river', water: 'ohio', hilly: true, industry: 'coal', name: 'Cannelton', state: 'Indiana', lat: 37.911, lon: -86.744, population: 50, note: 'Cannel coal in the river bluffs, and a great stone cotton mill built by Boston men in 1849.', ships: { coal: 20, merchandise: 10, passengers: 5 } },
-  { id: 'rome-in', town: true, port: 'river', water: 'ohio', hilly: true, name: 'Rome', state: 'Indiana', lat: 37.93, lon: -86.53, population: 200, note: 'The old Perry County seat on the Ohio, losing out to Cannelton.', ships: { grain: 5, passengers: 5 } },
   { id: 'petersburg', town: true, name: 'Petersburg', state: 'Indiana', lat: 38.492, lon: -87.279, population: 200, note: 'The Pike County seat on the White River bluffs, near the canal line.', ships: { grain: 10, livestock: 5, passengers: 5 } },
   { id: 'versailles', town: true, name: 'Versailles', state: 'Indiana', lat: 39.072, lon: -85.252, population: 200, note: 'The Ripley County seat above Laughery Creek.', ships: { grain: 10, livestock: 5, passengers: 5 } },
   { id: 'lexington-in', town: true, name: 'Lexington', state: 'Indiana', lat: 38.652, lon: -85.625, population: 300, note: 'The Scott County seat, on the old road from Madison to New Albany.', ships: { grain: 10, livestock: 5, passengers: 5 } },
@@ -167,34 +162,22 @@ const listed: City[] = [
   { id: 'mishawaka', town: true, name: 'Mishawaka', state: 'Indiana', lat: 41.662, lon: -86.159, population: 600, note: 'Iron works and mills on the St. Joseph, above South Bend.', ships: { merchandise: 10, grain: 5, passengers: 5 } },
   { id: 'kendallville', town: true, hilly: true, name: 'Kendallville', state: 'Indiana', lat: 41.441, lon: -85.265, population: 50, note: 'A Noble County crossroads among the lake hills.', ships: { grain: 5, passengers: 5 } },
   { id: 'ligonier', town: true, name: 'Ligonier', state: 'Indiana', lat: 41.466, lon: -85.588, population: 50, note: 'A village on the Elkhart River in Noble County.', ships: { grain: 5, passengers: 5 } },
-  { id: 'plainfield', town: true, name: 'Plainfield', state: 'Indiana', lat: 39.704, lon: -86.399, population: 300, note: 'Quakers on the National Road west of the capital.', ships: { grain: 5, passengers: 5 } },
   { id: 'brazil-in', town: true, industry: 'coal', name: 'Brazil', state: 'Indiana', lat: 39.524, lon: -87.125, population: 50, note: 'A National Road village over the block coal of Clay County, which burns in an engine without coking.', ships: { coal: 15, passengers: 5 } },
-  { id: 'mitchell-in', town: true, hilly: true, name: 'Mitchell', state: 'Indiana', lat: 38.733, lon: -86.474, population: 50, note: 'Limestone and woods in Lawrence County, where two railroads may one day cross.', ships: { grain: 5, passengers: 5 } },
   { id: 'seymour', town: true, name: 'Seymour', state: 'Indiana', lat: 38.959, lon: -85.89, population: 50, note: 'A cornfield on the East Fork that will be a town wherever two railroads cross it.', ships: { grain: 5, passengers: 5 } },
-  { id: 'edinburgh-in', town: true, name: 'Edinburgh', state: 'Indiana', lat: 39.354, lon: -85.967, population: 300, note: 'Mills on the Blue River where it meets the Driftwood.', ships: { grain: 5, passengers: 5 } },
   { id: 'new-harmony', town: true, port: 'river', name: 'New Harmony', state: 'Indiana', lat: 38.13, lon: -87.935, population: 800, note: 'Robert Owen\'s socialist community on the Wabash, now a town of scientists and their collections.', ships: { grain: 10, livestock: 5, passengers: 5 } },
-  { id: 'newburgh', town: true, port: 'river', water: 'ohio', industry: 'coal', name: 'Newburgh', state: 'Indiana', lat: 37.945, lon: -87.405, population: 500, note: 'An Ohio landing above Evansville, with coal in the bank.', ships: { coal: 10, grain: 5, passengers: 5 } },
-  { id: 'greenwood-in', town: true, name: 'Greenwood', state: 'Indiana', lat: 39.614, lon: -86.107, population: 100, note: 'A Johnson County village on the road south from the capital.', ships: { grain: 5, passengers: 5 } },
   { id: 'mooresville-in', town: true, name: 'Mooresville', state: 'Indiana', lat: 39.613, lon: -86.374, population: 400, note: 'A Quaker village in Morgan County, between the capital and Martinsville.', ships: { grain: 5, passengers: 5 } },
   { id: 'north-vernon', name: 'North Vernon', state: 'Indiana', lat: 39.006, lon: -85.624, population: 600, note: 'Vernon, the Jennings County seat on the Muscatatuck, and the crossing on the high ground north of it, where the state\'s railroad from Madison is to stop when the money does.', ships: { grain: 15, livestock: 15, passengers: 10 } },
-  { id: 'dillsboro', town: true, name: 'Dillsboro', state: 'Indiana', lat: 39.018, lon: -85.059, population: 100, note: 'A Dearborn County village in the hills behind Aurora.', ships: { grain: 5, passengers: 5 } },
   { id: 'batesville', town: true, name: 'Batesville', state: 'Indiana', lat: 39.3, lon: -85.222, population: 50, note: 'German sawmills in the Ripley County woods.', ships: { grain: 5, passengers: 5 } },
   { id: 'thorntown', town: true, name: 'Thorntown', state: 'Indiana', lat: 40.131, lon: -86.607, population: 300, note: 'An old Miami village site in Boone County, on the road to Lafayette.', ships: { grain: 5, passengers: 5 } },
-  { id: 'zionsville', town: true, name: 'Zionsville', state: 'Indiana', lat: 39.951, lon: -86.262, population: 50, note: 'A Boone County crossroads north-west of the capital.', ships: { grain: 5, passengers: 5 } },
-  { id: 'westfield-in', town: true, name: 'Westfield', state: 'Indiana', lat: 40.043, lon: -86.128, population: 200, note: 'Quakers north of the capital who run the Underground Railroad.', ships: { grain: 5, passengers: 5 } },
   { id: 'pendleton-in', town: true, name: 'Pendleton', state: 'Indiana', lat: 39.997, lon: -85.747, population: 300, note: 'Falls on Fall Creek, and the first court in Madison County.', ships: { grain: 5, passengers: 5 } },
   { id: 'alexandria-in', town: true, name: 'Alexandria', state: 'Indiana', lat: 40.263, lon: -85.676, population: 100, note: 'A Madison County crossroads north of Anderson.', ships: { grain: 5, passengers: 5 } },
   { id: 'hagerstown-in', town: true, water: 'canal', name: 'Hagerstown', state: 'Indiana', lat: 39.911, lon: -85.161, population: 400, note: 'A Wayne County mill town that dug its own canal to the Whitewater.', ships: { grain: 5, passengers: 5 } },
   { id: 'dublin-in', town: true, name: 'Dublin', state: 'Indiana', lat: 39.812, lon: -85.209, population: 400, note: 'A National Road village by Cambridge City.', ships: { grain: 5, passengers: 5 } },
-  { id: 'metamora', town: true, water: 'canal', name: 'Metamora', state: 'Indiana', lat: 39.449, lon: -85.14, population: 100, note: 'A canal town on the Whitewater, with a covered aqueduct.', ships: { grain: 5, passengers: 5 } },
   { id: 'napoleon-in', town: true, name: 'Napoleon', state: 'Indiana', lat: 39.205, lon: -85.33, population: 300, note: 'A Ripley County village on the Michigan Road.', ships: { grain: 5, passengers: 5 } },
   { id: 'hope-in', town: true, name: 'Hope', state: 'Indiana', lat: 39.304, lon: -85.771, population: 200, note: 'A Moravian settlement in Bartholomew County.', ships: { grain: 5, passengers: 5 } },
-  { id: 'morristown-in', town: true, name: 'Morristown', state: 'Indiana', lat: 39.673, lon: -85.698, population: 200, note: 'A Shelby County village on the Big Blue.', ships: { grain: 5, passengers: 5 } },
   { id: 'orleans-in', town: true, hilly: true, name: 'Orleans', state: 'Indiana', lat: 38.662, lon: -86.452, population: 400, note: 'An Orange County village among the hills, north of Paoli.', ships: { grain: 5, passengers: 5 } },
   { id: 'gosport', town: true, port: 'river', name: 'Gosport', state: 'Indiana', lat: 39.35, lon: -86.667, population: 200, note: 'A West Fork landing in Owen County.', ships: { grain: 5, passengers: 5 } },
-  { id: 'cloverdale-in', town: true, name: 'Cloverdale', state: 'Indiana', lat: 39.515, lon: -86.794, population: 100, note: 'A Putnam County village south of Greencastle.', ships: { grain: 5, passengers: 5 } },
   { id: 'bainbridge-in', town: true, name: 'Bainbridge', state: 'Indiana', lat: 39.761, lon: -86.812, population: 100, note: 'A Putnam County crossroads north of Greencastle.', ships: { grain: 5, passengers: 5 } },
-  { id: 'ladoga', town: true, name: 'Ladoga', state: 'Indiana', lat: 39.914, lon: -86.801, population: 100, note: 'A Montgomery County village with a seminary.', ships: { grain: 5, passengers: 5 } },
   { id: 'waveland', town: true, name: 'Waveland', state: 'Indiana', lat: 39.877, lon: -87.044, population: 200, note: 'A Montgomery County village near the Shades of Sugar Creek.', ships: { grain: 5, passengers: 5 } },
   { id: 'clinton-in', town: true, port: 'river', industry: 'coal', name: 'Clinton', state: 'Indiana', lat: 39.657, lon: -87.398, population: 300, note: 'A Wabash landing over the Vermillion County coal.', ships: { coal: 10, grain: 5, passengers: 5 } },
   { id: 'perrysville', town: true, port: 'river', name: 'Perrysville', state: 'Indiana', lat: 40.052, lon: -87.433, population: 400, note: 'A Wabash landing in Vermillion County, busy with flatboats.', ships: { grain: 5, passengers: 5 } },
@@ -202,23 +185,13 @@ const listed: City[] = [
   { id: 'merom', town: true, port: 'river', name: 'Merom', state: 'Indiana', lat: 39.057, lon: -87.567, population: 300, note: 'A bluff over the Wabash, the old Sullivan County seat.', ships: { grain: 5, passengers: 5 } },
   { id: 'worthington-in', town: true, port: 'river', name: 'Worthington', state: 'Indiana', lat: 39.125, lon: -86.979, population: 200, note: 'A Greene County village at the forks of Eel River and the West Fork.', ships: { grain: 5, passengers: 5 } },
   { id: 'huntingburg', town: true, hilly: true, name: 'Huntingburg', state: 'Indiana', lat: 38.299, lon: -86.955, population: 50, note: 'Germans and brickyards in Dubois County.', ships: { grain: 5, passengers: 5 } },
-  { id: 'owensville-in', town: true, name: 'Owensville', state: 'Indiana', lat: 38.272, lon: -87.688, population: 100, note: 'A Gibson County village west of Princeton.', ships: { grain: 5, passengers: 5 } },
   { id: 'troy-in', town: true, port: 'river', water: 'ohio', hilly: true, name: 'Troy', state: 'Indiana', lat: 37.995, lon: -86.798, population: 400, note: 'An old Perry County landing at the mouth of the Anderson.', ships: { grain: 5, passengers: 5 } },
-  { id: 'middlebury-in', town: true, name: 'Middlebury', state: 'Indiana', lat: 41.675, lon: -85.706, population: 100, note: 'An Elkhart County village east of Goshen.', ships: { grain: 5, passengers: 5 } },
   { id: 'new-carlisle', town: true, name: 'New Carlisle', state: 'Indiana', lat: 41.7, lon: -86.509, population: 200, note: 'A St. Joseph County village on the road west to La Porte.', ships: { grain: 5, passengers: 5 } },
   { id: 'roanoke-in', town: true, water: 'canal', name: 'Roanoke', state: 'Indiana', lat: 40.962, lon: -85.373, population: 100, note: 'A Wabash and Erie Canal village in Huntington County.', ships: { grain: 5, passengers: 5 } },
   { id: 'north-manchester', town: true, name: 'North Manchester', state: 'Indiana', lat: 41.0, lon: -85.769, population: 200, note: 'Mills on the Eel River in Wabash County.', ships: { grain: 5, passengers: 5 } },
   { id: 'new-haven-in', town: true, water: 'canal', name: 'New Haven', state: 'Indiana', lat: 41.071, lon: -85.014, population: 50, note: 'A canal village on the Maumee below Fort Wayne.', ships: { grain: 5, passengers: 5 } },
   { id: 'montpelier-in', town: true, name: 'Montpelier', state: 'Indiana', lat: 40.554, lon: -85.277, population: 200, note: 'A Blackford County village on the Salamonie.', ships: { grain: 5, passengers: 5 } },
-  { id: 'ridgeville-in', town: true, name: 'Ridgeville', state: 'Indiana', lat: 40.289, lon: -85.031, population: 100, note: 'A Randolph County village on the Mississinewa.', ships: { grain: 5, passengers: 5 } },
-  { id: 'farmland', town: true, name: 'Farmland', state: 'Indiana', lat: 40.188, lon: -85.128, population: 100, note: 'A Randolph County village west of Winchester.', ships: { grain: 5, passengers: 5 } },
-  { id: 'daleville', town: true, name: 'Daleville', state: 'Indiana', lat: 40.121, lon: -85.558, population: 100, note: 'A Delaware County village between Muncie and Anderson.', ships: { grain: 5, passengers: 5 } },
-  { id: 'fortville', town: true, name: 'Fortville', state: 'Indiana', lat: 39.932, lon: -85.848, population: 50, note: 'A Hancock County crossroads north-east of the capital.', ships: { grain: 5, passengers: 5 } },
-  { id: 'lewisville-in', town: true, name: 'Lewisville', state: 'Indiana', lat: 39.807, lon: -85.353, population: 300, note: 'A National Road village in Henry County.', ships: { grain: 5, passengers: 5 } },
-  { id: 'brownsburg', town: true, name: 'Brownsburg', state: 'Indiana', lat: 39.843, lon: -86.398, population: 100, note: 'A Hendricks County crossroads north-west of the capital.', ships: { grain: 5, passengers: 5 } },
-  { id: 'rossville-in', town: true, name: 'Rossville', state: 'Indiana', lat: 40.417, lon: -86.595, population: 100, note: 'A Clinton County village north of Frankfort.', ships: { grain: 5, passengers: 5 } },
   { id: 'greentown', town: true, name: 'Greentown', state: 'Indiana', lat: 40.478, lon: -85.967, population: 50, note: 'A Howard County village east of Kokomo.', ships: { grain: 5, passengers: 5 } },
-  { id: 'cicero-in', town: true, name: 'Cicero', state: 'Indiana', lat: 40.124, lon: -86.013, population: 100, note: 'A Hamilton County village on Cicero Creek.', ships: { grain: 5, passengers: 5 } },
 ];
 
 /**
@@ -450,8 +423,32 @@ export const indiana1840: RailScenario = {
   startingCash: 100_000,
   buildCost: 0.5,
   opening: 'The state is bankrupt, the canals are half dug, and the only railroad in Indiana runs twenty-three miles out of Madison.',
-  cities,
+  cities: [...cities, ...edgeTownsOf('indiana-1840')],
+  edgeLines: edgeLinesOf('indiana-1840'),
   railroads: lines1840,
   barons,
   sourceNote: 'Routes follow the roads as they were chartered and built between 1840 and 1869. Capital, in dollars, is approximate, chosen to show each company\'s size against the others.',
 };
+
+/**
+ * Small towns taken off Railroad Fever's map in December 2026 because it was crowded
+ * there. They are not stations or villages of the Fever any more, but stay villages
+ * of the Gateway to Chicago as they were before.
+ */
+export const FEVER_CUT_TOWNS: { name: string; at: [number, number] }[] = [
+  { name: 'Battle Ground', at: [-86.84, 40.51] }, { name: 'Wheaton', at: [-88.107, 41.866] }, { name: 'Cicero', at: [-86.013, 40.124] },
+  { name: 'Mitchell', at: [-86.474, 38.733] }, { name: 'Oswego', at: [-88.351, 41.683] }, { name: 'Batavia', at: [-88.312, 41.85] },
+  { name: 'Ridgeville', at: [-85.031, 40.289] }, { name: 'Fortville', at: [-85.848, 39.932] }, { name: 'Daleville', at: [-85.558, 40.121] },
+  { name: 'Buchanan', at: [-86.361, 41.827] }, { name: 'Brownsburg', at: [-86.398, 39.843] }, { name: 'Middlebury', at: [-85.706, 41.675] },
+  { name: 'Three Rivers', at: [-85.645, 41.955] }, { name: 'Metamora', at: [-85.14, 39.449] }, { name: 'Lewisville', at: [-85.353, 39.807] },
+  { name: 'Covington', at: [-84.354, 40.117] }, { name: 'Brookston', at: [-86.87, 40.6] }, { name: 'Plainwell', at: [-85.649, 42.44] },
+  { name: 'Dowagiac', at: [-86.11, 41.98] }, { name: 'Ladoga', at: [-86.801, 39.914] }, { name: 'Clyde', at: [-82.975, 41.304] },
+  { name: 'Plainfield', at: [-86.399, 39.704] }, { name: 'Genoa', at: [-88.693, 42.097] }, { name: 'Sullivan', at: [-87.41, 39.1] },
+  { name: 'Zionsville', at: [-86.262, 39.951] }, { name: 'Rossville', at: [-86.595, 40.417] }, { name: 'Greenwood', at: [-86.107, 39.614] },
+  { name: 'Owensville', at: [-87.688, 38.272] }, { name: 'Yellow Springs', at: [-83.886, 39.806] },
+  { name: 'Morristown', at: [-85.698, 39.673] }, { name: 'Crown Point', at: [-87.36, 41.42] }, { name: 'Centreville', at: [-85.528, 41.93] },
+  { name: 'Cloverdale', at: [-86.794, 39.515] }, { name: 'Arcola', at: [-88.306, 39.685] }, { name: 'Saline', at: [-83.78, 42.167] },
+  { name: 'Robinson', at: [-87.739, 39.005] }, { name: 'Edinburgh', at: [-85.967, 39.354] }, { name: 'Camden', at: [-86.54, 40.61] },
+  { name: 'Farmland', at: [-85.128, 40.188] }, { name: 'Westfield', at: [-86.128, 40.043] }, { name: 'Dillsboro', at: [-85.059, 39.018] },
+  { name: 'Newburgh', at: [-87.405, 37.945] }, { name: 'Rome', at: [-86.53, 37.93] },
+];

@@ -9,8 +9,8 @@ import {
   directorLoanProblem, directorLoansOwed, directorRate, disaffection, FAIR_COMMISSION, FAIR_RATE_MARGIN, selfDealing, selfDealingCost, termWord,
 } from '../../sim/rail/directorLoans';
 import { privateLoanProblem, privateOffers } from '../../sim/rail/lenders';
-import { cur } from '../../sim/rail/money';
-import { isMania } from '../../sim/rail/era';
+import { coin } from '../../sim/rail/money';
+import { isMania, inNation, nationOf, isGermany } from '../../sim/rail/era';
 import type { StopLevel } from '../../sim/rail/towns';
 import { bestRoute, ROUTE_CHOICES, RouteTiles, useAutoRoute, useRouteEstimates, type RouteEstimates, type RouteTrial } from './RouteTiles';
 import { CharterSheet } from './CharterSheet';
@@ -20,10 +20,11 @@ import { Help, Icon, IconButton, type IconName } from './Icons';
 import { useCallback, useMemo, useState } from 'react';
 import {
   bondSizes, CHARTER_COST, CHARTER_MONTHS, CONTRACTOR_CREDIT, contractorById,
-  DEFAULT_SPEC, MAX_STOCK_ISSUE, payMix, termsFactor, QUALITY, specProblem, STEEL_YEAR, steelPremium, stopLevel, STOCK_ISSUE_DISCOUNT,
+  DEFAULT_SPEC, GENERAL, MAX_STOCK_ISSUE, payMix, termsFactor, QUALITY, specProblem, STEEL_YEAR, steelPremium, stopLevel, STOCK_ISSUE_DISCOUNT,
   survey, surveyProblem, surveySpur, spurProblem, type BuildQuality, type BuildSpec, type Project, type Survey,
 } from '../../sim/rail/building';
-import { ContractorPicker, mixProblem, PayMixPicker, rawMix, type ContractorQuote } from './ContractTerms';
+import { generalProblem } from '../../sim/rail/boom';
+import { ContractorPicker, GeneralPay, mixProblem, PayMixPicker, rawMix, type ContractorQuote } from './ContractTerms';
 import { CrossingPicker } from './Crossings';
 import { BRIDGE_TYPES, crossingCost, crossingMonths, type BridgeType } from '../../sim/rail/bridges';
 import type { Network } from '../../sim/rail/network';
@@ -32,7 +33,7 @@ import { effectiveMood, moodWord } from '../../sim/rail/politics';
 import { shellActive } from '../../sim/rail/shell';
 import {
   bankOffers, bondRoom, buildingLeft, railStep, receivershipLimit, type RailAction, type RailGameState,
-  routeProblem,
+  routeProblem, trailing,
 } from '../../sim/rail/railGame';
 import { charteredStates, chartersNeeded, charterSupport, MOVE_LABEL, moveCost, OFFICE_TITLE, officialProblem, officialsOf, supportWord, type OfficialMove } from '../../sim/rail/charters';
 import { formatDollars, formatPct } from '../format';
@@ -62,6 +63,13 @@ export function BondSale({ game, railroad, act }: { game: RailGameState; railroa
   const bondSize = sizes.includes(bondPick) ? bondPick : sizes.filter((n) => n <= bondPick).at(-1) ?? sizes[0] ?? 0;
   const offers = bankOffers(game, railroad, bondSize);
   const anyOffer = offers.some((o) => o.offer);
+  // Last year's earnings before interest, to say how well they would cover the new interest too.
+  const t = company ? trailing(company.results) : undefined;
+  const coverWith = (extra: number) => {
+    if (!t) return '–';
+    const due = t.interest + extra;
+    return due > 0 ? `${((t.net + t.interest) / due).toFixed(1)}×` : '–';
+  };
   return (
     <div className="finance">
       <h3 data-tip={bullets('Lower rates cost less each year, but watch the commission and the term', 'Click a house for its full terms', 'A sinking fund retires part of the debt every month', 'At maturity the house refunds the bonds if it still likes the road, else the treasury pays')}>Sell Bonds<Help topic="bonds" /></h3>
@@ -89,6 +97,8 @@ export function BondSale({ game, railroad, act }: { game: RailGameState; railroa
                 ['You receive', <strong key="r">{formatDollars(bondSize * (1 - offer.commission))}</strong>],
                 ['Commission', `${formatPct(offer.commission, 1)}, ${formatDollars(bondSize * offer.commission)}`],
                 ['Interest a year', formatDollars(bondSize * offer.rate)],
+                ['Treasury after', `${formatDollars(company!.treasury)} → ${formatDollars(company!.treasury + bondSize * (1 - offer.commission))}`],
+                ['Interest cover', <span key="c" data-tip="Last 12 months’ earnings before interest, against the interest now and with these bonds. Under 1.5× is thin">{coverWith(0)} → {coverWith(bondSize * offer.rate)}</span>],
                 ['Term', `${offer.term} years, due ${dueWord(due)}`],
                 ['Sinking fund', offer.sinking > 0 ? `${formatPct(offer.sinking, 1)} retired each year` : 'None'],
                 ['Security', offer.security === 'construction' ? 'Construction bonds, on the line building' : 'The road\'s earnings'],
@@ -127,6 +137,11 @@ export function StockIssue({ game, railroad, act }: { game: RailGameState; railr
   const part = from === 'new' ? newPart : heldPart;
   const setPart = from === 'new' ? setNewPart : setHeldPart;
   const max = from === 'new' ? MAX_STOCK_ISSUE : 1;
+  // Your share of the voting stock now and after the sale: new shares and treasury shares sold both add to the count.
+  const mine = game.holdings[railroad] ?? 0;
+  const voting = Math.max(1, c.shares - held);
+  const stakeNow = mine / voting;
+  const stakeAfter = mine / (voting + n);
   return (
     <div className="finance">
       <h3>Issue Shares<Help topic={from === 'new' ? 'capital' : 'treasuryStock'} /></h3>
@@ -145,7 +160,8 @@ export function StockIssue({ game, railroad, act }: { game: RailGameState; railr
       <dl className="share-sum small">
         <div><dt>{from === 'new' ? 'New shares' : 'Sold'}</dt><dd><strong>{n.toLocaleString('en-US')}</strong> <span className="quiet">{formatPct(part, 0)} of {from === 'new' ? 'the stock' : 'the treasury\'s'}</span></dd></div>
         <div><dt>{from === 'new' ? 'Outstanding after' : 'Left in the treasury'}</dt><dd>{(from === 'new' ? c.shares + n : held - n).toLocaleString('en-US')}</dd></div>
-        <div><dt>Raises</dt><dd><strong>{formatDollars(cash)}</strong> <span className="quiet">at about {cur()}{(cash / Math.max(1, n)).toFixed(2)} a share</span></dd></div>
+        {mine > 0 && <div data-tip="Your shares against all the shares that vote, before and after. Shares held in the road's own treasury do not vote"><dt>Your stake</dt><dd className={stakeAfter < 0.5 && stakeNow >= 0.5 ? 'down' : ''}>{formatPct(stakeNow, 1)} → {formatPct(stakeAfter, 1)}</dd></div>}
+        <div><dt>Raises</dt><dd><strong>{formatDollars(cash)}</strong> <span className="quiet">at about {coin(cash / Math.max(1, n), 2)} a share</span></dd></div>
       </dl>
       <button className="secondary" disabled={!!problem} data-tip={problem ?? `${from === 'new'
           ? `New shares go at a ${formatPct(1 - STOCK_ISSUE_DISCOUNT, 0)} discount to the market and dilute every holder, you included.`
@@ -201,6 +217,7 @@ export function BuildDesk({ network, game, railroad, act, from, to, via = [], cl
   const problem = (spur ? (to ? spurProblem(network, rr, game.projects, to, game.year) : null)
     : (from || to ? (stops.length < 2 ? surveyProblem(network, rr, game.projects, from, to, game.year) : routeProblem(game, railroad, stops)) : null))
     ?? specProblem(spec, game.year)
+    ?? generalProblem(game, railroad, spec)
     ?? terminalProblem(game, network, railroad, stops, spec)
     ?? (payMix(spec).stock > 0 && c.shares === 0 ? 'The company has no shares to pay in.' : null)
     ?? mixProblem(spec);
@@ -259,13 +276,13 @@ export function BuildDesk({ network, game, railroad, act, from, to, via = [], cl
   const credit = receivershipLimit(c) * CONTRACTOR_CREDIT;
 
   const mania = isMania(game.scenarioId);
-  const houseName = (st: string) => (mania ? (LEGISLATURES[st]?.name ?? st).replace(/^The /, '') : `${st} legislature`);
+  const houseName = (st: string) => (nationOf(game.scenarioId) !== 'us' ? (LEGISLATURES[st]?.name ?? st).replace(/^The /, '') : `${st} legislature`);
   const charterNote = [
-    mania ? `Every new line needs its own Act. Its bill goes before the committees for the country it runs in and waits ${CHARTER_MONTHS} months for them.` : `Chartered in ${chartered.length ? chartered.join(', ') : 'no state yet'}. A line inside those states starts at once, and one that crosses into a new state waits ${CHARTER_MONTHS} months for that legislature.`,
+    isGermany(game.scenarioId) ? `It has concessions from ${chartered.length ? chartered.join(', ') : 'no government yet'}. A line inside those states starts at once, and one that crosses a new border waits ${CHARTER_MONTHS} months for that government.` : mania ? `Every new line needs its own Act. Its bill goes before the committees for the country it runs in and waits ${CHARTER_MONTHS} months for them.` : `Chartered in ${chartered.length ? chartered.join(', ') : 'no state yet'}. A line inside those states starts at once, and one that crosses into a new state waits ${CHARTER_MONTHS} months for that legislature.`,
     needed.length ? `The ${needed.map((st) => `${houseName(st)} ${mania ? 'are' : 'is'} ${moodWord(effectiveMood(game, st))}`).join(' and the ')}. Rivals may fight it. A weak case is held for hearings and passed with costly conditions, and only a bought opposition kills one.` : '',
     served.size > 0 ? 'A new line must start from a city the railroad reaches, or branch from its track as a spur.' : 'A new company can start anywhere.',
   ].filter(Boolean).join(' ');
-  const needsLine = `${mania ? 'Needs an Act' : 'Needs a charter'} from ${needed.map((st) => `${houseName(st)} ${moodWord(effectiveMood(game, st)).toLowerCase()}`).join(', ')}, taking ${CHARTER_MONTHS} months.`;
+  const needsLine = `${inNation(game.scenarioId, 'Needs a charter', 'Needs an Act', 'Needs a concession')} from ${needed.map((st) => `${houseName(st)} ${moodWord(effectiveMood(game, st)).toLowerCase()}`).join(', ')}, taking ${CHARTER_MONTHS} months.`;
   return (
     <div className="build">
       {projects.length > 0 && (
@@ -280,7 +297,7 @@ export function BuildDesk({ network, game, railroad, act, from, to, via = [], cl
               {p.stage === 'charter' ? (
                 <>
                   <p className="quiet small">
-                    Before the {(p.states ?? []).join(' and ')} legislature{(p.states?.length ?? 0) > 1 ? 's' : ''}{p.delayed ? ', held over for hearings' : ''}. The vote comes in {p.monthsLeft} month{p.monthsLeft === 1 ? '' : 's'}.
+                    Before the {nationOf(game.scenarioId) !== 'us' ? (p.states ?? []).map(houseName).join(' and the ') : `${(p.states ?? []).join(' and ')} legislature${(p.states?.length ?? 0) > 1 ? 's' : ''}`}{p.delayed ? ', held over for hearings' : ''}. The vote comes in {p.monthsLeft} month{p.monthsLeft === 1 ? '' : 's'}.
                     {p.contested ? ' A rival\'s lobbyists are working against it.' : ''}
                     {p.bribed === 'pass' ? ' The votes have been bought.' : ''}
                   </p>
@@ -357,7 +374,8 @@ export function BuildDesk({ network, game, railroad, act, from, to, via = [], cl
       {s && (
         <CharterSheet legs={legs as Survey[]} stops={stops} cityName={name} charters={needed} charterFee={CHARTER_COST * needed.length}
           game={withLine} base={served.size > 0 ? game : undefined} railroad={railroad} bondInterest={0} direct={stopLevel(spec) === 'direct'}
-          known={routes?.[stopLevel(spec)]} />
+          known={routes?.[stopLevel(spec)]}
+          funding={served.size > 0 ? { treasury: c.treasury, cash: payMix(spec).cash, earned: trailing(c.results).net / 12 } : undefined} />
       )}
       <button className="secondary" disabled={!s} data-tip={s ? charterNote : spur ? 'Pick the town the spur is to reach first' : 'Pick the two ends of the line first'} onClick={() => { if (action) act(action); clear(); }}>
         {needed.length ? `Apply for a charter in ${needed.join(' and ')} (${formatDollars(CHARTER_COST * needed.length)})` : 'Start building'}
@@ -424,9 +442,10 @@ export function ContractForm({ spec, setSpec, year, game, railroad, total, quote
     <fieldset className="contract">
       <legend>The contract</legend>
       <div className="span contract-who">
-        <ContractorPicker game={game} terms={spec} quote={quote} setTerms={(t) => setSpec({ ...spec, contractor: t.contractor, markup: t.markup })} />
+        <ContractorPicker game={game} wholeLine terms={spec} quote={quote} setTerms={(t) => setSpec({ ...spec, contractor: t.contractor, markup: t.markup })} />
       </div>
-      <PayMixPicker mix={rawMix(spec)} setMix={(mix) => setSpec({ ...spec, payment: 'cash', mix })} total={total} game={game} railroad={railroad} />
+      {spec.contractor === GENERAL ? <GeneralPay game={game} railroad={railroad} total={total} />
+        : <PayMixPicker mix={rawMix(spec)} setMix={(mix) => setSpec({ ...spec, payment: 'cash', mix })} total={total} game={game} railroad={railroad} />}
       <div className="span build-opts">
         <span className="label" style={{ gridColumn: '1 / 4' }}>Track</span>
         <span className="label" style={{ gridColumn: '5 / 7' }}>Rails</span>
@@ -573,7 +592,7 @@ function DirectorLoan({ game, railroad, act }: { game: RailGameState; railroad: 
           <span className="loan-amount">
             <button type="button" aria-label={`Take away ${by}`} data-tip={`Take away ${by}`} disabled={amount <= DIRECTOR_MIN} onClick={() => set(Math.max(DIRECTOR_MIN, amount - step))}>−</button>
             <input type="text" inputMode="numeric" aria-label="Sum to lend" data-tip={`Type any sum, or the up and down keys to step by ${by}`}
-              value={`${cur()}${amount.toLocaleString('en-US')}`}
+              value={`${coin(amount)}`}
               onChange={(e) => set(Number(e.target.value.replace(/[^0-9]/g, '')) || 0)}
               onKeyDown={(e) => {
                 if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;

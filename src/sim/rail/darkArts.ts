@@ -1,15 +1,16 @@
+import { inNation } from './era';
 import { priced } from './prices';
 import { legalChance } from './difficulty';
 import { darkCashTrait, darkNotorietyTrait, fadeTrait } from './traits';
 import { notorietyFloor } from './backgrounds';
 import type { Rng } from '../rng';
-import { BOARD, controllerName, PLAYER } from './control';
+import { BOARD, controllerName, CROWN, PLAYER } from './control';
 import { baronActive, competitors, relativeRate } from './rivals';
 import { counselFactor } from './executives';
 import { cover } from './complicity';
 import { canManage, recordDeal, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
 import { offence, statesOf, yourStates } from './legal';
-import { cur } from './money';
+import { coin } from './money';
 import { illicitSince } from './illicit';
 import { printIntoCorner } from './street';
 
@@ -97,7 +98,7 @@ export function injunctionTarget(state: RailGameState, id: string): string | nul
   const c = state.companies[id];
   if (!c || state.finished || c.receivership > 0) return null;
   if (c.controller === PLAYER) {
-    const raider = Object.entries(c.stakes).filter(([k]) => k !== BOARD).sort((a, b) => b[1] - a[1])[0];
+    const raider = Object.entries(c.stakes).filter(([k]) => k !== BOARD && k !== CROWN).sort((a, b) => b[1] - a[1])[0];
     return raider && raider[1] > 0 ? raider[0] : null;
   }
   if (c.challenge || (state.holdings[id] ?? 0) >= c.shares * 0.05) return c.controller;
@@ -107,13 +108,13 @@ export function injunctionTarget(state: RailGameState, id: string): string | nul
 /** Why an art can't be used now, or null if it can. */
 export function darkArtProblem(state: RailGameState, a: DarkArt): string | null {
   if (state.finished) return 'The game is over.';
-  const costOf = (k: keyof typeof DARK_ARTS) => (state.cash < darkArtCash(state, k) ? `You need ${cur()}${darkArtCash(state, k).toLocaleString('en-US')} in cash.` : null);
+  const costOf = (k: keyof typeof DARK_ARTS) => (state.cash < darkArtCash(state, k) ? `You need ${coin(darkArtCash(state, k))} in cash.` : null);
   switch (a.type) {
     case 'waterStock': {
       if (!canManage(state, a.railroad)) return 'You must run the line.';
       const c = state.companies[a.railroad]!;
       const cost = Math.round(c.shares * WATER_SHARE) * WATER_PRICE;
-      return state.cash < cost ? `You need ${cur()}${cost.toLocaleString('en-US')} to pay for the shares.` : null;
+      return state.cash < cost ? `You need ${coin(cost)} to pay for the shares.` : null;
     }
     case 'printShares':
       return canManage(state, a.railroad) ? null : 'You must run the line.';
@@ -182,7 +183,7 @@ export function applyDarkArt(next: RailGameState, a: DarkArt, rng: Rng): boolean
       recordDeal(next, { side: 'buy', id: a.railroad, qty: n, amount: n * WATER_PRICE });
       raise('waterStock');
       if (rng.chance(legalChance(next, 0.5 * cover(next, a.railroad, 'stock')))) offence(next, rng, next.news, { states: statesOf(next, a.railroad), severity: 0.15, cause: 'watered stock', suit: { railroad: a.railroad, damages: c0Value(next, a.railroad) * 0.05 } });
-      next.news.push({ pop: 'fraud', kind: 'scandal', text: `You vote yourself ${n.toLocaleString('en-US')} new ${name(next, a.railroad)} shares at ${cur()}${WATER_PRICE} each, "for construction". The other holders are diluted and Wall Street calls it watered stock.` });
+      next.news.push({ pop: 'fraud', kind: 'scandal', text: `You vote yourself ${n.toLocaleString('en-US')} new ${name(next, a.railroad)} shares at ${coin(WATER_PRICE)} each, "for construction". The other holders are diluted and ${inNation(next.scenarioId, 'Wall Street', 'the Exchange', 'the Exchange')} calls it watered stock.` });
       return true;
     }
     case 'printShares': {
@@ -194,7 +195,7 @@ export function applyDarkArt(next: RailGameState, a: DarkArt, rng: Rng): boolean
       c.shares += n;
       raise('printShares');
       if (rng.chance(legalChance(next, 0.5 * cover(next, a.railroad, 'stock')))) offence(next, rng, next.news, { states: statesOf(next, a.railroad), severity: 0.15, cause: 'printing shares', suit: { railroad: a.railroad, damages: c0Value(next, a.railroad) * 0.05 } });
-      next.news.push({ pop: 'fraud', kind: 'scandal', text: `The ${name(next, a.railroad)} prints ${n.toLocaleString('en-US')} new shares through convertible bonds and dumps them on the market for ${cur()}${Math.round(proceeds).toLocaleString('en-US')}. Anyone buying for control now needs a quarter more stock.` });
+      next.news.push({ pop: 'fraud', kind: 'scandal', text: `The ${name(next, a.railroad)} prints ${n.toLocaleString('en-US')} new shares through convertible bonds and dumps them on the market for ${coin(proceeds)}. Anyone buying for control now needs a quarter more stock.` });
       return true;
     }
     case 'cookBooks': {
@@ -225,7 +226,7 @@ export function applyDarkArt(next: RailGameState, a: DarkArt, rng: Rng): boolean
       raise('breakStrike');
       const violent = rng.chance(0.35);
       if (violent) next.notoriety = Math.min(100, next.notoriety + 6);
-      next.news.push({ pop: 'strikebreakers', kind: 'scandal', text: `Pinkerton men and strikebreakers bring the trains back on your ${name(next, a.railroad)}.${violent ? ' There is shooting at the yards, and the papers print the names of the dead.' : ''}` });
+      next.news.push({ pop: 'strikebreakers', kind: 'scandal', text: `${inNation(next.scenarioId, 'Pinkerton men', 'Hired constables', 'Hired watchmen')} and strikebreakers bring the trains back on your ${name(next, a.railroad)}.${violent ? ' There is shooting at the yards, and the papers print the names of the dead.' : ''}` });
       return true;
     }
     case 'breakCorner': {
@@ -248,7 +249,7 @@ export function applyDarkArt(next: RailGameState, a: DarkArt, rng: Rng): boolean
       c.treasury -= priced(next, 100_000);
       raise('sabotage');
       const exposed = rng.chance(legalChance(next, 0.25));
-      next.news.push({ pop: 'sabotage', kind: 'scandal', text: `A bridge gives way under a freight on the ${name(next, a.railroad)}. Repairs will cost the company ${cur()}${priced(next, 100_000).toLocaleString('en-US')}.${exposed ? ' One of your men talks in a saloon, and the papers have the story.' : ''}` });
+      next.news.push({ pop: 'sabotage', kind: 'scandal', text: `A bridge gives way under a freight on the ${name(next, a.railroad)}. Repairs will cost the company ${coin(priced(next, 100_000))}.${exposed ? ' One of your men talks in a saloon, and the papers have the story.' : ''}` });
       if (exposed) {
         next.notoriety = Math.min(100, next.notoriety + 20);
         next.cash -= priced(next, 100_000);
@@ -289,7 +290,7 @@ export function dealingsReasons(state: RailGameState): string[] {
     `${notorietyWord(state.notoriety)} name (${Math.round(state.notoriety)})`,
     ...(cooked.length ? [`Cooked books on the ${cooked.join(', the ')}`] : []),
     ...(orders.length ? [`Bought injunctions against the ${orders.join(', the ')}`] : []),
-    ...illicitSince(state, from).map((l) => `${l.label}, ${cur()}${Math.round(l.amount).toLocaleString('en-US')}`),
+    ...illicitSince(state, from).map((l) => `${l.label}, ${coin(l.amount)}`),
   ];
 }
 
@@ -335,7 +336,7 @@ export function reckoning(state: RailGameState, rng: Rng, news: RailNews[]): voi
     state.cash -= fine;
     state.notoriety = Math.max(0, state.notoriety - 25);
     for (const c of Object.values(state.companies)) if (c.controller === PLAYER && c.cooked) c.cooked = 0;
-    news.push({ pop: 'inquiry', reasons, kind: 'scandal', text: `A committee of the legislature investigates your dealings. Your lawyers keep you out of prison, but the settlement costs ${cur()}${fine.toLocaleString('en-US')}.` });
+    news.push({ pop: 'inquiry', reasons, kind: 'scandal', text: `A committee of the legislature investigates your dealings. Your lawyers keep you out of prison, but the settlement costs ${coin(fine)}.` });
     offence(state, rng, news, { states: yourStates(state), severity: 0.25, cause: 'your dealings' });
   }
 }

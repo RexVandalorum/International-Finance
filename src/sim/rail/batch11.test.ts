@@ -72,7 +72,7 @@ describe('the wider map', () => {
   });
 
   it('has a legislature for every state on it', () => {
-    for (const c of trunkLines1865.cities) if (c.state !== FEDERAL_DISTRICT) expect(LEGISLATURES[c.state], c.state).toBeTruthy();
+    for (const c of trunkLines1865.cities) if (c.state !== FEDERAL_DISTRICT && !c.edge) expect(LEGISLATURES[c.state], c.state).toBeTruthy();
   });
 });
 

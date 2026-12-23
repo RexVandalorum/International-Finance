@@ -1,4 +1,4 @@
-import { cityNumber, findRoute, routeFinderForOrigin, GAUGE_BREAK_PENALTY, INTERCHANGE_PENALTY, milesFrom, type Network } from './network';
+import { cityNumber, findRoute, roadIn, routeFinderForOrigin, GAUGE_BREAK_PENALTY, INTERCHANGE_PENALTY, milesFrom, type Network } from './network';
 import type { City, Freight, Route } from './types';
 import { isSouth, onEra } from './era';
 
@@ -68,6 +68,11 @@ export function waterOpen(month: number): boolean {
   return month >= 4 && month <= 11;
 }
 
+/** Months when the Rhine, the Elbe and the Oder carry boats: the ice stops them for the turn of the year. */
+export function riversOpen(month: number): boolean {
+  return month >= 3;
+}
+
 /** Grain moves after the harvest; passengers travel more in summer. Each averages 1 over the year. */
 export const SEASON: Record<Freight, number[]> = {
   grain: [0.75, 0.65, 0.65, 0.7, 0.8, 0.8, 0.9, 1.1, 1.3, 1.5, 1.6, 1.25],
@@ -76,6 +81,10 @@ export const SEASON: Record<Freight, number[]> = {
   merchandise: [0.9, 0.9, 1, 1.05, 1.05, 1, 0.95, 0.95, 1.05, 1.1, 1.05, 1],
   passengers: [0.8, 0.8, 0.9, 1, 1.05, 1.15, 1.2, 1.2, 1.05, 1, 0.9, 0.95],
 };
+/** In the South the harvest is cotton: at the depots in September, over by spring, and nothing in the summer. It averages 1 as well. */
+const COTTON_SEASON = [1.5, 1.25, 0.95, 0.7, 0.5, 0.4, 0.35, 0.4, 0.9, 1.6, 1.8, 1.65];
+const GRAIN_SEASON = SEASON.grain;
+onEra((id) => { SEASON.grain = isSouth(id) ? COTTON_SEASON : GRAIN_SEASON; });
 
 export interface RouteOption {
   route: Route;
@@ -126,7 +135,7 @@ function waterLinked(a: City, b: City): boolean {
 export function routeCost(network: Network, route: Route, freight: Freight, rates: Rates): number {
   let cost = 0;
   for (const leg of route.legs) {
-    const rr = network.railroads.get(leg.railroad)!;
+    const rr = roadIn(network, leg.railroad)!;
     cost += (leg.miles * BASE_RATE[freight] * (rates[rr.id] ?? rr.rateIndex ?? 1)) / 100;
   }
   return cost + route.interchanges.length * INTERCHANGE_COST + route.gaugeBreaks.length * GAUGE_BREAK_COST;
@@ -226,6 +235,7 @@ export function buildFlows(network: Network, known?: RouteBook): Flow[] {
 
 export function planFlows(network: Network, known?: RouteBook): { flows: Flow[]; book: RouteBook } {
   const cities = network.scenario.cities;
+  const minFlow = network.scenario.minFlow ?? MIN_FLOW;
   const routeCache: RouteBook = new Map();
   const flows: Flow[] = [];
   for (const origin of cities) {
@@ -260,7 +270,7 @@ export function planFlows(network: Network, known?: RouteBook): { flows: Flow[];
       // What the pairs left untraced would have drawn, counted at their most.
       let untraced = 0;
       for (const r of reach) {
-        if ((supply * r.most) / most < MIN_FLOW * TRACE_MARGIN) {
+        if ((supply * r.most) / most < minFlow * TRACE_MARGIN) {
           untraced += r.most;
           continue;
         }
@@ -272,7 +282,7 @@ export function planFlows(network: Network, known?: RouteBook): { flows: Flow[];
       }
       // Trickles too small to matter are left out, and their share goes to the rest.
       const total = targets.reduce((s, t) => s + t.weight, 0) + untraced;
-      const kept = targets.filter((t) => (supply * t.weight) / total >= MIN_FLOW);
+      const kept = targets.filter((t) => (supply * t.weight) / total >= minFlow);
       const keptTotal = kept.reduce((s, t) => s + t.weight, 0);
       for (const t of kept) {
         const volume = (supply * t.weight) / keptTotal;

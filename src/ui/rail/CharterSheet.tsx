@@ -1,3 +1,4 @@
+import { coin } from '../../sim/rail/money';
 import { useEffect, useState } from 'react';
 import { BRIDGE_TYPES } from '../../sim/rail/bridgeTypes';
 import { firstYearEstimate, type FirstYear, type RailGameState } from '../../sim/rail/railGame';
@@ -34,7 +35,22 @@ export function less(a: FirstYear, b: FirstYear): FirstYear {
  * The first line of a new road as a sheet: each leg's miles, rivers and bid, the
  * charter fees, and what the line would earn in its first twelve months.
  */
-export function CharterSheet({ legs, stops, cityName, charters, charterFee, game, base, railroad, bondInterest, direct = false, known }: {
+/** How far a year's estimate may fall either way, for a poor or a good season and the rivals' rates: gross moves this much, working expenses half as much. */
+export const ESTIMATE_SWING = 0.2;
+
+/** Net earnings for a poor and a good season, from the dry run's gross and expenses. */
+export function netRange(gross: number, expenses: number, interest: number): [number, number] {
+  return [gross * (1 - ESTIMATE_SWING) - expenses * (1 - ESTIMATE_SWING / 2) - interest, gross * (1 + ESTIMATE_SWING) - expenses * (1 + ESTIMATE_SWING / 2) - interest];
+}
+
+/** How long the treasury carries the work: the cash part of the bid each month, less what the road earns. */
+export function treasuryMonths(treasury: number, draw: number, earned: number): number {
+  const burn = draw - earned;
+  if (burn <= 0) return Infinity;
+  return Math.max(0, treasury) / burn;
+}
+
+export function CharterSheet({ legs, stops, cityName, charters, charterFee, game, base, railroad, bondInterest, direct = false, known, funding }: {
   legs: Survey[];
   stops: string[];
   cityName: (id: string) => string;
@@ -52,6 +68,8 @@ export function CharterSheet({ legs, stops, cityName, charters, charterFee, game
   direct?: boolean;
   /** The year already run for the route tiles, so it is not run twice. */
   known?: { year: FirstYear | null | undefined };
+  /** For a road already running: its treasury, the share of the bid paid in cash, and its net earnings a month now. */
+  funding?: { treasury: number; cash: number; earned: number };
 }) {
   const own = useFirstYear(game, railroad, base, !!known);
   const year = known ? known.year : own;
@@ -73,6 +91,14 @@ export function CharterSheet({ legs, stops, cityName, charters, charterFee, game
 
   const operating = year ? year.gross - year.expenses : 0;
   const net = operating - bondInterest;
+  const [low, high] = year ? netRange(year.gross, year.expenses, bondInterest) : [0, 0];
+  const rough = (n: number) => {
+    const r = Math.round(n / 1000) * 1000;
+    return r === 0 ? coin(0) : `${r < 0 ? '−' : ''}${formatDollarsCompact(Math.abs(r))}`;
+  };
+  const range = (a: number, b: number) => `${rough(a)} to ${rough(b)}`;
+  const draw = funding ? (bid * funding.cash) / Math.max(1, months) : 0;
+  const lasts = funding ? treasuryMonths(funding.treasury, draw, funding.earned) : Infinity;
   const revenueRows = year ? (Object.entries(year.revenue) as [keyof FirstYear['revenue'], number][]).filter(([, v]) => Math.abs(v) >= 500) : [];
   const [detail, setDetail] = useState(false);
   const towns = legs.some((l) => l.towns.stops.length > 0 || l.towns.hamlets > 0);
@@ -158,11 +184,11 @@ export function CharterSheet({ legs, stops, cityName, charters, charterFee, game
               {detail && (
                 <tbody>
                   {revenueRows.map(([k, v]) => (
-                    <tr key={k}><td>{k === 'local' ? 'Local business' : FREIGHT_LABEL[k]}</td><td className="num">{formatDollars(v)}</td></tr>
+                    <tr key={k}><td>{k === 'local' ? 'Local business' : FREIGHT_LABEL[k]}</td><td className="num">{formatDollarsCompact(v)}</td></tr>
                   ))}
-                  <tr className="sub-total"><th scope="row">Gross earnings</th><td className="num">{formatDollars(year.gross)}</td></tr>
-                  <tr><td>Working expenses{year.gross > 0 ? <span className="quiet small"> · operating ratio {formatPct(year.expenses / year.gross, 0)}</span> : null}</td><td className="num">−{formatDollars(year.expenses)}</td></tr>
-                  {bondInterest > 0 && <tr><td>Bond interest</td><td className="num">−{formatDollars(bondInterest)}</td></tr>}
+                  <tr className="sub-total"><th scope="row">Gross earnings</th><td className="num">{formatDollarsCompact(year.gross)}</td></tr>
+                  <tr><td>Working expenses{year.gross > 0 ? <span className="quiet small"> · operating ratio {formatPct(year.expenses / year.gross, 0)}</span> : null}</td><td className="num">−{formatDollarsCompact(year.expenses)}</td></tr>
+                  {bondInterest > 0 && <tr><td>Bond interest</td><td className="num">−{formatDollarsCompact(bondInterest)}</td></tr>}
                 </tbody>
               )}
               <tfoot>
@@ -171,13 +197,41 @@ export function CharterSheet({ legs, stops, cityName, charters, charterFee, game
                     <button type="button" className="sheet-fold" aria-expanded={detail} onClick={() => setDetail(!detail)} data-tip={detail ? 'Hide the revenue and expenses' : 'Show the revenue by traffic, the expenses and the bond interest'}>{detail ? '▾' : '▸'} Net earnings</button>
                     {total > 0 ? <span className="quiet small"> · {formatPct(net / total, 1)} on the cost</span> : null}
                   </th>
-                  <td className={`num${net < 0 ? ' down' : ''}`}>{formatDollars(net)}</td>
+                  <td className={`num${net < 0 ? ' down' : ''}`} data-tip={`An average season. A poor or a good one, with gross ${Math.round(ESTIMATE_SWING * 100)}% either way and working expenses half as much, gives ${range(low, high)}`}>{formatDollarsCompact(net)}</td>
+                </tr>
+                <tr className="estimate-range">
+                  <td className="quiet small">Poor to good season</td>
+                  <td className={`num quiet small${low < 0 ? ' down' : ''}`}>{range(low, high)}</td>
                 </tr>
               </tfoot>
             </>
           )}
         </table>
       </div>
+
+      {funding && bid > 0 && (
+        <div className="sheet-scroll">
+          <table className="sheet paying">
+            <thead>
+              <tr>
+                <th scope="col" data-tip="What the work takes from the road’s treasury while it is built. The company’s money, not your own">Paying for it</th>
+                <th scope="col" className="num" />
+              </tr>
+            </thead>
+            <tbody>
+              {funding.cash > 0 && <tr><td>Cash from the treasury, a month</td><td className="num">{formatDollarsCompact(draw)}</td></tr>}
+              {funding.cash < 1 && <tr><td>Paid in bonds and shares</td><td className="num">{formatDollarsCompact(bid * (1 - funding.cash))}</td></tr>}
+              <tr><td>In the treasury now</td><td className={`num${funding.treasury < 0 ? ' down' : ''}`}>{formatDollarsCompact(funding.treasury)}</td></tr>
+              {funding.cash > 0 && (
+                <tr data-tip={`The treasury, with the road’s present net earnings of ${formatDollarsCompact(funding.earned)} a month, against the cash the contractors draw. Short of the ${months} months, it needs bonds, shares or a loan before the end`}>
+                  <td>Treasury carries the work</td>
+                  <td className={`num${lasts < months ? ' down' : ''}`}>{lasts === Infinity || lasts >= months ? 'The whole job' : `${Math.floor(lasts)} of ${months} months`}</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }

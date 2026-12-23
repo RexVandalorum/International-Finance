@@ -103,7 +103,10 @@ export function validAction(action: RailAction): boolean {
     case 'setLabor': return record(action.policy) && (action.policy.kind !== 'payScale' || n(action.policy.value));
     case 'milkRoad': return optional(action.rate, fraction);
     case 'rebate': return fraction(action.cut) && optional(action.works, count);
-    case 'federal': case 'stateBill': case 'routeBillMove': return action.side === 1 || action.side === -1;
+    case 'federal': case 'stateBill': case 'routeBillMove': case 'endorseMove': case 'commissionMove': return action.side === 1 || action.side === -1;
+    case 'endorseCut': return fraction(action.cut);
+    case 'holdingStock': return integer(action.shares) && action.shares !== 0;
+    case 'leaseConvicts': return shares(action.men);
     case 'lobbyOrder': return action.side === undefined || action.side === 1 || action.side === -1;
     case 'hire': return count(action.candidate);
     case 'hireCorpOfficer': return count(action.id) && count(action.candidate);
@@ -119,13 +122,13 @@ export function validAction(action: RailAction): boolean {
 /** The cash balances may legitimately be negative (floating debt). Share
  * counts and principal cannot be. The check runs only after a player command,
  * not on every one of the engine's monthly stages. */
-export function financialStateValid(state: RailGameState): boolean {
-  if (!Number.isFinite(state.cash) || !nonnegative(state.marginLoan ?? 0) || !nonnegative(state.personalLoan ?? 0)) return false;
+export function financialProblem(state: RailGameState): string | null {
+  if (!Number.isFinite(state.cash) || !nonnegative(state.marginLoan ?? 0) || !nonnegative(state.personalLoan ?? 0)) return '';
   for (const [id, c] of Object.entries(state.companies)) {
     if (!shares(c.shares) || !positive(c.price) || !Number.isFinite(c.treasury) ||
         !Number.isFinite(c.bonds) || c.bonds < -1e-7 || !Number.isFinite(c.bondInterest) ||
-        !count(c.treasuryStock ?? 0) || !Object.values(c.stakes).every(count)) return false;
-    if (!count(state.holdings[id] ?? 0) || (state.holdings[id] ?? 0) > c.shares) return false;
+        !count(c.treasuryStock ?? 0) || !Object.values(c.stakes).every(count)) return id;
+    if (!count(state.holdings[id] ?? 0) || (state.holdings[id] ?? 0) > c.shares) return id;
   }
-  return Object.values(state.holdings).every(count);
+  return Object.values(state.holdings).every(count) ? null : '';
 }

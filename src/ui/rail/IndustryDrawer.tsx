@@ -71,7 +71,7 @@ export function IndustryDrawer({ network, game, act, pick, setPick }: Props) {
       {(shell || works.length > 0 || lines.length > 0 || !game.finished) && (
         <ul className="plain company-cards" role="radiogroup" aria-label="Your companies">
           {shell && (
-            <li>
+            <li role="none">
               <button type="button" role="radio" aria-checked={company === 'shell'} className={`company-card${company === 'shell' ? ' active' : ''}${shell.exposed ? ' down' : ''}`} onClick={() => open('shell')}>
                 <span className="company-name"><Icon name="shovel" size={13} />{shell.name}</span>
                 <span className={`company-meta${!shell.exposed && shell.exposure >= 4 ? ' down' : ''}`}>{shell.exposed ? 'Exposed' : `Construction · paid you ${formatDollarsCompact(shell.paid ?? shell.profits)}`}</span>
@@ -82,7 +82,7 @@ export function IndustryDrawer({ network, game, act, pick, setPick }: Props) {
             const on = company === `works:${w.id}`;
             const last = w.books.at(-1);
             return (
-              <li key={`works-${w.id}`}>
+              <li key={`works-${w.id}`} role="none">
                 <button type="button" role="radio" aria-checked={on} className={`company-card works-card${on ? ' active' : ''}${w.strike ? ' down' : ''}`} onClick={() => open(`works:${w.id}`)}
                   data-tip={`${w.name}, ${worksLabel(w.kind, game.year, game.scenarioId).toLowerCase()} at ${network.cities.get(w.city)?.name ?? w.city}`}>
                   <span className="company-name"><WorksGlyph kind={w.kind} size={13} />{w.name}</span>
@@ -96,7 +96,7 @@ export function IndustryDrawer({ network, game, act, pick, setPick }: Props) {
             const last = l.books.at(-1);
             const owes = l.treasury < 0;
             return (
-              <li key={`line-${l.id}`}>
+              <li key={`line-${l.id}`} role="none">
                 <button type="button" role="radio" aria-checked={on} className={`company-card works-card${on ? ' active' : ''}${owes ? ' down' : ''}`} onClick={() => open(`line:${l.id}`)}
                   data-tip={`${l.name}, ${KIND_SPECS[l.kind].label.toLowerCase()} from ${network.cities.get(l.home)?.name ?? l.home}`}>
                   <span className="company-name"><LineGlyph kind={l.kind} size={13} />{l.name}</span>
@@ -106,7 +106,7 @@ export function IndustryDrawer({ network, game, act, pick, setPick }: Props) {
             );
           })}
           {!game.finished && (
-            <li>
+            <li role="none">
               <button type="button" role="radio" aria-checked={company === 'new'} className={`company-card found-card${company === 'new' ? ' active' : ''}`} onClick={() => open('new')}>
                 <span className="company-name">+ Found a company</span>
                 <span className="company-meta">Works, ships or a builder</span>

@@ -2,8 +2,8 @@ import { notYetArrived } from './arrival';
 import type { BondIssue } from './banks';
 import { BOARD, PLAYER } from './control';
 import { notorietyPremium } from './darkArts';
-import { isMania } from './era';
-import { cur } from './money';
+import { isMania, isGermany } from './era';
+import { coin } from './money';
 import { BARON_TRAITS } from './traits';
 import { bankOffers, bondTerms, trailing, worldOf, type RailGameState, type RailNews } from './railGame';
 import type { Baron } from './types';
@@ -33,7 +33,7 @@ export interface PrivateOffer {
   max: number;
 }
 
-const money = (n: number) => `${cur()}${Math.round(n).toLocaleString('en-US')}`;
+const money = (n: number) => `${coin(n)}`;
 const round = (r: number) => Math.round(r * 10000) / 10000;
 
 /** Barons who lend money: those with a banker's or a speculator's turn. */
@@ -83,7 +83,7 @@ export function streetOffer(state: RailGameState, railroad: string, amount: numb
   const rate = round(0.12 + 0.05 * (1 - k) + (c.controller === PLAYER ? notorietyPremium(state) : 0));
   return {
     lender: STREET,
-    name: mania ? 'The bill brokers of Lombard Street' : 'Money-lenders on the Street',
+    name: isGermany(state.scenarioId) ? 'Note brokers on the Exchange' : mania ? 'The bill brokers of Lombard Street' : 'Money-lenders on the Street',
     blurb: mania
       ? 'They discount anything, at a price. Two years, the whole sum due at the end, and an eighth of it kept back for their trouble.'
       : 'Shavers and note brokers who lend when no bank will. Two years, the whole sum due at the end, and an eighth of it kept back for their trouble.',

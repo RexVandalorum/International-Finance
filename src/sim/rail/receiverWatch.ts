@@ -1,10 +1,10 @@
-import { postedConstruction } from './constructionAccrual';
+import { postedConstruction, postedPaper } from './constructionAccrual';
 import { postedLocal } from './localAccrual';
 import { BOND_COMMISSION, MAX_STOCK_ISSUE, RECEIVERSHIP_LIMIT, STOCK_ISSUE_DISCOUNT } from './building';
 import { PLAYER } from './control';
 import { DIRECTOR_DEFAULT_TERM, DIRECTOR_MIN, directorLoanProblem, directorRate, isDirectorLoan } from './directorLoans';
 import { executive } from './executives';
-import { cur } from './money';
+import { coin } from './money';
 import { bondRoom, bondTerms, MONTH_NAMES, PAR, receivershipLimit, refundOffer, trailing, worldOf, type CompanyState, type RailAction, type RailGameState, type RailNews } from './railGame';
 
 // The treasurer watches the till. When a road you run looks set to pass the
@@ -93,7 +93,7 @@ export interface TillSnap {
 }
 
 export function snapTills(state: RailGameState): Record<string, TillSnap> {
-  return Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, { treasury: c.treasury - postedLocal(state, id) - postedConstruction(state, id), bonds: c.bonds }]));
+  return Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, { treasury: c.treasury - postedLocal(state, id) - postedConstruction(state, id), bonds: c.bonds - postedPaper(state, id).bonds }]));
 }
 
 /** The dividend a road would pay at the end of this month (or the given one), in dollars: nothing outside June and December. */
@@ -151,11 +151,11 @@ export function watchTills(state: RailGameState, before: Record<string, TillSnap
     for (const d of fresh) {
       noted.add(`${id}:${d.holder}:${d.year}:${d.month}`);
       const when = d.months === 1 ? 'at the end of this month' : `in ${MONTH_NAMES[d.month - 1]}`;
-      news.push({ kind: 'finance', railroad: id, text: `${who} warns that ${cur()}${d.amount.toLocaleString('en-US')} of ${short} bonds held by ${d.holder} fall due ${when}. ${d.refunded ? 'The house will refund them on today\'s terms.' : 'The house will not refund them as things stand, and the road must pay them from the treasury.'}` });
+      news.push({ kind: 'finance', railroad: id, text: `${who} warns that ${coin(d.amount)} of ${short} bonds held by ${d.holder} fall due ${when}. ${d.refunded ? 'The house will refund them on today\'s terms.' : 'The house will not refund them as things stand, and the road must pay them from the treasury.'}` });
     }
     if (danger && pop) {
       const when = f!.months === 1 ? 'at the end of the month' : `by the end of ${monthAhead(state, f!.months)}`;
-      news.push({ kind: 'finance', railroad: id, text: `${who} warns that the ${short} will owe ${cur()}${Math.round(f!.debt).toLocaleString('en-US')} ${when}, past the ${cur()}${Math.round(f!.limit).toLocaleString('en-US')} its creditors will stand, and go to a receiver unless money is found.` });
+      news.push({ kind: 'finance', railroad: id, text: `${who} warns that the ${short} will owe ${coin(f!.debt)} ${when}, past the ${coin(f!.limit)} its creditors will stand, and go to a receiver unless money is found.` });
     }
   }
   if (warnings.length) state.receiverWarnings = warnings;

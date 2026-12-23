@@ -1,7 +1,8 @@
 import { citiesServed, type Network } from './network';
-import { isMania } from './era';
-import { BASE_COST, BASE_RATE, FREIGHTS, routeCost, SEASON, shareRoutes, WATER_SHARE, waterOpen, type Flow, type Rates, type RouteOption } from './traffic';
+import { isMania, isGermany } from './era';
+import { BASE_COST, BASE_RATE, FREIGHTS, routeCost, SEASON, shareRoutes, WATER_SHARE, riversOpen, waterOpen, type Flow, type Rates, type RouteOption } from './traffic';
 import { TOWNS_LOCAL } from './building';
+import { isBulk, loadBulk, type BulkInput, type BulkLot, type BulkMonth } from './bulkFreight';
 import { HAMLET_UPKEEP, hamletsLocal, townsLocal } from './towns';
 import { RANGE_COST } from './technology';
 import type { Freight, Railroad, Route, RouteLeg, Segment } from './types';
@@ -134,6 +135,8 @@ export interface MonthTraffic {
   through?: Record<string, Record<string, number>>;
   /** And what the road that carried it over the edge earned on the same traffic, by the road that handed it on. */
   handed?: Record<string, Record<string, number>>;
+  /** On maps with regional markets: the grain and coal wanted, carried and left waiting. */
+  bulk?: BulkMonth;
 }
 
 export function growthFactor(west: boolean | undefined, years: number): number {
@@ -314,6 +317,8 @@ export interface OperateInput {
   rebates?: RebateDeal[];
   /** The share of the month the boats run on the lakes and canals, 0 to 1. By the fixed season when missing. */
   water?: number;
+  /** On maps with regional markets, how grain and coal answer to them and to the room on the track. */
+  bulk?: BulkInput;
 }
 
 /** Only the inputs needed by local traffic, independent of the route solver. */
@@ -386,7 +391,7 @@ export function operateMonth(input: OperateInput): MonthTraffic {
     carried[rr.id] = new Map();
   }
   // British canals and the coasting trade run all year: there is no freeze-up to wait for.
-  const open = input.water ?? (isMania(network.scenario.id) || waterOpen(month) ? 1 : 0);
+  const open = input.water ?? (isMania(network.scenario.id) || (isGermany(network.scenario.id) ? riversOpen(month) : waterOpen(month)) ? 1 : 0);
   // Shippers choose routes by price and by how late the trains run.
   const routeRates: Rates = { ...rates };
   for (const [id, d] of Object.entries(input.delay ?? {})) {
@@ -420,11 +425,12 @@ export function operateMonth(input: OperateInput): MonthTraffic {
     rate: rates[rr.id] ?? rr.rateIndex ?? 1, factor: rr.costFactor ?? 1,
     cost: costMult(rr.id), disruption: input.disruption?.[rr.id] ?? 1,
   }]));
-  const carry = (from: string, to: string, f: Freight, options: RouteOption[], volume: number, slices?: Slice[]) => {
+  // `loaded` tons are what really moved, a strike already counted. The rest of the month takes the strike off once, so it is put on here.
+  const carry = (from: string, to: string, f: Freight, options: RouteOption[], volume: number, slices?: Slice[], loaded?: boolean) => {
     const ck = `${from}>${to}>${f}`;
     const edge = !edges ? undefined : network.cities.get(from)?.edge ? from : network.cities.get(to)?.edge ? to : undefined;
     for (const option of options) {
-      const v = volume * option.share;
+      const moved = volume * option.share;
       const over = edge && option.route.legs.find((l) => l.from === edge || l.to === edge)?.railroad;
       let overRevenue = 0;
       const roadsCarried = new Set<string>();
@@ -434,6 +440,7 @@ export function operateMonth(input: OperateInput): MonthTraffic {
         const rr = roadWork.get(leg.railroad);
         if (!rr) continue;
         const res = rr.result;
+        const v = loaded ? moved / rr.disruption : moved;
         let revenue = (v * leg.miles * BASE_RATE[f] * rr.rate * taper) / 100;
         if (slices) for (const sl of slices) {
           if (deals[sl.idx]!.railroad !== rr.id) continue;
@@ -474,11 +481,19 @@ export function operateMonth(input: OperateInput): MonthTraffic {
       }
     }
   };
+  const bulk = input.bulk;
+  const lots: BulkLot<Slice[]>[] = [];
   for (const flow of flows) {
     const f = flow.freight;
     let volume = (flow.volume * 1000 * scale * SEASON[f][month - 1]! * economy * noise[f] * Math.sqrt(growth(flow.from) * growth(flow.to)) * (input.mix?.[flow.from]?.[f] ?? 1)) / 12;
     if (flow.water && open > 0) volume *= 1 - WATER_SHARE[f] * open;
+    const held = bulk && isBulk(f);
+    if (held) volume *= bulk.pull(flow.from, flow.to, f);
     if (volume <= 0) continue;
+    const send = (options: RouteOption[], tons: number, slices?: Slice[]) => {
+      if (held) lots.push({ from: flow.from, to: flow.to, freight: f, volume: tons, options, routes: flow.routes, boats: flow.water ? open : 0, ...(slices ? { slices } : {}) });
+      else carry(flow.from, flow.to, f, options, tons, slices);
+    };
     let rest: Slice[] | undefined;
     if (deals.length && f !== 'passengers') {
       for (let i = 0; i < deals.length; i++) {
@@ -487,19 +502,23 @@ export function operateMonth(input: OperateInput): MonthTraffic {
         if (!d.works && d.share > 0 && d.cut > 0) {
           // The big shipper routes his own freight by the price he really pays, which is the road's tariff less his rebate.
           const his = volume * d.share;
-          carry(flow.from, flow.to, f, shipperShares(network, flow.routes, f, routeRates, d.railroad, d.cut), his, [{ idx: i, cut: d.cut, kept: true, steady: true }]);
+          send(shipperShares(network, flow.routes, f, routeRates, d.railroad, d.cut), his, [{ idx: i, cut: d.cut, kept: true, steady: true }]);
           volume -= his;
         }
         if (d.drawback) (rest ??= []).push({ idx: i, cut: d.drawback });
       }
     }
-    carry(flow.from, flow.to, f, sharesFor(network, flow.routes, f, routeRates, ratesKey), volume, rest);
+    send(sharesFor(network, flow.routes, f, routeRates, ratesKey), volume, rest);
   }
   for (const s of input.shipments ?? []) {
     if (s.volume <= 0) continue;
     const slices = deals.flatMap((d, idx) => (d.works && d.city === s.from && d.freight === s.freight && d.cut > 0 ? [{ idx, cut: d.cut, kept: true }] : []));
     carry(s.from, s.to, s.freight, s.options, s.volume, slices.length ? slices : undefined);
   }
+
+  // Grain and coal take the room the rest has left.
+  const loads = bulk && loadBulk(network, bulk, lots, density, routeRates, (id) => roadWork.get(id)?.disruption ?? 1, keysOf,
+    (lot, route, tons) => carry(lot.from, lot.to, lot.freight, [{ route, share: 1 }], tons, lot.slices, true));
 
   const topFlows: Record<string, CarriedFlow[]> = {};
   for (const rr of network.scenario.railroads) {
@@ -537,5 +556,5 @@ export function operateMonth(input: OperateInput): MonthTraffic {
       return { paid: rawPaid[i]! * k, kept: rawKept[i]! * k };
     })
     : undefined;
-  return { results, topFlows, density, ...(rebates ? { rebates } : {}), ...(edges ? { through, handed } : {}) };
+  return { results, topFlows, density, ...(rebates ? { rebates } : {}), ...(edges ? { through, handed } : {}), ...(loads ? { bulk: loads } : {}) };
 }

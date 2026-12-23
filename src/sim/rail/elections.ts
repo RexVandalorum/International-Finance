@@ -1,15 +1,17 @@
+import { noChamber, PRUSSIAN_ELECTIONS, REICHSTAG, REICHSTAG_ELECTIONS } from './germanPolitics';
 import { priced } from './prices';
 import { bossRaceLift } from './bossData';
 import type { Rng } from '../rng';
 import { OFFICIALS, type Temper } from './charters';
 import { CONGRESS, LEGISLATURES } from './politics';
-import { isMania } from './era';
+import { isMania, isGermany } from './era';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 import { playerStates } from './lobbying';
 import { opinionIn } from './opinion';
 import { favours, IOU_MONTHS } from './favours';
-import { cur } from './money';
+import { coin } from './money';
 import { flipWords, governorParty, nowOf, partyTilt, racePartiesOf, seatFromRecord, shiftSeats, type SeatResult } from './parties';
+import { onMapCities } from './edgeTowns';
 
 // Elections every November. State legislatures and Congress every two years,
 // governors and the President every four. A new legislature starts from the
@@ -44,10 +46,41 @@ export function presidentYear(year: number): boolean {
 /** Britain's general elections, year and month, from the Mania on. */
 export const GENERAL_ELECTIONS: [number, number][] = [[1847, 8], [1852, 7], [1857, 4], [1859, 5], [1865, 7], [1868, 11], [1874, 2], [1880, 4]];
 
-const generalElectionNow = (state: RailGameState) => GENERAL_ELECTIONS.some(([y, m]) => y === state.year && m === state.month);
+const generalElectionNow = (state: RailGameState) => (isGermany(state.scenarioId)
+  ? PRUSSIAN_ELECTIONS.some((e) => e.year === state.year && e.month === state.month)
+  : GENERAL_ELECTIONS.some(([y, m]) => y === state.year && m === state.month));
+
+/** Prussia votes; the other governments' ministers sit until their sovereigns tire of them. Mutates the state. */
+function prussiaVotes(state: RailGameState, rng: Rng, news: RailNews[]): void {
+  const l = state.legislatures?.Prussia;
+  if (!l) return;
+  const backed = (state.campaigns?.Prussia ?? 0) > 0;
+  const before = l.mood;
+  const res = seatFromRecord(state, 'Prussia', nowOf(state) + 0.05, true);
+  const reform = state.notoriety >= 50 ? (state.notoriety - 50) / 100 : 0;
+  const mood = LEGISLATURES.Prussia!.base * 0.5 + l.mood * 0.3 + (rng.next() - 0.5) * 0.4 + campaignLift(state, 'Prussia') - reform + partyTilt(state, 'Prussia') * 0.8;
+  l.mood = Math.max(-1, Math.min(1, mood));
+  l.bought = 0;
+  delete state.campaigns?.Prussia;
+  const note = state.sandbox?.history === false ? '' : ` ${PRUSSIAN_ELECTIONS.find((e) => e.year === state.year && e.month === state.month)?.note ?? ''}`;
+  news.push({
+    ...(backed ? { pop: 'election' as const } : {}),
+    kind: 'politics',
+    text: `Prussia chooses a new chamber.${note}${res?.from && !note ? ` ${flipWords([res])}` : ''}${l.mood > before + 0.1 ? ' Berlin turns friendlier to the railroads.' : l.mood < before - 0.1 ? ' Berlin turns cooler to the railroads.' : ''} Any officials you had bought must be bought again.`,
+  });
+}
+
+/** The year the Reichstag is next chosen, once there is one. */
+export function nextReichstag(state: RailGameState): number | undefined {
+  return state.legislatures?.[REICHSTAG] ? REICHSTAG_ELECTIONS.find(([y, m]) => y * 12 + m >= state.year * 12 + state.month)?.[0] : undefined;
+}
 
 /** Year and month of the next November election. */
 export function nextElection(state: RailGameState): { year: number; governor: boolean; president: boolean } {
+  if (isGermany(state.scenarioId)) {
+    const next = PRUSSIAN_ELECTIONS.find((e) => e.year * 12 + e.month >= state.year * 12 + state.month);
+    return { year: next?.year ?? state.year + 3, governor: false, president: false };
+  }
   if (isMania(state.scenarioId)) {
     const next = GENERAL_ELECTIONS.find(([y, m]) => y * 12 + m >= state.year * 12 + state.month);
     return { year: next?.[0] ?? state.year + 5, governor: false, president: false };
@@ -68,6 +101,7 @@ export function campaignCost(state: Pick<RailGameState, 'priceDrift'>, name: str
 
 export function campaignProblem(state: RailGameState, name: string, share: number): string | null {
   if (!LEGISLATURES[name]) return 'Unknown legislature.';
+  if (isGermany(state.scenarioId) && noChamber(name, state.year)) return 'No one is elected there.';
   if (state.legal?.warrants.some((w) => w.state === name)) return `There is a warrant for your arrest in ${name}.`;
   if (state.cash < campaignCost(state, name, share)) return 'You do not have the cash.';
   return null;
@@ -79,7 +113,7 @@ export function campaign(state: RailGameState, name: string, share: number, news
   state.cash -= cost;
   (state.campaigns ??= {})[name] = (state.campaigns[name] ?? 0) + cost;
   if (share >= CAMPAIGN_NOTICED) state.notoriety = Math.min(100, state.notoriety + 3);
-  news.push({ kind: 'politics', text: `You put ${cur()}${cost.toLocaleString('en-US')} behind friendly candidates in ${name === CONGRESS ? 'the races for Congress' : name}.` });
+  news.push({ kind: 'politics', text: `You put ${coin(cost)} behind friendly candidates in ${name === CONGRESS ? `the races for ${CONGRESS}` : name}.` });
 }
 
 /** How far your campaign money will lift the next legislature's mood. */
@@ -147,7 +181,7 @@ export function backRace(state: RailGameState, i: number, news: RailNews[]): voi
   const r = state.races![i]!;
   state.cash -= raceCost(state, r.body);
   r.backed = true;
-  news.push({ kind: 'politics', text: `You put ${cur()}${raceCost(state, r.body).toLocaleString('en-US')} behind ${r.friend} in ${r.seat}.` });
+  news.push({ kind: 'politics', text: `You put ${coin(raceCost(state, r.body))} behind ${r.friend} in ${r.seat}.` });
 }
 
 const ORDINAL = ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eighth', 'Ninth', 'Tenth', 'Eleventh', 'Twelfth'];
@@ -157,7 +191,7 @@ function drawRaces(state: RailGameState, rng: Rng): void {
   const { network } = worldOf(state);
   state.races = [];
   for (const body of [...playerStates(state)].filter((s) => LEGISLATURES[s] && s !== CONGRESS).sort()) {
-    const towns = [...network.cities.values()].filter((c) => c.state === body).sort((a, b) => b.population - a.population);
+    const towns = onMapCities(network.cities.values()).filter((c) => c.state === body).sort((a, b) => b.population - a.population);
     for (let k = 0; k < RACES_PER_STATE; k++) {
       const town = towns.length ? towns[Math.floor(rng.next() * Math.min(towns.length, 8))]! : undefined;
       const seat = town ? `the ${town.name} district` : `the ${ORDINAL[Math.floor(rng.next() * ORDINAL.length)]} district`;
@@ -191,6 +225,15 @@ function settleRaces(state: RailGameState, rng: Rng): { won: number; backed: num
 
 /** November: the votes are counted. Mutates the state. */
 export function electionsMonth(state: RailGameState, rng: Rng, news: RailNews[]): void {
+  if (isGermany(state.scenarioId)) {
+    if (state.legislatures && generalElectionNow(state)) prussiaVotes(state, rng, news);
+    if (state.legislatures?.[REICHSTAG] && REICHSTAG_ELECTIONS.some(([y, m]) => y === state.year && m === state.month)) {
+      seatFromRecord(state, REICHSTAG, nowOf(state) + 0.05, true);
+      state.legislatures[REICHSTAG]!.bought = 0;
+      delete state.campaigns?.[REICHSTAG];
+    }
+    return;
+  }
   const britain = isMania(state.scenarioId);
   if (!britain && state.legislatures && state.month === RACE_MONTH && legislatureYear(state.year)) drawRaces(state, rng);
   if (!state.legislatures || (britain ? !generalElectionNow(state) : state.month !== ELECTION_MONTH || !legislatureYear(state.year))) return;

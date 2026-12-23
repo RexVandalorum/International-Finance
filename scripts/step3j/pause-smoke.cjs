@@ -1,7 +1,7 @@
 const {chromium}=require('playwright');
-const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{pathToFileURL}=require('url');
+const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),serve=require('./serve.cjs');
 const dir=path.resolve('playtest');
-const html=pathToFileURL(path.join(dir,'The Iron Barons - Step 3J.html')).href;
+let html;
 const AUTO='international-finance:rail:save:v7';
 const prefix='international-finance:rail:';
 const getState=page=>page.evaluate(key=>JSON.parse(localStorage.getItem(key))?.state,AUTO);
@@ -27,6 +27,7 @@ async function stays(page,d,ms=850) {
  assert.equal(await page.getByRole('button',{name:'Pause',exact:true}).getAttribute('aria-pressed'),'true');
 }
 (async()=>{
+ const server=await serve(path.join(dir,'The Iron Barons - Step 3J.html'));html=server.url;
  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN || '/usr/bin/google-chrome',args:['--no-sandbox']});
  const errors=[];
  const noAgents=['lobby','press','detective','attorney','wire','guards','broker'];
@@ -44,11 +45,12 @@ async function stays(page,d,ms=850) {
   await legacy.goto(html);
   await legacy.getByRole('button',{name:'Load a Saved Game',exact:true}).click();
   await file(legacy,'damaged.json');
-  await legacy.getByText('That saved game is not valid JSON.',{exact:false}).waitFor();
+  await legacy.getByText('That file is not a readable saved game.',{exact:false}).waitFor();
   await file(legacy,'legacy.json');
+  await legacy.getByText('saved by an older version',{exact:false}).waitFor();
+  await file(legacy,'fresh.json');
   await legacy.locator('.title-card').waitFor({state:'detached'});
   await legacy.waitForFunction(key=>!!localStorage.getItem(key),AUTO);
-  assert.equal((await getState(legacy)).clock.legacyMonth,true);
   assert.equal(await readDay(legacy),1);
   await stays(legacy,await date(legacy));
   for (const s of ['½×','1×','2×','4×']) assert.ok(await speed(legacy,s).isEnabled());
@@ -142,11 +144,13 @@ async function stays(page,d,ms=850) {
   const closed=await getState(closing);
   assert.equal(closed.clock.day,1);
   assert.equal(closed.monthClose.cash.closing,closed.cash);
-  await report.getByRole('button',{name:'Carry on, paused',exact:true}).click();
+  await report.getByRole('button',{name:'Pause after report',exact:true}).click();
+  await report.getByRole('button',{name:'Carry On',exact:true}).click();
   await report.waitFor({state:'detached'});
   await stays(closing,closeDate);
   console.log('PASS: actual monthly close report pauses on opening day before next tick and stays paused after dismissal');
   assert.deepEqual(errors,[]);
   console.log('PASS: no uncaught browser exceptions');
- } finally{await browser.close();}
+ } finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});
+

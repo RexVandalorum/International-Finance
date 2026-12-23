@@ -1,9 +1,10 @@
 import { harvestPriceFactor } from './economy';
 import { LONDON_INSTRUMENTS } from './exchangeLondon';
+import { BERLIN_INSTRUMENTS } from './exchangeBerlin';
 import { INDIANA_INSTRUMENTS } from './exchangeIndiana';
 import { NEW_YORK_1853_INSTRUMENTS } from './exchangeNewYork1853';
 import { closelyHeld, fairPrice, recordDeal, type RailGameState, type RailNews } from './railGame';
-import { cur } from './money';
+import { coin } from './money';
 import { marketOf } from './era';
 
 // The wider market: what a man on Wall Street could buy besides railroad
@@ -96,7 +97,7 @@ const NEW_YORK: Instrument[] = [
 
   { id: 'gold', name: 'Gold, in the Gold Room', short: 'Gold', kind: 'commodity', sector: 'metals', unit: '$100 in gold coin', lot: 100, base: 150, path: [[1865, 150], [1866, 141], [1867, 138], [1869, 133], [1871, 112], [1873, 114], [1876, 111], [1878, 101], [1879, 100], [1880, 100]], vol: 0.03, depth: 800, blurb: 'What a hundred dollars in coin costs in greenbacks. It rises on every Union doubt and falls as the country nears paying its notes in specie.' },
   { id: 'wheat', name: 'Wheat, No. 2 spring at Chicago', short: 'Wheat', kind: 'commodity', sector: 'agriculture', unit: 'bushel', lot: 5000, base: 1.4, path: [[1865, 1.4], [1867, 2.0], [1869, 1.05], [1872, 1.2], [1874, 0.95], [1877, 1.25], [1880, 1.0]], vol: 0.06, trade: 0.3, depth: 250, blurb: 'The staple of the western roads. It follows the harvest here and the hunger of Europe.' },
-  { id: 'cotton', name: 'Cotton, middling uplands', short: 'Cotton', kind: 'commodity', sector: 'agriculture', unit: 'pound', lot: 50000, base: 0.68, path: [[1865, 0.68], [1866, 0.43], [1868, 0.25], [1870, 0.22], [1873, 0.18], [1876, 0.12], [1880, 0.115]], vol: 0.05, trade: 0.4, depth: 150, blurb: 'A hundred bales to the lot. The war price is going, and the South is planting again.' },
+  { id: 'cotton', name: 'Cotton, middling uplands', short: 'Cotton', kind: 'commodity', sector: 'agriculture', unit: 'pound', lot: 50000, base: 0.68, path: [[1865, 0.68], [1866, 0.43], [1868, 0.25], [1870, 0.22], [1873, 0.18], [1876, 0.12], [1880, 0.115], [1885, 0.1045], [1887, 0.102], [1890, 0.111], [1891, 0.086], [1892, 0.077], [1893, 0.083], [1894, 0.07]], vol: 0.05, trade: 0.4, depth: 150, blurb: 'A hundred bales to the lot. The war price is going, and the South is planting again.' },
   { id: 'petroleum', name: 'Petroleum, crude at the wells', short: 'Petroleum', kind: 'commodity', sector: 'energy', unit: 'barrel', lot: 1000, base: 6.5, path: [[1865, 6.5], [1867, 2.4], [1869, 5.6], [1871, 4.3], [1873, 1.8], [1876, 2.5], [1878, 1.2], [1880, 0.95]], vol: 0.1, trade: 0.3, depth: 120, blurb: 'Oil Creek, in Pennsylvania. Every new field breaks the price, and one Cleveland refiner is buying the rest.' },
   { id: 'pork', name: 'Mess pork at Chicago', short: 'Pork', kind: 'commodity', sector: 'agriculture', unit: 'barrel', lot: 250, base: 30, path: [[1865, 30], [1867, 21], [1870, 26], [1873, 15], [1876, 19], [1879, 10], [1880, 13]], vol: 0.06, trade: 0.4, depth: 200, blurb: 'The packers\' staple and the favorite of the corner-makers in the provision pit.' },
   { id: 'corn', name: 'Corn, No. 2 mixed at Chicago', short: 'Corn', kind: 'commodity', sector: 'agriculture', unit: 'bushel', lot: 5000, base: 0.85, path: [[1865, 0.85], [1867, 1.0], [1869, 0.7], [1872, 0.35], [1874, 0.6], [1876, 0.45], [1878, 0.35], [1880, 0.38]], vol: 0.07, trade: 0.3, depth: 300, blurb: 'Fed to hogs, shipped to Liverpool, burned for fuel in the bad years on the prairie. The biggest crop in the country.' },
@@ -108,7 +109,7 @@ const NEW_YORK: Instrument[] = [
 ];
 
 /** Every instrument of every scenario; a game deals only in its own (see instrumentsOf). */
-export const INSTRUMENTS: Instrument[] = [...NEW_YORK, ...LONDON_INSTRUMENTS, ...NEW_YORK_1853_INSTRUMENTS, ...INDIANA_INSTRUMENTS];
+export const INSTRUMENTS: Instrument[] = [...NEW_YORK, ...LONDON_INSTRUMENTS, ...NEW_YORK_1853_INSTRUMENTS, ...INDIANA_INSTRUMENTS, ...BERLIN_INSTRUMENTS];
 
 const TRUNK = 'trunk-lines-1865';
 
@@ -194,7 +195,7 @@ export function trueValue(state: RailGameState, i: Instrument): number {
       const [y1, v1] = p[k]!;
       v = v0 + ((v1 - v0) * (y - y0)) / (y1 - y0);
     }
-  } else if (i.drift) v = i.base * (1 + i.drift) ** Math.max(0, y - (i.scenario === 'railway-mania-1844' ? 1844 : 1865));
+  } else if (i.drift) v = i.base * (1 + i.drift) ** Math.max(0, y - (i.scenario === 'railway-mania-1844' || i.scenario === 'germany-1844' ? 1844 : 1865));
   // A big harvest cheapens the crop, a short one dears it.
   return v * (1 + (i.market ?? 0) * (state.market - 1)) * (1 + (i.trade ?? 0) * (state.economy - 1)) * harvestPriceFactor(state, i.id);
 }
@@ -320,12 +321,12 @@ export function tradeAsset(state: RailGameState, id: string, lots: number, news:
   // Your order leaves its mark on the quotation.
   printAsset(state, id, lots);
   const n = Math.abs(lots);
-  news.push({ kind: 'market', text: `You ${lots > 0 ? 'buy' : 'sell'} ${n.toLocaleString('en-US')} ${n === 1 ? 'lot' : 'lots'} of ${i.short} at ${quote(i, fill)}, ${cur()}${Math.round(Math.abs(sum)).toLocaleString('en-US')} in all.` });
+  news.push({ kind: 'market', text: `You ${lots > 0 ? 'buy' : 'sell'} ${n.toLocaleString('en-US')} ${n === 1 ? 'lot' : 'lots'} of ${i.short} at ${quote(i, fill)}, ${coin(Math.abs(sum))} in all.` });
 }
 
 /** A price as the tape prints it. */
 export function quote(i: Instrument, price: number): string {
-  return i.base < 10 ? `${cur()}${price.toFixed(i.base < 1 ? 3 : 2)}` : `${cur()}${price.toFixed(2)}`;
+  return i.base < 10 ? `${coin(price, i.base < 1 ? 3 : 2)}` : `${coin(price, 2)}`;
 }
 
 /** What your holding pays in a year. */
@@ -339,40 +340,54 @@ export function assetIncome(state: RailGameState): number {
 }
 
 /** Dated shocks, when history is on its own calendar. */
-const SHOCKS: { scenario?: string; year: number; month: number; id?: string; kind?: AssetKind; by: number; text: string }[] = [
-  { year: 1869, month: 9, id: 'gold', by: 0.2, text: 'Gold is run up to 162 in the Gold Room on Friday the 24th. The Treasury sells four millions at noon and the price breaks thirty points in a quarter of an hour.' },
+const SHOCKS: { scenario?: string; year: number; month: number; day?: number; id?: string; kind?: AssetKind; by: number; text: string }[] = [
+  { year: 1869, month: 9, day: 24, id: 'gold', by: 0.2, text: 'Gold is run up to 162 in the Gold Room on Friday the 24th. The Treasury sells four millions at noon and the price breaks thirty points in a quarter of an hour.' },
   { year: 1869, month: 10, id: 'gold', by: -0.17, text: 'The gold corner is over. Half of Broad Street cannot say what it owes.' },
-  { year: 1873, month: 9, kind: 'stock', by: -0.2, text: 'With Jay Cooke and Company closed, everything on the list is offered and nothing is bid.' },
-  { year: 1873, month: 9, id: 'us-520', by: -0.04, text: 'Even governments are sold to raise money.' },
-  { year: 1879, month: 1, id: 'gold', by: 0, text: 'The Treasury pays its notes in coin. Gold stands at par and the Gold Room has nothing left to deal in.' },
+  { year: 1873, month: 9, day: 20, kind: 'stock', by: -0.2, text: 'With Jay Cooke and Company closed, everything on the list is offered and nothing is bid.' },
+  { year: 1873, month: 9, day: 20, id: 'us-520', by: -0.04, text: 'Even governments are sold to raise money.' },
+  { year: 1879, month: 1, day: 2, id: 'gold', by: 0, text: 'The Treasury pays its notes in coin. Gold stands at par and the Gold Room has nothing left to deal in.' },
   { scenario: 'railway-mania-1844', year: 1845, month: 2, id: 'pennsylvania-5', by: 0.1, text: 'Pennsylvania pays its coupons again. The Reverend Sydney Smith is said to be selling.' },
-  { scenario: 'railway-mania-1844', year: 1847, month: 10, kind: 'stock', by: -0.12, text: 'The Bank will not discount on Consols. Everything on the list is offered in Capel Court and the jobbers will not make a price.' },
-  { scenario: 'railway-mania-1844', year: 1847, month: 10, id: 'gb-consols', by: -0.03, text: 'Consols touch seventy-nine. Men are selling the funds to meet their calls.' },
+  { scenario: 'railway-mania-1844', year: 1847, month: 10, day: 25, kind: 'stock', by: -0.12, text: 'The Bank will not discount on Consols. Everything on the list is offered in Capel Court and the jobbers will not make a price.' },
+  { scenario: 'railway-mania-1844', year: 1847, month: 10, day: 25, id: 'gb-consols', by: -0.03, text: 'Consols touch seventy-nine. Men are selling the funds to meet their calls.' },
   { scenario: 'railway-mania-1844', year: 1848, month: 3, id: 'french-rentes', by: -0.15, text: 'The King of the French has fled to England as plain Mr. Smith. The Bourse is shut for a week, and the Rentes open at fifty when it is not.' },
+  { scenario: 'germany-1844', year: 1846, month: 2, id: 'de-polish', by: -0.06, text: 'There is a rising in Cracow, and the peasants of Galicia are killing their landlords. Polish bonds are sold in Berlin and Breslau at whatever they will bring.' },
+  { scenario: 'germany-1844', year: 1848, month: 3, day: 18, kind: 'stock', by: -0.15, text: 'With barricades in the Breite Strasse the Berlin Exchange does no business at all. When it opens nobody bids.' },
+  { scenario: 'germany-1844', year: 1848, month: 3, day: 18, id: 'de-metalliques', by: -0.25, text: 'Prince Metternich has fled Vienna in a laundry cart. Frankfurt, which holds more Metalliques than anyone, sells them at half what it gave.' },
+  { scenario: 'germany-1844', year: 1857, month: 11, day: 23, kind: 'stock', by: -0.12, text: 'Hamburg has stopped paying. In Berlin the new banks\' shares are offered from the opening bell and there are no takers.' },
+  { scenario: 'germany-1844', year: 1859, month: 4, day: 29, id: 'de-metalliques', by: -0.25, text: 'The Austrians have crossed into Piedmont and mean to fight France. Metalliques fall to a quarter of their face.' },
 ];
 
-const BLACK_FRIDAY_SHOCK = 'exchange-shock:gold:1869-9';
-const processedShock = (state: RailGameState, s: typeof SHOCKS[number]) =>
-  s === SHOCKS[0] && state.events.includes(BLACK_FRIDAY_SHOCK);
+const shockKey = (s: typeof SHOCKS[number]) => `exchange-shock:${s.id ?? s.kind}:${s.year}-${s.month}`;
+const processedShock = (state: RailGameState, s: typeof SHOCKS[number]) => s.day !== undefined && state.events.includes(shockKey(s));
+/** Whether the Exchange follows history: always, but in a sandbox played by the dice or on a moved calendar. */
+const onHistory = (state: RailGameState) => (!state.sandbox || state.sandbox.history) && !(state.sandbox?.shift ?? 0);
 
-/** Commit the gold quotation and its bulletin together on Black Friday.
- * A ledger entry prevents the monthly residual from applying the shock again. */
-export function blackFridayGold(state: RailGameState, news: RailNews[]): void {
-  const s = SHOCKS[0]!;
-  if (processedShock(state, s)) return;
-  const i = instrumentsOf(state).find(i => i.id === s.id);
-  if (!i) return;
+/** The shocks that fall today and have not yet struck. */
+export function shocksToday(state: RailGameState): typeof SHOCKS {
+  if (!onHistory(state)) return [];
+  return SHOCKS.filter((s) => s.year === state.year && s.month === state.month && s.day === state.clock.day &&
+    (s.scenario ?? TRUNK) === marketOf(state.scenarioId) && !processedShock(state, s) && instrumentsOf(state).some((i) => (s.id ? s.id === i.id : s.kind === i.kind)));
+}
+
+/** Strike today's shocks: the quotations and their bulletins together, booked so the month's end does not strike again. Mutates the state. */
+export function datedShocks(state: RailGameState, news: RailNews[]): void {
+  const today = shocksToday(state);
+  if (!today.length) return;
   const x = (state.exchange = structuredClone(exchangeOf(state)));
   delete x.tapes;
-  const p = x.prices[i.id] ?? trueValue(state, i);
-  x.prices[i.id] = Math.max(i.base * 0.02, tick(i, p * (1 + s.by)));
-  state.events.push(BLACK_FRIDAY_SHOCK);
-  news.push({ kind: 'market', text: s.text });
+  for (const s of today) {
+    for (const i of instrumentsOf(state)) {
+      if (s.id ? s.id !== i.id : s.kind !== i.kind) continue;
+      x.prices[i.id] = Math.max(i.base * 0.02, tick(i, (x.prices[i.id] ?? trueValue(state, i)) * (1 + s.by)));
+    }
+    state.events.push(shockKey(s));
+    news.push({ kind: 'market', text: s.text });
+  }
 }
 
 /** The Exchange's scheduled shocks not yet committed this month. */
 export function shocksDue(state: RailGameState): string[] {
-  if (!((!state.sandbox || state.sandbox.history) && !(state.sandbox?.shift ?? 0))) return [];
+  if (!onHistory(state)) return [];
   return SHOCKS.filter((s) => (s.scenario ?? TRUNK) === marketOf(state.scenarioId) && s.year === state.year && s.month === state.month && s.by !== 0 && !processedShock(state, s)).map((s) => s.text);
 }
 
@@ -410,7 +425,7 @@ export function exchangeMonth(state: RailGameState, news: RailNews[]): void {
   const x = (state.exchange = structuredClone(exchangeOf(state)));
   delete x.tapes;
   const wild = state.sandbox?.volatility ?? 1;
-  const history = (!state.sandbox || state.sandbox.history) && !(state.sandbox?.shift ?? 0);
+  const history = onHistory(state);
   for (const i of instrumentsOf(state)) if (weekly(i)) for (let w = x.week ?? 0; w < WEEKS - 1; w++) x.prices[i.id] = weekStep(state, x, i, w);
   x.week = 0;
   const here = instrumentsOf(state);
@@ -431,7 +446,7 @@ export function exchangeMonth(state: RailGameState, news: RailNews[]): void {
     const paid = assetIncome(state) / 2;
     if (paid > 0) {
       state.cash += paid;
-      news.push({ kind: 'dividend', text: `Coupons and dividends on what you hold outside the railroads come to ${cur()}${Math.round(paid).toLocaleString('en-US')} this half year.` });
+      news.push({ kind: 'dividend', text: `Coupons and dividends on what you hold outside the railroads come to ${coin(paid)} this half year.` });
     }
   }
 }
@@ -477,6 +492,6 @@ export function fundamentals(state: RailGameState, i: Instrument): Fundamentals 
 export function lotWords(i: Instrument): string {
   const n = i.lot.toLocaleString('en-US');
   if (i.kind === 'government' || i.kind === 'corporate') return `${n} bonds`;
-  if (i.id === 'gold') return `${cur()}${(i.lot * 100).toLocaleString('en-US')} in coin`;
+  if (i.id === 'gold') return `${coin(i.lot * 100)} in coin`;
   return `${n} ${i.unit}s`;
 }

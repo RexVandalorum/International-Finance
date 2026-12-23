@@ -8,7 +8,7 @@ import { loanRate } from './loans';
 import { assetIncome, defaulted, exchangeOf, exchangeWorth, instrument, KIND_LABEL } from './exchange';
 import { SHORT_FEE } from './street';
 import { railShortFee } from './railShort';
-import { cur } from './money';
+import { coin } from './money';
 import { routeMiles } from './network';
 import { householdLines, possessionsValue, upkeep } from './personal';
 import { agentName, agentSalary, DETECTIVES, PRESS_MEN } from './agents';
@@ -129,8 +129,9 @@ function sums(rows: { gross: number; expenses: number; interest: number; net: nu
 /** An occurrence-based view for the report, not a second news archive.
  * The live Gazette remains grouped by arrival. A close notice delivered on
  * the first belongs in the just-ended report, once it has actually arrived. */
-export function reportNewsPeriods(state: RailGameState, months: number): RailGameState['archive'] {
+export function reportNewsPeriods(state: RailGameState, months: number, includeCurrent = false): RailGameState['archive'] {
   const periods = state.archive.slice(0, months).map(m => ({ year: m.year, month: m.month, items: [] as RailNews[] }));
+  if (includeCurrent && !periods.some(p=>samePeriod(p,state))) periods.unshift({year:state.year,month:state.month,items:[]});
   const byPeriod = new Map(periods.map(p => [periodIndex(p), p]));
   const ids = new Set<string>();
   for (const m of [...state.archive].reverse().concat([{ year: state.year, month: state.month, items: state.news }])) {
@@ -161,6 +162,63 @@ export function freezeReports(state: RailGameState): void {
   if (!state.monthClose) return;
   state.monthClose.reports = structuredClone({ '1': computeReport(state, 1, true), '3': computeReport(state, 3, true), '12': computeReport(state, 12, true) });
 }
+/** Live portfolio and closed reports use the same valuation rules. */
+export function currentPositions(state:RailGameState, n:number):Report['positions'] {
+  const {network}=worldOf(state);
+  const x=exchangeOf(state);
+  const held: Report['positions'] = [
+    ...Object.entries(state.holdings).filter(([, k]) => k > 0).map(([id, k]) => {
+      const c = state.companies[id]!;
+      const avg = averageCost(state, id);
+      const priceBefore = c.priceHistory.at(-1 - n) ?? c.priceHistory[0] ?? c.price;
+      return {
+        name: network.railroads.get(id)?.short ?? id, qty: `${k.toLocaleString('en-US')} shares`, value: k * c.price, income: k * c.dividend, railroad: id,
+        kind: 'Railroad shares', units: k, price: c.price, priceBefore, ...(avg !== undefined ? { cost: avg * k } : {}),
+      };
+    }),
+    ...Object.entries(x.held).filter(([, lots]) => lots > 0).map(([id, lots]) => {
+      const i = instrument(id)!;
+      const price = x.prices[id] ?? 0;
+      const h = x.history[id] ?? [];
+      const priceBefore = h.at(-1 - n) ?? h[0] ?? price;
+      return {
+        name: i.short, qty: `${lots.toLocaleString('en-US')} ${lots === 1 ? 'lot' : 'lots'}`, value: lots * i.lot * price, income: lots * i.lot * (i.income ?? 0), cost: x.cost[id] ?? 0,
+        asset: id, kind: KIND_LABEL[i.kind], units: lots, price, priceBefore,
+      };
+    }),
+    ...Object.entries(state.bondsHeld ?? {}).filter(([, h]) => h.face > 0).map(([id, h]) => {
+      const c = state.companies[id];
+      const price = bondQuote(state, id) * 100;
+      const income = c && c.receivership === 0 && c.bonds > 0 ? h.face * (c.bondInterest / c.bonds) : 0;
+      return {
+        name: `${network.railroads.get(id)?.short ?? id} bonds`, qty: `${coin(h.face)} face`, value: (h.face * price) / 100, income, cost: h.cost, railroad: id,
+        kind: 'Railroad bonds', units: h.face, price, priceBefore: price,
+      };
+    }),
+    // Shorts: worth minus what buying them back would cost, against what the sale brought; their income is owed, not paid.
+    ...Object.entries(state.railShorts ?? {}).filter(([id, p]) => p.shares > 0 && state.companies[id]).map(([id, p]) => {
+      const c = state.companies[id]!;
+      const priceBefore = c.priceHistory.at(-1 - n) ?? c.priceHistory[0] ?? c.price;
+      return {
+        name: network.railroads.get(id)?.short ?? id, qty: `${p.shares.toLocaleString('en-US')} shares`, value: -p.shares * c.price, income: -p.shares * (c.dividend ?? 0), cost: -p.proceeds, railroad: id,
+        kind: 'Railroad shares', units: p.shares, price: c.price, priceBefore, short: true,
+      };
+    }),
+    ...Object.entries(x.short ?? {}).filter(([id, p]) => p.lots > 0 && instrument(id)).map(([id, p]) => {
+      const i = instrument(id)!;
+      const price = x.prices[id] ?? i.base;
+      const h = x.history[id] ?? [];
+      const priceBefore = h.at(-1 - n) ?? h[0] ?? price;
+      return {
+        name: i.short, qty: `${p.lots.toLocaleString('en-US')} ${p.lots === 1 ? 'lot' : 'lots'}`, value: -p.lots * i.lot * price, income: i.income && !defaulted(state, i) ? -p.lots * i.lot * i.income : 0, cost: -p.proceeds,
+        asset: id, kind: KIND_LABEL[i.kind], units: p.lots, price, priceBefore, short: true,
+      };
+    }),
+  ];
+  const positions = held.sort((a, b) => Number(!!a.short) - Number(!!b.short) || Math.abs(b.value) - Math.abs(a.value));
+  return positions;
+}
+
 function computeReport(state: RailGameState, months: number, frozen = false): Report {
   const { network } = worldOf(state);
   const n = Math.max(1, Math.min(months, state.archive.length || 1));
@@ -218,56 +276,7 @@ function computeReport(state: RailGameState, months: number, frozen = false): Re
       };
     });
   const x = exchangeOf(state);
-  const held: Report['positions'] = [
-    ...Object.entries(state.holdings).filter(([, k]) => k > 0).map(([id, k]) => {
-      const c = state.companies[id]!;
-      const avg = averageCost(state, id);
-      const priceBefore = c.priceHistory.at(-1 - n) ?? c.priceHistory[0] ?? c.price;
-      return {
-        name: network.railroads.get(id)?.short ?? id, qty: `${k.toLocaleString('en-US')} shares`, value: k * c.price, income: k * c.dividend, railroad: id,
-        kind: 'Railroad shares', units: k, price: c.price, priceBefore, ...(avg !== undefined ? { cost: avg * k } : {}),
-      };
-    }),
-    ...Object.entries(x.held).filter(([, lots]) => lots > 0).map(([id, lots]) => {
-      const i = instrument(id)!;
-      const price = x.prices[id] ?? 0;
-      const h = x.history[id] ?? [];
-      const priceBefore = h.at(-1 - n) ?? h[0] ?? price;
-      return {
-        name: i.short, qty: `${lots.toLocaleString('en-US')} ${lots === 1 ? 'lot' : 'lots'}`, value: lots * i.lot * price, income: lots * i.lot * (i.income ?? 0), cost: x.cost[id] ?? 0,
-        asset: id, kind: KIND_LABEL[i.kind], units: lots, price, priceBefore,
-      };
-    }),
-    ...Object.entries(state.bondsHeld ?? {}).filter(([, h]) => h.face > 0).map(([id, h]) => {
-      const c = state.companies[id];
-      const price = bondQuote(state, id) * 100;
-      const income = c && c.receivership === 0 && c.bonds > 0 ? h.face * (c.bondInterest / c.bonds) : 0;
-      return {
-        name: `${network.railroads.get(id)?.short ?? id} bonds`, qty: `${cur()}${Math.round(h.face).toLocaleString('en-US')} face`, value: (h.face * price) / 100, income, cost: h.cost, railroad: id,
-        kind: 'Railroad bonds', units: h.face, price, priceBefore: price,
-      };
-    }),
-    // Shorts: worth minus what buying them back would cost, against what the sale brought; their income is owed, not paid.
-    ...Object.entries(state.railShorts ?? {}).filter(([id, p]) => p.shares > 0 && state.companies[id]).map(([id, p]) => {
-      const c = state.companies[id]!;
-      const priceBefore = c.priceHistory.at(-1 - n) ?? c.priceHistory[0] ?? c.price;
-      return {
-        name: network.railroads.get(id)?.short ?? id, qty: `${p.shares.toLocaleString('en-US')} shares`, value: -p.shares * c.price, income: -p.shares * (c.dividend ?? 0), cost: -p.proceeds, railroad: id,
-        kind: 'Railroad shares', units: p.shares, price: c.price, priceBefore, short: true,
-      };
-    }),
-    ...Object.entries(x.short ?? {}).filter(([id, p]) => p.lots > 0 && instrument(id)).map(([id, p]) => {
-      const i = instrument(id)!;
-      const price = x.prices[id] ?? i.base;
-      const h = x.history[id] ?? [];
-      const priceBefore = h.at(-1 - n) ?? h[0] ?? price;
-      return {
-        name: i.short, qty: `${p.lots.toLocaleString('en-US')} ${p.lots === 1 ? 'lot' : 'lots'}`, value: -p.lots * i.lot * price, income: i.income && !defaulted(state, i) ? -p.lots * i.lot * i.income : 0, cost: -p.proceeds,
-        asset: id, kind: KIND_LABEL[i.kind], units: p.lots, price, priceBefore, short: true,
-      };
-    }),
-  ];
-  const positions = held.sort((a, b) => Number(!!a.short) - Number(!!b.short) || Math.abs(b.value) - Math.abs(a.value));
+  const positions=currentPositions(state,n);
   const shareDividends = Object.entries(state.holdings).reduce((s, [id, k]) => s + k * (state.companies[id]?.dividend ?? 0), 0);
   // What your shorts cost: the loan of the paper, and the income it pays, which you owe its lender.
   let shortFees = 0;
@@ -289,7 +298,7 @@ function computeReport(state: RailGameState, months: number, frozen = false): Re
     { label: 'Coupons and dividends on the Exchange', amount: assetIncome(state) },
     ...(bondsIncome(state) > 0 ? [{ label: 'Coupons on railroad bonds', amount: bondsIncome(state) }] : []),
     ...(loansOutIncome(state) > 0 ? [{ label: 'Interest on money you have lent', amount: loansOutIncome(state) }] : []),
-    ...(upkeep(state) > 0 ? [{ label: `The household, ${cur()}${Math.round(upkeep(state)).toLocaleString('en-US')} a month`, amount: -upkeep(state) * 12 }] : []),
+    ...(upkeep(state) > 0 ? [{ label: `The household, ${coin(upkeep(state))} a month`, amount: -upkeep(state) * 12 }] : []),
     ...(shortFees > 0 ? [{ label: 'The loan of what you have sold short', amount: -shortFees }] : []),
     ...(shortOwed > 0 ? [{ label: 'Dividends and coupons owed on your shorts', amount: -shortOwed }] : []),
     ...((state.marginLoan ?? 0) > 0 ? [{ label: 'Interest to your broker', amount: -(state.marginLoan ?? 0) * callRate(state) }] : []),

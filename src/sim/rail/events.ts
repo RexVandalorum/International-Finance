@@ -1,14 +1,17 @@
 import { overloadShare, segmentDensity } from './operations';
 import { strikeTrait } from './traits';
-import { aggrieved, GROUP_LABEL, GROUP_LABEL_GB, groupPay, laborWreckFactor, scheduleBroken, strikeLength, unionStrikeFactor } from './labor';
-import { isMania } from './era';
+import { aggrieved, groupLabels, groupPay, laborWreckFactor, scheduleBroken, strikeLength, unionStrikeFactor } from './labor';
+import { isSouth, nationOf } from './era';
 import { strikeFactor } from './works';
 import { Rng } from '../rng';
-import { datedPilot } from './chronology';
+import { datedPlay } from './chronology';
+import { datedShocks, shocksToday } from './exchange';
+import { historyDay } from './historyDays';
 import { PLAYER } from './control';
 import { hash, wageLevel, wagePressure, wreckFactor } from './executives';
 import { plantOf, worldOf, type RailGameState, type RailNews } from './railGame';
-import { cur } from './money';
+import { coin } from './money';
+import { GERMAN_TIMELINE } from './eventsGermany';
 import { INDIANA_TIMELINE } from './eventsIndiana';
 import { NATIONAL_TIMELINE } from './eventsNational';
 import { NEW_YORK_TIMELINE, SHARED_WITH_NEW_YORK } from './eventsNewYork1853';
@@ -115,7 +118,7 @@ const PACIFIC_TIMELINE: TimelineEvent[] = [
         c.treasury -= due;
         paid += due;
       }
-      news.push({ kind: 'politics', text: `Congress passes the Thurman Act. The Pacific roads must pay a quarter of their net earnings into a sinking fund against the government bonds. They pay ${cur()}${Math.round(paid).toLocaleString('en-US')} into it this year.` });
+      news.push({ kind: 'politics', text: `Congress passes the Thurman Act. The Pacific roads must pay a quarter of their net earnings into a sinking fund against the government bonds. They pay ${coin(paid)} into it this year.` });
     },
   },
 ];
@@ -264,7 +267,7 @@ const TIMELINE: TimelineEvent[] = [
       s.baronCash[raider[0]] = (s.baronCash[raider[0]] ?? 0) - cost;
       erie.price = Math.max(2, Math.round(erie.price * 0.8 * 8) / 8);
       delete s.raids[raider[0]];
-      news.push({ kind: 'event', text: `The Erie War. The Erie's directors print ${n.toLocaleString('en-US')} new shares through convertible bonds and sell them into the buying. They flee to Jersey City with ${cur()}${Math.round(cost / 1e6)} million and a bought judge on each side of the Hudson.` });
+      news.push({ kind: 'event', text: `The Erie War. The Erie's directors print ${n.toLocaleString('en-US')} new shares through convertible bonds and sell them into the buying. They flee to Jersey City with ${coin(cost / 1e6)} million and a bought judge on each side of the Hudson.` });
     },
   },
   {
@@ -364,6 +367,7 @@ const TIMELINE: TimelineEvent[] = [
     },
   },
   ...MANIA_TIMELINE,
+  ...GERMAN_TIMELINE,
   ...INDIANA_TIMELINE,
   ...NEW_YORK_TIMELINE,
   ...PACIFIC_TIMELINE,
@@ -372,27 +376,29 @@ const TIMELINE: TimelineEvent[] = [
 /** The scenarios that see an event: its own, the ones it names, and New York for the trunk line events it shares. */
 const seenIn = (e: TimelineEvent, here: string) => (e.scenario ?? 'trunk-lines-1865') === here || !!e.also?.includes(here) || (here === 'ny-central-1853' && !e.scenario && SHARED_WITH_NEW_YORK.includes(e.id));
 
-/** The events a game's history holds: its map's own, and in a sandbox the country's besides, where the map tells no version of them. */
-const historyCache = new Map<string, { id: string; year: number; month: number; run: (s: RailGameState, n: RailNews[]) => void }[]>();
-function historyOf(state: RailGameState): { id: string; year: number; month: number; run: (s: RailGameState, n: RailNews[]) => void }[] {
+/** The events a game's history holds: its map's own, and in a sandbox or in the South, which has none, the country's besides, where the map tells no version of them. */
+type Dated = Pick<TimelineEvent, 'id' | 'year' | 'month' | 'run'> & { day?: number };
+const historyCache = new Map<string, Dated[]>();
+function historyOf(state: RailGameState): Dated[] {
   const here = worldOf(state).scenario.id;
   const key = `${here}|${state.sandbox ? 'sb' : ''}`;
   let list = historyCache.get(key);
   if (!list) {
     const own = TIMELINE.filter((e) => seenIn(e, here));
     const ids = new Set(own.map((e) => e.id));
-    list = state.sandbox && !isMania(here) ? [...own, ...NATIONAL_TIMELINE.filter((e) => !e.covers?.some((id) => ids.has(id)))] : own;
+    const all: Dated[] = (state.sandbox || isSouth(here)) && nationOf(here) === 'us' ? [...own, ...NATIONAL_TIMELINE.filter((e) => !e.covers?.some((id) => ids.has(id)))] : own;
+    list = all.map((e) => ({ ...e, day: historyDay(here, e.id) }));
     historyCache.set(key, list);
   }
   return list;
 }
 
-/** Fire this month's historical events. */
-export function timeline(state: RailGameState, news: RailNews[], only?: string): void {
+/** Fire this month's historical events not yet fired, or only those that fall on a day of it. */
+export function timeline(state: RailGameState, news: RailNews[], day?: number): void {
   // A sandbox may be played with the dice's history in place of the calendar's.
   if (state.sandbox && !state.sandbox.history) return;
   for (const e of historyOf(state)) {
-    if ((!only || e.id === only) && e.year === state.year && e.month === state.month && !state.events.includes(e.id)) {
+    if ((day === undefined || e.day === day) && e.year === state.year && e.month === state.month && !state.events.includes(e.id)) {
       state.events.push(e.id);
       e.run(state, news);
     }
@@ -430,15 +436,21 @@ export function strikeChance(state: RailGameState): number {
   return 0.015 + (state.economy < 0.95 ? 0.02 : 0);
 }
 
-/** Pilot: Black Friday's date is already explicit in the exchange's own
- * historical copy. Other month-only entries keep their original settlement. */
-export function blackFridayDue(state: RailGameState): boolean {
-  return datedPilot(state) && state.year === 1869 && state.month === 9 && state.clock.day === 24
-    && !state.events.includes('black-friday');
+/** Whether history has something for today: an event, or a shock on the Exchange. */
+export function historyDue(state: RailGameState): boolean {
+  if (!datedPlay(state) || (state.sandbox && !state.sandbox.history)) return false;
+  const { year, month, clock } = state;
+  return historyOf(state).some((e) => e.year === year && e.month === month && e.day === clock.day && !state.events.includes(e.id)) || shocksToday(state).length > 0;
+}
+
+/** Today's history: the events, then what they do to the Exchange. Each is booked, so the month's end does not repeat it. */
+export function historyToday(state: RailGameState, news: RailNews[]): void {
+  timeline(state, news, state.clock.day);
+  datedShocks(state, news);
 }
 
 export function strikeReviewDue(state: RailGameState): boolean {
-  return datedPilot(state) && state.clock.day === 15 && !state.clock.strikeReviewed;
+  return datedPlay(state) && state.clock.day === 15 && !state.clock.strikeReviewed;
 }
 
 /** The original monthly probability and duration, shared by both paths. */
@@ -449,7 +461,7 @@ export function assessWageStrike(state: RailGameState, id: string, rng: Rng, new
       || !rng.chance(strikeChance(state) * strikeFactor(state, id) * strikeTrait(state) * wagePressure(c) * unionStrikeFactor(c, state))) return;
   c.strike = Math.max(1, 2 + Math.floor(rng.next() * 3) + strikeLength(c));
   const g = aggrieved(c);
-  const who = (isMania(state.scenarioId) ? GROUP_LABEL_GB : GROUP_LABEL)[g].toLowerCase();
+  const who = groupLabels(state.scenarioId)[g].toLowerCase();
   const why = scheduleBroken(c) ? 'the broken schedule' : groupPay(c, g) < -0.02 ? (wageLevel(c) < -0.02 ? 'the wage cut' : 'their pay, cut below the rest') : 'the way they are worked';
   news.push({ pop: 'strike', kind: 'event', railroad: id, text: `The ${who} strike on your ${rr.short} over ${why}, and the rest come out with them. Trains are stopped all along the line.${(c.unions ?? 'tolerate') === 'blacklist' ? ' With every leader on the blacklist, the men have nothing to lose and dig in.' : ''}` });
 }
@@ -474,7 +486,7 @@ export function accidents(state: RailGameState, rng: Rng, news: RailNews[]): voi
     if (c.strike && c.strike > 0) {
       c.strike -= 1;
       if (c.strike === 0 && c.controller === PLAYER) news.push({ kind: 'event', text: `The strike on your ${rr.short} peters out and the men drift back to work.` });
-    } else if (!(datedPilot(state) && state.clock.strikeReviewed)) {
+    } else if (!state.clock.strikeReviewed) {
       assessWageStrike(state, id, rng, news);
     }
     // Too many trains on one track make for missed meets and head-on collisions.
@@ -484,7 +496,7 @@ export function accidents(state: RailGameState, rng: Rng, news: RailNews[]): voi
       const load = (s: Parameters<typeof segmentDensity>[2]) => segmentDensity(state.density, id, s);
       const crowded = rr.segments.filter((s) => !s.double).sort((a, b) => load(b) - load(a))[0] ?? rr.segments[0]!;
       const yours = c.controller === PLAYER ? 'your ' : 'the ';
-      news.push({ ...(c.controller === PLAYER ? { pop: 'wreck' as const } : {}), kind: 'event', railroad: id, text: `A head-on collision on ${yours}${rr.short} between ${network.cities.get(crowded.from)!.name} and ${network.cities.get(crowded.to)!.name}. Two trains met on the single track where a meet order went astray. Damages cost ${cur()}${cost.toLocaleString('en-US')}.` });
+      news.push({ ...(c.controller === PLAYER ? { pop: 'wreck' as const } : {}), kind: 'event', railroad: id, text: `A head-on collision on ${yours}${rr.short} between ${network.cities.get(crowded.from)!.name} and ${network.cities.get(crowded.to)!.name}. Two trains met on the single track where a meet order went astray. Damages cost ${coin(cost)}.` });
       if (c.controller === PLAYER) state.notoriety = Math.min(100, state.notoriety + 3);
     } else if (rr.segments.length && rng.chance(wreckChance(c.condition) * wreckFactor(c) * laborWreckFactor(c))) {
       const cost = Math.round((50_000 + rng.next() * 100_000) / 1000) * 1000;
@@ -492,7 +504,7 @@ export function accidents(state: RailGameState, rng: Rng, news: RailNews[]): voi
       const seg = rr.segments[Math.floor(rng.next() * rr.segments.length)]!;
       const where = network.cities.get(rng.chance(0.5) ? seg.from : seg.to)!.name;
       const yours = c.controller === PLAYER ? 'your ' : 'the ';
-      news.push({ ...(c.controller === PLAYER ? { pop: 'wreck' as const } : {}), kind: 'event', text: `A wreck on ${yours}${rr.short} near ${where}. Rotten ties spread the rails under an express. Damages and repairs cost ${cur()}${cost.toLocaleString('en-US')}.` });
+      news.push({ ...(c.controller === PLAYER ? { pop: 'wreck' as const } : {}), kind: 'event', text: `A wreck on ${yours}${rr.short} near ${where}. Rotten ties spread the rails under an express. Damages and repairs cost ${coin(cost)}.` });
       if (c.controller === PLAYER) state.notoriety = Math.min(100, state.notoriety + 3);
       // Men killed on a road that skimps on safety do not go quietly back to work.
       if (c.controller === PLAYER && wreckFactor(c) >= 1.25 && !(c.strike ?? 0) && hash(`${state.seed}|${id}|${state.year}|${state.month}|walkout`) < INJURY_STRIKE) {

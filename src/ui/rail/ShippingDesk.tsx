@@ -12,6 +12,7 @@ import { formatDollars, formatDollarsCompact } from '../format';
 import { Tile } from './FinanceTab';
 import { Segmented } from './IndustryDesk';
 import { Help, Icon, type IconName } from './Icons';
+import { CoinInput } from './CoinInput';
 
 const KIND_COLOR: Record<LineKind, string> = { river: '#7a5230', lake: '#2f6f8f', ocean: '#1f3f6b', ferry: '#6b6b2f' };
 const pct = (x: number) => `${Math.round(x * 100)}%`;
@@ -156,7 +157,7 @@ export function FoundLine({ network, game, act, kind, setKind, home, setHome, on
               )}
               <div className="desk-row">
                 <span data-tip="Paid in from your cash. The line buys its first boat from it and keeps the rest as its working treasury.">Capital</span>
-                <input type="number" min={boatCost} step={5000} value={myCapital} aria-label="Capital to pay in" onChange={(e) => setCapital(Math.max(0, Math.round(Number(e.target.value) || 0)))} />
+                <CoinInput min={boatCost} step={5000} value={myCapital} aria-label="Capital to pay in" onSum={(n) => setCapital(Math.max(0, Math.round(n || 0)))} />
               </div>
               <div className="found-row">
                 <input aria-label="Name of the line" value={name} maxLength={48} placeholder={defaultLineName(kind, homeName)} onChange={(e) => setName(e.target.value)} />
@@ -387,7 +388,7 @@ function PayIn({ game, act, line: l }: { game: RailGameState; act: (a: RailActio
   const ok = amount > 0 && amount <= game.cash;
   return (
     <div className="found-row">
-      <input type="number" min={1000} step={5000} value={amount} aria-label="Capital to pay in" onChange={(e) => setAmount(Math.max(0, Math.round(Number(e.target.value) || 0)))} />
+      <CoinInput min={1000} step={5000} value={amount} aria-label="Capital to pay in" onSum={(n) => setAmount(Math.max(0, Math.round(n || 0)))} />
       <button className="secondary" disabled={!ok} data-tip={ok ? 'Pay more of your cash into the line\'s treasury' : 'You have not the cash'} onClick={() => act({ type: 'linePayIn', id: l.id, amount })}>Pay in</button>
     </div>
   );
@@ -422,7 +423,7 @@ function LineBonds({ game, act, line: l }: { game: RailGameState; act: (a: RailA
       )}
       {room >= 1000 ? (
         <div className="found-row">
-          <input type="number" min={1000} max={room} step={5000} value={take} aria-label="Bonds to sell" onChange={(e) => setAmount(Math.max(0, Math.round(Number(e.target.value) || 0)))} />
+          <CoinInput min={1000} max={room} step={5000} value={take} aria-label="Bonds to sell" onSum={(n) => setAmount(Math.max(0, Math.round(n || 0)))} />
           <select aria-label="Term" value={years} onChange={(e) => setYears(Number(e.target.value))}>
             {LINE_BOND_YEARS.map((y) => <option key={y} value={y}>{y} years</option>)}
           </select>

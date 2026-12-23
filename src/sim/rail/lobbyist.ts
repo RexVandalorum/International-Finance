@@ -1,3 +1,4 @@
+import { GERMAN_LOBBYISTS, GERMAN_PRESETS, GERMAN_WORDS } from './germanPolitics';
 import { priced } from './prices';
 import { legalChance } from './difficulty';
 import type { Rng } from '../rng';
@@ -7,12 +8,12 @@ import { offence } from './legal';
 import { bringOff, GAIN_ORDER, GAINS, gainApplies, hasGain, NEIGHBORS, playerStates, type GainKind } from './lobbying';
 import { AID_ACT_MONTHS, aidActPays, aidActPerMile, CONGRESS, effectiveMood, LEGISLATURES } from './politics';
 import { charterSupport } from './charters';
-import { isMania, isPacific, isSouth, onEra, refill } from './era';
+import { isMania, isPacific, isSouth, onEra, refill, inNation, isGermany } from './era';
 import { southLobbyists } from './south';
 import { westLobbyists } from './west';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 import { lobbyTrait } from './traits';
-import { cur } from './money';
+import { coin } from './money';
 import { ANTI_PASS_FACTOR, billBefore, billTitle, leanStateBills, wantOf } from './stateBills';
 
 // The lobbyist. You hire a man, pay his salary, and give him a monthly
@@ -20,7 +21,8 @@ import { ANTI_PASS_FACTOR, billBefore, billTitle, leanStateBills, wantOf } from 
 // spends in a place, and the better his friends there, the more he gets
 // done on his own. Special projects are errands you pay for on top.
 
-export type LobbyistId = 'ward' | 'weed' | 'hanley' | 'beckwith' | 'pruitt' | 'doyle' | 'dyson' | 'hooper' | 'macrae' | 'lloyd' | 'quill' | 'tapper';
+export type LobbyistId = 'ward' | 'weed' | 'hanley' | 'beckwith' | 'pruitt' | 'doyle' | 'dyson' | 'hooper' | 'macrae' | 'lloyd' | 'quill' | 'tapper'
+  | 'wentzel' | 'brabeck' | 'haller' | 'oehme' | 'spatz';
 
 export interface Lobbyist {
   id: LobbyistId;
@@ -150,9 +152,9 @@ const BRITISH_PRESETS: typeof PRESETS = {
 };
 
 onEra((id) => {
-  refill(LOBBYISTS, (isMania(id) ? BRITISH_LOBBYISTS : isPacific(id) ? westLobbyists(AMERICAN_LOBBYISTS) : isSouth(id) ? southLobbyists(AMERICAN_LOBBYISTS) : AMERICAN_LOBBYISTS) as Record<LobbyistId, Lobbyist>);
-  refill(LOBBYIST_ORDER, isMania(id) ? BRITISH_ORDER : AMERICAN_ORDER);
-  refill(PRESETS, isMania(id) ? BRITISH_PRESETS : AMERICAN_PRESETS);
+  refill(LOBBYISTS, (isMania(id) ? BRITISH_LOBBYISTS : isGermany(id) ? GERMAN_LOBBYISTS : isPacific(id) ? westLobbyists(AMERICAN_LOBBYISTS) : isSouth(id) ? southLobbyists(AMERICAN_LOBBYISTS) : AMERICAN_LOBBYISTS) as Record<LobbyistId, Lobbyist>);
+  refill(LOBBYIST_ORDER, inNation(id, AMERICAN_ORDER, BRITISH_ORDER, Object.keys(GERMAN_LOBBYISTS) as LobbyistId[]));
+  refill(PRESETS, inNation(id, AMERICAN_PRESETS, BRITISH_PRESETS, GERMAN_PRESETS));
 });
 
 export function hired(state: RailGameState): Lobbyist | undefined {
@@ -364,7 +366,7 @@ const BRITISH_WORDS: Partial<Record<ProjectKind, { label: string; blurb: string 
   buyVotes: { label: 'Buy votes on a bill', blurb: 'He buys members to swing a bill before Parliament your way.' },
 };
 onEra((id) => {
-  const words = isMania(id) ? BRITISH_WORDS : {};
+  const words = inNation<Partial<Record<ProjectKind, { label: string; blurb: string }>>>(id, {}, BRITISH_WORDS, GERMAN_WORDS);
   for (const k of PROJECT_ORDER) PROJECTS[k] = { ...AMERICAN_PROJECTS[k], ...(words[k] ?? {}) };
 });
 
@@ -409,7 +411,7 @@ export function projectProblem(state: RailGameState, o: ProjectOrder): string | 
   const spec = PROJECTS[o.kind];
   const info = LEGISLATURES[o.state];
   if (!spec || !info) return 'Choose a state.';
-  if (spec.where !== 'any' && (spec.where === 'congress') !== (o.state === CONGRESS)) return spec.where === 'congress' ? 'That is for Congress.' : 'Choose a state.';
+  if (spec.where !== 'any' && (spec.where === 'congress') !== (o.state === CONGRESS)) return spec.where === 'congress' ? `That is for ${CONGRESS}.` : 'Choose a state.';
   const leg = state.legislatures?.[o.state];
   if (o.kind !== 'dropWarrant' && state.legal?.warrants.some((w) => w.state === o.state)) return `There is a warrant for your arrest in ${o.state}.`;
   if ((state.lobbyOrders ?? []).some((x) => x.kind === o.kind && x.state === o.state && x.project === o.project && x.bill === o.bill)) return 'He is already on it.';
@@ -455,11 +457,11 @@ export function projectProblem(state: RailGameState, o: ProjectOrder): string | 
     case 'buyVotes':
       if (o.state !== CONGRESS) {
         if (!billBefore(state, o.state)) return 'No railroad bill is before that legislature.';
-      } else if (!o.bill || !state.federal?.bills.some((b) => b.id === o.bill)) return 'Choose a bill before Congress.';
+      } else if (!o.bill || !state.federal?.bills.some((b) => b.id === o.bill)) return `Choose a bill before ${CONGRESS}.`;
       if (o.side !== 1 && o.side !== -1) return 'Choose a side.';
       break;
   }
-  if (state.cash < projectCost(state, o)) return `It takes ${cur()}${projectCost(state, o).toLocaleString('en-US')}.`;
+  if (state.cash < projectCost(state, o)) return `It takes ${coin(projectCost(state, o))}.`;
   return null;
 }
 
@@ -544,7 +546,7 @@ function runProjects(state: RailGameState, rng: Rng, news: RailNews[]): void {
           if (leg) leg.mood = Math.max(-1, leg.mood - 0.05);
           const pays = aidActPays(state, o.state);
           news.push({ kind: 'politics', text: pays
-            ? `The ${o.state} legislature passes a railroad aid act ${who} had a hand in drafting. For five years every new line in ${o.state} gets ${cur()}${aidActPerMile(state).toLocaleString('en-US')} a mile from the state, and the towns may vote half as much again in bonds. Your rivals are as pleased as you are.`
+            ? `The ${o.state} legislature passes a railroad aid act ${who} had a hand in drafting. For five years every new line in ${o.state} gets ${coin(aidActPerMile(state))} a mile from the state, and the towns may vote half as much again in bonds. Your rivals are as pleased as you are.`
             : `The ${o.state} legislature passes the township aid law ${who} drafted. The constitution forbids the state to give a railroad anything, but for five years its towns and townships may vote half as much again in bonds, for anyone's road.` });
         } else news.push({ kind: 'politics', text: ok
           ? `The ${o.state} aid bill comes to a vote and fails by four. The members from the counties with no railroad coming would not vote to tax their farmers for the ones that have.`
@@ -587,7 +589,7 @@ function runProjects(state: RailGameState, rng: Rng, news: RailNews[]): void {
     if (rng.chance(legalChance(state, spec.exposure * (hired(state)?.exposure ?? 1)))) {
       state.notoriety = Math.min(100, state.notoriety + spec.notoriety);
       news.push({ pop: 'bribery', kind: 'scandal', text: `The papers have it. You paid ${who} to ${spec.label.toLowerCase()} ${o.state === CONGRESS ? (CONGRESS === 'Parliament' ? 'at Westminster' : 'in Washington') : `in ${o.state}`}.` });
-      offence(state, rng, news, { states: o.state === CONGRESS ? [] : [o.state], severity: o.kind === 'buyJudges' ? 0.5 : 0.35, cause: o.kind === 'buyJudges' ? 'corrupting the courts' : o.state === CONGRESS ? 'bribing Congress' : 'corrupting the legislature' });
+      offence(state, rng, news, { states: o.state === CONGRESS ? [] : [o.state], severity: o.kind === 'buyJudges' ? 0.5 : 0.35, cause: o.kind === 'buyJudges' ? 'corrupting the courts' : o.state === CONGRESS ? `bribing ${CONGRESS}` : 'corrupting the legislature' });
       if (o.kind === 'buyJudges' && state.judges?.[o.state]) delete state.judges[o.state];
     }
   }

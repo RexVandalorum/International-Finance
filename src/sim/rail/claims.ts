@@ -1,9 +1,9 @@
 import { priced } from './prices';
 import { attorneyOf, detectiveSuits } from './agents';
-import { isMania } from './era';
+import { isMania, inNation, isGermany } from './era';
 import { counselFactor } from './executives';
 import { instrument } from './exchange';
-import { cur } from './money';
+import { coin } from './money';
 import { CONGRESS } from './politics';
 import { PLAYER } from './control';
 import { recordDeal, worldOf, type RailGameState, type RailNews } from './railGame';
@@ -37,7 +37,7 @@ export type ClaimChoice = 'sue' | 'arbitrate' | 'forgive';
 /** The least a claim is worth troubling over. */
 export const MIN_CLAIM = 1_000;
 
-const money = (x: number) => `${cur()}${Math.round(Math.abs(x)).toLocaleString('en-US')}`;
+const money = (x: number) => `${coin(Math.abs(x))}`;
 const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x));
 
 /** Put a claim on your desk, to be decided. Mutates the state. */
@@ -217,7 +217,7 @@ export function claimsMonth(state: RailGameState, news: RailNews[]): void {
 /** The name a claim's debtor goes by. */
 export function claimName(state: RailGameState, kind: ClaimKind, id: string): string {
   if (kind === 'road') return `the ${worldOf(state).network.railroads.get(id)?.short ?? id}`;
-  if (kind === 'government') return id === CONGRESS ? (isMania(state.scenarioId) ? 'the Exchequer' : 'the United States') : `the state of ${id}`;
+  if (kind === 'government') return id === CONGRESS ? inNation(state.scenarioId, 'the United States', 'the Exchequer', 'the Prussian Treasury') : isGermany(state.scenarioId) ? `the government of ${id}` : `the state of ${id}`;
   if (kind === 'company') return instrument(id)?.name ?? id;
   return state.speculators?.find((x) => String(x.id) === id)?.name ?? 'the promoter';
 }

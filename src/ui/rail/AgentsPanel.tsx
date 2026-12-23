@@ -1,11 +1,13 @@
+import { agentRosterPortrait } from '../../sim/rail/npcPortraits';
+import type { PaintedPortrait } from '../../sim/rail/portraitDesign';
+import { NpcPortrait } from '../paint/NpcPortrait';
 import { priced } from '../../sim/rail/prices';
 import { useState, type ReactNode } from 'react';
 import { BankerLetters } from './BankerLetters';
 import { agentName, agentProblem, agentSalary, agentSpec, agentsCost, ATTORNEY_ORDER, ATTORNEYS, DETECTIVE_ORDER, DETECTIVES, PRESS_MEN, PRESS_ORDER, WIRE_ORDER, WIRES, type AgentKind, type AgentSpec } from '../../sim/rail/agents';
 import { jobCost, jobOf, jobProblem, JOBS, jobsFor, type JobId, type Post } from '../../sim/rail/agentJobs';
 import { tipsFor } from '../../sim/rail/newsEdge';
-import { isMania } from '../../sim/rail/era';
-import { GUARD_TIER_IDS, GUARD_TIERS, guardsMonthly, guardTier, shotChance } from '../../sim/rail/legal';
+import { GUARD_TIER_IDS, GUARD_TIERS, guardName, guardsMonthly, guardTier, shotChance } from '../../sim/rail/legal';
 import { hired as lobbyistHired, lobbyCost, PROJECTS } from '../../sim/rail/lobbyist';
 import { BILLS } from '../../sim/rail/federal';
 import { BOOM_MONTHS, STORIES, STORY_IDS, storyCost, storyProblem, type Story } from '../../sim/rail/press';
@@ -50,7 +52,7 @@ function AgentChoice({ game, act, kind, ids, specs, title, effect }: {
               data-tip={`${a.blurb} ${locked ? problem : effect(id)}${hired ? ' Click again to let him go.' : problem && !locked ? ` ${problem}` : ''}`}
               onClick={() => act({ type: 'hireAgent', kind, id: hired ? null : id })}>
               {locked ? <Icon name="lock" size={14} /> : <span className={`agent-dot${hired ? ' on' : ''}`} aria-hidden="true" />}
-              <span className="agent-name">{agentName(game, a)}</span>
+              <span className="agent-name npc-agent-name"><NpcPortrait portrait={agentRosterPortrait(game,kind,id)} size={34} representative />{agentName(game, a)}</span>
               <span className="num">{formatDollars(agentSalary(game, a))}<span className="quiet small">/mo</span></span>
             </button>
           </li>
@@ -61,16 +63,16 @@ function AgentChoice({ game, act, kind, ids, specs, title, effect }: {
 }
 
 /** One post's tile in the row along the top. Clicking it shows the post underneath the row. */
-function Tile({ id, open, setOpen, icon, title, who, cost, busy, flag, word }: {
+function Tile({ id, open, setOpen, icon, title, who, cost, busy, flag, word, portrait }: {
   id: TileId; open: TileId | null; setOpen: (t: TileId | null) => void; icon: IconName; title: string;
-  who: string | null; cost: number; busy?: { label: string; months: number } | null; flag?: string | null; word?: NewsFrom | null;
+  who: string | null; cost: number; busy?: { label: string; months: number } | null; flag?: string | null; word?: NewsFrom | null; portrait?: PaintedPortrait;
 }) {
   const isOpen = open === id;
   return (
     <section className={`agent-tile agent-${id}${isOpen ? ' open' : ''}${who ? ' filled' : ''}`}>
       <button type="button" className="agent-tile-head" aria-expanded={isOpen} aria-controls="agent-detail" onClick={() => setOpen(isOpen ? null : id)}
         data-tip={isOpen ? undefined : who ? `${title}, ${who}${cost ? `, ${formatDollars(cost)} a month` : ''}` : `${title} post vacant. Click to hire.`}>
-        <Icon name={icon} size={16} />
+        {portrait ? <NpcPortrait portrait={portrait} size={30} representative /> : <Icon name={icon} size={16} />}
         <span className="agent-tile-title">{title}</span>
         <span className="agent-tile-who small">{who ?? <span className="quiet">Vacant</span>}</span>
         <span className="agent-tile-foot small">
@@ -86,7 +88,7 @@ function Tile({ id, open, setOpen, icon, title, who, cost, busy, flag, word }: {
 
 /** The jobs a post can be given, with a rival to name where one is wanted. */
 function Jobs({ game, act, post }: { game: RailGameState; act: (a: RailAction) => void; post: Post }) {
-  const barons = worldOf(game).scenario.barons.filter((b) => b.id !== game.playingAs && baronActive(game, b));
+  const barons = worldOf(game).scenario.barons.filter((b) => b.id !== game.playingAs && !b.firm && baronActive(game, b));
   const [baron, setBaron] = useState('');
   const theBaron = barons.some((b) => b.id === baron) ? baron : barons[0]?.id ?? '';
   const on = jobOf(game, post);
@@ -130,7 +132,7 @@ function Jobs({ game, act, post }: { game: RailGameState; act: (a: RailAction) =
 /** The newspaper man's jobs are the stories he writes for money. */
 function Stories({ game, act }: { game: RailGameState; act: (a: RailAction) => void }) {
   const { network, scenario } = worldOf(game);
-  const barons = scenario.barons.filter((b) => b.id !== game.playingAs && baronActive(game, b));
+  const barons = scenario.barons.filter((b) => b.id !== game.playingAs && !b.firm && baronActive(game, b));
   const roads = [...network.railroads.values()].filter((r) => game.companies[r.id] && game.companies[r.id]!.receivership === 0).sort((a, b) => a.short.localeCompare(b.short));
   const [pick, setPick] = useState<Partial<Record<Story, string>>>({});
   const targetOf = (s: Story) => {
@@ -185,7 +187,6 @@ export function AgentsPanel({ game, act, onPolitics, posts, title = 'Your Agents
   game: RailGameState; act: (a: RailAction) => void; onPolitics?: () => void; posts?: TileId[]; title?: string;
 }) {
   const [open, setOpen] = useState<TileId | null>(null);
-  const mania = isMania(game.scenarioId);
   const tier = guardTier(game);
   const lobby = lobbyistHired(game);
   const total = agentsCost(game) + (game.lobbyHire ? lobbyCost(game) : 0) + guardsMonthly(game);
@@ -198,7 +199,7 @@ export function AgentsPanel({ game, act, onPolitics, posts, title = 'Your Agents
   const man = (kind: AgentKind) => {
     const id = game.agents?.[kind];
     const a = id ? agentSpec(kind, id) : undefined;
-    return a ? { who: agentName(game, a), cost: agentSalary(game, a) } : { who: null, cost: 0 };
+    return a ? { who: agentName(game, a), cost: agentSalary(game, a), portrait: id ? agentRosterPortrait(game,kind,id) : undefined } : { who: null, cost: 0 };
   };
   const suits = (game.claims ?? []).filter((c) => c.suit).length;
   const lobbyOrders = game.lobbyOrders?.length ?? 0;
@@ -206,7 +207,7 @@ export function AgentsPanel({ game, act, onPolitics, posts, title = 'Your Agents
   const loan = personalLoan(game);
   const tiles: { tile: Omit<Parameters<typeof Tile>[0], 'open' | 'setOpen'>; heading?: string; body: () => ReactNode }[] = [
     {
-      tile: { id: 'lobby', icon: 'lobby', title: 'Lobbyist', who: lobby?.name ?? null, cost: lobby ? lobbyCost(game) : 0,
+      tile: { id: 'lobby', icon: 'lobby', title: 'Lobbyist', who: lobby?.name ?? null, cost: lobby ? lobbyCost(game) : 0, portrait: lobby ? agentRosterPortrait(game,'lobby',lobby.id) : undefined,
         busy: lobbyOrders ? { label: `${lobbyOrders} special project${lobbyOrders === 1 ? '' : 's'} under way`, months: 1 } : null },
       body: () => (
         <>
@@ -290,7 +291,7 @@ export function AgentsPanel({ game, act, onPolitics, posts, title = 'Your Agents
     },
     {
       heading: 'Bodyguards',
-      tile: { id: 'guards', icon: 'shield', title: 'Guards', who: tier ? (mania ? GUARD_TIERS[tier].mania : GUARD_TIERS[tier].name) : null, cost: guardsMonthly(game),
+      tile: { id: 'guards', icon: 'shield', title: 'Guards', who: tier ? guardName(game.scenarioId, tier) : null, cost: guardsMonthly(game),
         busy: busy('guards'), flag: risk > 0.004 ? `About ${(risk * 1200).toFixed(0)} in 100 a year an enemy shoots you.` : null },
       body: () => (
         <>
@@ -304,7 +305,7 @@ export function AgentsPanel({ game, act, onPolitics, posts, title = 'Your Agents
                     data-tip={`They cut the chance an enemy shoots you by ${id === 'agency' ? 'half' : id === 'pinkerton' ? 'two thirds' : 'a third'}.${id === 'pinkerton' ? ' The best there are.' : ''} ${risk === 0 ? 'Nobody hates you enough to try just now.' : ''}${hired ? ' Click again to let them go.' : ''}`}
                     onClick={() => act(hired ? { type: 'hireGuards', on: false } : { type: 'hireGuards', on: true, tier: id })}>
                     <span className={`agent-dot${hired ? ' on' : ''}`} aria-hidden="true" />
-                    <span className="agent-name">{mania ? g.mania : g.name}</span>
+                    <span className="agent-name">{guardName(game.scenarioId, id)}</span>
                     <span className="num">{formatDollars(priced(game, g.monthly))}<span className="quiet small">/mo</span></span>
                   </button>
                 </li>

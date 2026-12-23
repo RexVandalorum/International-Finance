@@ -1,5 +1,5 @@
 import { contractorById } from './building';
-import { isMania, onEra } from './era';
+import { onEra, inNation } from './era';
 import { BRIDGE_RULES, bridgeFactor, bridgeTimeFactor, RIVERS, type River } from './rivers';
 
 // The kinds of crossing a road can put over a great river, what each costs and
@@ -65,8 +65,15 @@ const BRITISH_BRIDGES: Partial<Record<BridgeType, Partial<BridgeTypeInfo>>> = {
   iron: { label: 'Iron girder bridge', from: 1846, blurb: 'Wrought iron girders or tubes on masonry piers, as Mr. Stephenson built over the Menai and the Tyne.' },
   steel: { label: 'Steel cantilever', from: 1880, blurb: 'Steel cantilevers on caissons, as Sir John Fowler and Benjamin Baker built over the Forth.' },
 };
+const GERMAN_BRIDGES: Partial<Record<BridgeType, Partial<BridgeTypeInfo>>> = {
+  ferry: { label: 'Train ferry', blurb: 'Inclines on both banks and a steamer that carries the wagons over a few at a time, as at Ruhrort and Homberg on the Rhine. Cheap, but every train waits on the boat, and not at all when the ice is running.' },
+  wood: { label: 'Timber bridge', blurb: 'Howe trusses of timber on timber piles, as the engineers brought home from America. Quick and cheap, but the spring ice takes it, and sparks set it alight.' },
+  stone: { label: 'Masonry viaduct', blurb: 'Brick or stone arches on deep piers, as at the Göltzsch in Saxony. It will stand for centuries, and the generals like its mine chambers.' },
+  iron: { label: 'Iron lattice bridge', from: 1850, blurb: 'Wrought iron lattice on masonry piers with towers at the ends that a garrison can hold, as Lentze built over the Vistula at Dirschau.' },
+  steel: { label: 'Steel arches', from: 1880, blurb: 'Steel arches from pier to pier, clear of the boats and the ice.' },
+};
 onEra((id) => {
-  for (const k of BRIDGE_KINDS) Object.assign(BRIDGE_TYPES[k], AMERICAN_BRIDGES[k], isMania(id) ? BRITISH_BRIDGES[k] ?? {} : {});
+  for (const k of BRIDGE_KINDS) Object.assign(BRIDGE_TYPES[k], AMERICAN_BRIDGES[k], inNation(id, {}, BRITISH_BRIDGES, GERMAN_BRIDGES)[k] ?? {});
 });
 
 /** Whether the art allows this kind of crossing yet. */
@@ -98,7 +105,7 @@ export function crossingCost(river: string, type: BridgeType, year: number): num
   const base = riverNamed(river)?.bridge ?? 0;
   if (type === 'ferry') return Math.round((base * BRIDGE_TYPES.ferry.cost) / 1000) * 1000;
   const k = type === 'steel' ? steelBridgeFactor(year) : BRIDGE_TYPES[type].cost;
-  return Math.round((base * k * bridgeFactor(river, year)) / 1000) * 1000;
+  return Math.round((base * k * bridgeFactor(river, year) * (BRIDGE_RULES[river]?.forts?.cost ?? 1)) / 1000) * 1000;
 }
 
 /** Months to build it: longer over a wide river, and longer ahead of the art. */
@@ -108,7 +115,7 @@ export function crossingMonths(river: string, type: BridgeType, year: number, co
   if (type === 'ferry') return t.months;
   const size = Math.min(2.5, 0.7 + (0.3 * base) / 1_000_000);
   const pace = contractor ? Math.max(0.8, Math.min(1.25, contractorById(contractor).pace)) : 1;
-  return Math.max(2, Math.round((t.months * size * bridgeTimeFactor(river, year)) / pace));
+  return Math.max(2, Math.round((t.months * size * bridgeTimeFactor(river, year)) / pace)) + (BRIDGE_RULES[river]?.forts?.months ?? 0);
 }
 
 /** Chance in a year that the crossing is lost, all causes, on a road kept in the usual order. */

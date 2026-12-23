@@ -1,9 +1,10 @@
 import { notYetArrived } from './arrival';
 import { BOARD, PLAYER } from './control';
-import { isFever } from './era';
+import { historyOn } from './germany';
+import { isGermany, isFever } from './era';
 import { comingFor } from './consolidation';
 import { absorb, mergerTerms, mixProblem, type MergerMix } from './merger';
-import { cur } from './money';
+import { coin } from './money';
 import { trailing, worldOf, type RailGameState, type RailNews } from './railGame';
 import { roll } from './street';
 import type { Railroad } from './types';
@@ -33,7 +34,7 @@ const CHANCE = 0.06;
 const ASK_AGAIN = 24;
 
 const ym = (y: number, m: number) => y * 12 + m - 1;
-const money = (n: number) => `${cur()}${Math.round(n).toLocaleString('en-US')}`;
+const money = (n: number) => `${coin(n)}`;
 
 const touches = (a: Railroad, b: Railroad) => {
   const at = new Set(a.segments.flatMap((s) => [s.from, s.to]));
@@ -61,7 +62,7 @@ interface Deal { baron: string; buyer: Railroad; target: Railroad; kind: 'own' |
 /** The deals open to the active barons this month, best first. */
 function deals(state: RailGameState): Deal[] {
   const { network, scenario } = worldOf(state);
-  const active = new Set(scenario.barons.filter((b) => state.playingAs !== b.id && !notYetArrived(b, state.year, state.month) && !(b.leaves && state.year > b.leaves)).map((b) => b.id));
+  const active = new Set(scenario.barons.filter((b) => !b.firm && state.playingAs !== b.id && !notYetArrived(b, state.year, state.month) && !(b.leaves && state.year > b.leaves)).map((b) => b.id));
   const now = ym(state.year, state.month);
   const ready = (r: Railroad) => {
     const c = state.companies[r.id];
@@ -112,8 +113,10 @@ export function baronMergersMonth(state: RailGameState, news: RailNews[]): void 
   }
   // The barons take the measure of the field for a year before they start buying it up.
   if (state.worthHistory.length < 12 || roll(state, 'baron-merger') >= CHANCE) return;
-  // Railroad Fever has consolidations of its own among the rival roads; there the barons only come for yours.
-  const list = deals(state).filter((d) => !isFever(state.scenarioId) || d.kind === 'yours');
+  // Railroad Fever has consolidations of its own among the rival roads, and in Germany the ministries let two roads join only when
+  // history did (germanCalendar.ts); there the barons only come for yours.
+  const kept = isFever(state.scenarioId) || (isGermany(state.scenarioId) && historyOn(state));
+  const list = deals(state).filter((d) => !kept || d.kind === 'yours');
   const d = list[0];
   if (!d) return;
   if (d.kind === 'yours') {

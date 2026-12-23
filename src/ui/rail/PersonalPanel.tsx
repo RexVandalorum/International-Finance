@@ -1,6 +1,6 @@
 import { priced } from '../../sim/rail/prices';
 import { useState, type ReactNode } from 'react';
-import { isMania } from '../../sim/rail/era';
+import { isMania, inNation, nationOf, isGermany } from '../../sim/rail/era';
 import { Help, Icon, type IconName } from './Icons';
 import { collateral, LOAN_STEP, loanLimit, loanProblem, loanRate, loanRoom, personalLoan } from '../../sim/rail/loans';
 import {
@@ -8,15 +8,16 @@ import {
   artMarket, giftsOf, isGift, ownedVariant, paintingPrice, paintingProblem, paintingsOf, paintingValue, swapCost, tripProblem, variantsOf, type Painting, type VariantKind,
 } from '../../sim/rail/personal';
 import { inYear } from '../../sim/rail/spendingCatalog';
-import { isPaintedSpendingArt, paintingArt, tileArt } from './spendingArt';
+import { paintingArt, tileArt } from './spendingArt';
 import type { Network } from '../../sim/rail/network';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { TRAITS } from '../../sim/rail/traits';
 import { formatDollars } from '../format';
 import { Likeness } from '../paint/Likeness';
-import { baronSitter } from '../paint/BaronPortrait';
+import { BaronPortrait } from '../paint/BaronPortrait';
 import { DEFAULT_PORTRAIT } from '../../sim/rail/player';
 import { backersDue, backgroundOf, buyOutProblem, MISSED_LIMIT } from '../../sim/rail/backgrounds';
+import { onMapCities } from '../../sim/rail/edgeTowns';
 
 export function standingWord(s: number): string {
   if (s >= 70) return 'At the top of society';
@@ -38,8 +39,9 @@ const PERSONAL_TABS: { id: PersonalTab; label: string; icon: IconName; tip: stri
 ];
 const TAB_KEY = 'international-finance:rail:personal-tab';
 
-export function PersonalPanel({ network, game, act }: { network: Network; game: RailGameState; act: (a: RailAction) => void }) {
+export function PersonalPanel({ network, game, act, requestedTab }: { network: Network; game: RailGameState; act: (a: RailAction) => void; requestedTab?: 'banker' | 'spending' }) {
   const [tab, setTabState] = useState<PersonalTab>(() => {
+    if (requestedTab) return requestedTab;
     try {
       const t = localStorage.getItem(TAB_KEY);
       return t === 'banker' || t === 'spending' || t === 'gallery' ? t : 'society';
@@ -58,7 +60,7 @@ export function PersonalPanel({ network, game, act }: { network: Network; game: 
   const me = game.player;
   const p = game.personal;
   if (!me || !p) return <section className="panel"><p className="quiet">This game was started before private lives were kept. Start a new game from the Game menu to have one.</p></section>;
-  const homes = [...network.cities.values()].filter((c) => c.population >= 40_000).sort((a, b) => b.population - a.population);
+  const homes = onMapCities(network.cities.values()).filter((c) => c.population >= 40_000).sort((a, b) => b.population - a.population);
   const homeCity = network.cities.get(p.home);
   const age = game.year - me.born;
   const matches = Object.keys(MATCHES) as Match[];
@@ -78,7 +80,7 @@ export function PersonalPanel({ network, game, act }: { network: Network; game: 
       {tab === 'society' && <>
       <section className="panel personal">
         <div className="me">
-          <Likeness p={me.baron ? baronSitter(me.baron) : me.portrait ?? DEFAULT_PORTRAIT} size={84} label={me.name} />
+          {me.baron ? <BaronPortrait id={me.baron} size={84} label={me.name} /> : <Likeness p={me.portrait ?? DEFAULT_PORTRAIT} size={84} label={me.name} />}
           <div>
             <h2>{me.name}</h2>
             <p className="small quiet">Born {me.born}, aged {age}. Lives in {homeCity?.name ?? p.home}.</p>
@@ -126,10 +128,10 @@ export function PersonalPanel({ network, game, act }: { network: Network; game: 
       </section>
 
       <section className="panel">
-        <h2 data-tip={homeCity?.state === 'District of Columbia' ? 'Congress sits at your door, though no state legislature counts you as its own.' : isMania(game.scenarioId) ? `The committees on ${homeCity?.state === 'England' ? 'English' : homeCity?.state === 'Wales' ? 'Welsh' : 'Scottish'} bills are a little kinder to a man who lives there.` : `The ${homeCity?.state} legislature is a little kinder to a magnate who lives in the state.`}>Home<Help topic="home" /></h2>
+        <h2 data-tip={homeCity?.state === 'District of Columbia' ? 'Congress sits at your door, though no state legislature counts you as its own.' : isMania(game.scenarioId) ? `The committees on ${homeCity?.state === 'England' ? 'English' : homeCity?.state === 'Wales' ? 'Welsh' : 'Scottish'} bills are a little kinder to a man who lives there.` : isGermany(game.scenarioId) ? `The government of ${homeCity?.state} is a little kinder to a man of property who lives there.` : `The ${homeCity?.state} legislature is a little kinder to a magnate who lives in the state.`}>Home<Help topic="home" /></h2>
         <label className="desk-row">
           <span>Move to</span>
-          <select value={p.home} onChange={(e) => act({ type: 'moveHome', city: e.target.value })} disabled={game.cash < priced(game, MOVE_COST)} data-tip={game.cash < priced(game, MOVE_COST) ? `Moving costs ${formatDollars(priced(game, MOVE_COST))}` : `Moving costs ${formatDollars(priced(game, MOVE_COST))}, and the legislature of your home state is a little kinder`}>
+          <select value={p.home} onChange={(e) => act({ type: 'moveHome', city: e.target.value })} disabled={game.cash < priced(game, MOVE_COST)} data-tip={game.cash < priced(game, MOVE_COST) ? `Moving costs ${formatDollars(priced(game, MOVE_COST))}` : `Moving costs ${formatDollars(priced(game, MOVE_COST))}, and the ${inNation(game.scenarioId, 'legislature', 'committee', 'government')} of your home ${inNation(game.scenarioId, 'state', 'country', 'state')} is a little kinder`}>
             {homes.map((c) => <option key={c.id} value={c.id}>{c.name}, {c.state}</option>)}
           </select>
         </label>
@@ -142,9 +144,9 @@ export function PersonalPanel({ network, game, act }: { network: Network; game: 
   );
 }
 
-/** A tile's picture, drawn in pixels and scaled up crisp. */
+/** A tile's painted picture. */
 function TileArt({ src, alt }: { src?: string; alt: string }) {
-  return src ? <img className={isPaintedSpendingArt(src) ? 'item-art painted-item-art' : 'item-art'} src={src} alt={alt} width={88} height={52} /> : null;
+  return src ? <img className="item-art painted-item-art" src={src} alt={alt} width={88} height={52} /> : null;
 }
 
 const optionText = (name: string, extra = '') => `${name}${extra}`;
@@ -163,7 +165,7 @@ function SpendingDesk({ game, act, home, toGallery }: { game: RailGameState; act
           const here = homeOf(p) === id;
           const problem = here ? null : itemProblem(game, id);
           const cost = homeCost(game, id);
-          const label = id === 'mansion' && home && !isMania(game.scenarioId) ? `${it.label} in ${home}` : it.label;
+          const label = id === 'mansion' && home && nationOf(game.scenarioId) === 'us' ? `${it.label} in ${home}` : it.label;
           return (
             <li key={id} className={`item-card${here ? ' owned' : ''}`} data-tip={`${it.blurb} Upkeep ${formatDollars(priced(game, it.upkeep))} a month.`}>
               <strong>{label}</strong>
@@ -297,7 +299,7 @@ function GalleryDesk({ game, act }: { game: RailGameState; act: (a: RailAction) 
   const total = hung.reduce((s, x) => s + paintingValue(game, x), 0);
   const frame = (pt: Painting, button: ReactNode) => (
     <figure key={pt.id} className="gallery-piece" data-tip={`${pt.artist}, ${pt.painted}. Standing +${pt.standing}.`}>
-      <img src={paintingArt(pt.id)} className={isPaintedSpendingArt(paintingArt(pt.id)) ? "painted-gallery-art" : undefined} alt={`${pt.title}, by ${pt.artist}`} />
+      <img src={paintingArt(pt.id)} className="painted-gallery-art" alt={`${pt.title}, by ${pt.artist}`} />
       <figcaption><strong>{pt.title}</strong><span>{pt.artist}</span>{button}</figcaption>
     </figure>
   );
@@ -337,7 +339,7 @@ function FleeDesk({ game, act }: { game: RailGameState; act: (a: RailAction) => 
       <h2>Flee the Country</h2>
       {trouble > 0 && <p className="small"><strong>{trouble} warrant{trouble === 1 ? '' : 's'} or judgment{trouble === 1 ? '' : 's'}</strong> stand against you.</p>}
       {!sure
-        ? <button className="secondary" data-tip={isMania(game.scenarioId) ? 'Take the night mail to Dover and the packet for Boulogne, where English debtors live cheaply and no writ can follow.' : 'Take the night steamer for Havana and a ship for Spain, as Boss Tweed did.'} onClick={() => setSure(true)}>Flee the country…</button>
+        ? <button className="secondary" data-tip={isGermany(game.scenarioId) ? 'Take the night train to Bremen and a berth to New York, as half the debtors of Germany have done before you.' : isMania(game.scenarioId) ? 'Take the night mail to Dover and the packet for Boulogne, where English debtors live cheaply and no writ can follow.' : 'Take the night steamer for Havana and a ship for Spain, as Boss Tweed did.'} onClick={() => setSure(true)}>Flee the country…</button>
         : (
           <div className="flee-confirm">
             <p className="small"><strong>This ends the game.</strong> No court can jail you, and your career is summed up with the fortune you take with you. You would leave behind your houses and possessions{left > 0 ? `, worth about ${formatDollars(left)}` : ''}, and passage and a hurried sale would cost about {formatDollars(cost)}.</p>
@@ -370,7 +372,7 @@ function BackgroundDesk({ game, act }: { game: RailGameState; act: (a: RailActio
             <div><dt>Due each quarter</dt><dd>{formatDollars(backersDue(game))}, at {Math.round(b.rate * 100)}% a year</dd></div>
             <div><dt>Payments missed</dt><dd className={b.missed ? 'down' : ''}>{b.missed} of the {MISSED_LIMIT} they will bear</dd></div>
           </dl>
-          <button className="secondary" disabled={!!problem} data-tip={problem ?? 'Return every dollar of their capital and answer to no one'} onClick={() => act({ type: 'buyOutBackers' })}>Pay them off, {formatDollars(b.capital)}</button>
+          <button className="secondary" disabled={!!problem} data-tip={problem ?? 'Return all of their capital and answer to no one'} onClick={() => act({ type: 'buyOutBackers' })}>Pay them off, {formatDollars(b.capital)}</button>
           {problem && <p className="small quiet">{problem}</p>}
         </>
       ) : bg.backed ? <p className="small">You have returned their capital, and answer to no one.</p> : null}

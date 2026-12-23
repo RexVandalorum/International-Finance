@@ -4,7 +4,7 @@ import { recordDeal, worldOf, type RailGameState, type RailNews } from './railGa
 import { PLAYER, publicShares } from './control';
 import { thin } from './prospects';
 import { baronActive } from './rivals';
-import { cur } from './money';
+import { coin } from './money';
 
 // The Street's rougher trade. Selling short: you sell what you do not own,
 // borrowed through your broker, and buy it back later, cheaper if you are
@@ -42,7 +42,7 @@ export interface StreetOp {
   push: number;
 }
 
-const money = (x: number) => `${cur()}${Math.round(Math.abs(x)).toLocaleString('en-US')}`;
+const money = (x: number) => `${coin(Math.abs(x))}`;
 const lotsWord = (n: number) => `${n.toLocaleString('en-US')} ${n === 1 ? 'lot' : 'lots'}`;
 const tick = (i: Instrument, p: number) => (i.base < 10 ? Math.round(p * 1000) / 1000 : Math.round(p * 8) / 8);
 
