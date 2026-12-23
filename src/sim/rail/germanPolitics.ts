@@ -281,7 +281,7 @@ export const GERMAN_WORDS: Partial<Record<ProjectKind, { label: string; blurb: s
 export const noChamber = (body: string, year: number): boolean => body !== REICHSTAG && (body !== 'Prussia' || year < 1849);
 
 /** When the Reichstag was chosen: the North German one twice, and the Empire's first (eventsGermany.ts has the news of them). */
-export const REICHSTAG_ELECTIONS: readonly (readonly [number, number])[] = [[1867, 2], [1867, 8], [1871, 3], [1874, 1], [1877, 1], [1878, 7]];
+export const REICHSTAG_ELECTIONS: readonly (readonly [number, number])[] = [[1867, 2], [1867, 8], [1871, 3], [1874, 1], [1877, 1], [1878, 7], [1881, 10], [1884, 10], [1887, 2]];
 
 /** When Prussia chose its deputies, with a word on each. */
 export const PRUSSIAN_ELECTIONS: { year: number; month: number; note: string }[] = [
@@ -298,4 +298,8 @@ export const PRUSSIAN_ELECTIONS: { year: number; month: number; note: string }[]
   { year: 1870, month: 11, note: 'Half the voters are in France. The Catholics have formed a party of their own, and call it the Center.' },
   { year: 1873, month: 11, note: 'The Conservatives are cut to pieces over the Church laws, and the National Liberals have nearly half the chamber. The Center gains too. Nobody has campaigned on the price of shares.' },
   { year: 1876, month: 10, note: 'Little changes. The Conservatives have a new party and a new program, and the men of iron and rye are heard talking to each other.' },
+  { year: 1879, month: 10, note: 'The National Liberals lose seventy seats, and the Conservatives, who like the tariff and do not mind buying railroads, take most of them.' },
+  { year: 1882, month: 10, note: 'The Conservatives gain a little more. The liberals who broke with Bismarck over the tariff sit by themselves now.' },
+  { year: 1885, month: 11, note: 'The Conservatives are the largest party by far, and the new Free-minded party, Bismarck\'s least favorite, comes back smaller.' },
+  { year: 1888, month: 11, note: 'It is the first election under the young Emperor, and the last for three years. The voters now sit for five years at a time, and little changes.' },
 ];

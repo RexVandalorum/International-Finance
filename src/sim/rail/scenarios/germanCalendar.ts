@@ -241,6 +241,28 @@ export const GERMAN_OPENINGS: readonly Opening[] = [
   ['bavaria-state', 'nuremberg', 'bayreuth', 58, 1877, 7],
   ['berlin-northern', 'berlin', 'stralsund', 138, 1878, 1],
   ['prussian-western', 'trier', 'metz', 62, 1878, 5],
+  // The state builds, whoever owns what it joins.
+  ['prussian-western', 'koblenz', 'trier', 69, 1879, 5],
+  ['main-weser', 'berlin', 'nordhausen', 147, 1879, 5],
+  ['prussian-eastern', 'posen', 'koslin', 158, 1879, 5],
+  ['rhenish', 'duisburg', 'oldenburg', 148, 1879, 7],
+  ['rhenish', 'dusseldorf', 'elberfeld', 17, 1879, 9],
+  ['rhenish', 'elberfeld', 'dortmund', 30, 1879, 9],
+  ['hessian-ludwig', 'frankfurt', 'mannheim', 50, 1879, 11],
+  ['prussian-eastern', 'bromberg', 'graudenz', 48, 1879, 11],
+  ['main-weser', 'nordhausen', 'marburg', 118, 1880, 5],
+  ['baden-state', 'karlsruhe', 'heilbronn', 45, 1880, 8],
+  ['altona-kiel', 'kiel', 'flensburg', 50, 1881, 12],
+  ['hessian-ludwig', 'hanau', 'heilbronn', 88, 1882, 5],
+  ['prussian-eastern', 'thorn', 'graudenz', 38, 1882, 11],
+  ['prussian-eastern', 'graudenz', 'marienburg', 46, 1883, 8],
+  ['prussian-eastern', 'allenstein', 'elbing', 60, 1883, 11],
+  ['thuringian', 'erfurt', 'schweinfurt', 98, 1884, 8],
+  ['prussian-eastern', 'allenstein', 'konigsberg', 68, 1884, 11],
+  ['thuringian', 'gera', 'bamberg', 112, 1885, 10],
+  ['wurttemberg-state', 'stuttgart', 'offenburg', 104, 1886, 11],
+  ['upper-silesian', 'oppeln', 'neisse', 32, 1887, 10],
+  ['berlin-northern', 'stralsund', 'rostock', 45, 1889, 6],
 ];
 
 /** A company founded after the game begins, on its date. */

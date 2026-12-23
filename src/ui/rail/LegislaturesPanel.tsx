@@ -1,4 +1,5 @@
 import { LaskerInquiry } from './LaskerInquiry';
+import { PurchasePanel } from './SalePanel';
 import { useState, type ReactNode } from 'react';
 import { isMania, inNation, nationOf, isGermany, eraOf } from '../../sim/rail/era';
 import { Help } from './Icons';
@@ -30,6 +31,7 @@ export function LegislaturesSection({ network, game, act, onSelect }: {
         </label>
       </h3>
       <LaskerInquiry game={game} act={act} panel />
+      <PurchasePanel game={game} onSelect={onSelect} />
       {floating
         ? <p className="quiet small">In its own window.</p>
         : <LegislaturesBody network={network} game={game} act={act} onSelect={onSelect} />}
@@ -100,7 +102,8 @@ export function BillCard({ game, body, title, blurb, ifPassed, lobby, track, wan
         {mine && <span className="tag mine" data-tip="Brought in for you">yours</span>}
         {by && <span className="tag rival" data-tip={`${by} is paying members to pass it`}>{by}</span>}
         {!!escrow && <span className="tag" data-tip="The cash part of the price, held out of the buyer's treasury until the vote. Paid over if the act passes, returned if it fails">{formatDollars(escrow)} in escrow</span>}
-        {track.amended && <span className="tag" data-tip="Your attorney's amendments are in it, so if it passes, a bad law lapses in two years">amended</span>}
+        {track.staked && <span className="tag" data-tip="Bismarck has staked himself on it. Your moves count for half, and the same move made again for half of that.">Bismarck's own</span>}
+        {track.amended && <span className="tag" data-tip={track.staked ? 'Your attorney\'s amendments are in it, so if it passes, every road is paid 3% more' : 'Your attorney\'s amendments are in it, so if it passes, a bad law lapses in two years'}>amended</span>}
         <span className="quiet small">{track.monthsLeft} mo.</span>
       </div>
       <div className="bill-meter" role="meter" data-tip-at="below" data-tip={`${odds}.${who ? ` ${who}.` : ''}`} aria-label={`Votes for ${title}, ${odds.toLowerCase()}`} aria-valuemin={-1} aria-valuemax={1} aria-valuenow={Math.round(track.support * 100) / 100}>

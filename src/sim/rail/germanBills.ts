@@ -48,6 +48,12 @@ export const GERMAN_STATE_BILLS: Partial<Record<StateBillId, StateBillSpec>> = {
     ifPassed: 'The roads go on paying the tax, and the Crown stops buying their shares. It gives no more guarantees either.',
     lobby: [{ who: 'Von der Heydt and his officials', push: -0.015 }, { who: 'The liberals', push: 0.02 }],
   },
+  purchase: {
+    title: 'The railroad purchase bill', good: false, from: 1879, start: 0.15,
+    blurb: 'Money for the state to buy the railroads whose shareholders have taken its terms. Bismarck has staked himself on it.',
+    ifPassed: 'The state buys the railroads that have said yes. If it is beaten, no more offers come before the next election.',
+    lobby: [{ who: 'Bismarck and Maybach', push: 0.03 }, { who: 'The railroad directors and the free traders', push: -0.01 }],
+  },
 };
 
 export const GERMAN_LAW_TITLES: Partial<Record<StateLawId, string>> = {
@@ -70,3 +76,5 @@ export const LORDS_AGAINST = 0.2;
 export const LORDS_FOR = 0.05;
 /** A Junker has a seat there and cousins on every bench. */
 export const JUNKER_SWAY = 0.3;
+/** Odds they throw out the purchase of the railroads for him. */
+export const JUNKER_PURCHASE = 0.12;

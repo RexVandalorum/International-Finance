@@ -153,6 +153,18 @@ export const GERMAN_FIGURES: Figure[] = [
     accomplishments: ['Exposed the trade in railroad concessions in 1873', 'Helped to give Germany one code of civil law'],
     scandals: ['When he died in New York the House of Representatives sent its condolences to the Reichstag, and Bismarck sent them back'],
   },
+  {
+    id: 'maybach', scenario: S, name: 'Albert von Maybach', role: 'The minister who bought the railroads',
+    born: '29 November 1822, Werne, Westphalia', died: '21 January 1904, Berlin',
+    roads: ['upper-silesian'],
+    paragraphs: [
+      'A lawyer from a small town in Westphalia, Maybach spent his life in other people\'s railroads. He ran the Upper Silesian for the state, worked in the ministry of trade, and in 1874 was given the Imperial Railway Office, which could give advice and not orders. He left it after two years.',
+      'Bismarck made him Prussia\'s minister of trade in March 1878 and of public works the next year. He wrote to the companies one after another and offered their shareholders a rent. When the directors complained that the Exchange was gambling on his letters, he told the chamber that the Exchange was a poison tree. The phrase followed him about for the rest of his life.',
+      'He ran what he had bought as one business, with eleven directorates in place of dozens of companies, and it paid. The Emperor Frederick made him a nobleman in 1888. The Emperor William let him go in 1891.',
+    ],
+    accomplishments: ['Bought nearly all of Prussia\'s private railroads between 1879 and 1887', 'Finished the Berlin City Line'],
+    scandals: ['Speculators made fortunes in the roads he wrote to'],
+  },
 ];
 
 const CM_1847 = chain('cologne', 'dusseldorf', 'duisburg', 'oberhausen', 'dortmund', 'hamm', 'bielefeld', 'minden');
@@ -304,5 +316,15 @@ export const GERMAN_EPISODES: Episode[] = [
       'By the end of 1877 the plan was dead. Bismarck still had one state whose chamber would vote for him. In March 1878 he made Maybach a minister, and the private railroads of Prussia began to wonder what they were worth.',
     ],
     milestones: [['1873', 'The Imperial Railway Office'], ['1875', 'Bavaria buys the Eastern'], ['1876', 'The offer to the Empire, and Saxony\'s answer'], ['1877', 'The plan is given up'], ['1878', 'Maybach becomes minister']],
+  },
+  {
+    id: 'state-buys', scenario: S, title: 'The state buys the railroads', years: '1879 to 1889',
+    paragraphs: [
+      'In the summer of 1879 there were twelve thousand miles of railroad in Prussia, and private companies owned half. Six years of bad trade had halved their dividends and frightened their shareholders. The state offered them a fixed rent for good, in its own four percent bonds. A holder of the Berlin and Stettin was to have four and three quarters on a share that had just paid three and two thirds, and one of the Rhenish six and a half.',
+      'Two thirds of the votes had to agree. At the Magdeburg and Halberstadt it was 13,140 to 6,441. The Cologne and Minden stood at par in the autumn and at 141 in November. People who had been sure that the state would ruin the railroads now worried that it might not get round to theirs.',
+      'The Landtag passed the first bill in December, by 216 votes to 160. The Center feared for the small man and Progress for the free one, and both said that a minister with an army of railwaymen and an income of his own would need no parliament. The liberals got promises that the profits would go first to pay the railroad debt, and that merchants would sit on councils to be asked about rates. The Rhenish followed two months later, the Bergisch-Märkisch in 1882, the Upper Silesian and the Berlin and Hamburg in 1884.',
+      'The state ran them well and cheaply, and kept the profit. Within ten years the railroads brought Prussia more than its taxes on income did. A government with that much money of its own did not have to ask the Landtag for much, which was what the liberals had said, and Bismarck had thought.',
+    ],
+    milestones: [['1879', 'The first letters in June, and the first four roads in December'], ['1880', 'The Rhenish and the Berlin, Potsdam and Magdeburg'], ['1882', 'The Bergisch-Märkisch, the Thuringian and the Berlin and Anhalt'], ['1884', 'The Silesian roads, the Berlin and Hamburg and the Altona and Kiel'], ['1887', 'The last of the small ones']],
   },
 ];

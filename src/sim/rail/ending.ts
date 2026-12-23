@@ -1,5 +1,6 @@
 import { notYetArrived } from './arrival';
 import { southGoals } from './morgan';
+import { germanGoals } from './theSale';
 import { gatewayGoals } from './trunks';
 import { controlledBy, PLAYER } from './control';
 import { isMania, inNation, isGermany } from './era';
@@ -125,7 +126,7 @@ export function exploits(state: RailGameState): { label: string; value: string }
   if (laws.length) out.push({ label: inNation(state.scenarioId, 'Acts of Congress', 'Acts of Parliament', state.germany?.stage ? 'Union and Reichstag measures' : 'Customs Union measures'), value: laws.map((id) => BILLS[id].title.toLowerCase()).join(', ') });
   const race = raceSummary(state);
   if (race) out.push(race);
-  out.push(...[...gatewayGoals(state), ...southGoals(state)].map(({ label, value }) => ({ label, value })));
+  out.push(...[...gatewayGoals(state), ...southGoals(state), ...germanGoals(state)].map(({ label, value }) => ({ label, value })));
   return out;
 }
 

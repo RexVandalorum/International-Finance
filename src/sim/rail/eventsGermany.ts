@@ -334,4 +334,110 @@ export const GERMAN_TIMELINE: GermanEvent[] = [
   at('de-socialist-law', 1878, 10, (_s, news) => {
     news.push({ kind: 'politics', text: 'The Reichstag forbids the Socialists their meetings, their newspapers and their unions. It is said that it will have a tariff before it next, on iron and on rye, and that the free traders have had their day.' });
   }),
+  // The state buys (theSale.ts has the letters, the bills and the votes).
+  at('de-rumors', 1879, 1, (s, news) => {
+    for (const [id, c] of Object.entries(s.companies)) if (!c.crown && c.controller !== PLAYER && prussianShare(s, id) > 0.5) c.price = Math.round(c.price * 1.03 * 8) / 8;
+    news.push({ kind: 'market', text: 'Two of Maybach\'s councilors have been seen at the head office of the Berlin-Stettin with a list of questions, and they stayed to luncheon. It is said that Bismarck will have for Prussia what the Empire would not take. If the state buys, it will have to pay by the dividend, and there are roads on the list that pay six per cent and stand at eighty.' });
+  }),
+  at('de-electric-train', 1879, 5, (_s, news) => {
+    news.push({ kind: 'event', text: 'The cannon line is open from Berlin toward Metz, and hardly anybody is on it. At the trade exhibition in Moabit, Werner Siemens draws eighteen people round a garden behind a little engine with no fire in it. It takes its power from the rail. The queue for it, at twenty pfennigs, is longer than the one for beer.' });
+  }),
+  at('de-tariff', 1879, 7, (s, news) => {
+    s.economy = Math.min(1.15, s.economy + 0.03);
+    s.market *= 1.05;
+    trend(s, 1.02, 1.04, 24);
+    news.push({ kind: 'politics', text: 'The Reichstag votes the tariff on the twelfth, ten marks on a ton of iron and ten on a ton of rye. The iron masters and the squires have found each other. Three ministers of the old free-trading sort resign. The furnaces that went out in 1874 are being lit again.' });
+  }),
+  at('de-alliance', 1879, 10, (_s, news) => {
+    news.push({ kind: 'politics', text: 'Germany and Austria are allies. The old Emperor held out for a month, because the Tsar is his nephew, and signed because Bismarck said he would resign. The terms are secret. The Exchange knows them by the evening.' });
+  }),
+  at('de-secession', 1880, 8, (_s, news) => {
+    news.push({ kind: 'politics', text: 'Twenty-eight National Liberals leave their party. Bamberger, Forckenbeck and Rickert will not follow Bismarck into duties on bread and railroads run by privy councilors. They call themselves the Liberal Union.' });
+  }),
+  at('de-cathedral', 1880, 10, (_s, news) => {
+    news.push({ kind: 'event', text: 'Cologne cathedral is finished, six hundred and thirty-two years after it was begun. The last stone is set in the south tower on the fifteenth before the Emperor and most of the princes of Germany. The archbishop is in exile, and the railroads run special trains for three days.' });
+  }),
+  at('de-lichterfelde', 1881, 5, (_s, news) => {
+    news.push({ kind: 'event', text: 'Siemens opens the first electric street railroad in the world, a mile and a half from the Anhalt line\'s station at Lichterfelde to the cadet school. Horses that step on both rails at once get a shock, and their owners write to the papers.' });
+  }),
+  at('de-reichstag-1881', 1881, 10, (_s, news) => {
+    news.push({ kind: 'politics', text: 'The Empire has voted against Bismarck. The three liberal parties of the left come back with a hundred and fifteen seats between them, and the Center with a hundred. He tells the Reichstag he is tired of being shot at, and stays.' });
+  }),
+  at('de-message', 1881, 11, (_s, news) => {
+    news.push({ kind: 'politics', text: 'Bismarck reads the Reichstag a message from the Emperor. The state is to insure working men against sickness, accident and old age. He wants the Socialists\' voters, and he does not mind saying so.' });
+  }),
+  at('de-bontoux', 1882, 1, (s, news) => {
+    s.market *= 0.93;
+    s.creditCrunch = Math.max(s.creditCrunch, 4);
+    trend(s, 0.98, 0.98, 14);
+    news.push({ kind: 'market', text: 'The Union Générale has failed in Paris, the Catholics\' own bank, with its Austrian railroads and its Serbian ones. Lyons is ruined and Vienna is frightened. Berlin loses less than it might have, having been burned nine years ago.' });
+  }),
+  at('de-stadtbahn', 1882, 2, (_s, news) => {
+    news.push({ kind: 'building', text: 'Berlin has a railroad through the middle of it. The state\'s City Line runs seven miles on seven hundred brick arches, from the Silesian Station to Charlottenburg, with four tracks and a view into everybody\'s first-floor windows. A company was to have built it, and had more shares than money.' });
+  }),
+  at('de-gotthard', 1882, 6, (s, news) => {
+    for (const id of ['baden-state', 'bergisch-markisch', 'rhenish']) if (s.companies[id] && !s.companies[id]!.crown) s.companies[id]!.price = Math.round(s.companies[id]!.price * 1.03 * 8) / 8;
+    news.push({ kind: 'building', text: 'Trains run under the Gotthard, nine miles through the Alps. Germany put in thirty million francs, and Ruhr coal can go to Milan by rail in two days. Nearly two hundred men were killed in the boring, and the engineer died in the tunnel seven months before the headings met.' });
+  }),
+  at('de-sickness', 1883, 6, (_s, news) => {
+    news.push({ kind: 'politics', text: 'The Reichstag votes sickness insurance for working men, two thirds of it paid by the man and a third by his master. No country has such a thing. The railroads have had sick funds for thirty years, and say so.' });
+  }),
+  at('de-niederwald', 1883, 9, (_s, news) => {
+    news.push({ kind: 'event', text: 'The Emperor unveils a Germania forty feet high on the Niederwald, looking across the Rhine toward France. Two anarchists have put dynamite in a drain under the road he drives along. It has rained, and the fuse is wet.' });
+  }),
+  at('de-freeminded', 1884, 3, (_s, news) => {
+    news.push({ kind: 'politics', text: 'The Liberal Union and the Progress men join in one German Free-minded party, a hundred strong in the Reichstag. Everyone knows whom it is waiting for. The Crown Prince is fifty-two, and his wife is English.' });
+  }),
+  at('de-luderitz', 1884, 4, (s, news) => {
+    trend(s, 0.96, 0.98, 30);
+    news.push({ kind: 'politics', text: 'A tobacco merchant of Bremen has bought a stretch of African desert for some rifles and a hundred pounds, and Bismarck puts the flag over it. Germany has a colony. There is no water in it. At home iron is falling again, and nobody knows why.' });
+  }),
+  at('de-reichstag-1884', 1884, 10, (_s, news) => {
+    news.push({ kind: 'politics', text: 'The new Free-minded party loses a third of its seats at its first election, and the Socialists, who may not hold a meeting, double theirs to twenty-four. Bismarck has the colonies to thank for the one and himself for the other.' });
+  }),
+  at('de-congo', 1884, 11, (_s, news) => {
+    news.push({ kind: 'politics', text: 'Fourteen powers sit down in Bismarck\'s palace in the Wilhelmstrasse to agree who may have the Congo. There is a map of Africa on the wall sixteen feet high. No African has been asked.' });
+  }),
+  at('de-rye-duty', 1885, 5, (_s, news) => {
+    news.push({ kind: 'politics', text: 'The duty on rye goes up from ten marks a ton to thirty. American and Russian grain is so cheap that the squires say they would be ruined at anything less. The east of Prussia goes on selling its rye to its own railroads\' other end.' });
+  }),
+  at('de-benz', 1886, 7, (_s, news) => {
+    news.push({ kind: 'event', text: 'Herr Benz, who makes gas engines in Mannheim, drives round the Ringstrasse on three wheels with no horse. His son runs beside with a bottle of benzine in case it stops. A local paper thinks that it may have a future.' });
+  }),
+  at('de-war-scare', 1887, 1, (s, news) => {
+    s.market *= 0.93;
+    news.push({ kind: 'politics', text: 'Bismarck wants an army voted for seven years, and has dissolved the Reichstag for offering him three. General Boulanger is minister of war in Paris, and reserves are being called up in Alsace. Every bond on the list is lower.' });
+  }),
+  at('de-reichstag-1887', 1887, 2, (s, news) => {
+    s.market *= 1.04;
+    trend(s, 1.05, 1.05, 36);
+    news.push({ kind: 'politics', text: 'The voters have been told that the French are coming, and give Bismarck the Reichstag he wants. The Conservatives and the National Liberals stood down for each other in every seat. The Free-minded party is cut in half.' });
+  }),
+  at('de-canal', 1887, 6, (_s, news) => {
+    news.push({ kind: 'building', text: 'The Emperor, who is ninety, lays the first stone of a canal at Holtenau, from Kiel to the mouth of the Elbe. The navy will go through it, and so will a good deal that now goes by rail.' });
+  }),
+  at('de-lombard', 1887, 11, (s, news) => {
+    s.market *= 0.97;
+    s.creditCrunch = Math.max(s.creditCrunch, 2);
+    news.push({ kind: 'market', text: 'The Reichsbank will lend nothing on Russian bonds from the tenth. Half the savings of Germany are in them. They go to Paris by the cartload, and the Tsar, who was to dine with the Emperor next week, will do his borrowing there.' });
+  }),
+  at('de-william-dies', 1888, 3, (_s, news) => {
+    news.push({ kind: 'event', text: 'The Emperor William is dead on the ninth, a few days short of ninety-one. He fought Napoleon. His son is brought from San Remo in a closed train, through a snowstorm, with a silver tube in his throat, and is the Emperor Frederick.' });
+  }),
+  at('de-frederick-dies', 1888, 6, (_s, news) => {
+    news.push({ kind: 'event', text: 'The Emperor Frederick dies after ninety-nine days. The liberals had waited for him for twenty years. His son William is twenty-nine, likes uniforms, locomotives and his own voice, and is said to admire the Chancellor.' });
+  }),
+  at('de-frankfurt-station', 1888, 8, (_s, news) => {
+    news.push({ kind: 'building', text: 'Frankfurt opens the largest railroad station in Europe, eighteen tracks under three iron arches, in place of three stations side by side. On the first evening an engine comes in too fast and stops in the concourse.' });
+  }),
+  at('de-anatolia', 1888, 10, (_s, news) => {
+    news.push({ kind: 'building', text: 'The Sultan gives the Deutsche Bank a concession for a railroad across Anatolia to Angora. Its director says that German money has run out of railroads to build at home, and will have to learn Turkish. There is a map in his office on which the line goes on to Baghdad.' });
+  }),
+  at('de-miners', 1889, 5, (s, news) => {
+    s.economy = Math.max(0.72, s.economy - 0.03);
+    news.push({ kind: 'event', text: 'Ninety thousand miners are out on the Ruhr, for an eight-hour shift and fifteen per cent. Troops have fired on them. Three of them are received by the young Emperor in their Sunday coats, and the owners are told to be reasonable. The coal trains stand empty for three weeks.' });
+  }),
+  at('de-old-age', 1889, 6, (_s, news) => {
+    news.push({ kind: 'politics', text: 'Working men are to have a pension at seventy, by twenty votes in the Reichstag. Few of them live so long. It is the last of the three insurances the old Emperor promised, and Bismarck looks as if he would like one himself.' });
+  }),
 ];

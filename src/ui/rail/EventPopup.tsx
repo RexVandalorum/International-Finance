@@ -1,4 +1,5 @@
 import { LaskerInquiry } from './LaskerInquiry';
+import { SaleLetter } from './SalePanel';
 import { inNation, isGermany, eraOf, isMania } from '../../sim/rail/era';
 import { NpcPortrait } from '../paint/NpcPortrait';
 import { readPaintedPortrait } from '../../sim/rail/portraitDesign';
@@ -21,7 +22,7 @@ export const GROUP_LABEL: Record<PopGroup, string> = {
 const GROUP_HINT: Record<PopGroup, string> = {
   personal: 'Your wedding, a child born, a mansion or a Newport cottage bought.',
   law: 'Every scandal with your name in it, from exposés, bribes, frauds, court orders, embezzlers, deaths at your works, suits, warrants, arrest and inquiries.',
-  politics: 'Your charters and consolidations granted or refused, a boss of yours sold to a rival, and election day when you have backed candidates.',
+  politics: 'Your charters and consolidations granted or refused, a state\'s offer for your road, a boss of yours sold to a rival, and election day when you have backed candidates.',
   business: 'Winning or losing the chair of a road, a rival cornering your stock, a line opened, a road of yours in receivership, wrecks and strikes on your lines.',
   markets: 'A margin call that sells you out.',
   get economy() { return `Panics ${inNation(eraOf(), 'on Wall Street', 'in the City', 'on the Exchanges')}.`; },
@@ -61,6 +62,8 @@ export const POPS: Record<PopId, Pop> = {
   sabotage: { group: 'law', scene: 'wreck', title: 'A Bridge Down', headline: 'Dirty work on the line', mine: true },
   charter: { group: 'politics', scene: 'charter', title: 'In the Legislature', headline: 'Your charter is granted', mine: true },
   crownBuy: { group: 'politics', scene: 'charter', title: 'The State', headline: 'The state buys your railroad stock', mine: true },
+  stateOffer: { group: 'politics', scene: 'charter', title: 'The State', headline: 'The minister makes your shareholders an offer', mine: true },
+  billBeaten: { group: 'politics', scene: 'election', title: 'In the Chamber', headline: 'The purchase bill is beaten', mine: false },
   crownRuns: { group: 'politics', scene: 'charter', title: 'The State', headline: 'The King\'s officials take over your railroad', mine: true },
   mobilized: { group: 'politics', scene: 'charter', title: 'Mobilization', headline: 'The army takes the railroads', mine: true },
   charterLost: { group: 'politics', scene: 'charter', title: 'In the Legislature', headline: 'Your charter is refused', mine: true },
@@ -215,6 +218,7 @@ export function EventPopup({ queue, onNext, resumeSpeed, morePending = false, on
             </ul>
           ) : null}
           {n.pop === 'inquiry' && <LaskerInquiry game={game} act={act} />}
+          {n.pop === 'stateOffer' && n.railroad && <SaleLetter game={game} act={act} railroad={n.railroad} popup />}
           {n.pop === 'defected' && n.boss && <Defection game={game} act={act} id={n.boss} />}
         </div>
         <div className="popup90-buttons">

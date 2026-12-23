@@ -38,7 +38,7 @@ describe('Germany, 1844', () => {
 
   it('dates its events inside the scenario, in order', () => {
     const when = GERMAN_TIMELINE.map((e) => e.year * 12 + e.month);
-    expect(when.every((t) => t >= 1844 * 12 + 1 && t <= 1878 * 12 + 12)).toBe(true);
+    expect(when.every((t) => t >= 1844 * 12 + 1 && t <= 1889 * 12 + 12)).toBe(true);
     expect(new Set(GERMAN_TIMELINE.map((e) => e.id)).size).toBe(GERMAN_TIMELINE.length);
   });
 
