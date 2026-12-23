@@ -37,7 +37,7 @@ import { backersCapital, backgroundOf, tradeEdge, type Backers } from './backgro
 import { grainTrade, type Cycle } from './cycle';
 import { inDisgrace, type Motion } from './board';
 import { difficultyOf, type Difficulty } from './difficulty';
-import { extrasShock, foundedPrice, PROSPECT_NOISE, runRateEarnings, stallShock, thin, THIN_FLOAT } from './prospects';
+import { extrasShock, foundedPrice, holdFloor, noiseScale, runRateEarnings, stallShock, thin, THIN_FLOAT } from './prospects';
 import { possessionsValue, type ItemId, type Match, type Personal } from './personal';
 import { lineOpen, withOwnedLines } from './edgeTowns';
 import { fortuneScale, roundFortune } from './fortune';
@@ -2189,9 +2189,10 @@ export function movePrices(state: RailGameState, rng: Rng): void {
     if (c.splitBuzz) c.splitBuzz = c.splitBuzz < 0.005 ? undefined : c.splitBuzz * SPLIT_BUZZ_FADE;
     if (c.splitBuzz === undefined) delete c.splitBuzz;
     const fair = fairPrice(c, state.market);
-    const shake = c.price * noise * (thin(c) ? PROSPECT_NOISE : 1) * (state.sandbox?.volatility ?? 1) * rng.gaussian();
+    const shake = c.price * noise * noiseScale(state, id) * (state.sandbox?.volatility ?? 1) * rng.gaussian();
     const next = closelyHeld(state, id) ? fair : c.price + pull * (fair - c.price) + shake;
-    c.price = Math.max(2, Math.round(next * 8) / 8);
+    // A road waiting on its charter is held near what was paid in until the work is well begun.
+    c.price = Math.max(2, Math.round(Math.max(next, holdFloor(state, id)) * 8) / 8);
     c.priceHistory.push(c.price);
     if (c.priceHistory.length > HISTORY) c.priceHistory.splice(0, c.priceHistory.length - HISTORY);
   }

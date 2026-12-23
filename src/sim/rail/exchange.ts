@@ -5,6 +5,7 @@ import { INDIANA_INSTRUMENTS } from './exchangeIndiana';
 import { NEW_YORK_1853_INSTRUMENTS } from './exchangeNewYork1853';
 import { closelyHeld, fairPrice, recordDeal, type RailGameState, type RailNews } from './railGame';
 import { coin } from './money';
+import { holdFloor, noiseScale } from './prospects';
 import { marketOf } from './era';
 
 // The wider market: what a man on Wall Street could buy besides railroad
@@ -413,8 +414,8 @@ export function exchangeWeek(state: RailGameState, week: number): void {
     // Railroad shares trade through the month too; the month's close still sets the chart.
     for (const [id, c] of Object.entries(state.companies)) {
       delete c.tape;
-      const p = closelyHeld(state, id) ? fairPrice(c, state.market) : c.price + RAIL_WEEK_PULL * (fairPrice(c, state.market) - c.price) + c.price * 0.0125 * (state.sandbox?.volatility ?? 1) * chance(state, `rr-${id}`, w + 1);
-      c.price = Math.max(2, Math.round(p * 8) / 8);
+      const p = closelyHeld(state, id) ? fairPrice(c, state.market) : c.price + RAIL_WEEK_PULL * (fairPrice(c, state.market) - c.price) + c.price * 0.0125 * Math.min(1, noiseScale(state, id)) * (state.sandbox?.volatility ?? 1) * chance(state, `rr-${id}`, w + 1);
+      c.price = Math.max(2, Math.round(Math.max(p, holdFloor(state, id)) * 8) / 8);
     }
   }
   x.week = Math.min(week, WEEKS - 1);

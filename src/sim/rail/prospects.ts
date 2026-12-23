@@ -47,6 +47,14 @@ export const THIN_FEE = 3;
 export const BOOK_FLOOR = 0.8;
 /** Months after opening over which that trust wears down from the whole of what was paid in to BOOK_FLOOR: slower than the loan of the stock costs a bear. */
 export const FLOOR_MONTHS = 60;
+/** While a road's charter is before the legislature its stock is held at this share of what was paid in, or better: the subscribers have paid and wait on the vote, and nobody throws over a charter not yet refused. */
+export const CHARTER_HOLD = 0.97;
+/** Once the charter passes, the hold eases off as the first line is built, down this far below CHARTER_HOLD, */
+export const HOLD_EASE_DEPTH = 0.15;
+/** and is gone once this share of the first line is built. */
+export const HOLD_EASE_WORK = 0.25;
+/** While the charter is before the legislature the stock moves this many times as far on noise as a seasoned road's. */
+export const CHARTER_NOISE = 0.4;
 /** The chance each month that the insiders call in the stock lent to a bear of an unopened road, before the size of the short is counted. */
 export const SQUEEZE_BASE = 0.04;
 /** And more the larger the short against the floating supply. */
@@ -65,6 +73,45 @@ export function unopened(c: CompanyState): boolean {
  */
 export function thin(c: CompanyState): boolean {
   return !!c.founded && (c.openMonths === undefined || c.openMonths < SEASONING_MONTHS);
+}
+
+/** The first line of an unopened road, if it has one filed: the job the Street prices its hope on. */
+function firstLine(state: RailGameState, id: string) {
+  return state.projects.find((p) => p.railroad === id && !p.upgrade);
+}
+
+/** Whether an unopened road is waiting on the legislature for the charter of its first line. */
+export function chartering(state: RailGameState, id: string): boolean {
+  const c = state.companies[id];
+  return !!c && unopened(c) && firstLine(state, id)?.stage === 'charter';
+}
+
+/**
+ * How firmly the stock of a road not yet open is held up while it waits on its charter: 1 before the legislature,
+ * easing to 0 as the first quarter of the first line is built, 0 for any other road.
+ */
+export function charterHold(state: RailGameState, id: string): number {
+  const c = state.companies[id];
+  if (!c || !unopened(c)) return 0;
+  const p = firstLine(state, id);
+  if (!p) return 0;
+  if (p.stage === 'charter') return 1;
+  return Math.max(0, 1 - p.spent / Math.max(1, p.cost) / HOLD_EASE_WORK);
+}
+
+/** The least a road waiting on its charter trades at, or 0 once the hold is off. */
+export function holdFloor(state: RailGameState, id: string): number {
+  const hold = charterHold(state, id);
+  if (hold <= 0) return 0;
+  return paidIn(state.companies[id]!) * (CHARTER_HOLD - HOLD_EASE_DEPTH * (1 - hold));
+}
+
+/** How hard noise moves a road's price, against a seasoned road's: thin roads more, roads waiting on a charter much less. */
+export function noiseScale(state: RailGameState, id: string): number {
+  const c = state.companies[id]!;
+  if (!thin(c)) return 1;
+  const hold = charterHold(state, id);
+  return CHARTER_NOISE * hold + PROSPECT_NOISE * (1 - hold);
 }
 
 /** What the shareholders have paid in, a share: the books, with the interest and charges of building carried as part of the cost of the road. */
@@ -157,6 +204,8 @@ export function prospectsMonth(state: RailGameState, news: RailNews[]): void {
       delete c.rivals;
       continue;
     }
+    // Nobody throws over a charter not yet refused: the panic and the rivals are counted once the legislature has voted.
+    if (chartering(state, id)) continue;
     // A panic: the banks call their loans, and the first stock thrown over is the stock of roads that earn nothing yet.
     if (state.creditCrunch > 0 && !c.panicked) {
       c.panicked = true;
