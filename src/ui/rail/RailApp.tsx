@@ -12,11 +12,9 @@ import { useReportEvery, useReportPopUp } from './Report';
 import { reportDue } from '../../sim/rail/report';
 import type { Network } from '../../sim/rail/network';
 import { FloatWindow } from './FloatWindow';
-import { Help, Icon, IconButton, TooltipLayer, type IconName } from './Icons';
+import { Help, Icon, IconButton, TooltipLayer } from './Icons';
 import { routeMiles } from '../../sim/rail/network';
-import { navigationOpen, newRailGame, RAIL_SCENARIOS, worldOf, railNetWorth, type RailAction, type RailGameState, type RailNews } from '../../sim/rail/railGame';
-import { callRate } from '../../sim/rail/margin';
-import { grainWord, moneyWord } from '../../sim/rail/cycle';
+import { newRailGame, RAIL_SCENARIOS, worldOf, railNetWorth, type RailAction, type RailGameState, type RailNews } from '../../sim/rail/railGame';
 import { formatDate, formatDollars } from '../format';
 import { ClockControls, useClock, type Speed } from './Clock';
 import { orderedReasons, type PauseReason } from './pauseGate';
@@ -28,25 +26,18 @@ import { closesMonth, nextDay, SimulationSession, type SettlementActivity } from
 import { settleMonth } from './settleMonth';
 import { SettlementFeedback } from './SettlementFeedback';
 import { arrived, Gazette, GazetteOptions, pauseFor, useGazettePrefs } from './Gazette';
-import { exchangeOf, exchangeWorth } from '../../sim/rail/exchange';
-import { businessWord, MarketDetail, moodWord, TOPIC_LABEL, type MarketTopic } from './MarketDetail';
-import { LobbyPanel } from './LobbyPanel';
-import { PoliticsTiles } from './PoliticsTiles';
-import { RailDetail, RoadTools, Swatch } from './RailDetail';
+import { MarketDetail, TOPIC_LABEL, type MarketTopic } from './MarketDetail';
+import { RailDetail, RoadTools } from './RailDetail';
 import { DeskRailMap, type MapMode, type MapRoads } from './RailMap';
 import { IndustryDrawer, NO_INDUSTRY, picksSite, type IndustryPick } from './IndustryDrawer';
 import { buildRoad, ConstructionDrawer, NO_PICK, pickCity, picksCities, trackPick, type BuildPick, type BuildTab } from './ConstructionMenu';
 import { LegislaturesBody } from './LegislaturesPanel';
 import { useLegisFloat } from './LegislatureMap';
 import { StateDetail } from './StateDetail';
-import { PoolsPanel } from './PoolsPanel';
-import { MorganPanel } from './MorganPanel';
-import { HoldingsPanel } from './HoldingPanel';
 import { charterOddsPenalty, loyaltyPenalty, notorietyPremium, notorietyWord } from '../../sim/rail/darkArts';
-import { baronActive } from '../../sim/rail/rivals';
 import { ShareList } from './ShareList';
 import { HirePrompt } from './HirePrompt';
-import { assignKey, DIGITS, hotkeysNow, useHotkeys, type KeyTarget } from './hotkeys';
+import { assignKey, hotkeysNow, type KeyTarget } from './hotkeys';
 import { pickShareView, shareViewName } from './shareColumns';
 import { ShortfallModal } from './ShortfallModal';
 import { MergerOfferModal } from './MergerOfferModal';
@@ -68,25 +59,20 @@ import { Dock } from './Dock';
 import { Biographies, GameMenu } from './GameMenu';
 import { TitleScreen } from './TitleScreen';
 import { clearOldSaves, loadAutoSave, writeAutoSave } from './saveStorage';
-import { ExchangePanel } from './ExchangePanel';
 import { AgentsPanel } from './AgentsPanel';
 import { standingWord } from './PersonalPanel';
 import { standingTarget } from '../../sim/rail/personal';
-import { BrokerPanel } from './BrokerPanel';
-import { StreetPanel } from './StreetPanel';
-import { StandingOrders } from './Orders';
 import { EndGame } from './EndGame';
 import { PersonalPanel } from './PersonalPanel';
 import { ResizeHandle, usePanelWidth } from './PanelResize';
 import { alertCount, alertItems, loadAlertPrefs, saveAlertPrefs, triggerOn, TRIGGERS, type AlertPrefs, type Drawer } from './alerts';
-import { JumpBar, type Jump } from './Controls';
-import { LendingDesk } from './LendingDesk';
-import { heldRoadBonds } from './RailBonds';
-import { TradeSizeBar } from './TradeSize';
-import { SchemesList } from './SchemeDesk';
+import { JumpBar } from './Controls';
 import { controlledBy, PLAYER } from '../../sim/rail/control';
-import { baronColor, INDEPENDENT_COLOR, PLAYER_COLOR, playerColor, setBaronColor, useBaronColors, type Controllers, type Selection } from './selection';
-
+import { useBaronColors, type Controllers, type Selection } from './selection';
+import { DRAWER_GROUPS, DRAWERS, drawerLabel, jumpsFor, Shortcuts } from './railNav';
+import { MapTool, MapKey } from './MapChrome';
+import { AlertMenu, PoliticsDrawer } from './DrawerParts';
+import { MarketConditions, MarketsDrawer } from './MarketsDrawer';
 const SCENARIO_ID = 'trunk-lines-1865';
 const TERRAIN_KEY = 'trunk-lines-terrain';
 const VIEW_KEY = 'international-finance:rail:drawer';
@@ -101,89 +87,6 @@ interface RoadWin {
   wake: number;
   /** Higher lies on top. */
   top: number;
-}
-
-/** The drawers, grouped by the task each serves: your own affairs, the markets, the companies, the network, politics and the news. */
-const DRAWER_GROUPS: { label: string; drawers: { id: Drawer; label: string; key: string; icon: IconName }[] }[] = [
-  { label: 'Your affairs', drawers: [
-    { id: 'desk', label: 'Baron’s Desk', key: 'd', icon: 'stock' },
-    { id: 'personal', label: 'Private life', key: 'l', icon: 'yours' },
-    { id: 'agents', label: 'Agents', key: 'a', icon: 'agents' },
-  ] },
-  { label: 'Markets and banking', drawers: [{ id: 'markets', label: 'Markets', key: 'm', icon: 'chart' }] },
-  { label: 'Companies', drawers: [{ id: 'railroads', label: 'Railroads', key: 'r', icon: 'engine' }] },
-  { label: 'Network and industry', drawers: [
-    { id: 'construction', label: 'Construction', key: 'c', icon: 'shovel' },
-    { id: 'industry', label: 'Industry', key: 'i', icon: 'industry' },
-  ] },
-  { label: 'Politics', drawers: [{ id: 'politics', label: 'Politics', key: 'p', icon: 'lobby' }] },
-  { label: 'News and history', drawers: [{ id: 'gazette', label: 'Gazette', key: 'g', icon: 'newspaper' }] },
-];
-const DRAWERS = DRAWER_GROUPS.flatMap((g) => g.drawers);
-/** What a drawer is called, in the rail, its heading and the back button alike. */
-const drawerLabel = (d: Drawer, mania: boolean) => d === 'report' ? 'Baron’s Desk' : d === 'railroads' && mania ? 'Railways' : DRAWERS.find((x) => x.id === d)!.label;
-
-/** The sections a long drawer's jump bar lists, top to bottom. */
-function jumpsFor(drawer: Drawer, scenarioId: string): Jump[] | undefined {
-  if (drawer === 'politics') return [
-    { icon: 'meeting', label: 'Debates', sel: '.debates' },
-    { icon: 'law', label: 'The law', sel: '.legal' },
-    { icon: 'lobby', label: 'Lobbying', sel: '.lobbyist' },
-    { icon: 'charter', label: inNation(scenarioId, 'Legislatures', 'Parliament', 'Governments'), sel: '.legislatures' },
-    { icon: 'join', label: 'Pools', sel: '.pools' },
-  ];
-  return undefined;
-}
-
-/** The keys, as the list of them shows. */
-const SHORTCUTS: [string, string][] = [
-  ['Space', 'Stop or start the clock'],
-  ['↑  ↓', 'Faster or slower, and slower than slow stops the clock'],
-  ['D', 'The Baron’s Desk'],
-  ['L', 'Private life'],
-  ['A', 'Agents'],
-  ['M', 'Markets'],
-  ['R', 'Railroads'],
-  ['C', 'Construction'],
-  ['I', 'Industry'],
-  ['P', 'Politics'],
-  ['G', 'Gazette'],
-  ['Backspace', 'Back to the drawer a link brought you from'],
-  ['Q', 'Periodic reports (Baron’s Desk)'],
-  ['W', 'Roll the open window up or down'],
-  ['T', 'Terrain on or off'],
-  ['N', 'Town names on or off'],
-  ['Esc', 'Close this list or the open window'],
-  ['?', 'This list'],
-  ['1 to 0', 'Yours to set, as a railroad\'s window or a view of the share list'],
-  ['Shift 1 to 0', 'Give that number to the railroad whose window is open'],
-];
-
-function Shortcuts({ onClose, name }: { onClose: () => void; name: (t: KeyTarget) => string | undefined }) {
-  const mine = useHotkeys();
-  const set = DIGITS.filter((d) => mine[d] && name(mine[d]!));
-  return (
-    <div className="modal-back" role="presentation" onClick={onClose}>
-      <div className="modal shortcuts" role="dialog" aria-modal="true" aria-labelledby="keys-title" onClick={(e) => e.stopPropagation()}>
-        <h2 id="keys-title">Keyboard Shortcuts</h2>
-        <dl>
-          {SHORTCUTS.map(([k, what]) => <div key={k}><dt><kbd>{k}</kbd></dt><dd>{what}</dd></div>)}
-        </dl>
-        {set.length > 0 && (
-          <>
-            <h3>Your Number Keys</h3>
-            <dl>
-              {set.map((d) => (
-                <div key={d}><dt><kbd>{d}</kbd></dt><dd>{mine[d]!.kind === 'view' ? 'Share list, ' : ''}{name(mine[d]!)} <button className="link small" onClick={() => assignKey(d, null)}>Clear</button></dd></div>
-              ))}
-            </dl>
-          </>
-        )}
-        <p className="quiet small">Set a number key from a railroad's window or from a view's editor in the share list. The keys do nothing while you are typing in a box.</p>
-        <div className="modal-actions"><button className="primary" onClick={onClose}>Close</button></div>
-      </div>
-    </div>
-  );
 }
 
 const freshGame = () => newRailGame(SCENARIO_ID, Math.floor(Math.random() * 2 ** 32));
@@ -1011,146 +914,6 @@ export function RailApp() {
   );
 }
 
-/** One of the map's controls: an icon, its name in the tooltip. */
-function MapTool({ icon, on, label, tip, onClick }: { icon: IconName; on: boolean; label: string; tip: string; onClick: () => void }) {
-  return (
-    <button type="button" className={on ? 'active' : ''} aria-pressed={on} aria-label={label} data-tip={`${label}. ${tip}`} onClick={onClick}>
-      <Icon name={icon} size={18} />
-    </button>
-  );
-}
-
-/** Which news puts a red bubble on this tab. */
-function AlertMenu({ drawer, prefs, setAlert }: { drawer: Drawer; prefs: AlertPrefs; setAlert: (id: string, on: boolean) => void }) {
-  const triggers = TRIGGERS.filter((t) => t.drawer === drawer);
-  return (
-    <details className="alert-menu">
-      <summary>Alerts</summary>
-      <div className="alert-pop">
-        <p className="quiet small">Choose the news that puts a red bubble on this tab.</p>
-        {triggers.map((t) => (
-          <label key={t.id} className="check">
-            <input type="checkbox" checked={triggerOn(prefs, t)} onChange={(e) => setAlert(t.id, e.target.checked)} />
-            {t.label}
-          </label>
-        ))}
-      </div>
-    </details>
-  );
-}
-
-function PoliticsDrawer({ network, game, act, onSelect }: {
-  network: ReturnType<typeof worldOf>['network']; game: RailGameState; act: (a: RailAction) => void; onSelect: (s: Selection) => void;
-}) {
-  return (
-    <>
-      <AgentsPanel game={game} act={act} posts={['lobby', 'attorney', 'press', 'guards']} />
-      <PoliticsTiles network={network} game={game} act={act} />
-      <LobbyPanel network={network} game={game} act={act} onSelect={onSelect} />
-      <PoolsPanel network={network} game={game} act={act} onSelect={onSelect} />
-      <MorganPanel network={network} game={game} act={act} onSelect={onSelect} />
-      <HoldingsPanel network={network} game={game} act={act} onSelect={onSelect} />
-    </>
-  );
-}
-
-
-/** The state of trade, money and the seasons, as small boxes at the top of Markets: each opens its own window. */
-function MarketConditions({ game, onTopic, topic }: { game: RailGameState; onTopic: (t: MarketTopic) => void; topic: MarketTopic | null }) {
-  const iron = exchangeOf(game).history['pig-iron'] ?? [];
-  const ironMove = iron.length > 1 ? iron[iron.length - 1]! / iron[iron.length - 2]! - 1 : 0;
-  const boxes: { id: MarketTopic; icon: IconName; status: string; full: string }[] = [
-    { id: 'business', icon: 'works', status: businessWord(game), full: businessWord(game) },
-    { id: 'stocks', icon: 'chart', status: moodWord(game), full: moodWord(game) },
-    { id: 'money', icon: 'pay', status: `${Math.round(callRate(game) * 100)}%`, full: `${moneyWord(game)}, call at ${Math.round(callRate(game) * 100)}%` },
-    { id: 'agriculture', icon: 'wheat', status: grainWord(game), full: `Grain trade ${grainWord(game).toLowerCase()}` },
-    { id: 'metals', icon: 'ingot', status: ironMove > 0.01 ? 'Rising' : ironMove < -0.01 ? 'Falling' : 'Steady', full: `Iron ${ironMove > 0.01 ? 'rising' : ironMove < -0.01 ? 'falling' : 'steady'}` },
-    { id: 'bonds', icon: 'bonds', status: game.creditCrunch > 0 ? 'Shut' : 'Open', full: game.creditCrunch > 0 ? `Shut, about ${game.creditCrunch} more months` : 'Open' },
-    { id: 'navigation', icon: 'boat', status: navigationOpen(game) ? 'Open' : 'Ice', full: navigationOpen(game) ? 'Boats running' : 'Closed by ice' },
-  ];
-  return (
-    <div className="condition-boxes" role="group" aria-label="Conditions">
-      {boxes.map((b) => (
-        <button key={b.id} className={`condition-box${topic === b.id ? ' active' : ''}`} aria-pressed={topic === b.id} aria-label={`${TOPIC_LABEL[b.id]}, ${b.full}`} onClick={() => onTopic(b.id)} data-tip={`${TOPIC_LABEL[b.id]}, ${b.full}. Click to open it in its own window.`}>
-          <Icon name={b.icon} />
-          <strong>{b.status}</strong>
-        </button>
-      ))}
-      <Help topic="conditions" />
-    </div>
-  );
-}
-
-type MarketTab = 'portfolio' | 'stocks' | 'companies' | 'bonds' | 'commodities' | 'street' | 'broker';
-const MARKET_TAB_KEY = 'international-finance:rail:market-tab';
-
-/** Markets in pages: what you hold, then each kind of market, then your broker. */
-function MarketsDrawer({ network, selection, onSelect, game, act, top, onCover, onWide }: {
-  network: Network; selection: Selection; onSelect: (s: Selection) => void; game: RailGameState; act: (a: RailAction) => void; top: ReactNode;
-  onCover: (cover: boolean, pause: boolean) => void; onWide: (wide: boolean) => void;
-}) {
-  const mania = isMania(game.scenarioId);
-  const tabs: { id: MarketTab; label: string; icon: IconName; tip: string }[] = [
-    { id: 'portfolio', label: 'Portfolio', icon: 'yours', tip: 'Everything you hold or are short of, your orders, and the notes you have lent' },
-    { id: 'stocks', label: mania ? 'Railways' : 'Railroads', icon: 'engine', tip: mania ? 'Railway shares' : 'Railroad stocks' },
-    { id: 'companies', label: 'Companies', icon: 'works', tip: 'Other companies on the Exchange, such as telegraph, steamships, mines and the like' },
-    { id: 'bonds', label: 'Bonds and Loans', icon: 'bonds', tip: 'Government and corporate bonds, with the banking houses\' offerings of railroad bonds, and lending your own money' },
-    { id: 'commodities', label: 'Commodities', icon: 'wheat', tip: 'Grain, metals and fuel, priced every week' },
-    { id: 'street', label: 'The Street', icon: 'mask', tip: 'The plungers who trade beside you, the pools they ask you into, and the companies floated on nothing' },
-    { id: 'broker', label: 'Broker', icon: 'ledger', tip: 'A house to manage money for you' },
-  ];
-  const [tab, setTabState] = useState<MarketTab>(() => {
-    try {
-      const t = localStorage.getItem(MARKET_TAB_KEY);
-      return tabs.some((x) => x.id === t) ? (t as MarketTab) : 'portfolio';
-    } catch {
-      return 'portfolio';
-    }
-  });
-  const setTab = (t: MarketTab) => {
-    setTabState(t);
-    try {
-      localStorage.setItem(MARKET_TAB_KEY, t);
-    } catch {
-      // Lasts for this visit.
-    }
-  };
-  return (
-    <>
-      {/* Held at the top while the lists scroll under it. */}
-      <div className="drawer-top market-top">
-        {top}
-        <nav className="detail-tabs market-tabs" role="tablist" aria-label="Markets">
-          {tabs.map((t) => (
-            <button key={t.id} role="tab" aria-selected={tab === t.id} aria-label={t.label} data-tip={t.tip} className={tab === t.id ? 'active' : ''} onClick={() => setTab(t.id)}>
-              <Icon name={t.icon} />{tab === t.id && <span>{t.label}</span>}
-            </button>
-          ))}
-        </nav>
-        {tab !== 'broker' && <TradeSizeBar unit={tab === 'stocks' || tab === 'street' ? 'Shares' : tab === 'portfolio' ? 'Shares or lots' : 'Lots'} />}
-      </div>
-      {tab === 'portfolio' && <>
-        <SchemesList game={game} act={act} />
-        <StandingOrders game={game} act={act} />
-        <ShareList flat mineOnly network={network} game={game} act={act} selection={selection} onSelect={onSelect} onCover={onCover} onWide={onWide} />
-        {(exchangeWorth(game) > 0 || Object.keys(exchangeOf(game).short ?? {}).length > 0 || heldRoadBonds(game).length > 0) && <ExchangePanel game={game} act={act} mineOnly title="On the Exchange" onRoad={(id) => onSelect({ kind: 'railroad', id })} />}
-        {(game.loansOut?.length ?? 0) > 0 && <LendingDesk game={game} act={act} notesOnly />}
-      </>}
-      {tab === 'stocks' && <>
-        <ShareList flat noFold network={network} game={game} act={act} selection={selection} onSelect={onSelect} onCover={onCover} onWide={onWide} />
-      </>}
-      {tab === 'companies' && <ExchangePanel game={game} act={act} groups={['stock']} title="Company Stocks" fill />}
-      {tab === 'bonds' && <>
-        <ExchangePanel game={game} act={act} groups={['government', 'corporate']} title="Bonds" onRoad={(id) => onSelect({ kind: 'railroad', id })} />
-        <LendingDesk game={game} act={act} />
-      </>}
-      {tab === 'commodities' && <ExchangePanel game={game} act={act} groups={['agriculture', 'metals', 'energy']} title="Commodities" fill />}
-      {tab === 'street' && <StreetPanel game={game} act={act} />}
-      {tab === 'broker' && <BrokerPanel game={game} act={act} />}
-    </>
-  );
-}
-
 /** What the floating window is about, for its title bar. */
 function selectionTitle(network: Network, s: Selection): string {
   if (!s) return '';
@@ -1158,42 +921,6 @@ function selectionTitle(network: Network, s: Selection): string {
   if (s.kind === 'city') return network.cities.get(s.id)?.name ?? 'City';
   if (s.kind === 'state') return s.id;
   return network.scenario.barons.find((b) => b.id === s.id)?.name ?? 'Baron';
-}
-
-function MapKey({ game }: { game: RailGameState }) {
-  const { scenario, network } = worldOf(game);
-  return (
-    <ul className="map-key" aria-label="Map key">
-      {scenario.barons.filter((b) => baronActive(game, b) && Object.values(game.companies).some((c) => c.controller === b.id)).map((b) => (
-        <li key={b.id}><ColorPick id={b.id} color={baronColor(network, b.id)} own={b.color} name={b.name} />{b.firm?.short ?? b.name.split(' ').slice(-1)[0]}</li>
-      ))}
-      <li><ColorPick id="player" color={playerColor()} own={PLAYER_COLOR} name="your roads" />You</li>
-      <li><Swatch color={INDEPENDENT_COLOR} />Independent</li>
-      <li><span className="key-broad" aria-hidden="true" />Non-standard gauge</li>
-    </ul>
-  );
-}
-
-/** A key's colour circle: double-click it to pick another colour for that baron's roads. */
-function ColorPick({ id, color, own, name }: { id: string; color: string; own: string; name: string }) {
-  const input = useRef<HTMLInputElement>(null);
-  const changed = color.toLowerCase() !== own.toLowerCase();
-  return (
-    <span className="color-pick" data-tip={`Double-click to recolor ${name}${changed ? ', or right-click for the original' : ''}`}
-      onDoubleClick={() => input.current?.click()}
-      onContextMenu={(e) => { if (!changed) return; e.preventDefault(); setBaronColor(id, null); }}>
-      <Swatch color={color} />
-      <input ref={input} type="color" className="sr-only" tabIndex={-1} aria-label={`Color for ${name}`} value={hex(color)}
-        onChange={(e) => setBaronColor(id, e.target.value.toLowerCase() === own.toLowerCase() ? null : e.target.value)} />
-    </span>
-  );
-}
-
-/** A colour input takes only #rrggbb. */
-function hex(c: string): string {
-  if (/^#[0-9a-f]{6}$/i.test(c)) return c;
-  const m = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(c);
-  return m ? `#${m[1]}${m[1]}${m[2]}${m[2]}${m[3]}${m[3]}` : '#000000';
 }
 
 /** What your notoriety is costing you, for the header's tooltip. */
