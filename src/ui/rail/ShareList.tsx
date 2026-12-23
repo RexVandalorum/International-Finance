@@ -443,7 +443,7 @@ function RailExtras({ game, act, id, n, marginWhy, ordering, setOrdering, schemi
   return (
     <>
       <IconButton icon="margin" className="buy" disabled={!!marginWhy} label={`Buy ${fmt(n)} on margin`}
-        tip={marginWhy ?? `Buy ${fmt(n)} shares for about ${formatDollars(n * c.price)}, putting up ${Math.round(marginDownTrait(game) * 100)}% and borrowing the rest from your broker`}
+        tip={marginWhy ?? `Buy ${fmt(n)} shares for about ${formatDollars(n * c.price)}, putting up ${Math.round(marginDownTrait(game) * 100)}% and borrowing the rest from your broker. Interest about ${formatDollars(n * c.price * (1 - marginDownTrait(game)) * callRate(game) / 12)} a month at today's call rate of ${Math.round(callRate(game) * 100)}%, which moves with the money market`}
         onClick={() => act({ type: 'buy', railroad: id, shares: n, margin: true })} />
       <IconButton icon="short" className="sell" disabled={!!shortWhy} label={`Sell ${fmt(n)} short`}
         tip={shortWhy ?? `Sell ${fmt(n)} borrowed shares, putting up ${formatDollars(railShortDeposit(game, id, n))}. Buy them back cheaper later to profit`}

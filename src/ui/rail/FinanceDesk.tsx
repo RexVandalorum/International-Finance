@@ -137,6 +137,11 @@ export function StockIssue({ game, railroad, act }: { game: RailGameState; railr
   const part = from === 'new' ? newPart : heldPart;
   const setPart = from === 'new' ? setNewPart : setHeldPart;
   const max = from === 'new' ? MAX_STOCK_ISSUE : 1;
+  // Your share of the voting stock now and after the sale: new shares and treasury shares sold both add to the count.
+  const mine = game.holdings[railroad] ?? 0;
+  const voting = Math.max(1, c.shares - held);
+  const stakeNow = mine / voting;
+  const stakeAfter = mine / (voting + n);
   return (
     <div className="finance">
       <h3>Issue Shares<Help topic={from === 'new' ? 'capital' : 'treasuryStock'} /></h3>
@@ -155,6 +160,7 @@ export function StockIssue({ game, railroad, act }: { game: RailGameState; railr
       <dl className="share-sum small">
         <div><dt>{from === 'new' ? 'New shares' : 'Sold'}</dt><dd><strong>{n.toLocaleString('en-US')}</strong> <span className="quiet">{formatPct(part, 0)} of {from === 'new' ? 'the stock' : 'the treasury\'s'}</span></dd></div>
         <div><dt>{from === 'new' ? 'Outstanding after' : 'Left in the treasury'}</dt><dd>{(from === 'new' ? c.shares + n : held - n).toLocaleString('en-US')}</dd></div>
+        {mine > 0 && <div data-tip="Your shares against all the shares that vote, before and after. Shares held in the road's own treasury do not vote"><dt>Your stake</dt><dd className={stakeAfter < 0.5 && stakeNow >= 0.5 ? 'down' : ''}>{formatPct(stakeNow, 1)} → {formatPct(stakeAfter, 1)}</dd></div>}
         <div><dt>Raises</dt><dd><strong>{formatDollars(cash)}</strong> <span className="quiet">at about {coin(cash / Math.max(1, n), 2)} a share</span></dd></div>
       </dl>
       <button className="secondary" disabled={!!problem} data-tip={problem ?? `${from === 'new'
