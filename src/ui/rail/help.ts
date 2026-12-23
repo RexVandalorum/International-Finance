@@ -361,6 +361,11 @@ export const HELP = {
     game: 'Each box is one market. Click it for a window with its figures and a chart you can turn. Agriculture shows the year\'s harvest, exports and imports for each crop, and lets you chart prices, dealings and trade together. The state of trade, the money market and the harvest. Good times raise traffic and share prices, but they also stretch the money market. Call money grows more costly, gold goes out, a bank or two shuts, and if the boom runs on it ends in a panic. The Money Market news prints each warning once, so a careful reader can be in cash before the break. The crop reports of June and August say roughly what the harvest will be, and September tells the truth, and the grain trade runs heavy or light on it for a year. In a slump the barons open rate wars sooner, and a road that cannot earn its interest is sold under foreclosure, which waters its stock and lightens its debt.',
     history: 'The Panic of 1873, set off by the failure of Jay Cooke & Company, began a depression that lasted until 1879.',
   },
+  goods: {
+    title: 'Goods by region',
+    game: 'What a ton of grain, coal or pig iron fetches at each trade center, and what is in store there. Each town trades at the center nearest to it. Farms, mines and furnaces fill the stores, people and works draw them down, and merchants carry a good wherever it fetches more than it costs at home and the freight there. Prices rise where the stores run low. When the lakes and canals freeze, grain piles up in the West and grows costly in the East. The freight counted is what the railroads charge now, so cheap rates bring two markets closer together. Click a market for its month line by line. For now these are quotations to read. Railroad freight still follows the size of the towns, and your works still sell at the country\'s price.',
+    history: 'Chicago\'s Board of Trade dates from 1848.',
+  },
   barons: {
     title: 'The barons',
     game: 'The other capitalists in the game, ranked by what the Street believes each is worth, with the roads and miles he controls and what he is about just now. Their wealth is the measure you are judged against. Click a name for the man himself. A rival\'s worth counts his ready money and his shares at today\'s prices. Your own figure is exact.',

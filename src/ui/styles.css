@@ -2713,3 +2713,21 @@ table.cols-fixed > thead > tr > th, table.cols-fixed > tbody > tr > td:not([cols
   .zoom button { width: 44px; height: 44px; }
   .drawer-rail button { min-height: 48px; }
 }
+
+/* Goods by region: the table, a region's ledger, and the price tags on the map */
+.goods-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 8px; }
+.goods-bar .small-button { width: auto; flex: none; margin: 0; display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; font-size: 0.8rem; }
+.goods-bar .small-button.active { background: var(--ink); color: var(--paper); }
+.goods-table .sparkline { display: block; }
+.goods-table tr.open td, .goods-table .goods-more td { background: var(--paper-row); }
+.goods-table .goods-more td { white-space: normal; }
+.goods-ledger { margin: 0; font-size: 0.8rem; }
+.goods-ledger > div { display: flex; justify-content: space-between; gap: 12px; padding: 1px 0; }
+.goods-ledger dt, .goods-ledger dd { margin: 0; }
+.goods-ledger dd { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.goods-ledger .total { border-top: 1px solid var(--rule); font-weight: bold; }
+.map-chrome .goods-note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.price-tags path { stroke: var(--ink); stroke-width: 1.2; fill: var(--paper); }
+.price-tags path.costly { fill: color-mix(in srgb, var(--down) 38%, var(--paper)); }
+.price-tags path.cheap { fill: color-mix(in srgb, var(--up) 38%, var(--paper)); }
+.price-tags text { font-size: 15px; font-weight: bold; fill: var(--ink); font-variant-numeric: tabular-nums; }

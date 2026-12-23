@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { cityTrade } from './mapLayers';
+import { cityTrade, regionPrices } from './mapLayers';
+import { newRailGame } from '../../sim/rail/railGame';
 import type { Flow } from '../../sim/rail/traffic';
 
 const flow = (from: string, to: string, freight: Flow['freight'], volume: number): Flow => ({ from, to, freight, volume, water: false, routes: [] });
@@ -14,5 +15,19 @@ describe('map trade layers', () => {
   });
   it('can keep to one freight', () => {
     expect(cityTrade(flows, 'demand', undefined, 'coal')).toEqual({ c: 5 });
+  });
+});
+
+describe('the price layer', () => {
+  it('tags each trade center, from the cheapest to the most costly', () => {
+    const tags = regionPrices(newRailGame('trunk-lines-1865', 7), 'grain', (id) => id);
+    const tones = Object.values(tags).map((t) => t.tone);
+    expect(Object.keys(tags)).toHaveLength(12);
+    expect(Math.min(...tones)).toBe(-1);
+    expect(Math.max(...tones)).toBe(1);
+    expect(tags.boston!.tone).toBeGreaterThan(tags.chicago!.tone);
+  });
+  it('has none on a map without regional markets', () => {
+    expect(regionPrices(newRailGame('indiana-1840', 7), 'grain', (id) => id)).toEqual({});
   });
 });
