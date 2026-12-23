@@ -282,7 +282,8 @@ function usePainting(style: MapStyle, withTerrain: boolean, scenario: string): s
   return style === 'simple' ? null : PAINTED.get(key) ?? null;
 }
 
-export type MapMode = 'control' | 'traffic';
+/** Roads by owner, roads by traffic, or cities by what they make or take in (roads drawn by owner). */
+export type MapMode = 'control' | 'traffic' | 'production' | 'demand';
 /** Which roads the map draws: all of them, only yours, or only your rivals'. */
 export type MapRoads = 'all' | 'mine' | 'rivals';
 
@@ -315,6 +316,8 @@ export interface RailMapProps {
   pick?: { road: string; from: string; to: string; via?: string[]; spur?: boolean };
   /** Each city's growth since the game opened, so the map draws its size now. */
   grown?: Record<string, number>;
+  /** Circles over the cities, sized by a figure each: the trade layers. */
+  bubbles?: { values: Record<string, number>; color: string; tip: (city: string, value: number) => string };
 }
 
 interface View { x: number; y: number; w: number; h: number }
@@ -359,7 +362,7 @@ interface DrawnSegment {
 }
 
 /** A period railroad map of the network: water, track coloured by who controls it, and cities. */
-export function RailMap({ network, selection, route, onSelect, mode = 'control', density = {}, controllers, projects = [], fill = false, pick, roads = 'all', terrainColor = true, resources = true, names = true, centerOn, grown }: RailMapProps) {
+export function RailMap({ network, selection, route, onSelect, mode = 'control', density = {}, controllers, projects = [], fill = false, pick, roads = 'all', terrainColor = true, resources = true, names = true, centerOn, grown, bubbles }: RailMapProps) {
   // The map draws the country of the network it is given, whatever game is in hand.
   enterScenario(network.scenario.id);
   useBaronColors();
@@ -688,6 +691,23 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
 
       {pick && <PickMarks network={network} from={pick.from} to={pick.to} via={pick.via ?? []} ink={ink} start={pick.spur && pick.to && network.railroads.get(pick.road) ? spurJunction(network, network.railroads.get(pick.road)!, pick.to)?.junction.at : undefined} />}
 
+      {bubbles && (() => {
+        const max = Math.max(1, ...Object.values(bubbles.values));
+        return (
+          <g className="map-bubbles">
+            {Object.entries(bubbles.values).filter(([, v]) => v > max * 0.004).sort((a, b) => b[1] - a[1]).map(([id, v]) => {
+              const c = network.cities.get(id);
+              if (!c) return null;
+              const [x, y] = project(c.lon, c.lat);
+              return (
+                <circle key={id} cx={x} cy={y} r={(4 + 42 * Math.sqrt(v / max)) * ink} fill={bubbles.color} fillOpacity="0.42" stroke={bubbles.color} strokeWidth={1.6 * ink}>
+                  <title>{bubbles.tip(c.name, v)}</title>
+                </circle>
+              );
+            })}
+          </g>
+        );
+      })()}
       <g className="places" pointerEvents="none">
         {shown.map((p) => (
           <g key={`${p.name}${p.x}`}>
