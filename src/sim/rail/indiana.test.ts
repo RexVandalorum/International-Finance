@@ -26,7 +26,7 @@ describe('Railroad Fever', () => {
     // No village is also a town of the game: the Indiana villages are all towns to build to now.
     // A namesake far off (Rome, New York beside Rome, Indiana) is a village of its own.
     const cities = getRailScenario(ID).cities;
-    expect(cities.some((c) => c.name === 'Dillsboro')).toBe(true);
+    expect(cities.some((c) => c.name === 'Paoli')).toBe(true);
     expect(TOWNS.filter((t) => cities.some((c) => sameSpot(t, { name: c.name, at: [c.lon, c.lat] }, 0.5)))).toEqual([]);
     const listedHere = INSTRUMENTS.filter((i) => listed(g, i));
     expect(listedHere.length).toBeGreaterThan(10);
@@ -35,7 +35,7 @@ describe('Railroad Fever', () => {
     expect(BROKER_ORDER.filter((b) => houseOpen(g, BROKERS[b])).every((b) => BROKERS[b].scenario === ID)).toBe(true);
     getRailScenario('trunk-lines-1865');
     expect(RIVERS.some((r) => r.name === 'Wabash River')).toBe(false);
-    expect(TOWNS.some((t) => t.name === 'Dillsboro')).toBe(false);
+    expect(TOWNS.some((t) => t.name === 'Paoli')).toBe(false);
   });
 
   it('every line, founding and plan runs between towns on the map', () => {

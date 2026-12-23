@@ -161,7 +161,6 @@ export const RIVER_BANKS: Record<string, Record<string, Bank>> = {
   vevay: { 'Ohio River': 'N' },
   'mount-vernon': { 'Ohio River': 'N' },
   rockport: { 'Ohio River': 'N' },
-  'rome-in': { 'Ohio River': 'N' },
   cannelton: { 'Ohio River': 'N' },
   aurora: { 'Ohio River': 'NW' },
   indianapolis: { 'White River': 'E' },
