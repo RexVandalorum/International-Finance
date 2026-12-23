@@ -27,6 +27,10 @@ const DAYS: Record<string, number> = {
   'de-new-measures': 2, 'de-rents': 26, 'de-three-emperors': 7, 'de-cannon-line': 18, 'de-lasker': 8, 'de-vienna-crash': 10, 'de-may-laws': 14, 'de-reich-railway-office': 27,
   'de-last-payment': 16, 'de-krach': 9, 'de-surcharge': 12, 'de-railway-bill': 9, 'de-mark-only': 2, 'de-reich-railways': 27, 'de-reich-railways-law': 5, 'de-iron-duties': 2,
   'de-maybach': 30, 'de-assassins': 3, 'de-socialist-law': 20,
+  'de-rumors': 21, 'de-electric-train': 31, 'de-tariff': 14, 'de-alliance': 18, 'de-secession': 30, 'de-cathedral': 16, 'de-lichterfelde': 17, 'de-reichstag-1881': 29, 'de-message': 18,
+  'de-bontoux': 31, 'de-stadtbahn': 8, 'de-gotthard': 2, 'de-sickness': 16, 'de-niederwald': 29, 'de-freeminded': 6, 'de-luderitz': 25, 'de-reichstag-1884': 30, 'de-congo': 16,
+  'de-rye-duty': 23, 'de-benz': 4, 'de-war-scare': 15, 'de-reichstag-1887': 23, 'de-canal': 4, 'de-lombard': 11, 'de-william-dies': 10, 'de-frederick-dies': 16, 'de-frankfurt-station': 19,
+  'de-anatolia': 6, 'de-miners': 15, 'de-old-age': 23,
   // The country at large, in a sandbox.
   'us-specie-circular': 11, 'us-panic-1837': 10, 'us-suspension-1839': 9, 'us-tariff-1842': 30, 'us-mexican-war': 13,
   'us-walker-tariff': 30, 'us-panic-1857': 24, 'us-secession': 20, 'us-civil-war': 15, 'us-greenbacks': 25,

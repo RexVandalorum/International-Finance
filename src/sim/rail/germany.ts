@@ -5,6 +5,7 @@ import { crownMonth, takeForCrown } from './crown';
 import { isGermany } from './era';
 import { crownStockMonth, seatCrown, type Guarantee } from './crownStock';
 import { coalMonth } from './coalRate';
+import { saleMonth, type Sale } from './theSale';
 import { boomMonth, type GeneralPaper, type Inquiry } from './boom';
 import { unionMonth } from './germanUnion';
 import { warsMonth, type GermanWar } from './germanWars';
@@ -40,6 +41,8 @@ export interface GermanyState {
   /** Shares given to general contractors, by road, and what Lasker wants to know about them (boom.ts). */
   paper?: Record<string, GeneralPaper>;
   inquiry?: Inquiry;
+  /** The state's purchase of the private railroads (theSale.ts). */
+  sale?: Sale;
   /** The war in hand, or the one now looked for (germanWars.ts). */
   war?: GermanWar;
 }
@@ -284,5 +287,6 @@ export function germanyMonth(state: RailGameState, news: RailNews[]): void {
   coalMonth(state, news);
   warsMonth(state, news);
   boomMonth(state, news);
+  saleMonth(state, news);
   calls(state, g, news);
 }

@@ -143,6 +143,10 @@ export interface BillTrack {
   amended?: boolean;
   /** You have seen the governor: what you asked of him, +1 to sign, -1 to veto. */
   governor?: 1 | -1;
+  /** The government has staked itself on it: what is left of a push, and of the same push made again. */
+  staked?: number;
+  /** Moves already made on such a bill, again and again. */
+  worn?: FederalMove[];
 }
 
 export interface Bill extends BillTrack {
@@ -312,12 +316,16 @@ export function billMoveProblem(state: RailGameState, body: string, b: BillTrack
   return null;
 }
 
+/** What is left of a move on a bill the government has staked itself on: half of it, and half of that when it is made again. */
+export const stakedPart = (b: BillTrack, move: FederalMove): number => (b.staked ? b.staked ** (1 + (b.worn ?? []).filter((m) => m === move).length) : 1);
+
 /** Push a bill in a body your way. `side` is +1 for it, -1 against. Mutates the state; the caller checks billMoveProblem. */
 export function applyBillMove(state: RailGameState, body: string, b: BillTrack, title: string, move: FederalMove, side: 1 | -1, rng: Rng, news: RailNews[]): void {
   const m = MOVES[move];
   state.cash -= moveCost(state, move, body);
   state.notoriety = Math.min(100, state.notoriety + m.notoriety);
-  const push = movePush(state, move, body);
+  const push = movePush(state, move, body) * stakedPart(b, move);
+  if (b.staked) (b.worn ??= []).push(move);
   b.support = Math.max(-1, Math.min(1, b.support + push * side));
   if (m.once && move !== 'testify') (b.used ??= []).push(move);
   const where = body === CONGRESS ? CONGRESS : theHouse(body);

@@ -71,6 +71,7 @@ import { awaitsMorgan, type MorganState } from './morgan';
 import type { GaugeDay } from './gaugeDay';
 import { coalReceipts, haulsAtPfennig } from './coalRate';
 import { makeGood, type CrownAsk } from './crownStock';
+import { saleService, type SaleAnswer } from './theSale';
 import { warService, type WarOrder } from './germanWars';
 import { generalRefuses, noteGeneral, type InquiryAnswer } from './boom';
 import { fundsTrack, seedGermany, type GermanyState } from './germany';
@@ -877,7 +878,7 @@ export type PopId =
   | 'wedding' | 'birth' | 'mansion'
   | 'arrest' | 'warrant' | 'suit' | 'inquiry' | 'shot'
   | 'expelled' | 'exposed' | 'bribery' | 'fraud' | 'injunction' | 'verdict' | 'embezzled' | 'disaster' | 'strikebreakers' | 'sabotage' | 'diluted'
-  | 'crownBuy' | 'crownRuns' | 'mobilized' | 'charter' | 'charterLost' | 'election' | 'consolidated' | 'unconsolidated'
+  | 'crownBuy' | 'crownRuns' | 'stateOffer' | 'billBeaten' | 'mobilized' | 'charter' | 'charterLost' | 'election' | 'consolidated' | 'unconsolidated'
   | 'won' | 'lost' | 'cornered' | 'opened' | 'receiver' | 'wreck' | 'strike'
   | 'defected'
   | 'gaugeDay' | 'morgan'
@@ -1374,6 +1375,7 @@ export type RailAction =
   | { type: 'sellLots'; city: string }
   | { type: 'askCrown'; railroad: string; ask: CrownAsk }
   | { type: 'lasker'; answer: InquiryAnswer }
+  | { type: 'answerSale'; railroad: string; answer: SaleAnswer }
   | { type: 'coalRate'; railroad: string; on: boolean }
   | { type: 'warOrder'; railroad: string; order: WarOrder }
   | { type: 'upgrade'; railroad: string; from: string; to: string; kind: Upgrade; markup?: string; contractor?: string; mix?: PayMix }
@@ -1917,7 +1919,7 @@ function localInputs(state: RailGameState, world: World, plants: Record<string, 
       const riot = new Set(riotRoads(state, world.network));
       return Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, strikeEffect(c.strike) * (riot.has(id) ? RIOT_WORK : 1)]));
     })(),
-    service: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, serviceFactor(c, state.month) * dilapidation(c.condition) * crossingService(state, id, network) * ruinService(state, id) * warService(state, id)])),
+    service: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, serviceFactor(c, state.month) * dilapidation(c.condition) * crossingService(state, id, network) * ruinService(state, id) * warService(state, id) * saleService(state, id)])),
     boost: state.facilities?.length || state.press?.booms?.length || Object.keys(state.germany?.coal ?? {}).length ? Object.fromEntries(Object.keys(state.companies).map((id) => [id, pfennigs(state, id, boomed(worksBoost(state, network, id), pressBoost(state, id)))])) : undefined,
   };
 }

@@ -289,7 +289,8 @@ const barons: Baron[] = [
     },
   },
   {
-    id: 'harkort', name: 'Friedrich Harkort', born: 1793, color: '#21862f', cash: 220_000,
+    id: 'harkort', name: 'Friedrich Harkort', born: 1793, color: '#21862f', cash: 220_000, leaves: 1880, leavesMonth: 3,
+    leavesText: 'Friedrich Harkort dies at Hombruch, eighty-seven years old. He laid the first rails on the Ruhr with his own hands, sat for the liberals in every chamber there was, and leaves a great deal of advice.',
     blurb: 'The father of the Ruhr. He built steam engines in a ruined castle at Wetter and laid a trial railroad in a garden in 1826, to show the farmers. He has been right about everything and made very little money from it.',
     aims: {
       aggression: 0.5, raiding: 0.4, building: 0.95, pooling: 0.4,
@@ -310,7 +311,8 @@ const barons: Baron[] = [
     },
   },
   {
-    id: 'krupp', name: 'Alfred Krupp', born: 1812, color: '#5d5148', cash: 500_000, arrives: 1852, arrivesMonth: 3, debut: 'takeover',
+    id: 'krupp', name: 'Alfred Krupp', born: 1812, color: '#5d5148', cash: 500_000, arrives: 1852, arrivesMonth: 3, debut: 'takeover', leaves: 1887, leavesMonth: 7,
+    leavesText: 'Alfred Krupp dies in the Villa Hügel, alone with his physician. He took over seven men and leaves twenty thousand. His son Fritz has the works, and does not care for railroad shares.',
     arrivesText: 'Alfred Krupp of Essen, who showed London a steel ingot of two tons last year, has a tire for railroad wheels that is rolled without a weld. Every road in Germany wants it, and he has begun to buy their stock.',
     blurb: 'He took over a bankrupt forge with seven men at fourteen. His seamless steel tires have made him rich, and the three rings of his trademark are three of them.',
     aims: {
@@ -358,7 +360,7 @@ export const germany1844: RailScenario = {
   name: 'Iron and Empire',
   region: 'Germany',
   startYear: 1844,
-  endYear: 1878,
+  endYear: 1889,
   startingCash: 200_000,
   currency: 'ℳ',
   opening: 'There is no Germany. There are thirty-nine governments, a customs union, and twenty short railroads that stop at each other\'s borders.',

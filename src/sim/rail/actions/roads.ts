@@ -1,4 +1,5 @@
 import { answerInquiry, inquiryProblem } from '../boom';
+import { answerSale, saleProblem } from '../theSale';
 import { BRIEFS, railBoardHire } from '../boardHire';
 import {
   canTakeControl, controllerName,
@@ -162,6 +163,12 @@ export function roadsStep(state: RailGameState, action: RailAction): RailGameSta
       if ((action.answer !== 'settle' && action.answer !== 'stand') || inquiryProblem(state, action.answer)) return state;
       const next = structuredClone(state);
       answerInquiry(next, action.answer, next.news);
+      return next;
+    }
+    case 'answerSale': {
+      if (!['take', 'refuse', 'more'].includes(action.answer) || saleProblem(state, action.railroad, action.answer)) return state;
+      const next = structuredClone(state);
+      answerSale(next, action.railroad, action.answer, next.news);
       return next;
     }
     case 'coalRate': {

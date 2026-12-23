@@ -4,6 +4,7 @@ import { MorganTerms } from './MorganPanel';
 import { awaitsMorgan } from '../../sim/rail/morgan';
 import { BoardRoom } from './BoardRoom';
 import { CrownStake } from './CrownPanel';
+import { SaleSection } from './SalePanel';
 import { BOARD_SEATS, seatTable } from '../../sim/rail/board';
 import { Officers } from './Officers';
 import {
@@ -102,6 +103,7 @@ export function ControlPanel({ network, game, railroad, act, part = 'ownership',
 
       <BoardRoom network={network} game={game} railroad={railroad} act={act} onSelect={onSelect} />
 
+      <SaleSection game={game} railroad={railroad} act={act} />
       <CrownStake game={game} railroad={railroad} act={act} />
       {inTrust(game, c) && !c.managed && <p className="small" data-tip="His trustees hold every vote. No slate can stand and no one can take the chair.">In a voting trust until {MONTH_NAMES[c.trust! % 12]} {Math.floor(c.trust! / 12)}.</p>}
       {game.morgan?.plans[railroad] ? (

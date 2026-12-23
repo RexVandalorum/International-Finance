@@ -2,6 +2,7 @@ import { arrivalDay, arrivedNews } from './pauseNews';
 import { STRATEGIC_DAYS } from '../../sim/rail/strategicTrades';
 import { useEffect, useRef, useState } from 'react';
 import { southGoals } from '../../sim/rail/morgan';
+import { germanGoals } from '../../sim/rail/theSale';
 import { gatewayGoals } from '../../sim/rail/trunks';
 import { Help, Icon, type IconName } from './Icons';
 import { PLAYER } from '../../sim/rail/control';
@@ -220,7 +221,7 @@ export function estimate(n: number): number {
 function BaronsPage({ game, network, onSelect }: { game: RailGameState; network: Network; onSelect?: (s: Selection) => void }) {
   const list = standings(game);
   const top = Math.max(1, ...list.map((s) => s.worth));
-  const goals = [...gatewayGoals(game), ...southGoals(game)];
+  const goals = [...gatewayGoals(game), ...southGoals(game), ...germanGoals(game)];
   const nextReview = STRATEGIC_DAYS.find(day => day > game.clock.day);
   const coming = network.scenario.barons.filter((b) => b.id !== game.playingAs && !b.firm && !b.debut && b.arrives && game.year < b.arrives);
   return (
@@ -255,7 +256,7 @@ function BaronsPage({ game, network, onSelect }: { game: RailGameState; network:
       {coming.length > 0 && <p className="quiet small">Not yet on the Street are {coming.map((b) => `${b.name} (${b.arrives})`).join(', ')}.</p>}
       {goals.length > 0 && (
         <>
-          <h3 data-tip="Besides your fortune, two ways to win the Gateway to Chicago, and they pull opposite ways. Build a trunk line of your own, or sell the link everyone needs at the top of the bidding.">Goals</h3>
+          <h3 data-tip={inNation(game.scenarioId, 'Besides your fortune, two ways to win the Gateway to Chicago, and they pull opposite ways. Build a trunk line of your own, or sell the link everyone needs at the top of the bidding.', '', 'Besides your fortune, three ways to win, and they pull apart. Build a road across the kingdom, sell to the state at the top, or beat it.')}>Goals</h3>
           <dl className="exploits">
             {goals.map((g) => <div key={g.label} data-tip={g.tip}><dt>{g.label}</dt><dd>{g.value}</dd></div>)}
           </dl>

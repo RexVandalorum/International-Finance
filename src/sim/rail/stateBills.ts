@@ -1,7 +1,7 @@
 import { priced } from './prices';
 import type { Rng } from '../rng';
 import { eraOf, isGermany, isMania, nationOf, onEra, refill } from './era';
-import { BILL_CHAMBER, CHAMBER_FROM, GERMAN_BILL_DATES, GERMAN_LAW_TITLES, GERMAN_STATE_BILLS, JUNKER_SWAY, LORDS_AGAINST, LORDS_FOR, LORDS_FROM } from './germanBills';
+import { BILL_CHAMBER, CHAMBER_FROM, GERMAN_BILL_DATES, GERMAN_LAW_TITLES, GERMAN_STATE_BILLS, JUNKER_PURCHASE, JUNKER_SWAY, LORDS_AGAINST, LORDS_FOR, LORDS_FROM } from './germanBills';
 import { applyBillMove, billMoveProblem, SUNSET_MONTHS, type BillTrack, type FederalMove } from './federal';
 import { GAINS, hasGain, influence, playerStates } from './lobbying';
 import { AID_ACT_MONTHS, aidActPays, aidActPerMile, CONGRESS, effectiveMood, LEGISLATURES } from './politics';
@@ -12,6 +12,7 @@ import { absorb, MERGER_PREMIUM, mergerProblem, mergerTerms, type MergerMix } fr
 import { officialsOf, type Official } from './charters';
 import { opinionIn } from './opinion';
 import { governs } from './office';
+import { saleBeaten, salePassed } from './theSale';
 import { agendaOn, control, divided, houseOf } from './parties';
 
 // The state houses' own railroad bills. Each session a legislature where you
@@ -22,7 +23,7 @@ import { agendaOn, control, divided, houseOf } from './parties';
 // add one of their own. You can also have a friendly member bring in a bill
 // of yours, or move to repeal a law you dislike.
 
-export type StateBillId = 'aidAct' | 'rightOfWay' | 'incorporation' | 'railTax' | 'stockLaw' | 'antiPass' | 'roadTax' | 'roadRates' | 'consolidation' | 'taxToBudget';
+export type StateBillId = 'aidAct' | 'rightOfWay' | 'incorporation' | 'railTax' | 'stockLaw' | 'antiPass' | 'roadTax' | 'roadRates' | 'consolidation' | 'taxToBudget' | 'purchase';
 /** Laws a rival baron gets passed against one road of yours. */
 export type RoadLawKind = 'roadTax' | 'roadRates';
 /** Laws that stand until repealed (or until a sunset clause runs out). The good ones that lapse on their own live where they always did. */
@@ -97,6 +98,7 @@ const COMMON_BILLS: Record<StateBillId, StateBillSpec> = {
   },
   // Prussia's alone (germanBills.ts).
   taxToBudget: GERMAN_STATE_BILLS.taxToBudget!,
+  purchase: GERMAN_STATE_BILLS.purchase!,
 };
 
 /** The bills as they read where this game is played. */
@@ -177,6 +179,8 @@ export interface StateBill extends BillTrack {
   repeal?: StateLawId;
   /** A friendly member brought it in for you. */
   mine?: boolean;
+  /** Railroads the state would buy (theSale.ts). */
+  roads?: string[];
 }
 
 export interface StateBills {
@@ -263,6 +267,7 @@ export function billApplies(state: RailGameState, st: string, id: StateBillId): 
     case 'rightOfWay': return !hasGain(state, st, 'rightOfWay');
     case 'roadTax':
     case 'roadRates':
+    case 'purchase':
     case 'consolidation': return false;
     default: return !hasLaw(state, st, id);
   }
@@ -435,6 +440,9 @@ function pass(state: RailGameState, b: StateBill, news: RailNews[]): void {
     case 'roadRates':
     case 'consolidation':
       return;
+    case 'purchase':
+      salePassed(state, b, news);
+      return;
     default:
       ((state.stateLaws ??= {})[st] ??= {})[b.id] = b.amended && !STATE_BILLS[b.id].good ? SUNSET_MONTHS : -1;
   }
@@ -540,6 +548,10 @@ export function stateBillsMonth(state: RailGameState, rng: Rng, news: RailNews[]
     sb.waiting[key(b.body, b.repeal ?? b.id)] = STATE_RETRY_MONTHS;
     if (b.support + (rng.next() - 0.5) * 0.1 > 0) {
       if (isGermany(state.scenarioId) && rng.chance(lordsChance(state, b))) {
+        if (b.id === 'purchase') {
+          saleBeaten(state, news, true);
+          continue;
+        }
         news.push({ kind: 'politics', text: `${billTitle(b)} passes the Prussian chamber, and the lords throw it out${wantOf(b) === -1 && state.player?.background === 'junker' ? '. You spoke against it from your own bench' : ''}.` });
         continue;
       }
@@ -554,6 +566,7 @@ export function stateBillsMonth(state: RailGameState, rng: Rng, news: RailNews[]
       pass(state, b, news);
     }
     else if (b.merger) refuseConsolidation(state, b, `${cap(theHouse(b.body))} refuses its consent to ${b.merger.title.toLowerCase()}. The roads stay as they were.`, news);
+    else if (b.id === 'purchase') saleBeaten(state, news);
     else news.push({ kind: 'politics', text: `${billTitle(b)} fails in ${theHouse(b.body)}.` });
   }
   sb.open = sb.open.filter((x) => x.monthsLeft > 0);
@@ -574,6 +587,8 @@ function datedBills(state: RailGameState, sb: StateBills, news: RailNews[]): voi
 /** Odds the Prussian house of lords throws out a bill the deputies have passed. */
 export function lordsChance(state: RailGameState, b: Pick<StateBill, 'id' | 'repeal'>): number {
   if (state.year - (state.sandbox?.shift ?? 0) + (state.month - 1) / 12 < LORDS_FROM) return 0;
+  // The lords do not cross Bismarck, unless one of their own asks them to.
+  if (b.id === 'purchase') return state.player?.background === 'junker' ? JUNKER_PURCHASE : 0;
   const wanted = wantOf(b) === 1;
   const seat = state.player?.background === 'junker' ? JUNKER_SWAY : 0;
   return wanted ? Math.max(0, LORDS_AGAINST - seat) : LORDS_FOR + seat;

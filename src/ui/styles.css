@@ -2304,7 +2304,21 @@ table.sheet.divisions .div-name { white-space: normal; min-width: 6.5em; }
 
 /* The legislatures as a map: one overlay at a time, the states coloured by it. */
 .legislatures h2 .legis-float, .legislatures h3 .legis-float { margin-left: auto; float: right; font-family: var(--font-body); font-size: 0.78rem; letter-spacing: 0; text-transform: none; font-weight: normal; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
-.lasker-panel { margin-bottom: 14px; }
+.lasker-panel, .sale-panel { margin-bottom: 14px; }
+.sale-letter .secondary.active { opacity: 1; background: var(--ink); color: var(--paper); }
+.popup90 .defect-bids .bevel.active { opacity: 1; color: #3a2a0c; background: linear-gradient(#e8cf7f, #b88d36); }
+.sale-panel { display: grid; gap: 6px; }
+.sale-panel h4, .sale-panel p { margin: 0; }
+.sale-meter { display: grid; grid-template-columns: auto 1fr auto; gap: 6px; align-items: center; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; }
+.sale-meter .track { position: relative; height: 10px; border: 1px solid var(--ink); border-radius: 2px; background: var(--paper); }
+.sale-meter .track::after { content: ''; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--ink); }
+.sale-meter .track span { position: absolute; inset: 0 auto 0 0; }
+.sale-meter .track .for { background: var(--up); }
+.sale-meter .track .against { background: var(--down); }
+.sale-letters { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+.sale-letters th, .sale-letters td { padding: 3px 6px; border-bottom: 1px solid var(--rule); text-align: left; }
+.sale-letters .num { text-align: right; font-variant-numeric: tabular-nums; }
+.sale-letters tr.you td { font-weight: bold; background: var(--paper-deep); }
 .legis-body { display: grid; gap: 6px; }
 .legis-body .state-chips { align-items: center; margin: 0; }
 .legis-election { display: inline-flex; align-items: center; gap: 3px; margin-left: auto; }

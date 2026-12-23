@@ -1,3 +1,4 @@
+import { blocks } from '../../sim/rail/theSale';
 import { PLAYER } from '../../sim/rail/control';
 import { MARGIN_MAINT, callRate, marginEquity, marginLoan } from '../../sim/rail/margin';
 import { loanProblem, loanRoom, personalLoan } from '../../sim/rail/loans';
@@ -106,6 +107,10 @@ export function buildDeskModel(game: RailGameState, network: Network, worth = ra
     for (const a of game.worksAsks ?? []) {
       if (game.companies[a.railroad]?.controller !== PLAYER || !network.railroads.has(a.railroad)) continue;
       notices.push({id:`worksask:${a.railroad}:${a.city}:${a.kind}`,priority:1,context:name(a.railroad),title:'Works proposal waiting',detail:`${a.by} asks ${money(a.cost)} for works at ${network.cities.get(a.city)?.name ?? a.city}, reckoned to bring ${money(a.gain)} a year.`,action:'Review construction',target:{drawer:'construction',road:a.railroad}});
+    }
+    for (const [id, o] of Object.entries(game.germany?.sale?.offers ?? {})) {
+      if (o.answer || !network.railroads.has(id) || !blocks(game, id)) continue;
+      notices.push({id:`state:${id}`,priority:1,context:name(id),title:'The state offers to buy it',detail:`${Math.round(o.pct*100)} for each hundred of its stock. No answer is a refusal.`,action:'Review the road',target:{road:id}});
     }
     for (const b of bondBlocks(game).filter(b=>b.months<=1 && network.railroads.has(b.railroad))) {
       notices.push({id:`block:${b.id}`,priority:2,context:name(b.railroad),title:'Bond offering closing',detail:`${b.seller} withdraws ${money(b.face)} of bonds at ${Math.round(b.price*100)} ${when(b.months).toLowerCase()}.`,action:'Review markets',target:{drawer:'markets'}});
