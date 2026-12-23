@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BOARD } from './control';
 import { fairPrice, fillPrice, newRailGame, railStep, type RailGameState, type RailNews } from './railGame';
-import { BOOK_FLOOR, bookTrust, FLOOR_MONTHS, MAX_DOUBT, MAX_EXTRAS_HIT, PANIC_SHOCK, paidIn, prospectsMonth, prospectValue, RIVAL_SHOCK, SEASONING_MONTHS, extrasShock, stallShock, THIN_BORROW, unopened } from './prospects';
+import { BOOK_FLOOR, bookTrust, CHARTER_HOLD, charterHold, chartering, FLOOR_MONTHS, MAX_DOUBT, MAX_EXTRAS_HIT, PANIC_SHOCK, paidIn, prospectsMonth, prospectValue, RIVAL_SHOCK, SEASONING_MONTHS, extrasShock, stallShock, THIN_BORROW, unopened } from './prospects';
 import { railShortFee, railShortMonth, railShortProblem, squeezeChance } from './railShort';
 import { SHORT_FEE } from './street';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
@@ -100,6 +100,7 @@ describe('the shocks that move a new road', () => {
   it('throws it over in a panic, once', () => {
     const { g, id } = newRoad();
     const s = structuredClone(g);
+    s.projects.find((p) => p.railroad === id)!.stage = 'building';
     s.creditCrunch = 6;
     const news: RailNews[] = [];
     prospectsMonth(s, news);
@@ -112,6 +113,7 @@ describe('the shocks that move a new road', () => {
     const { g, id } = newRoad();
     const s = structuredClone(g);
     const mine = s.projects.find((p) => p.railroad === id)!;
+    mine.stage = 'building';
     s.projects.push({ ...structuredClone(mine), id: 'rival-1', railroad: 'ccc', from: mine.to, to: mine.from });
     const news: RailNews[] = [];
     prospectsMonth(s, news);
@@ -213,5 +215,52 @@ describe('no slide for a bear to sell ahead of', () => {
     const c = structuredClone(g.companies[id]!);
     extrasShock(c, 1_000_000, 'W.T.', [], id);
     expect(c.doubt).toBeCloseTo(MAX_EXTRAS_HIT, 5);
+  });
+});
+
+describe('a road waiting on its charter', () => {
+  it('holds near what was paid in through a slump and a panic while the legislature sits', () => {
+    let { g, id } = newRoad();
+    g = structuredClone(g);
+    g.projects.find((p) => p.railroad === id && !p.upgrade)!.monthsLeft = 5;
+    g.cash += 5_000_000;
+    let months = 0;
+    while (chartering(g, id) && months < 8) {
+      g = structuredClone(g);
+      g.market = 0.7;
+      g.creditCrunch = 3;
+      g = railStep(g, { type: 'endTurn' });
+      const c = g.companies[id]!;
+      if (!chartering(g, id)) break;
+      months++;
+      expect(c.price).toBeGreaterThanOrEqual(Math.floor(paidIn(c) * CHARTER_HOLD * 8) / 8);
+      expect(c.panicked).toBeFalsy();
+      expect(c.doubt ?? 0).toBe(0);
+    }
+    expect(months).toBeGreaterThan(2);
+  });
+
+  it('counts a panic and a rival once the charter has passed, not before', () => {
+    const { g, id } = newRoad();
+    const s = structuredClone(g);
+    s.creditCrunch = 6;
+    const news: RailNews[] = [];
+    prospectsMonth(s, news);
+    expect(s.companies[id]!.doubt ?? 0).toBe(0);
+    s.projects.find((p) => p.railroad === id)!.stage = 'building';
+    prospectsMonth(s, news);
+    expect(s.companies[id]!.doubt).toBeCloseTo(PANIC_SHOCK, 5);
+  });
+
+  it('eases the hold off over the first quarter of the work', () => {
+    const { g, id } = newRoad();
+    const s = structuredClone(g);
+    const p = s.projects.find((q) => q.railroad === id && !q.upgrade)!;
+    expect(charterHold(s, id)).toBe(1);
+    p.stage = 'building';
+    p.spent = p.cost * 0.125;
+    expect(charterHold(s, id)).toBeCloseTo(0.5, 5);
+    p.spent = p.cost * 0.3;
+    expect(charterHold(s, id)).toBe(0);
   });
 });
