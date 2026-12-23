@@ -157,7 +157,7 @@ const stateShape = shape({
   ...opts('playingAs lobbyHire lobbyBudget', str),
   ...opts('worksDeferred advised lobbyInfluence landGrants judges bondTone bondPrev opinion campaigns partyDrift shareIncome corners specAway mergerAsked ruin aidActs routeRefused experience', numbers),
   ...opts('worthBook cashBook illicitBook upgrades regauges works worksAsks crossings bridgeWorks bridgeAsks facilities rivalWorks finds lots lobbyOrders bondBlocks roadLaws races agentJobs claims loanRequests schemes speculators bogus promoted ledger mergerOffers receiverWarnings terminals pledges', array(obj)),
-  ...opts('milestones uncalled wound surveyed lobbyPresets listedBonds specGone risen rushing pledged pledgeVotes routeBillsWithdrawn defaulted', strings),
+  ...opts('milestones uncalled wound surveyed lobbyPresets listedBonds specGone risen rushing pledged pledgeVotes routeBillsWithdrawn defaulted dueNoted', strings),
   ...opts('race legal federal stateBills favours office candidacy bosses officeholders press rebates agents agentAfter exchangeBan railCorner shortfall cycle chanceHistory backers wageWarning indiana trunks aidTally', obj),
   ...opts('lobbyGains stateLaws houses routeBills routeAsks', record(obj)),
   ...opts('cut charters stayOut', record(strings)),
