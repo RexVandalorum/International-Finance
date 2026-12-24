@@ -54,14 +54,15 @@ export function localWorksAt(state: RailGameState, cityId: string): LocalWorks[]
   for (const kind of [...new Set(kinds)]) {
     if (out.length >= MOST) break;
     if (!kindOpen(kind, state.scenarioId, state.year) || taken(kind) || siteProblemFor(state, network, kind, cityId, false)) continue;
-    const main = !!c.industry && kind === TRADE_WORKS[c.industry];
+    // Its own trade, and the wharves of a port, are kept whatever the times.
+    const main = (!!c.industry && kind === TRADE_WORKS[c.industry]) || kind === 'wharves';
     const size = Math.min(main ? 2 : 1, sizeFor(c.population));
     // Old plant, worth less than new.
     const plant = siteCostOf(state, network, kind, cityId, SIZES[size]!.scale).total * 0.8;
     ctx ??= theirContext(state, worldOf(state));
     let earn = 0;
     for (const month of [3, 9]) earn += planWorks({ ...ctx, month }, { kind, city: cityId, size, output: 'full', wages: 'fair', shipping: 'cheapest', yield: 1, invested: plant, building: 0 }).net * 6;
-    // A town's own men keep only the works that pay them, besides the works of its own trade, which they run whatever the times.
+    // Otherwise a town's own men keep only the works that pay them.
     if (earn <= 0 && !main) continue;
     const value = plant * 0.6 + 4 * Math.max(0, earn);
     out.push({

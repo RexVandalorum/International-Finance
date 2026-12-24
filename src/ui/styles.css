@@ -2808,3 +2808,4 @@ table.cols-fixed > thead > tr > th, table.cols-fixed > tbody > tr > td:not([cols
 .city-works td:first-child { max-width: 13em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 520px) { .city-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .city-works .secondary.small { padding: 1px 7px; font-size: 0.78rem; white-space: nowrap; }
+.city-map .cm-yard { fill: #b7aa92; stroke: #8a7b62; stroke-width: 0.6; }

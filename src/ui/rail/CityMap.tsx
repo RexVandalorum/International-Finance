@@ -124,8 +124,20 @@ function inWater(w: Water, x: number, y: number, pad: number): boolean {
 
 interface Cell { x: number; y: number; d: number }
 
+/** Works that stand on the water's edge. */
+const WATERSIDE = new Set<WorksKind>(['wharves']);
+
+/** The street corner of the grid nearest a point. */
+function snapCorner(x: number, y: number, cx: number, cy: number, grid: number, tilt: number): [number, number] {
+  const c = Math.cos(tilt);
+  const s = Math.sin(tilt);
+  const gx = Math.round(((x - cx) * c + (y - cy) * s) / grid) * grid;
+  const gy = Math.round((-(x - cx) * s + (y - cy) * c) / grid) * grid;
+  return [cx + gx * c - gy * s, cy + gx * s + gy * c];
+}
+
 /** The plan of a town, worked out once for its size and water. */
-function planOf(city: City, people: number, blocks: number, roads: MapRoad[]) {
+function planOf(city: City, people: number, blocks: number, roads: MapRoad[], kinds: WorksKind[], wantCustoms: boolean) {
   const rnd = seeded(city.id);
   const water = waterOf(city, rnd);
   const r = 30 + 22 * Math.log10(Math.max(1000, people) / 1000);
@@ -160,7 +172,6 @@ function planOf(city: City, people: number, blocks: number, roads: MapRoad[]) {
     }
   }
   cells.sort((p, q) => p.d - q.d);
-  const kept = cells.slice(0, blocks);
   // Each railroad comes in from the way it really runs.
   const here: [number, number] = [city.lon, city.lat];
   const k = Math.cos((city.lat * Math.PI) / 180);
@@ -182,35 +193,66 @@ function planOf(city: City, people: number, blocks: number, roads: MapRoad[]) {
     const far = 500;
     return { ...l, x1: cx + ox + Math.cos(l.ang) * r * 0.2, y1: cy + oy + Math.sin(l.ang) * r * 0.2, x2: cx + ox + Math.cos(l.ang) * far, y2: cy + oy + Math.sin(l.ang) * far };
   });
-  // The works stand on the edge of town, by the tracks where there are tracks.
-  const angles = tracks.length ? tracks.map((t) => t.ang) : [0.4, 2.2, 3.9, 5.4].map((a) => a + rnd());
-  const sites = (count: number) => {
-    const out: [number, number][] = [];
-    for (let i = 0; out.length < count && i < count * 12; i++) {
-      const base = angles[i % angles.length]!;
-      const ring = Math.floor(i / angles.length);
-      const side = ring % 2 === 0 ? 1 : -1;
-      const ang = base + side * (0.28 + 0.2 * Math.floor(ring / 2));
-      const rr = r + 14 + (ring % 3) * 6;
-      const x = cx + Math.cos(ang) * rr;
-      const y = cy + Math.sin(ang) * rr;
-      if (x < 12 || y < 12 || x > MAP_W - 12 || y > MAP_H - 12) continue;
-      if (out.some(([px, py]) => Math.hypot(px - x, py - y) < 17)) continue;
-      out.push([x, y]);
+  // The waterfront: blocks that touch the shore or the river bank.
+  const shore = (c: Cell) => inWater(water, c.x, c.y, size / 2 + grid * 0.75);
+  const taken = new Set<Cell>();
+  const nearestShore = () => cells.find((c) => !taken.has(c) && shore(c));
+  // Moved along the street toward the water until its yard runs down to the edge.
+  const toWater = (c: Cell): Cell => {
+    let best: Cell = c;
+    let fewest = Infinity;
+    for (const a of [0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2]) {
+      const dx = Math.cos(a + tilt);
+      const dy = Math.sin(a + tilt);
+      for (let step = 1; step <= grid * 1.5; step++) {
+        if (inWater(water, c.x + dx * step, c.y + dy * step, -6)) {
+          if (step < fewest) { fewest = step; best = { ...c, x: c.x + dx * Math.max(0, step - 7), y: c.y + dy * Math.max(0, step - 7) }; }
+          break;
+        }
+      }
     }
-    while (out.length < count) out.push([16 + out.length * 18, MAP_H - 14]);
-    return out;
+    return best;
   };
+  // Wharves and the like stand on the water; the rest by the tracks at the edge of town.
+  const site = new Map<number, Cell>();
+  kinds.forEach((kind, i) => {
+    if (!WATERSIDE.has(kind)) return;
+    const c = nearestShore();
+    if (c) { taken.add(c); site.set(i, toWater(c)); }
+  });
+  const customs = wantCustoms ? nearestShore() : undefined;
+  if (customs) taken.add(customs);
+  const kept = cells.filter((c) => !taken.has(c)).slice(0, blocks);
+  for (const c of kept) taken.add(c);
+  const toTrack = (c: Cell) => tracks.reduce((m, t) => {
+    const dx = Math.cos(t.ang);
+    const dy = Math.sin(t.ang);
+    const along = (c.x - t.x1) * dx + (c.y - t.y1) * dy;
+    return along < 0 ? m : Math.min(m, Math.abs(-(c.x - t.x1) * dy + (c.y - t.y1) * dx));
+  }, Infinity);
+  const spare = cells.filter((c) => !taken.has(c)).map((c) => ({ c, score: c.d + (tracks.length ? Math.min(toTrack(c), grid * 3) * 0.8 : 0) })).sort((p, q) => p.score - q.score);
+  kinds.forEach((_, i) => {
+    if (site.has(i)) return;
+    const pick = spare.find(({ c }) => !taken.has(c) && ![...site.values()].some((o) => Math.hypot(o.x - c.x, o.y - c.y) < grid * 1.4));
+    const c = pick?.c ?? spare.find(({ c }) => !taken.has(c))?.c;
+    if (c) { taken.add(c); site.set(i, c); }
+  });
+  const sites: [number, number][] = kinds.map((_, i) => {
+    const c = site.get(i);
+    return c ? [c.x, c.y] : [16 + i * 18, MAP_H - 14];
+  });
+  // The depot sits on the street corner nearest where the tracks come together.
+  const depot = tracks.length ? snapCorner(tracks[0]!.x1, tracks[0]!.y1, cx, cy, grid, tilt) : null;
   // Country roads leave along the grid's axes.
   const axes = [0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2].map((a) => a + tilt);
-  return { water, cx, cy, r, size, tilt, kept, tracks, sites, axes };
+  return { water, cx, cy, r, size, tilt, kept, tracks, sites, axes, customs, depot };
 }
 
 /** The town plan. */
 export function CityMap(p: Props) {
-  const plan = useMemo(() => planOf(p.city, p.people, p.blocks, p.roads), [p.city, p.people, p.blocks, p.roads]);
-  const { water, cx, cy, r, size, tilt, kept, tracks, axes } = plan;
-  const sites = useMemo(() => plan.sites(p.works.length), [plan, p.works.length]);
+  const kindKey = p.works.map((w) => w.kind).join(',');
+  const plan = useMemo(() => planOf(p.city, p.people, p.blocks, p.roads, kindKey ? (kindKey.split(',') as WorksKind[]) : [], p.gov.customs), [p.city, p.people, p.blocks, p.roads, kindKey, p.gov.customs]);
+  const { water, cx, cy, size, tilt, kept, tracks, axes, sites, customs, depot } = plan;
   const total = kept.length;
   const lotsFrom = Math.max(1, total - p.held - p.open);
   const useOf = (i: number): BlockUse => {
@@ -257,13 +299,13 @@ export function CityMap(p: Props) {
           <line x1={t.x1} y1={t.y1} x2={t.x2} y2={t.y2} stroke={t.road.color} />
         </g>
       ))}
-      {tracks.length > 0 && (
-        <g transform={`translate(${(cx + Math.cos(tracks[0]!.ang) * r * 0.2).toFixed(1)} ${(cy + Math.sin(tracks[0]!.ang) * r * 0.2).toFixed(1)})`} data-tip="Depot">
+      {depot && (
+        <g transform={`translate(${depot[0].toFixed(1)} ${depot[1].toFixed(1)}) rotate(${deg.toFixed(1)})`} data-tip="Depot">
           <rect className="cm-depot" x="-5" y="-3.5" width="10" height="7" />
         </g>
       )}
-      {p.gov.customs && (water.coast || water.river) && (
-        <g transform={`translate(${customsAt(plan).join(' ')})`} data-tip="Customs house">
+      {p.gov.customs && customs && (
+        <g transform={`translate(${customs.x.toFixed(1)} ${customs.y.toFixed(1)}) rotate(${deg.toFixed(1)})`} data-tip="Customs house">
           <rect className="cm-gov" x="-4" y="-3" width="8" height="6" /><path className="cm-gov-roof" d="M-5-3L0-6.5L5-3z" />
         </g>
       )}
@@ -275,6 +317,7 @@ export function CityMap(p: Props) {
         return (
           <g key={w.key} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`} className={`cm-works${sel ? ' picked' : ''}${w.building ? ' building' : ''}`} data-tip={w.name}
             role="button" aria-label={w.name} tabIndex={0} onClick={click} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); click(); } }}>
+            <rect className="cm-yard" x={-size / 2} y={-size / 2} width={size} height={size} transform={`rotate(${deg.toFixed(1)})`} />
             <circle r="8" fill={w.color} />
             <path d={MARK_GLYPH[mark]} transform="scale(0.95)" fill={FILLED.has(mark) ? '#fff' : 'none'} stroke="#fff" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
           </g>
@@ -294,24 +337,6 @@ function roofs(size: number): string {
     d += `M${(x + 0.6).toFixed(1)} ${(size * 0.15).toFixed(1)}L${(x + w / 2).toFixed(1)} ${(-size * 0.22).toFixed(1)}L${(x + w - 0.6).toFixed(1)} ${(size * 0.15).toFixed(1)}`;
   }
   return d;
-}
-
-/** Where the customs house stands: on the shore nearest the square. */
-function customsAt(plan: ReturnType<typeof planOf>): [number, number] {
-  const { water, cx, cy } = plan;
-  if (water.coast) {
-    const { side, at } = water.coast;
-    if (side === 'n') return [cx + 10, at + 12];
-    if (side === 's') return [cx + 10, at - 12];
-    if (side === 'e') return [at - 12, cy + 10];
-    return [at + 12, cy + 10];
-  }
-  const { a, px, py, width } = water.river!;
-  // The foot of the square on the river, moved off it to the bank.
-  const t = (cx - px) * Math.cos(a) + (cy - py) * Math.sin(a);
-  const side = -(cx - px) * Math.sin(a) + (cy - py) * Math.cos(a) >= 0 ? 1 : -1;
-  const off = width / 2 + 8;
-  return [px + Math.cos(a) * t - Math.sin(a) * off * side, py + Math.sin(a) * t + Math.cos(a) * off * side];
 }
 
 /** The public buildings on the square. */
