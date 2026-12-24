@@ -6,6 +6,7 @@ import { eraOf, inNation, isGermany, isMania, isSouth, nationOf, onEra, refill }
 import { landIndex, lotRoom } from './townLots';
 import { worldOf } from './railGame';
 import { fortuneScale, roundFortune } from './fortune';
+import { BACKGROUND_FX, baronFlag, baronFx } from './baronFx';
 
 // Where your money came from. A baron of your own making is an heir, an
 // agent for other men's capital, a war contractor, a railroad contractor, an
@@ -348,32 +349,22 @@ export function backersDue(state: RailGameState): number {
   return b ? (b.capital * b.rate) / 4 : 0;
 }
 
-/** Multiplier on running costs for your roads. */
-export const runningBackground = (s: RailGameState) => (is(s, 'clerk') ? 0.97 : 1);
 /** Multiplier on what your household costs. */
-export const householdBackground = (s: RailGameState) => (is(s, 'clerk') ? 0.5 : 1);
-/** Change in your roads' bond rate. */
-export const bondBackground = (s: RailGameState) => (is(s, 'foreign') ? -0.0075 : is(s, 'northerner') || is(s, 'rhinelander') ? -0.005 : 0);
-/** Multiplier on your lobbyist's effect. */
-export const lobbyBackground = (s: RailGameState) => (is(s, 'profiteer') || is(s, 'junker') ? 1.25 : is(s, 'foreign') || is(s, 'northerner') || is(s, 'rhinelander') ? 0.8 : is(s, 'planter') ? 1.2 : 1);
+export const householdBackground = (s: RailGameState) => baronFx(s, 'household');
+/** Multiplier on your lobbyist's effect from your background alone. */
+export const lobbyBackground = (s: RailGameState) => (s.player?.background ? BACKGROUND_FX[s.player.background]?.lobby ?? 1 : 1);
 /** Change in the rate on your own note. */
-export const loanRateBackground = (s: RailGameState) => (is(s, 'heir') || is(s, 'berlinBanker') ? -0.01 : is(s, 'speculator') ? 0.02 : is(s, 'broker') || is(s, 'planter') || is(s, 'junker') ? 0.01 : 0);
+export const loanRateBackground = (s: RailGameState) => baronFx(s, 'loanRate');
 /** Multiplier on what a banker will lend on your note. */
-export const loanLimitBackground = (s: RailGameState) => (is(s, 'berlinBanker') ? 1.5 : is(s, 'heir') ? 1.2 : is(s, 'speculator') ? 0.7 : is(s, 'broker') ? 0.8 : is(s, 'inventor') || is(s, 'planter') || is(s, 'junker') ? 0.5 : 1);
+export const loanLimitBackground = (s: RailGameState) => baronFx(s, 'loanLimit');
 /** Whether your own letters bring great events a month early, with no man hired to send them. */
-export const earlyWordBackground = (s: Pick<RailGameState, 'player'>) => s.player?.background === 'berlinBanker';
+export const earlyWordBackground = (s: Pick<RailGameState, 'player'>) => baronFlag(s, 'earlyWord');
 /** How much better than the tape your own trades go, as a share of the price. */
-export const tradeEdge = (s: RailGameState) => (is(s, 'speculator') ? 0.005 : is(s, 'broker') ? 0.0025 : 0) - (s.player?.traits.includes('railroader') ? 0.0025 : 0);
-/** Share of the price your broker wants down on margin, if your background sets it. */
-export const marginDownBackground = (s: RailGameState) => (is(s, 'broker') ? 0.15 : 1);
-/** Multiplier on the cost of new track and upgrades. */
-export const buildBackground = (s: RailGameState) => (is(s, 'contractor') ? 0.9 : 1);
-/** Added to shareholder loyalty at meetings. */
-export const loyaltyBackground = (s: RailGameState) => (is(s, 'contractor') ? -0.03 : 0);
+export const tradeEdge = (s: RailGameState) => baronFx(s, 'tradeEdge');
 /** What an inventor's patent pays a month, in the money of the year he began. */
 export const royalty = (state: RailGameState) => roundFortune(ROYALTY * scaleOf(state));
 /** The lowest your notoriety can fade to. */
-export const notorietyFloor = (s: RailGameState) => (is(s, 'profiteer') ? PROFITEER_FLOOR : 0);
+export const notorietyFloor = (s: RailGameState) => (is(s, 'profiteer') ? PROFITEER_FLOOR : 0) + baronFx(s, 'notorietyFloor');
 
 /** What you owe that no banker will call: the clerk's debt to his old employer. */
 export const uncalledDebt = (s: RailGameState) => (is(s, 'clerk') ? clerkDebt(s) : 0);

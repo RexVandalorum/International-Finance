@@ -8,6 +8,7 @@ import type { Baron } from './types';
 import type { SandboxOptions } from './sandbox';
 import { applyBackground, BACKGROUND_IDS, type BackgroundId } from './backgrounds';
 import { onMapCities } from './edgeTowns';
+import type { Upbringing } from './upbringing';
 
 // Who you are: one of the barons of history, taking over his roads, his
 // shares and his fortune, or a man of your own making with the traits you
@@ -208,6 +209,8 @@ export interface PlayerProfile {
   portrait: Portrait;
   /** Where your money came from, for a baron of your own making. */
   background?: BackgroundId;
+  /** How you were raised. */
+  upbringing?: Upbringing;
 }
 
 export interface NewGameOptions {

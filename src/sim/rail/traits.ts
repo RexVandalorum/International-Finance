@@ -3,7 +3,7 @@ import { coin } from './money';
 import { eraOf, isGermany, isMania } from './era';
 import type { RailGameState } from './railGame';
 import { standingBond, standingCharter, standingFade, standingLobby, standingLoyalty } from './personal';
-import { bondBackground, buildBackground, lobbyBackground, loyaltyBackground, marginDownBackground, runningBackground } from './backgrounds';
+import { baronFx } from './baronFx';
 
 // What kind of man the baron is. Every trait gives something and costs
 // something, and the barons of history each have two. You get the two of the
@@ -104,34 +104,34 @@ export function hasTrait(state: RailGameState, t: TraitId): boolean {
 }
 
 /** Multiplier on the cost of new track and upgrades, with the difficulty level's. */
-export const buildCostTrait = (s: RailGameState) => (hasTrait(s, 'builder') ? 0.9 : 1) * buildBackground(s) * difficultyOf(s).build;
+export const buildCostTrait = (s: RailGameState) => baronFx(s, 'build') * difficultyOf(s).build;
 /** Multiplier on running costs for your roads. */
-export const runningTrait = (s: RailGameState) => (hasTrait(s, 'builder') ? 1.03 : 1) * (hasTrait(s, 'pennyPincher') ? 0.95 : 1) * (hasTrait(s, 'paternalist') ? 1.02 : 1) * runningBackground(s);
+export const runningTrait = (s: RailGameState) => baronFx(s, 'running');
 /** Multiplier on the chance of a strike on your roads. */
-export const strikeTrait = (s: RailGameState) => (hasTrait(s, 'pennyPincher') ? 2 : 1) * (hasTrait(s, 'paternalist') ? 0.5 : 1);
+export const strikeTrait = (s: RailGameState) => baronFx(s, 'strike');
 /** Shareholder loyalty at meetings: added to the share of the public voting with you. */
-export const loyaltyTrait = (s: RailGameState) => standingLoyalty(s) + (hasTrait(s, 'upright') ? 0.05 : 0) + (hasTrait(s, 'showman') ? 0.05 : 0) - (hasTrait(s, 'speculator') ? 0.05 : 0) + loyaltyBackground(s);
+export const loyaltyTrait = (s: RailGameState) => standingLoyalty(s) + baronFx(s, 'loyalty');
 /** Multiplier on the cash cost of the back room. */
-export const darkCashTrait = (s: RailGameState) => (hasTrait(s, 'ruthless') ? 2 / 3 : 1);
+export const darkCashTrait = (s: RailGameState) => baronFx(s, 'darkCash');
 /** Multiplier on the notoriety the back room raises. */
-export const darkNotorietyTrait = (s: RailGameState) => (hasTrait(s, 'upright') ? 1.5 : 1) * (hasTrait(s, 'secretive') ? 2 / 3 : 1);
+export const darkNotorietyTrait = (s: RailGameState) => baronFx(s, 'darkNotoriety');
 /** Multiplier on the chance someone shoots you. */
-export const shotTrait = (s: RailGameState) => (hasTrait(s, 'ruthless') ? 1.5 : 1);
+export const shotTrait = (s: RailGameState) => baronFx(s, 'shot');
 /** Multiplier on your lobbyist's effect. */
-export const lobbyTrait = (s: RailGameState) => (hasTrait(s, 'politician') ? 1.5 : 1) * lobbyBackground(s) * standingLobby(s);
+export const lobbyTrait = (s: RailGameState) => baronFx(s, 'lobby') * standingLobby(s);
 /** Support your charters start with. */
-export const charterTrait = (s: RailGameState) => (hasTrait(s, 'politician') ? 0.15 : 0) + standingCharter(s);
+export const charterTrait = (s: RailGameState) => baronFx(s, 'charter') + standingCharter(s);
 /** Multiplier on how fast notoriety fades. */
-export const fadeTrait = (s: RailGameState) => standingFade(s) * (hasTrait(s, 'upright') ? 2 : 1) * (hasTrait(s, 'politician') ? 0.5 : 1) * (hasTrait(s, 'secretive') ? 0.75 : 1);
+export const fadeTrait = (s: RailGameState) => standingFade(s) * baronFx(s, 'fade');
 /** Change in your roads' bond rate, before notoriety. */
-export const bondTrait = (s: RailGameState) => (hasTrait(s, 'banker') ? -0.005 : 0) + standingBond(s) + bondBackground(s);
+export const bondTrait = (s: RailGameState) => baronFx(s, 'bond') + standingBond(s);
 /** Multiplier on the bond premium for a bad name. */
-export const premiumTrait = (s: RailGameState) => (hasTrait(s, 'banker') ? 2 : 1);
+export const premiumTrait = (s: RailGameState) => baronFx(s, 'premium');
 /** Share of the price you put up when buying on margin. */
-export const marginDownTrait = (s: RailGameState) => Math.min(hasTrait(s, 'speculator') ? 0.1 : 0.2, marginDownBackground(s));
+export const marginDownTrait = (s: RailGameState) => Math.min(0.2, baronFx(s, 'marginDown'));
 /** Monthly cost of your amusements. */
-export const showmanCost = (s: RailGameState) => (hasTrait(s, 'showman') ? (isMania(s.scenarioId) ? 500 : 2_000) : 0);
+export const showmanCost = (s: RailGameState) => (hasTrait(s, 'showman') ? (isMania(s.scenarioId) ? 500 : 2_000) * baronFx(s, 'showCost') : 0);
 /** Monthly retainer to a litigious man's lawyers. */
-export const retainerCost = (s: RailGameState) => (hasTrait(s, 'litigious') ? (isMania(s.scenarioId) ? 250 : 1_000) : 0);
+export const retainerCost = (s: RailGameState) => (hasTrait(s, 'litigious') ? (isMania(s.scenarioId) ? 250 : 1_000) * baronFx(s, 'retainerCost') : 0);
 /** Multiplier on the earnings of your roads. */
-export const revenueTrait = (s: RailGameState) => (hasTrait(s, 'railroader') ? 1.03 : 1);
+export const revenueTrait = (s: RailGameState) => baronFx(s, 'revenue');
