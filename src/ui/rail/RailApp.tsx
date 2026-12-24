@@ -4,7 +4,7 @@ import { buildDeskModel, type DeskTarget } from './deskModel';
 import { CompareRoads } from './CompareRoads';
 import { cityTrade, regionPrices } from './mapLayers';
 import { GoodPicker } from './GoodsPanel';
-import { useGood } from './goodPick';
+import { pickGood, useGood } from './goodPick';
 import { GOOD_LABEL, hasRegionMarkets } from '../../sim/rail/regionMarkets';
 import { showCompare, useCompare } from './compare';
 import { dateAt } from '../../sim/rail/chronology';
@@ -76,7 +76,7 @@ import { useBaronColors, type Controllers, type Selection } from './selection';
 import { DRAWER_GROUPS, DRAWERS, drawerLabel, jumpsFor, Shortcuts } from './railNav';
 import { MapTool, MapKey } from './MapChrome';
 import { AlertMenu, PoliticsDrawer } from './DrawerParts';
-import { MarketConditions, MarketsDrawer } from './MarketsDrawer';
+import { MarketConditions, MarketsDrawer, keepGoodsPage } from './MarketsDrawer';
 const SCENARIO_ID = 'trunk-lines-1865';
 const TERRAIN_KEY = 'trunk-lines-terrain';
 const VIEW_KEY = 'international-finance:rail:drawer';
@@ -123,7 +123,9 @@ export function RailApp() {
     setDrawer(d);
     if (from && from !== d) setCameFrom(from);
   };
-  const [roadRequest, setRoadRequest] = useState<{ id: string; tab: 'finances' | 'labor'; at: number } | null>(null);
+  /** Counts the times the Goods page of the Markets drawer was asked for, so asking again opens it again. */
+  const [marketRequest, setMarketRequest] = useState(0);
+  const [roadRequest, setRoadRequest] = useState<{ id: string; tab: 'finances' | 'labor' | 'traffic'; at: number } | null>(null);
   // The panels' widths, dragged by their inner edges and kept in this browser.
   const [drawerW, setDrawerW] = usePanelWidth('international-finance:rail:drawer-w', 420);
   const [wideW, setWideW] = usePanelWidth('international-finance:rail:wide-w', 1180);
@@ -500,7 +502,10 @@ export function RailApp() {
       else if (target.drawer === 'personal' && target.section) {
         follow(game.personal && game.player ? 'personal' : 'agents');
         setPersonalRequest(target.section);
-      } else follow(target.drawer);
+      } else {
+        if (target.good) { pickGood(target.good); keepGoodsPage(); setMarketRequest(++wakes.current); }
+        follow(target.drawer);
+      }
       return;
     }
     if (!network.railroads.has(target.road)) return;
@@ -665,7 +670,7 @@ export function RailApp() {
     construction: () => <ConstructionDrawer network={network} game={game} act={act} onSelect={select} pick={pick} setPick={setPick} />,
     politics: () => <PoliticsDrawer network={network} game={game} act={act} onSelect={select} onClaims={askClaims} />,
     markets: () => (
-      <MarketsDrawer network={network} selection={selection} onSelect={select} game={game} act={act} onCover={onCover} onWide={setWideMarkets} onPrices={() => setMapMode(mapMode === 'prices' ? 'control' : 'prices')} pricesOn={mapMode === 'prices'} top={<>
+      <MarketsDrawer goodsAsked={marketRequest} network={network} selection={selection} onSelect={select} game={game} act={act} onCover={onCover} onWide={setWideMarkets} onPrices={() => setMapMode(mapMode === 'prices' ? 'control' : 'prices')} pricesOn={mapMode === 'prices'} top={<>
         <AlertMenu drawer="markets" prefs={alertPrefs} setAlert={setAlert} />
         <MarketConditions game={game} topic={marketTopic} onTopic={(t) => { setMarketTopic(marketTopic === t ? null : t); setMarketWake((w) => w + 1); }} />
       </>} />

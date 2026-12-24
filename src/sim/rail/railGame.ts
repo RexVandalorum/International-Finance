@@ -120,7 +120,7 @@ import { type WorkAsk } from './worksOfficer';
 import { repayFromSale } from './margin';
 import { grantCharters, jealous, voteCharter, type OfficialMove } from './charters';
 import { bankById, bankOffer, BANKS, type BankOffer, type BondIssue } from './banks';
-import { FREIGHTS, planFlows, routesStillGood, type Flow, type Rates, type RouteBook } from './traffic';
+import { FREIGHTS, planFlows, routesStillGood, waterOpen, type Flow, type Rates, type RouteBook } from './traffic';
 import { iceNews, openShare, variableWinters, type WinterGame } from './winter';
 import { RIOT_WORK, riotRoads } from './gaugeRiot';
 import type { Freight, Gauge, Railroad, RailScenario, Segment } from './types';
@@ -1980,9 +1980,9 @@ export function localMonthlyRates(state: RailGameState): Record<string, LocalOpe
 }
 
 /** How the month's grain, coal and iron answer to the regional markets and to the state of the track. */
-function bulkInput(state: RailGameState, { scenario, network }: World, plants: Record<string, Plant>): BulkInput | undefined {
+function bulkInput(state: RailGameState, { scenario, network }: World, plants: Record<string, Plant>, usual = false): BulkInput | undefined {
   if (!hasRegionMarkets(state)) return undefined;
-  const pulls = lanePulls(state, network);
+  const pulls = lanePulls(state, network, usual);
   const region = (city: string) => regionOf(state, city, network);
   const broken: Record<string, number> = {};
   if (state.crossings?.some((x) => x.out)) for (const rr of scenario.railroads) for (const x of crossingsOf(state, rr.id, network)) {
@@ -1990,7 +1990,7 @@ function bulkInput(state: RailGameState, { scenario, network }: World, plants: R
     for (const seg of rr.segments) if (seg.from === x.from && seg.to === x.to) for (const k of segmentKeys(rr.id, seg)) broken[k] = HIRED_BOATS;
   }
   // High water leaves the track along the river passable for part of the month.
-  const wet = new Set(floodsNow(state).flatMap((r) => r.towns));
+  const wet = new Set((usual ? [] : floodsNow(state)).flatMap((r) => r.towns));
   if (wet.size) for (const rr of scenario.railroads) for (const seg of rr.segments) {
     if (wet.has(seg.from) || wet.has(seg.to)) for (const k of segmentKeys(rr.id, seg)) broken[k] = Math.min(broken[k] ?? 1, FLOOD_PASS);
   }
@@ -2019,11 +2019,11 @@ export function harvestTrade(state: RailGameState): number {
   return hasRegionMarkets(state) ? 1 : grainTrade(state);
 }
 
-/** Everything a month of operations is given, from the roads' plant and the month's wobble in trade. */
-export function monthInput(state: RailGameState, world: World, plants: Record<string, Plant>, budgets: Record<string, ReturnType<typeof renewals>>, freightNoise: FreightNoise): OperateInput {
+/** Everything a month of operations is given, from the roads' plant and the month's wobble in trade. With `usual` the regional markets and the ice are as they commonly are. */
+export function monthInput(state: RailGameState, world: World, plants: Record<string, Plant>, budgets: Record<string, ReturnType<typeof renewals>>, freightNoise: FreightNoise, usual = false): OperateInput {
   const { network, flows } = world;
   const local = localInputs(state, world, plants);
-  const bulk = bulkInput(state, world, plants);
+  const bulk = bulkInput(state, world, plants, usual);
   const rails = renewalPrice(state);
   return {
     ...local,
@@ -2041,12 +2041,12 @@ export function monthInput(state: RailGameState, world: World, plants: Record<st
     interest: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, (Math.max(0, c.bondInterest - postedPaper(state, id).interest) + Math.max(0, -(c.treasury - postedLocal(state, id) - postedConstruction(state, id))) * FLOATING_RATE) / 12])),
     shipments: state.industries?.length || state.rivalWorks?.length ? [...(state.industries?.length ? industryShipments(state, world) : []), ...rivalShipments(state, world)] : undefined,
     rebates: state.rebates?.deals.length ? rebateDeals(state) : undefined,
-    water: openShare(state),
+    water: usual && bulk ? (waterOpen(state.month) ? 1 : 0) : openShare(state),
   };
 }
 
-/** Runs one month of operations and records the results on each company. */
-export function operate(state: RailGameState, rng: Rng): void {
+/** Runs one month of operations and records the results on each company. An estimate runs the `usual` month, for this one's strike or crop is no guide to a year. */
+export function operate(state: RailGameState, rng: Rng, usual = false): void {
   // Through routes, shipments and nonlocal upkeep are still monthly. Track
   // that opened in this period carries local traffic prospectively (the daily
   // ledger), but must not earn a whole month of through revenue retroactively.
@@ -2056,7 +2056,7 @@ export function operate(state: RailGameState, rng: Rng): void {
   const plants = Object.fromEntries(Object.keys(state.companies).map((id) => [id, plantOf(state, id, world)]));
   const budgets = monthBudgets(state, world);
   const markets = readyMarkets(state, world.network);
-  const input = monthInput(state, world, plants, budgets, grainNoise(noise(rng), harvestTrade(state)));
+  const input = monthInput(state, world, plants, budgets, grainNoise(noise(rng), harvestTrade(state)), usual);
   // The roads you run have their every shipment kept.
   const yours = new Set(Object.keys(state.companies).filter((id) => state.companies[id]!.controller === PLAYER));
   const traffic = operateMonth({ ...input, detail: yours });
@@ -2530,7 +2530,7 @@ export function firstYearEstimate(state: RailGameState, railroad: string): First
   const rng = new Rng(0x5eed);
   // One month in each season stands for its quarter: a third of the work of running all twelve.
   for (let k = 0; k < 12; k++) {
-    if (k % 3 === 0) operate(trial, rng);
+    if (k % 3 === 0) operate(trial, rng, true);
     trial.month = trial.month === 12 ? 1 : trial.month + 1;
     if (trial.month === 1) trial.year += 1;
   }

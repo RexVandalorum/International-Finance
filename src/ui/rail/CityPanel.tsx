@@ -13,6 +13,7 @@ import { buyLocalProblem, localWorksAt } from '../../sim/rail/localWorks';
 import {
   blockPrice, buildHousesProblem, buyLotsProblem, heldBlocks, houseRent, housesPrice, landIndex, lotBlocks, lotsOf, lotRoom, lotValue, openBlocks,
 } from '../../sim/rail/townLots';
+import { priceTip } from './whyView';
 import { GOODS, GOOD_LABEL, marketsNow, ordinaryPrice, regionOf } from '../../sim/rail/regionMarkets';
 import { FREIGHT_LABEL, VOLUME_SCALE } from '../../sim/rail/traffic';
 import { cottonTown } from '../../sim/rail/cotton';
@@ -400,7 +401,7 @@ function TradeSheet({ network, game, city, sends, lines }: { network: Network; g
                 return (
                   <tr key={g}>
                     <td>{GOOD_LABEL[g]}</td>
-                    <td className="num">{coin(row.price, 2)}</td>
+                    <td className="num" data-tip={priceTip(game, g, region)}>{coin(row.price, 2)}</td>
                     <td className={`num${vs > 1.1 ? ' down' : vs < 0.9 ? ' up' : ''}`}>{pctText(vs)}</td>
                     <td className="num">{Math.round(row.made).toLocaleString('en-US')}</td>
                     <td className="num">{Math.round(row.used).toLocaleString('en-US')}</td>

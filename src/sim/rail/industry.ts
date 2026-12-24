@@ -930,6 +930,12 @@ export interface PlanContext {
   water?: number;
 }
 
+/** The regional goods whose price a works lives by: what it makes, then what it buys. */
+export function goodsOf(kind: WorksKind): Good[] {
+  const made = GOOD_OF[kind];
+  return [...new Set([...(made ? [made] : []), ...(WORKS_SPECS[kind].inputs ?? []).flatMap((i) => INPUT_GOOD[i.label] ?? [])])];
+}
+
 /** What each works makes that the regional markets trade, and how much of its stuff's price shows in the price of the rest. */
 const GOOD_OF: Partial<Record<WorksKind, Good>> = { farm: 'grain', colliery: 'coal', furnace: 'iron' };
 const GRAIN_IN: Partial<Record<WorksKind, number>> = { flourmill: 0.7, distillery: 0.4 };
@@ -1371,11 +1377,11 @@ export interface WorksEstimate {
   idle?: string;
 }
 
-/** What a new small works here would earn in a year as things stand, at full work and the going wage, with the working. */
-export function estimateYear(state: RailGameState, world: Pick<World, 'network'>, kind: WorksKind, cityId: string, ctx0?: PlanContext): WorksEstimate {
+/** What a new small works here would earn in a year, at full work, the going wage and the usual prices, with the working. With `today` it goes by this month's prices instead. */
+export function estimateYear(state: RailGameState, world: Pick<World, 'network'>, kind: WorksKind, cityId: string, ctx0?: PlanContext, today = false): WorksEstimate {
   const now = ctx0 ?? planContext(state, world);
   // A strike or a short crop this month is no guide to a year, so an estimate goes by the usual prices.
-  const ctx = now.usualGoods ? { ...now, goods: now.usualGoods, rails: 1 } : now;
+  const ctx = now.usualGoods && !today ? { ...now, goods: now.usualGoods, rails: 1 } : now;
   const site = siteCostOf(state, world.network, kind, cityId);
   const cost = site.total;
   const s = WORKS_SPECS[kind];

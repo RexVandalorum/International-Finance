@@ -1,6 +1,7 @@
 import { Fragment, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { buyInPrice, coverProblem, SHORT_MARGIN, shortable, shortEquity, shortProblem, shortValue } from '../../sim/rail/street';
 import { assetFill, assetIncome, assetProblem, exchangeOf, exchangeWorth, defaulted, fundamentals, GROUPS, INSTRUMENTS, listed, lotWords, quote, weekly, type Exchange, type Fundamentals, type Instrument } from '../../sim/rail/exchange';
+import { priceTip } from './whyView';
 import { followedMarket, GOOD_LABEL } from '../../sim/rail/regionMarkets';
 import { worldOf, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { formatDollars, formatDollarsCompact } from '../format';
@@ -386,12 +387,13 @@ function Desk({ game, act, i, ordering, scheming, lot }: { game: RailGameState; 
   const gained = mine * i.lot * price - cost;
   const f = fundamentals(game, i);
   const follows = followedMarket(game, i.id);
+  const why = follows && priceTip(game, follows.good, follows.at);
   return (
     <>
       {scheming && <SchemeDesk game={game} act={act} market="exchange" asset={i.id} />}
       {ordering && listed(game, i) && <OrderForm game={game} act={act} market="exchange" asset={i.id} qty={lot} />}
       <strong>{i.name}</strong>
-      <div className="quiet small" data-tip={follows && `Follows the price of ${GOOD_LABEL[follows.good].toLowerCase()} at ${worldOf(game).network.cities.get(follows.at)?.name ?? follows.at}, under Goods`}>{i.blurb}</div>
+      <div className="quiet small" data-tip={follows && `Follows the price of ${GOOD_LABEL[follows.good].toLowerCase()} at ${worldOf(game).network.cities.get(follows.at)?.name ?? follows.at}, under Goods${why ? `\n${why}` : ''}`}>{i.blurb}</div>
       <div className="small">
         Priced for each {i.unit}{weekly(i) ? ', every week' : ''}. A lot is {lotWords(i)}, {formatDollars(i.lot * price)} at today's price.
         {i.income ? ` Pays ${quote(i, i.income)} a year on each, half in June and half in December.` : ''}

@@ -10,6 +10,7 @@ import { Sparkline } from '../Sparkline';
 import { Help, Icon } from './Icons';
 import { pickGood, REGION_PICKS, useGood } from './goodPick';
 import { WagesTable } from './WagesTable';
+import { priceTip } from './whyView';
 import { ariaSort, nextSort, sortMark, sortRows, useTableSort } from './tableSort';
 
 // The Goods page of the Markets drawer: what grain, coal and iron fetch in
@@ -96,7 +97,7 @@ function GoodTable({ game, good, bar }: { game: RailGameState; good: Good; bar: 
             return [
               <tr key={l.id} className={shown ? 'open' : ''}>
                 <td><button type="button" className="link" aria-expanded={shown} onClick={() => setOpen(shown ? null : l.id)}>{l.name}</button>{notes[l.id]?.map((n) => <span key={n.tip} className="tag" data-tip={n.tip}>{n.label}</span>)}</td>
-                <td className="num"><strong>{tonPrice(l.row.price)}</strong></td>
+                <td className="num"><strong data-tip={priceTip(game, good, l.id)}>{tonPrice(l.row.price)}</strong></td>
                 <td className={`num ${l.move > 0 ? 'up' : l.move < 0 ? 'down' : 'quiet'}`}>{signedPct(l.move)}</td>
                 <td className="num">{tonsOf(l.row.stock)}</td>
                 <td className="num">{net === 0 ? '—' : `${net > 0 ? '+' : '−'}${tonsOf(Math.abs(net))}`}</td>

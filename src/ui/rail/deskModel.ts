@@ -16,9 +16,11 @@ import { arrivedNews } from './pauseNews';
 import { bondBlocks } from '../../sim/rail/bondBlocks';
 import { cashOutlook } from './cashOutlook';
 import type { Drawer } from './alerts';
+import { marketNotices } from './marketNotices';
+import type { Good } from '../../sim/rail/regionMarkets';
 
 /** Display-only projection. Commands stay in the existing drawers and windows. */
-export type DeskTarget = { drawer: Drawer; road?: string; section?: 'banker' | 'spending' } | { road: string; tab?: 'finances' | 'labor' };
+export type DeskTarget = { drawer: Drawer; road?: string; section?: 'banker' | 'spending'; good?: Good } | { road: string; tab?: 'finances' | 'labor' | 'traffic' };
 export interface DeskNotice {
   id: string; priority: 0 | 1 | 2; context: string; title: string; detail: string;
   action: string; target: DeskTarget;
@@ -99,6 +101,7 @@ export function buildDeskModel(game: RailGameState, network: Network, worth = ra
       if (c.condition < 0.5 && c.receivership === 0) notices.push({id:`track:${r.id}`,priority:1,context:r.name,title:'Track and engines worn out',detail:`Condition ${Math.round(c.condition*100)} of 100. Trains slow, costs climb and accidents follow.`,action:'Review the road',target:{road:r.id}});
       if ((c.warMonths ?? 0) > 0) notices.push({id:`war:${r.id}`,priority:2,context:r.name,title:'Rate war',detail:`Rates have been cut well below the tariff for ${c.warMonths} ${c.warMonths===1?'month':'months'}, and earnings suffer.`,action:'Review the road',target:{road:r.id}});
     }
+    notices.push(...marketNotices(game, network, roadModels.filter(r=>r.receivership===0)));
     for (const a of game.bridgeAsks ?? []) {
       if (a.reason !== 'washout' || game.companies[a.railroad]?.controller !== PLAYER || !network.railroads.has(a.railroad)) continue;
       notices.push({id:`bridge:${a.railroad}:${a.river}`,priority:0,context:name(a.railroad),title:`Bridge lost over the ${a.river}`,detail:'Through trains are cut until it is rebuilt or a ferry takes the cars over.',action:'Review the road',target:{road:a.railroad}});

@@ -432,6 +432,15 @@ function furnaces(state: RailGameState, plan: RegionPlan): number[] {
   });
 }
 
+/** How hard each region's furnaces work for the price of their coal, against their usual work. */
+export function furnacesNow(state: RailGameState): Record<string, number> {
+  const map = marketMapOf(state.scenarioId);
+  if (!map) return {};
+  const plan = planOf(worldOf(state).network, map);
+  const work = furnaces(state, plan);
+  return Object.fromEntries(plan.ids.map((id, i) => [id, work[i]!]));
+}
+
 /** One region's month before the merchants ship: what it makes and wants, what it has left, and how the first two stand against its towns' growth alone. */
 interface Before { made: number; wanted: number; stock: number; makes: number; wants: number }
 interface MonthBefore { priceAt: (region: number, stock: number) => number; target: number[]; before: Before[] }
@@ -663,8 +672,12 @@ function learnUsual(state: RailGameState, network: Network, plan: RegionPlan, ma
   plan.ids.forEach((a, i) => plan.ids.forEach((b, j) => { if (a !== b && Number.isFinite(charge[i]![j]!)) book.charge![`${a}>${b}`] = round(charge[i]![j]! / ref, 4); }));
 }
 
-/** What the railroads' grain, coal and iron between each two regions comes to this month against the usual, keyed "from>to". */
-export function lanePulls(state: RailGameState, network: Network = worldOf(state).network): Partial<Record<Freight, Record<string, number>>> {
+/**
+ * What the railroads' grain, coal and iron between each two regions comes to
+ * this month against the usual, keyed "from>to". With `usual` the markets stand
+ * as they commonly do, and only the railroads' charges tell.
+ */
+export function lanePulls(state: RailGameState, network: Network = worldOf(state).network, usual = false): Partial<Record<Freight, Record<string, number>>> {
   const map = marketMapOf(state.scenarioId);
   const markets = marketsNow(state);
   if (!map || !markets) return {};
@@ -675,16 +688,17 @@ export function lanePulls(state: RailGameState, network: Network = worldOf(state
     const book = markets.goods[good];
     if (!book.usual || !book.charge) continue;
     const ref = ordinaryPrice(state, good);
-    const now = stands(good, monthBefore(state, plan, good, book, yearly(state, network, plan, map, good), false));
+    const now = usual ? undefined : stands(good, monthBefore(state, plan, good, book, yearly(state, network, plan, map, good), false));
     const { charge } = carriage(state, network, plan, map, good, rates);
     const lanes: Record<string, number> = (out[SPECS[good].freight] = {});
     plan.ids.forEach((a, i) => plan.ids.forEach((b, j) => {
       const m = state.month - 1;
-      const usual = book.charge![`${a}>${b}`];
-      const freight = a === b || usual === undefined || !Number.isFinite(charge[i]![j]!) ? 0 : charge[i]![j]! / ref - usual;
-      const pull = clamp((now[i]!.send / book.usual![a]!.send[m]!) * (now[j]!.take / book.usual![b]!.take[m]!) * Math.exp(-CHARGE_PULL * freight), ...PULL_RANGE);
+      const was = book.charge![`${a}>${b}`];
+      const freight = a === b || was === undefined || !Number.isFinite(charge[i]![j]!) ? 0 : charge[i]![j]! / ref - was;
+      const markets = now ? (now[i]!.send / book.usual![a]!.send[m]!) * (now[j]!.take / book.usual![b]!.take[m]!) : 1;
+      const pull = clamp(markets * Math.exp(-CHARGE_PULL * freight), ...PULL_RANGE);
       // What the roads left behind last month comes to the depots again.
-      const again = (AGAIN * (book.late?.[`${a}>${b}`] ?? 0)) / SEASON[SPECS[good].freight][m]!;
+      const again = usual ? 0 : (AGAIN * (book.late?.[`${a}>${b}`] ?? 0)) / SEASON[SPECS[good].freight][m]!;
       lanes[`${a}>${b}`] = Math.min(Math.max(pull, MOST_PULL), pull + again);
     }));
   }

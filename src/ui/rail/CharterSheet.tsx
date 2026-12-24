@@ -6,6 +6,9 @@ import { FREIGHT_LABEL } from '../../sim/rail/traffic';
 import { formatDollars, formatDollarsCompact, formatPct } from '../format';
 import { CHARTER_MONTHS, type Survey } from '../../sim/rail/building';
 import { TownStops } from './TownStops';
+import { GOODS, GOOD_LABEL, marketsNow, regionOf } from '../../sim/rail/regionMarkets';
+import { ODD_PRICE, priceWhy } from '../../sim/rail/whyMarkets';
+import { priceTip } from './whyView';
 
 
 /** A year's traffic run in the background, after the route has stood still a moment, so clicking about the map stays quick. */
@@ -48,6 +51,38 @@ export function treasuryMonths(treasury: number, draw: number, earned: number): 
   const burn = draw - earned;
   if (burn <= 0) return Infinity;
   return Math.max(0, treasury) / burn;
+}
+
+/** The markets a line joins, and what each good fetches there against its usual price. Goods move for the gap between two of them. */
+function LineMarkets({ game, towns, cityName }: { game: RailGameState; towns: string[]; cityName: (id: string) => string }) {
+  const markets = marketsNow(game);
+  if (!markets) return null;
+  const ids = [...new Set(towns.map((t) => regionOf(game, t)).filter((r): r is string => !!r))];
+  if (!ids.length) return null;
+  return (
+    <div className="sheet-scroll">
+      <table className="sheet line-markets">
+        <thead>
+          <tr>
+            <th scope="col" data-tip="Prices a ton last month at the markets the line would serve. Goods go from a cheap market to a costly one when the gap pays the freight. The estimate above goes by the usual trade between them, not this month's prices">Markets on the line</th>
+            {GOODS.map((g) => <th key={g} scope="col" className="num">{GOOD_LABEL[g]}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {ids.map((id) => (
+            <tr key={id}>
+              <th scope="row">{cityName(id)}</th>
+              {GOODS.map((g) => {
+                const against = priceWhy(game, g, id)?.against ?? 1;
+                const odd = Math.abs(against - 1) >= ODD_PRICE;
+                return <td key={g} className="num" data-tip={priceTip(game, g, id)}>{coin(markets.goods[g].rows[id]!.price, 2)}{odd && <span className="quiet"> {against > 1 ? '▲' : '▼'}</span>}</td>;
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
 }
 
 export function CharterSheet({ legs, stops, cityName, charters, charterFee, game, base, railroad, bondInterest, direct = false, known, funding }: {
@@ -208,6 +243,8 @@ export function CharterSheet({ legs, stops, cityName, charters, charterFee, game
           )}
         </table>
       </div>
+
+      <LineMarkets game={game} towns={stops} cityName={cityName} />
 
       {funding && bid > 0 && (
         <div className="sheet-scroll">

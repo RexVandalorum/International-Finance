@@ -4,8 +4,11 @@ import type { Network } from '../../sim/rail/network';
 import { railroadsAt } from '../../sim/rail/network';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { MONTH_NAMES, worldOf, type RailNews } from '../../sim/rail/railGame';
+import { hasRegionMarkets, regionOf } from '../../sim/rail/regionMarkets';
+import { bullets } from './ActionTiles';
+import { goodWord, priceTip } from './whyView';
 import {
-  estimateYear, expandCost, FORFEIT, SURPLUS_RESALE, type WorksEstimate, expandProblem, EXPAND_MONTHS, foundingCost, foundProblem, HOURS_RULES, kindsOnMap, monthIndex, moraleOf, moraleWord, OUTPUT_LEVELS, planContext, planWorks, SAFETY_RULES, SALE_DISCOUNT, salePrice, sellProblem,
+  estimateYear, goodsOf, expandCost, FORFEIT, SURPLUS_RESALE, type WorksEstimate, expandProblem, EXPAND_MONTHS, foundingCost, foundProblem, HOURS_RULES, kindsOnMap, monthIndex, moraleOf, moraleWord, OUTPUT_LEVELS, planContext, planWorks, SAFETY_RULES, SALE_DISCOUNT, salePrice, sellProblem,
   SHIPPING_RULES, siteProblemFor, SIZES, STORE_RULES, UNION_STANCES, WAGE_LEVELS, WORKS_SPECS, worksDebt, worksLabel, worksValue,
   type HoursRule, type OutputLevel, type SafetyRule, type ShippingRule, type SupplyRule, type UnionStance, type WageLevel, type Works, type WorksKind,
 } from '../../sim/rail/industry';
@@ -57,6 +60,10 @@ export function FoundWorks({ network, game, act, kind, setKind, city, setCity, o
   }, [kind, game, world]);
   const spec = kind ? WORKS_SPECS[kind] : null;
   const picked = kind && city ? sites.find((s) => s.id === city) : undefined;
+  // What this month's prices would make of it, where the regions have their own.
+  const today = useMemo(() => (picked && kind && hasRegionMarkets(game) ? estimateYear(game, world, kind, picked.id, undefined, true).net : undefined), [picked?.id, kind, game, world]);
+  const goods = picked && kind && hasRegionMarkets(game) ? goodsOf(kind) : [];
+  const region = picked && regionOf(game, picked.id, world.network);
   const pickedProblem = kind && city ? foundProblem(game, network, kind, city) : null;
   const shown = sites.slice(0, 8);
   if (picked && !shown.includes(picked)) shown.push(picked);
@@ -110,6 +117,11 @@ export function FoundWorks({ network, game, act, kind, setKind, city, setCity, o
               {pickedProblem && !picked ? <p className="small down">{pickedProblem}</p> : (
                 <>
                   {picked && <p className="small">A small one would cost <strong>{formatDollars(picked.cost)}</strong> here{Math.abs(picked.site.factor - 1) >= 0.03 ? ` (${picked.site.factor > 1 ? `${pct(picked.site.factor - 1)} more` : `${pct(1 - picked.site.factor)} less`} than at a well-placed town)` : ''} and clear about <strong className={picked.net < 0 ? 'down' : ''}>{formatDollars(Math.round(picked.net / 1000) * 1000)}</strong> a year, {pct(picked.railShare)} of it shipped by rail.</p>}
+                  {picked && today !== undefined && region && goods.length > 0 && (
+                    <p className="small works-today" data-tip={bullets('The year above goes by the usual prices. This is what the prices of last month would bring if they held', ...goods.flatMap((g) => (priceTip(game, g, region) ?? '').split('\n').map((l) => l.replace(/^• /, '')).slice(0, 2).map((l, k) => (k ? l : `${goodWord(g)} at ${cityName(region)}. ${l}`))))}>
+                      <span className="label">At today's prices</span> <strong className={today < 0 ? 'down' : ''}>{formatDollars(Math.round(today / 1000) * 1000)}</strong> a year
+                    </p>
+                  )}
                   {picked && <SiteReckoning e={picked} network={network} unit={spec?.unit} />}
                   <div className="found-row">
                     <input aria-label="Name of the works" value={name} maxLength={48} placeholder={`${cityName(city)} ${worksLabel(kind, game.year, game.scenarioId)}`} onChange={(e) => setName(e.target.value)} />

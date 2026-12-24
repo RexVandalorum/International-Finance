@@ -1,4 +1,5 @@
 import { unpaidShares } from '../../sim/rail/germany';
+import { earningsView } from './whyView';
 import { toggleCompare, useCompare } from './compare';
 import { Help, Icon } from './Icons';
 import { ThroughTraffic } from './TrunkDesk';
@@ -61,7 +62,7 @@ interface Props {
   /** Open the construction drawer for a road at a tab. */
   onBuild?: (road: string, tab: BuildTab) => void;
   /** An explicit navigation request from the Baron’s Desk. */
-  requestedTab?: { tab: 'finances' | 'labor'; at: number };
+  requestedTab?: { tab: 'finances' | 'labor' | 'traffic'; at: number };
 }
 
 const SOURCE_LABEL: Record<RevenueSource, string> = { ...FREIGHT_LABEL, local: 'Local traffic' };
@@ -215,12 +216,13 @@ function ExecutiveSummary({ game, network, railroad }: { game: RailGameState; ne
   const morale = c.morale ?? MORALE_START;
   const striking = (c.strike ?? 0) > 0;
   const line = lineCondition(game, railroad);
+  const year = earningsView(game, railroad);
   const weakest = (Object.keys(line.parts) as LinePart[]).reduce((a, b) => (line.parts[b] < line.parts[a] ? b : a));
   return (
     <dl className="fin-tiles exec-summary">
       <Tile label="Revenue" value={formatDollarsCompact(t.gross)} tip="Last 12 months" />
       <Tile label="Expenses" value={formatDollarsCompact(t.expenses)} tip="Running and upkeep, last 12 months" />
-      <Tile label="Net" value={formatDollarsCompact(t.net)} tone={t.net < 0 ? 'down' : undefined} tip="After interest, last 12 months" />
+      <Tile label="Net" value={formatDollarsCompact(t.net)} tone={t.net < 0 ? 'down' : undefined} tip={year ? `After interest, last 12 months\n${year.tip}` : 'After interest, last 12 months'} />
       {!c.crown && <Tile label="Share price" value={`${coin(c.price, 2)}`} tip={`Par ${coin(PAR)}`} />}
       {!c.crown && <Tile label="Earnings a share" value={`${coin(earningsPerShare(c), 2)}`} tone={earningsPerShare(c) < 0 ? 'down' : undefined} tip="Last 12 months" />}
       {!c.crown && <Tile label="Dividend" value={c.dividend > 0 ? `${coin(c.dividend, 2)}` : 'None'} sub={c.dividend > 0 && c.price > 0 ? `${formatPct(c.dividend / c.price)} yield` : 'Nothing paid'} />}
