@@ -11,6 +11,7 @@ import { BARON_TRAITS, MAX_TRAITS, TRAIT_IDS, TRAITS, type TraitId } from '../..
 import { BACKGROUND_IDS, backgroundsFor, type BackgroundId } from '../../sim/rail/backgrounds';
 import { PAIRINGS, pairingsOf, type Pairing } from '../../sim/rail/pairings';
 import { fxLines } from '../../sim/rail/baronFx';
+import { BARON_UPBRINGING, FAMILY, familyIds, familyLabel, SCHOOLING, schoolingIds, schoolingLabel, type FamilyId, type SchoolingId, type Upbringing } from '../../sim/rail/upbringing';
 import { fortuneScale, roundFortune } from '../../sim/rail/fortune';
 import type { SandboxOptions } from '../../sim/rail/sandbox';
 import type { RailScenario } from '../../sim/rail/types';
@@ -36,6 +37,19 @@ export function TraitChips({ traits }: { traits: TraitId[] }) {
 
 /** What a pairing of background and trait means, for its tooltip. */
 export const pairingTip = (x: Pairing) => [x.line, ...fxLines(x.fx).map((l) => `${l}.`)].join(' ');
+
+const fxTip = (fx: Parameters<typeof fxLines>[0]) => fxLines(fx).map((l) => `${l}.`).join(' ');
+
+/** How a baron was raised, as chips with their effects in the tips. */
+export function UpbringingChips({ upbringing }: { upbringing?: Upbringing }) {
+  if (!upbringing?.schooling && !upbringing?.family) return null;
+  return (
+    <span className="trait-chips upbringing-chips">
+      {upbringing.schooling && <span className="trait-chip upbringing-chip" tabIndex={0} data-tip={fxTip(SCHOOLING[upbringing.schooling].fx)}>{schoolingLabel(upbringing.schooling)}</span>}
+      {upbringing.family && <span className="trait-chip upbringing-chip" tabIndex={0} data-tip={fxTip(FAMILY[upbringing.family].fx)}>{familyLabel(upbringing.family)}</span>}
+    </span>
+  );
+}
 
 /** The pairings a baron of your own making has, as small tiles. */
 export function PairingTiles({ ids }: { ids: string[] }) {
@@ -73,6 +87,7 @@ function BaronSheet({ scenario, baron, scale = 1 }: { scenario: RailScenario; ba
           <h3>{baron.name}</h3>
           {bio && <p className="quiet">Born {bio.born}.<br />Died {bio.died}.</p>}
           <TraitChips traits={BARON_TRAITS[baron.id] ?? []} />
+          <UpbringingChips upbringing={BARON_UPBRINGING[baron.id]} />
         </div>
       </div>
       <dl className="baron-stats">
@@ -111,6 +126,8 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
   const [home, setHome] = useState(() => homeFor(BACKGROUND_IDS[0]!));
   const [traits, setTraits] = useState<TraitId[]>([]);
   const [background, setBackground] = useState<BackgroundId>(BACKGROUND_IDS[0]!);
+  const [schooling, setSchooling] = useState<SchoolingId | ''>('');
+  const [family, setFamily] = useState<FamilyId | ''>('');
   const [homePicked, setHomePicked] = useState(false);
   const [busy, setBusy] = useState(false);
   // On a calendar of your own the barons' fortunes are of its year; a man of your own making has the money of the year he arrives.
@@ -126,7 +143,7 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
   const selectedFace = selectedDesign ? { ...face, painted: selectedDesign, photo: undefined, sitter: undefined } : undefined;
   const begin = () => {
     if (mode === 'own' && !selectedFace) return;
-    const o: NewGameOptions = mode === 'baron' ? { baron: pick, difficulty, sandbox: rules } : { name, born, home, traits, portrait: selectedFace, background, difficulty, sandbox: rules };
+    const o: NewGameOptions = mode === 'baron' ? { baron: pick, difficulty, sandbox: rules } : { name, born, home, traits, portrait: selectedFace, background, upbringing: { ...(schooling ? { schooling } : {}), ...(family ? { family } : {}) }, difficulty, sandbox: rules };
     if (!late) return onStart(o);
     // Playing out the years before you arrive takes a few seconds, so say so first.
     setBusy(true);
@@ -175,6 +192,18 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
                 <label className="desk-row" data-tip="You start with no railroad and no wife. Living in a state makes its legislature a little kinder."><span>Hometown</span>
                   <select aria-label="Hometown" value={home} onChange={(e) => { setHome(e.target.value); setHomePicked(true); }}>
                     {homes.map((c) => <option key={c.id} value={c.id}>{c.name}, {c.state}</option>)}
+                  </select>
+                </label>
+                <label className="desk-row" data-tip={schooling ? fxTip(SCHOOLING[schooling].fx) : 'How you were schooled. Each choice gives a small edge and a small cost.'}><span>Schooling</span>
+                  <select aria-label="Schooling" value={schooling} onChange={(e) => setSchooling(e.target.value as SchoolingId | '')}>
+                    <option value="">Not Chosen</option>
+                    {schoolingIds().map((id) => <option key={id} value={id}>{schoolingLabel(id)}</option>)}
+                  </select>
+                </label>
+                <label className="desk-row upbringing-family" data-tip={family ? fxTip(FAMILY[family].fx) : 'The family you were raised in. Each choice gives a small edge and a small cost.'}><span>Family</span>
+                  <select aria-label="Family" value={family} onChange={(e) => setFamily(e.target.value as FamilyId | '')}>
+                    <option value="">Not Chosen</option>
+                    {familyIds().map((id) => <option key={id} value={id}>{familyLabel(id)}</option>)}
                   </select>
                 </label>
             </div>

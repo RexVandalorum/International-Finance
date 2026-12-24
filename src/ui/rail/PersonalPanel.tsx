@@ -1,5 +1,5 @@
 import { PAIRINGS, pairingsOf } from '../../sim/rail/pairings';
-import { pairingTip } from './NewGame';
+import { pairingTip, UpbringingChips } from './NewGame';
 import { priced } from '../../sim/rail/prices';
 import { useState, type ReactNode } from 'react';
 import { isMania, inNation, nationOf, isGermany } from '../../sim/rail/era';
@@ -89,6 +89,7 @@ export function PersonalPanel({ network, game, act, requestedTab }: { network: N
             <p className="small"><strong>{standingWord(p.standing)}</strong> <span className="quiet">· standing {Math.round(p.standing)} out of 100, heading for {Math.round(standingTarget(game))}</span><Help topic="standing" /></p>
           </div>
         </div>
+        <UpbringingChips upbringing={me.upbringing} />
         {me.traits.length > 0 && (
           <p className="trait-chips">
             {me.traits.map((t) => <span key={t} className="trait-chip" tabIndex={0} data-tip={`${TRAITS[t].good} ${TRAITS[t].bad}`}>{TRAITS[t].label}</span>)}

@@ -2811,6 +2811,9 @@ table.cols-fixed > thead > tr > th, table.cols-fixed > tbody > tr > td:not([cols
 .city-map .cm-yard { fill: #b7aa92; stroke: #8a7b62; stroke-width: 0.6; }
 /* Pairings of background and trait on the New Game screen and the personal panel. */
 .pair-mark { margin-top: auto; padding-top: 3px; color: var(--accent, #7a4b12); font-weight: 600; }
-.pairing-tiles { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 6px; }
+ul.plain.pairing-tiles { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 6px; }
 .pairing-tile { font-size: 0.78rem; font-weight: 600; padding: 3px 9px; border: 1px solid var(--accent, #7a4b12); border-radius: 10px; background: var(--paper-deep); color: var(--accent, #7a4b12); cursor: help; }
 .pairing-chip { border-color: var(--accent, #7a4b12); color: var(--accent, #7a4b12); }
+.upbringing-chip { font-style: italic; }
+.upbringing-chips { margin-left: 4px; }
+.catalog-identity .upbringing-family { grid-column: span 2; max-width: 14rem; }
