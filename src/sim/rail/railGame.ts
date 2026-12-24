@@ -1425,6 +1425,8 @@ export type RailAction =
   | { type: 'stayOut'; consolidation: string; railroad: string; out: boolean }
   | { type: 'retireBonds'; railroad: string; issue: number; amount: number }
   | { type: 'cancelWork'; id: string }
+  /** Buy a share of a city's union station, or join the roads building it. */
+  | { type: 'shareStation'; railroad: string; city: string }
   | { type: 'fundWork'; railroad: string; city: string; kind: WorkKind; markup?: string; contractor?: string; mix?: PayMix }
   /** Put in, rebuild or repair a crossing of a great river. */
   | { type: 'buildCrossing'; railroad: string; from: string; to: string; river: string; bridge: BridgeType; repair?: boolean; markup?: string; contractor?: string; mix?: PayMix }

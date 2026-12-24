@@ -39,7 +39,7 @@ function Bar({ spent, cost }: { spent: number; cost: number }) {
 export function RoadUnderWay({ network, game, railroad, act }: { network: Network; game: RailGameState; railroad: string; act: (a: RailAction) => void }) {
   const city = (id: string) => network.cities.get(id)?.name ?? id;
   const lines = game.projects.filter((p) => p.railroad === railroad && (p.owner ?? 'player') === 'player');
-  const works = (game.works ?? []).filter((w) => w.railroad === railroad);
+  const works = (game.works ?? []).filter((w) => w.railroad === railroad || w.partners?.includes(railroad));
   const gauges = (game.regauges ?? []).filter((r) => r.railroad === railroad);
   const bridges = (game.bridgeWorks ?? []).filter((b) => !b.owner && b.railroad === railroad);
   if (lines.length + works.length + gauges.length + bridges.length === 0) return <p className="quiet small under-way-none">Nothing under way on this road.</p>;
@@ -64,7 +64,9 @@ export function RoadUnderWay({ network, game, railroad, act }: { network: Networ
             <tr key={w.id}>
               <td>
                 {WORKS[w.kind].label} at {city(w.city)}{w.auto && <span className="quiet small"> · the engineers' order</span>}
-                {' '}<button className="link small" data-tip="Halt work, and what is spent is lost" onClick={() => act({ type: 'cancelWork', id: w.id })}>halt</button>
+                {w.railroad !== railroad && <span className="quiet small"> · with the {network.railroads.get(w.railroad)?.short}</span>}
+                {w.railroad === railroad && w.partners?.length ? <span className="quiet small"> · with the {w.partners.map((p) => network.railroads.get(p)?.short ?? p).join(' and the ')}</span> : null}
+                {w.railroad === railroad && <>{' '}<button className="link small" data-tip="Halt work, and what is spent is lost" onClick={() => act({ type: 'cancelWork', id: w.id })}>halt</button></>}
               </td>
               <td className="num">{formatDollarsCompact(w.cost)}</td>
               <td className={`progress-col${w.stalled ? ' down' : ''}`}>{w.stalled ? <span className="small">stopped for want of money</span> : <Bar spent={w.spent} cost={w.cost} />}</td>

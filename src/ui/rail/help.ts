@@ -90,7 +90,7 @@ export const HELP = {
   },
   works: {
     title: 'Works',
-    game: 'Yards, shops, elevators, docks and sidings to mines and mills. Works raise the traffic a city sends by rail and cut the road\'s costs there. Some need what the country gives. A colliery wants coal, a furnace iron, a sawmill timber, tanks oil, a salt works salt, and stock pens cattle. Build in the cities the road reaches. Click one on the map, or pick it from the list. A work does most for a road where that city is a big share of its business, and the builders are paid from the treasury as they go. Yards and cottages do the same good in any city.',
+    game: 'Yards, shops, elevators, docks and sidings to mines and mills. Works raise the traffic a city sends by rail and cut the road\'s costs there. Some need what the country gives. A colliery wants coal, a furnace iron, a sawmill timber, tanks oil, a salt works salt, and stock pens cattle. Build in the cities the road reaches. Click one on the map, or pick it from the list. A work does most for a road where that city is a big share of its business, and the builders are paid from the treasury as they go. Yards and cottages do the same good in any city. A city has one union station, shared by the roads that pay for it. Join another road while it builds and split the bills, or buy an equal share of one that stands. The money goes to the roads already in it, and each road pays its share of the upkeep.',
   },
   infrastructure: {
     title: 'Infrastructure',

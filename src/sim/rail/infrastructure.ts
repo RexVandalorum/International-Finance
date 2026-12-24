@@ -1,5 +1,5 @@
 import { citiesServed, railroadsAt, type Network } from './network';
-import { facilitiesOf, workUpkeep, worksGain, WORKS, type WorkKind } from './works';
+import { facilitiesOf, membersOf, stakeIn, workUpkeep, worksGain, WORKS, type WorkKind } from './works';
 import { lineCondition } from './lineCondition';
 import { crossingsOf } from './bridges';
 import { HAMLET_UPKEEP, hamletsLocal, townByName, townsLocal } from './towns';
@@ -72,10 +72,12 @@ export function infrastructureOf(state: RailGameState, network: Network, railroa
         const at = network.cities.get(f.city);
         return {
           key: `${f.city}-${k}`, city: f.city, where: city(f.city),
-          upkeep: at ? workUpkeep(state, k, populationNow(state, at)) : null,
+          upkeep: at ? workUpkeep(state, k, populationNow(state, at)) * stakeIn(f, railroad) : null,
           gain: worksGain(state, railroad, f.city, k),
           condition: shops,
-          note: 'Kept up to date by the chief engineer\'s budget for shops and stations',
+          note: f.members
+            ? `Shared with ${membersOf(f).filter((r) => r !== railroad).map((r) => `the ${network.railroads.get(r)?.short ?? r}`).join(' and ')}. A ${Math.round(stakeIn(f, railroad) * 100)}% share of the upkeep`
+            : 'Kept up to date by the chief engineer\'s budget for shops and stations',
         };
       }),
     });
