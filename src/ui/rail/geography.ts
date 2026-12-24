@@ -92,9 +92,11 @@ export const SEAS: { name: string; points: Pt[]; holes?: Pt[][]; label?: Pt }[] 
       [-76.92, 38.26], [-77.05, 38.34], [-77.27, 38.36], [-77.24, 38.5], [-77.13, 38.62], [-77.0, 38.72], [-77.03, 38.86], [-77.07, 38.86],
       [-77.08, 38.74], [-77.2, 38.66], [-77.34, 38.5], [-77.34, 38.3], [-77.12, 38.24], [-76.98, 38.16], [-76.8, 38.08], [-76.58, 37.98],
       [-76.24, 37.89],
-      // Smith Point to Cape Henry, and down the coast past the map.
+      // Smith Point to Cape Henry, and down the coast past the map's foot.
       [-76.25, 37.6], [-76.4, 37.25], [-76.3, 37.05], [-76.45, 36.95], [-76.3, 36.9], [-76.03, 36.92], [-75.95, 36.7], [-75.85, 36.3],
-      [-69.0, 36.3],
+      // The Outer Banks to Cape Hatteras: the map's room below the Virginia line runs this far south.
+      [-75.72, 35.95], [-75.6, 35.65], [-75.52, 35.25], [-75.75, 35.15], [-76.0, 35.05], [-76.5, 34.6],
+      [-69.0, 34.6],
     ],
   },
   // The bay's name, on the water of the Atlantic's outline.
