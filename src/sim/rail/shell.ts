@@ -1,3 +1,4 @@
+import { baronFx } from './baronFx';
 import { eraOf, inNation, isGermany } from './era';
 import { priced } from './prices';
 import { officerName } from './officerNames';
@@ -620,7 +621,7 @@ function expose(state: RailGameState, news: RailNews[], hearing: boolean): void 
   }
   const { congress, states } = placedIn(s);
   const weight = shellWeight(state, s);
-  state.notoriety = Math.min(100, state.notoriety + Math.round((15 + ((s.worst ?? 1.2) - 1) * 50 + (congress > 0 ? 15 : 0) + (states > 0 ? 8 : 0)) * severityOf(s) * weight));
+  state.notoriety = Math.min(100, state.notoriety + Math.round((15 + ((s.worst ?? 1.2) - 1) * 50 + (congress > 0 ? 15 : 0) + (states > 0 ? 8 : 0)) * severityOf(s) * weight * baronFx(state, 'shellNotoriety')));
   // The members who held its shares go quiet and stay away.
   const inf = state.lobbyInfluence ?? {};
   for (const b of [...Object.keys(s.placed ?? {}), ...(s.friends ?? []).map((f) => f.body)]) if (inf[b]) inf[b] = inf[b]! * 0.3;

@@ -1,3 +1,5 @@
+import { baronFlag } from './baronFx';
+import { missPayment } from './backgrounds';
 import { strainPremium } from './cycle';
 import { inNation } from './era';
 import { creditFollowsEarnings, tightness } from './credit';
@@ -113,6 +115,11 @@ export function marginMonth(state: RailGameState, news: RailNews[]): void {
   if (owed() <= 1) {
     news.push({ kind: 'finance', text: `Your broker calls for more margin. You send him ${coin(fromCash)} before the market opens.` });
     return;
+  }
+  // Your backers hear of it, if they are the kind to count it.
+  if (state.backers && baronFlag(state, 'marginCallMisses')) {
+    news.push({ kind: 'personal', text: 'Your broker sells you out, and the backers hear of it the same afternoon. They count it as a missed payment.' });
+    missPayment(state, news, 'A margin call you could not meet is the second payment the backers have seen missed.');
   }
   // Sold out: the biggest lines first, a lot at a time.
   const { network } = worldOf(state);

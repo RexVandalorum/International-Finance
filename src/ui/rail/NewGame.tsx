@@ -9,6 +9,8 @@ import { isSouth, inNation, isGermany } from '../../sim/rail/era';
 import { DIFFICULTIES, DIFFICULTY_ORDER, type Difficulty } from '../../sim/rail/difficulty';
 import { BARON_TRAITS, MAX_TRAITS, TRAIT_IDS, TRAITS, type TraitId } from '../../sim/rail/traits';
 import { BACKGROUND_IDS, backgroundsFor, type BackgroundId } from '../../sim/rail/backgrounds';
+import { PAIRINGS, pairingsOf, type Pairing } from '../../sim/rail/pairings';
+import { fxLines } from '../../sim/rail/baronFx';
 import { fortuneScale, roundFortune } from '../../sim/rail/fortune';
 import type { SandboxOptions } from '../../sim/rail/sandbox';
 import type { RailScenario } from '../../sim/rail/types';
@@ -29,6 +31,19 @@ export function TraitChips({ traits }: { traits: TraitId[] }) {
     <span className="trait-chips">
       {traits.map((t) => <span key={t} className="trait-chip" title={`${TRAITS[t].good} ${TRAITS[t].bad}`}>{TRAITS[t].label}</span>)}
     </span>
+  );
+}
+
+/** What a pairing of background and trait means, for its tooltip. */
+export const pairingTip = (x: Pairing) => [x.line, ...fxLines(x.fx).map((l) => `${l}.`)].join(' ');
+
+/** The pairings a baron of your own making has, as small tiles. */
+export function PairingTiles({ ids }: { ids: string[] }) {
+  if (!ids.length) return null;
+  return (
+    <ul className="plain pairing-tiles" aria-label="Pairings">
+      {ids.map((id) => <li key={id} className="pairing-tile" tabIndex={0} data-tip={pairingTip(PAIRINGS[id]!)}>✦ {PAIRINGS[id]!.label}</li>)}
+    </ul>
   );
 }
 
@@ -186,17 +201,20 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
             <ul className="plain trait-cards" role="group" aria-label="Traits">
               {TRAIT_IDS.map((t) => {
                 const on = traits.includes(t);
+                const pair = PAIRINGS[`${background}|${t}`];
                 return (
                   <li key={t}>
                     <button type="button" aria-pressed={on} disabled={!on && traits.length >= MAX_TRAITS} className={`background-card trait-card${on ? ' active' : ''}`} onClick={() => toggle(t)}>
                       <strong>{TRAITS[t].label}</strong>
                       <span className="up small">{TRAITS[t].good}</span>
                       <span className="down small">{TRAITS[t].bad}</span>
+                      {pair && <span className="pair-mark small" data-tip={pairingTip(pair)}>✦ {pair.label}</span>}
                     </button>
                   </li>
                 );
               })}
             </ul>
+            <PairingTiles ids={pairingsOf({ background, traits })} />
           </div>
         )}
         <fieldset className="difficulty">
