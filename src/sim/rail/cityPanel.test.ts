@@ -1,0 +1,113 @@
+import { describe, expect, it } from 'vitest';
+import { newRailGame, railStep, worldOf, type RailNews } from './railGame';
+import { handsOf } from './industry';
+import { townPeopleFromWorks } from './capitalists';
+import { localWorksAt } from './localWorks';
+import { censusRecord, governmentOf, occupationsOf, originsOf, wealthOf } from './cityPeople';
+import { blockPrice, heldBlocks, houseRent, housesPrice, lotBlocks, lotsMonth, lotValue, openBlocks } from './townLots';
+import { parseSave, stringifySave } from './saveGame';
+
+const TRUNK = 'trunk-lines-1865';
+const sum = (rows: { share: number }[]) => rows.reduce((s, r) => s + r.share, 0);
+
+describe('who lives in a town', () => {
+  it('splits every town on every map into shares that add up', () => {
+    for (const id of [TRUNK, 'railway-mania-1844', 'germany-1844', 'south-1865', 'pacific-race-1864']) {
+      const g = newRailGame(id, 3);
+      for (const c of worldOf(g).network.cities.values()) {
+        for (const rows of [originsOf(g, c), occupationsOf(g, c), wealthOf(g, c)]) {
+          expect(Math.abs(sum(rows) - 1)).toBeLessThan(0.02);
+          for (const r of rows) expect(r.share).toBeGreaterThanOrEqual(0);
+        }
+      }
+    }
+  });
+
+  it('makes the big cities more foreign than the country towns of their state', () => {
+    const g = newRailGame(TRUNK, 1);
+    const { network } = worldOf(g);
+    const born = (id: string) => originsOf(g, network.cities.get(id)!).find((r) => /Native/.test(r.label))!.share;
+    expect(born('new-york')).toBeLessThan(born('elmira'));
+  });
+
+  it('shows only the censuses taken by now', () => {
+    const g = newRailGame(TRUNK, 1);
+    expect(censusRecord(g, 'new-york').map(([y]) => y)).toEqual([1860]);
+  });
+
+  it('puts the capitol in the capital', () => {
+    const g = newRailGame(TRUNK, 1);
+    const { network } = worldOf(g);
+    expect(governmentOf(network.cities.get('albany')!, 62_000).capital).toBe(true);
+    expect(governmentOf(network.cities.get('syracuse')!, 28_000).capital).toBe(false);
+  });
+});
+
+describe("a town's own works", () => {
+  it('lists the works of a town\'s trade and sells them to you without bringing new people', () => {
+    let g = newRailGame(TRUNK, 2);
+    g = { ...g, cash: 5_000_000 };
+    const list = localWorksAt(g, 'pittsburgh');
+    const furnace = list.find((w) => w.kind === 'furnace');
+    expect(furnace).toBeDefined();
+    const before = townPeopleFromWorks(g).pittsburgh ?? 0;
+    g = railStep(g, { type: 'buyLocalWorks', city: 'pittsburgh', kind: 'furnace' });
+    const w = g.industries!.find((x) => x.kind === 'furnace' && x.city === 'pittsburgh')!;
+    expect(w.localHands).toBe(handsOf(w));
+    expect(g.cash).toBe(5_000_000 - furnace!.price);
+    expect(townPeopleFromWorks(g).pittsburgh ?? 0).toBe(before);
+    expect(localWorksAt(g, 'pittsburgh').some((x) => x.kind === 'furnace')).toBe(false);
+    // Bought once, it cannot be bought again.
+    expect(railStep(g, { type: 'buyLocalWorks', city: 'pittsburgh', kind: 'furnace' })).toBe(g);
+  });
+
+  it('refuses what you cannot pay for', () => {
+    let g = newRailGame(TRUNK, 2);
+    g = { ...g, cash: 1000 };
+    expect(railStep(g, { type: 'buyLocalWorks', city: 'pittsburgh', kind: 'furnace' })).toBe(g);
+  });
+});
+
+describe('lots by the block', () => {
+  it('buys a block at a time, builds houses on it, and lets them', () => {
+    let g = newRailGame(TRUNK, 4);
+    g = { ...g, cash: 2_000_000 };
+    const open = openBlocks(g, 'albany');
+    expect(open).toBeGreaterThan(0);
+    expect(open).toBeLessThanOrEqual(Math.ceil(lotBlocks(g, 'albany') / 4) + 1);
+    const price = blockPrice(g, 'albany');
+    g = railStep(g, { type: 'buyLot', city: 'albany' });
+    let h = g.lots!.find((x) => x.city === 'albany')!;
+    expect(heldBlocks(g, h)).toBe(1);
+    expect(g.cash).toBe(2_000_000 - price);
+    g = railStep(g, { type: 'buyLot', city: 'albany' });
+    h = g.lots!.find((x) => x.city === 'albany')!;
+    expect(heldBlocks(g, h)).toBe(2);
+    const cost = housesPrice(g, 'albany');
+    const worth = lotValue(g, h);
+    g = railStep(g, { type: 'buildHouses', city: 'albany' });
+    h = g.lots!.find((x) => x.city === 'albany')!;
+    expect(h.houses).toBe(1);
+    expect(lotValue(g, h)).toBeGreaterThan(worth + cost * 0.8);
+    expect(houseRent(g, h)).toBeGreaterThan(0);
+    g = railStep(g, { type: 'buildHouses', city: 'albany' });
+    // Two blocks, two blocks of houses, and no more.
+    expect(railStep(g, { type: 'buildHouses', city: 'albany' })).toBe(g);
+    const cash = g.cash;
+    const news: RailNews[] = [];
+    const next = structuredClone(g);
+    lotsMonth(next, news);
+    expect(next.cash - cash).toBeGreaterThan(houseRent(g, g.lots![0]!));
+  });
+
+  it('keeps blocks and houses through a save', () => {
+    let g = newRailGame(TRUNK, 4);
+    g = { ...g, cash: 2_000_000 };
+    g = railStep(g, { type: 'buyLot', city: 'albany' });
+    g = railStep(g, { type: 'buildHouses', city: 'albany' });
+    g = railStep(g, { type: 'buyLocalWorks', city: 'pittsburgh', kind: 'furnace' });
+    const back = parseSave(stringifySave(g));
+    expect(back.lots).toEqual(g.lots);
+    expect(back.industries?.at(-1)?.localHands).toBe(g.industries?.at(-1)?.localHands);
+  });
+});

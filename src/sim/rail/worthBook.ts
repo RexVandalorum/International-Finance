@@ -199,9 +199,9 @@ export function actionCashLabel(a: RailAction, names: (railroad: string) => stri
     case 'hireBroker': case 'brokerDeposit': case 'brokerWithdraw': case 'brokerSet': case 'brokerClose': return 'Your account with a broker';
     case 'joinPool': case 'leavePool': case 'joinSpecPool': case 'declinePool': return 'Plungers\' pools';
     case 'found': case 'buyIn': case 'issueStock': case 'resellTreasury': case 'waterStock': case 'printShares': case 'breakCorner': return 'Founding and issuing shares';
-    case 'foundWorks': case 'expandWorks': case 'sellWorks': case 'worksLevers': case 'buyRivalWorks': case 'survey': return 'Your works';
+    case 'foundWorks': case 'expandWorks': case 'sellWorks': case 'worksLevers': case 'buyRivalWorks': case 'buyLocalWorks': case 'survey': return 'Your works';
     case 'foundLine': case 'linePayIn': case 'sellLine': case 'orderVessel': case 'sellVessel': case 'lineCalls': case 'lineLevers': case 'lineBonds': case 'retireLineBonds': return 'Your shipping lines';
-    case 'buyLots': case 'sellLots': return 'Town lots';
+    case 'buyLots': case 'buyLot': case 'buildHouses': case 'sellLots': return 'Town lots';
     case 'charter': case 'charterSpur': case 'charterRoute': case 'startProject': case 'upgrade': case 'orderWork': case 'shareStation': case 'regauge': case 'fundWork': case 'buildCrossing': return 'Building and charters';
     case 'charity': return 'Gifts to charity';
     case 'marry': return 'Your marriage';

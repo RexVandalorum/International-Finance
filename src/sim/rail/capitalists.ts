@@ -74,7 +74,7 @@ function asWorks(r: RivalWorks): Works {
 }
 
 /** The markets as other men see them: no road is theirs, and they know nothing of your secret strikes. */
-function theirContext(state: RailGameState, world: Pick<World, 'network'>): PlanContext {
+export function theirContext(state: RailGameState, world: Pick<World, 'network'>): PlanContext {
   return { ...planContext(state, world), mine: () => false, captiveIn: undefined, captiveOut: undefined };
 }
 
@@ -90,8 +90,9 @@ export function rivalShipments(state: RailGameState, world: Pick<World, 'network
 export function townPeopleFromWorks(state: Pick<RailGameState, 'industries' | 'rivalWorks'>): Record<string, number> {
   const out: Record<string, number> = {};
   for (const w of worksOf(state)) {
-    const n = handsOf(w);
-    if (n > 0) out[w.city] = (out[w.city] ?? 0) + n * PEOPLE_PER_HAND;
+    // Works bought from a town's own men already had their hands living there.
+    const n = handsOf(w) - (w.localHands ?? 0);
+    if (n !== 0) out[w.city] = (out[w.city] ?? 0) + n * PEOPLE_PER_HAND;
   }
   for (const r of rivalWorksOf(state)) {
     const n = handsOf({ kind: r.kind, size: r.size, output: 'full', building: r.building });

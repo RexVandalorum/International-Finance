@@ -1,3 +1,4 @@
+import { buildingCredit, coverOf, coverWanted, creditParts, quoted, yieldWanted, type RoadCredit } from './creditRule';
 import { defaultStops, normalizeStops, pointMiles, STOP_RULES, stopsSurveyBetween, type StopLevel, type StopsSurvey } from './towns';
 import { eraOf, isIndiana, onEra, inNation } from './era';
 import type { Network } from './network';
@@ -598,6 +599,26 @@ export function leveragePremium(capital: number | undefined, debt: number): numb
   return Math.round(LEVERAGE_PREMIUM * Math.min(1, Math.max(0, debt / capital - 1)) * 10000) / 10000;
 }
 
+/** The least an issue pays over the usual rate for being secured on track not yet laid. */
+const UNBUILT_RATE = 0.09;
+
+/** A bond issue judged by the one rule of credit (creditRule.ts): the rate the road's earnings, prospects and property call for, or null if no one would take it. */
+function offerOnCredit(opts: Parameters<typeof bondOffer>[0] & { credit: RoadCredit }): BondOffer | null {
+  const { credit, amount, market } = opts;
+  if (amount <= 0 || (opts.room !== undefined && amount > opts.room)) return null;
+  const premium = Math.max(-0.0025, Math.min(0.01, 0.02 * (1 - market))) + (opts.premium ?? 0);
+  // Judged as if the new bonds were out at the usual seven percent.
+  const rate = quoted(yieldWanted(credit, amount * 0.07, amount) + premium);
+  if (coverOf(credit, amount * rate) >= coverWanted(credit)) return { rate, security: 'earnings' };
+  const parts = creditParts(credit, amount);
+  const unbuilt = quoted(UNBUILT_RATE + premium + Math.max(0, parts.pledge) + parts.floating + parts.money);
+  // A road on paper borrows on its promoter's name and its first line, even after a panic, at a price.
+  if (opts.charter !== undefined && (opts.debt ?? 0) + amount <= opts.charter) return { rate: unbuilt, security: 'construction' };
+  if (credit.crunch) return null;
+  if (opts.buildingLeft > 0 && opts.constructionBonds + amount <= (opts.buildingLeft * CONSTRUCTION_BOND_SHARE + Math.max(0, opts.operatingIncome) * 5) * buildingCredit(credit)) return { rate: unbuilt, security: 'construction' };
+  return null;
+}
+
 /**
  * What the market would ask for a bond issue, or null if it won't take it.
  * Bankers lend on earnings that cover the interest with room to spare; a
@@ -617,7 +638,10 @@ export function bondOffer(opts: {
   debt?: number;
   /** In a new road's charter month: the most bonded debt the houses allow on the promoter's credit and the line. */
   charter?: number;
+  /** What lenders see in the road, on maps where credit follows earnings. It takes the place of the table of rates and of the charge for debt beyond the capital. */
+  credit?: RoadCredit;
 }): BondOffer | null {
+  if (opts.credit) return offerOnCredit({ ...opts, credit: { ...opts.credit, income: opts.operatingIncome, interest: opts.bondInterest } });
   const { operatingIncome, bondInterest, amount, market, buildingLeft } = opts;
   if (amount <= 0) return null;
   if (opts.room !== undefined && amount > opts.room) return null;

@@ -1,3 +1,4 @@
+import { creditReport } from '../../sim/rail/credit';
 import { useSyncExternalStore, type ReactNode } from 'react';
 import { controllerName, publicShares } from '../../sim/rail/control';
 import { routeMiles, type Network } from '../../sim/rail/network';
@@ -87,6 +88,7 @@ export const COLS = {
   interest: { label: 'Interest', tip: 'Interest on the bonds, a year', value: ({ c }) => c.bondInterest, show: ({ c }) => (c.bondInterest ? formatDollarsCompact(c.bondInterest) : dash), lowFirst: true },
   cover: { label: 'Cover', tip: 'Earnings before interest as a multiple of the interest, where under 1.5 is thin', value: ({ c }) => { const t = trailing(c.results); return t.interest > 0 ? (t.net + t.interest) / t.interest : 99; }, show: ({ c }) => { const t = trailing(c.results); return t.interest > 0 ? `${((t.net + t.interest) / t.interest).toFixed(1)}×` : dash; }, cls: ({ c }) => { const t = trailing(c.results); return t.interest > 0 && (t.net + t.interest) / t.interest < 1.5 ? 'down' : ''; } },
   treasury: { label: 'Treasury', tip: 'Cash in the treasury, where a minus is floating debt', value: ({ c }) => c.treasury, show: ({ c }) => formatDollarsCompact(c.treasury), cls: ({ c }) => (c.treasury < 0 ? 'down' : '') },
+  credit: { label: 'Credit', tip: 'What a new issue of bonds would have to pay a year, from its earnings, its debts and the money market', value: ({ game, r }) => creditReport(game, r.id)?.rate ?? 0, show: ({ game, r }) => { const k = creditReport(game, r.id); return k ? `${k.word}, ${formatPct(k.rate, 1)}` : dash; }, lowFirst: true },
   debtMile: { label: 'Debt / mile', tip: 'Bonds and floating debt a mile of road', value: ({ c, r }) => debt(c) / Math.max(1, routeMiles(r)), show: ({ c, r }) => (routeMiles(r) ? formatDollarsCompact(debt(c) / routeMiles(r)) : dash), lowFirst: true },
   cap: { label: 'Mkt value', tip: 'All the shares at the market price', value: ({ c }) => c.shares * c.price, show: ({ c }) => formatDollarsCompact(c.shares * c.price) },
   shares: { label: 'Shares', tip: 'Shares outstanding', value: ({ c }) => c.shares, show: ({ c }) => c.shares.toLocaleString('en-US') },

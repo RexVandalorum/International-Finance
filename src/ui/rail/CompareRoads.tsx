@@ -2,6 +2,7 @@ import { Fragment } from 'react';
 import type { Network } from '../../sim/rail/network';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { isMania } from '../../sim/rail/era';
+import { creditFollowsEarnings } from '../../sim/rail/credit';
 import { col, type ColId } from './shareColumns';
 import { addCompare, MAX_COMPARE, removeCompare, useCompare } from './compare';
 import { Swatch } from './RailDetail';
@@ -18,7 +19,7 @@ const GROUPS: { title: string; tip: string; rows: { id: ColId; best?: 'high' | '
     { id: 'perMile', best: 'high' }, { id: 'cover', best: 'high' },
   ] },
   { title: 'The company’s money', tip: 'The road’s own treasury and debts, not yours', rows: [
-    { id: 'treasury', best: 'high' }, { id: 'bonds', best: 'low' }, { id: 'interest', best: 'low' }, { id: 'debtMile', best: 'low' },
+    { id: 'treasury', best: 'high' }, { id: 'bonds', best: 'low' }, { id: 'interest', best: 'low' }, { id: 'debtMile', best: 'low' }, { id: 'credit', best: 'low' },
   ] },
   { title: 'The road', tip: 'Who runs it, its length and its state', rows: [{ id: 'owner' }, { id: 'miles' }, { id: 'condition', best: 'high' }] },
   { title: 'Your own position', tip: 'Your own shares in each road, paid for from your own pocket', rows: [{ id: 'held' }, { id: 'value' }, { id: 'stake' }, { id: 'gain' }] },
@@ -71,7 +72,7 @@ export function CompareRoads({ network, game, act, onSelect }: {
           {GROUPS.map((g) => (
             <Fragment key={g.title}>
               <tr className="group-row"><th scope="rowgroup" colSpan={ids.length + 1}><span data-tip={g.tip}>{g.title}</span></th></tr>
-              {g.rows.map(({ id, best }) => {
+              {g.rows.filter(({ id }) => id !== 'credit' || creditFollowsEarnings(game)).map(({ id, best }) => {
                 const k = col(id);
                 const top = bestOf(id, best);
                 return (

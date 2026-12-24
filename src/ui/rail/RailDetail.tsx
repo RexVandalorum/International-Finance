@@ -1,7 +1,5 @@
 import { unpaidShares } from '../../sim/rail/germany';
-import { inNation } from '../../sim/rail/era';
 import { toggleCompare, useCompare } from './compare';
-import { placeKindNow } from '../../sim/rail/promotion';
 import { Help, Icon } from './Icons';
 import { ThroughTraffic } from './TrunkDesk';
 import { Tenancies } from './TerminalDesk';
@@ -12,8 +10,8 @@ import { facilitiesOf } from '../../sim/rail/works';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { delayAt, roadDelay, segmentDensity, segmentLoad, SINGLE_CAPACITY } from '../../sim/rail/operations';
 import { coin } from '../../sim/rail/money';
-import { growthMode, growthParts, populationNow, tradeMix, trafficGrowth, worksShare } from '../../sim/rail/growth';
-import { TownGround, TownLots, TownWorks } from './TownEconomy';
+import { populationNow } from '../../sim/rail/growth';
+import { CityPanel } from './CityPanel';
 
 /** A division's load as a short phrase, for the tables. */
 export function loadWord(load: number): string {
@@ -22,10 +20,9 @@ export function loadWord(load: number): string {
   if (load >= 0.85) return `${pct}, nearly full`;
   return pct;
 }
-import { doubleTrackMiles, neighbours, railroadsAt, roadIn, routeMiles, type Network } from '../../sim/rail/network';
+import { doubleTrackMiles, routeMiles, type Network } from '../../sim/rail/network';
 import { edgeSide, isBeyond, lineOpen } from '../../sim/rail/edgeTowns';
 import type { City } from '../../sim/rail/types';
-import { cottonTown } from '../../sim/rail/cotton';
 import type { RevenueSource } from '../../sim/rail/operations';
 import { earningsPerShare, floatingDebt, getRailScenario, MONTH_NAMES, operatingRatio, PAR, plantOf, trailing, type CompanyState, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { roadLog } from '../../sim/rail/roadLog';
@@ -41,8 +38,8 @@ import type { IconName } from './Icons';
 import { associationRules } from '../../sim/rail/association';
 import { baronActivity, poolOf, relativeRate } from '../../sim/rail/rivals';
 import { comingFor, staysOut } from '../../sim/rail/consolidation';
-import { FREIGHT_LABEL, VOLUME_SCALE } from '../../sim/rail/traffic';
-import type { Freight, Segment } from '../../sim/rail/types';
+import { FREIGHT_LABEL } from '../../sim/rail/traffic';
+import type { Segment } from '../../sim/rail/types';
 import { formatDollars, formatDollarsCompact, formatPct } from '../format';
 import { lineCondition, type LinePart } from '../../sim/rail/lineCondition';
 import { MORALE_START } from '../../sim/rail/executives';
@@ -97,59 +94,8 @@ export function RailDetail({ network, game, selection, onSelect, act, onBuild, r
 
   if (selection.kind === 'city') {
     const city = network.cities.get(selection.id)!;
-    const lines = railroadsAt(network, city.id);
     if (city.edge) return <EdgeTownPage network={network} game={game} city={city} link={link} />;
-    return (
-      <section className="panel rail-detail" aria-label={`${city.name} details`}>
-        <p className="label">{placeKindNow(game, city) === 'city' ? 'City' : 'Town'}, {city.state}</p>
-        <h2>{city.name}</h2>
-        {city.note && <p>{city.note}</p>}
-        <Facts rows={[
-          [`Population, ${network.scenario.census ?? (network.scenario.id === 'railway-mania-1844' ? 1841 : network.scenario.id === 'germany-1844' ? 1843 : network.scenario.id === 'indiana-1840' ? 1840 : 1860)}`, city.population.toLocaleString('en-US')],
-          ...(game.cityGrowth ? [['Population now, about', populationNow(game, city).toLocaleString('en-US')] as [string, string]] : []),
-          ['Kind of place', placeKindNow(game, city) === 'city' ? 'A city with industry, banks and the merchandise trade' : worksShare(game, city) >= 0.15 ? 'A works town, kept by its mills and pits' : city.industry ? 'A town, with its own industry' : 'A town with some mills and shops, and the farm trade'],
-          ['Port', city.port ? { sea: 'Seaport', lake: 'Lake port', river: 'River port' }[city.port] : 'None'],
-          ['Railroads', lines.length ? String(lines.length) : 'No railroads serve this area'],
-          ...(city.industry ? [['Industry', { oil: 'Oil wells', coal: 'Coal mines', iron: 'Iron works', lumber: 'Sawmills', salt: 'Salt works', stockyards: 'Stockyards and packing houses', phosphate: 'Phosphate works', tobacco: 'Tobacco factories', mills: 'Cotton mills', resort: 'Resort hotels' }[city.industry]] as [string, string]] : []),
-          ...(city.water ? [['Boats', { lakes: 'Lake steamers in the open season', canal: 'Canal boats in the open season', river: 'River boats', ohio: 'Ohio and Mississippi steamboats' }[city.water]] as [string, string]] : []),
-        ]} />
-        <CityGrowth game={game} city={city.id} />
-        {city.ships && (
-          <>
-            <h3 data-tip="Besides what its works ship. The figures grow with the town and its trade, and a town full of works sends more merchandise.">{lines.length ? 'Sends by Rail Each Year' : 'Would Send by Rail Each Year'}{game.cotton && cottonTown(city) && <Help topic="cotton" />}</h3>
-            <ul className="plain">
-              {(Object.entries(city.ships) as [Freight, number][]).map(([f, v]) => (
-                <li key={f}>{FREIGHT_LABEL[f]}<span className="quiet"> · about {Math.round(v * VOLUME_SCALE[f] * shipsNow(game, city.id, f)).toLocaleString('en-US')} thousand {f === 'passengers' ? 'passengers' : 'tons'}</span></li>
-              ))}
-            </ul>
-          </>
-        )}
-        <TownWorks network={network} game={game} city={city.id} act={act} />
-        <TownGround network={network} game={game} city={city.id} act={act} />
-        <TownLots network={network} game={game} city={city.id} act={act} />
-        {lines.length === 0 ? (
-          <p className="quiet small" data-tip="Charter a line to it from the build panel of a railroad you run, or from a company of your own.">No railroad reaches {city.name} yet.</p>
-        ) : (
-          <>
-        <h3>Railroads Serving {city.name}</h3>
-        <ul className="plain">
-          {lines.map((r) => (
-            <li key={r.id}><Swatch color={baronColor(network, ctl(r.id))} />{link({ kind: 'railroad', id: r.id }, r.name)}</li>
-          ))}
-        </ul>
-        <h3>Next Stations</h3>
-        <ul className="plain">
-          {neighbours(network, city.id).map((n) => (
-            <li key={n.city}>
-              {link({ kind: 'city', id: n.city }, network.cities.get(n.city)!.name)}
-              <span className="quiet"> · {n.miles} miles by {n.railroads.map((id, i) => <span key={id}>{i > 0 && ' or '}{isBeyond(id) ? roadIn(network, id)?.name.replace(/^The /, 'the ') : link({ kind: 'railroad', id }, network.railroads.get(id)!.short)}</span>)}</span>
-            </li>
-          ))}
-        </ul>
-          </>
-        )}
-      </section>
-    );
+    return <CityPanel key={city.id} network={network} game={game} city={city} act={act} onSelect={onSelect} />;
   }
 
   if (selection.kind === 'baron') {
@@ -622,40 +568,6 @@ function JoiningNote({ game, railroad, mine, act }: { game: RailGameState; railr
 
 export function Swatch({ color }: { color: string }) {
   return <span className="swatch" style={{ background: color }} aria-hidden="true" />;
-}
-
-/** What a city sends of a freight now against its figures at the opening, by its own growth and trade. */
-function shipsNow(game: RailGameState, city: string, f: Freight): number {
-  return (trafficGrowth(game)?.[city] ?? 1) * (tradeMix(game)?.[city]?.[f] ?? 1);
-}
-
-/** Where a city's new people are coming from this year. */
-function CityGrowth({ game, city }: { game: RailGameState; city: string }) {
-  if (!game.cityGrowth) return null;
-  const p = growthParts(game, city);
-  const reach = p.access === undefined ? null : p.access >= 1 ? `Reach to markets ${Math.round((p.access - 1) * 100)}% better than when the railroad came` : `Reach to markets ${Math.round((1 - p.access) * 100)}% worse than when the railroad came`;
-  const pct = (r: number) => `${r >= 0 ? '' : '\u2212'}${(Math.round(Math.abs(r) * 1000) / 10).toFixed(1)}%`;
-  const words = inNation(game.scenarioId, ['Immigrants', 'Settlers from the East and the farms'], ['Irish and other newcomers', 'Country people coming to town'], ['Newcomers from abroad', 'Country people coming to town']);
-  const rows: [string, number][] = [
-    ['Births over deaths', p.natural],
-    [p.immigrants < 0 ? 'Emigrants to America' : words[0]!, p.immigrants],
-    [p.settlers < 0 ? 'People moving away' : words[1]!, p.settlers],
-    [p.railroads >= 0 ? 'Drawn by its railroads and their reach to markets' : 'Lost for want of railroads, or by costly ones', p.railroads],
-    [p.works >= 0 ? 'Hands coming to its works, with their families' : 'Hands leaving works that have closed', p.works],
-    ['Fortune seekers after the strike', p.rush],
-  ];
-  return (
-    <>
-      <h3>Growth This Year<Help topic="cityGrowth" /></h3>
-      <ul className="plain">
-        {rows.filter(([, r]) => Math.abs(r) >= 0.0005).map(([what, r]) => (
-          <li key={what}>{what}<span className="quiet"> · {pct(r)}</span></li>
-        ))}
-        <li><strong>In all</strong><span className="quiet"> · {pct(p.total)} a year{growthMode(game) === 'random' ? ', by its own fortunes' : ''}</span></li>
-      </ul>
-      {reach && <p className="quiet small">{reach}.</p>}
-    </>
-  );
 }
 
 /** A road window's own tools, in its title bar: go to the road in a drawer, or pin it to a number key. */

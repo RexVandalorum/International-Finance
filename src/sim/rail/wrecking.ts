@@ -1,3 +1,4 @@
+import { creditWorth } from './credit';
 import { ruinOf } from './reconstruction';
 import type { Rng } from '../rng';
 import { noteIllicit } from './illicit';
@@ -130,9 +131,11 @@ export const DISOWNED_DROP = 0.3;
 export function bondWorth(state: RailGameState, id: string): number {
   const c = state.companies[id];
   if (!c) return 0;
+  // Where credit follows earnings, the old bonds are priced by the rule that sets the rate on new ones.
+  const onCredit = creditWorth(state, id);
   const cover = Math.min(1.8, Math.max(0, interestCover(c)));
   const strain = Math.min(1, floatingDebt(c) / Math.max(1, receivershipLimit(c)));
-  let q = 0.55 + 0.25 * cover - 0.25 * strain - (state.creditCrunch > 0 ? 0.05 : 0);
+  let q = onCredit ?? 0.55 + 0.25 * cover - 0.25 * strain - (state.creditCrunch > 0 ? 0.05 : 0);
   if (c.receivership > 0) q *= 0.6;
   // Bonds a state stands behind are worth its word, whatever the road earns.
   const b = backing(state, id);

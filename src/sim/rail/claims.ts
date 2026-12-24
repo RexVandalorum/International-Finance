@@ -148,7 +148,7 @@ function takeFrom(state: RailGameState, c: Claim, amount: number): void {
 }
 
 /** The court seizes what the debtor owns and hands it to you. Returns what it is worth, and says what. */
-function seize(state: RailGameState, c: Claim, worth: number): { value: number; what: string } {
+function seize(state: RailGameState, c: Claim, worth: number): { value: number; what: string; cash?: boolean } {
   if (c.kind === 'road') {
     const co = state.companies[c.against];
     const rr = worldOf(state).network.railroads.get(c.against);
@@ -178,11 +178,11 @@ function seize(state: RailGameState, c: Claim, worth: number): { value: number; 
       const got = Math.min(worth, Math.max(0, s.cash));
       s.cash -= got;
       state.cash += got;
-      return { value: got, what: `${money(got)} from his accounts, and his house and carriages besides` };
+      return { value: got, cash: true, what: got > 0 ? `${money(got)} from his accounts, and his house and carriages besides` : 'his house and carriages, for his accounts are empty' };
     }
   }
   state.cash += worth;
-  return { value: worth, what: money(worth) };
+  return { value: worth, cash: true, what: money(worth) };
 }
 
 /** A month in court for each suit of yours. Mutates the state. */
@@ -216,7 +216,9 @@ export function claimsMonth(state: RailGameState, news: RailNews[]): void {
       news.push({ kind: 'personal', text: `The court finds for you against ${c.name} on every count, for the ${money(c.amount)} in full, with your costs.` });
     } else {
       const s = seize(state, c, c.amount * 1.25);
-      news.push({ kind: 'personal', text: `The court finds for you against ${c.name} and, since there is no money to pay, orders its property seized. You receive ${s.what}, worth about ${money(s.value)} on a claim of ${money(c.amount)}.` });
+      const whose = c.kind === 'speculator' ? 'his' : 'its';
+      const worth = s.cash ? '' : `, worth about ${money(s.value)}`;
+      news.push({ kind: 'personal', text: `The court finds for you against ${c.name} and orders ${whose} property seized. On a claim of ${money(c.amount)} you receive ${s.what}${worth}.` });
     }
   }
   state.claims = keep;

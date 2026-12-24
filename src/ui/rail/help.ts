@@ -17,7 +17,7 @@ export const HELP = {
   },
   margin: {
     title: 'Buying on margin',
-    game: 'You put up part of the price and your broker lends the rest against the shares. It multiplies gains and losses alike. If the price falls far enough the broker calls the loan and sells you out.',
+    game: 'You put up part of the price and your broker lends the rest against the shares. It multiplies gains and losses alike. If the price falls far enough the broker calls the loan and sells you out. Where the map has regional markets, brokers want more down and call sooner as money tightens, or when the railroads of the country are earning less.',
     history: 'Margin buying through call loans made the panics of 1869 and 1873 far worse, since falling prices forced sales, which pushed prices lower still.',
   },
   notoriety: {
@@ -37,6 +37,12 @@ export const HELP = {
   bonds: {
     title: 'Bonds',
     game: 'A railroad borrows by selling bonds that pay a fixed interest each half-year. Bonds raise money for building without selling control, but missed interest puts the road into the hands of a receiver. A note you lent a road yourself can be sold to the Street from the Bonds table on its Finance tab, whether or not you still run the road. The buyers take it on the same terms, at what the road\'s bonds fetch, adjusted for the note\'s own rate.',
+    points: [
+      'Where the map has regional markets, one rule sets what every road pays to borrow and what its bonds fetch, the barons\' roads too. The Credit tile on a road\'s Finance tab shows it.',
+      'Lenders look at how many times the earnings cover the interest, whether they are rising or falling, the debt against what the road is worth, and floating debt.',
+      'When the railroads of the country earn less than last year, lenders grow careful with all of them. Rates rise, less is lent on lines still building, and rivals put off new ones.',
+      'A road that has weakened may find its bankers will not refund bonds that fall due. The treasurer warns you a year ahead, and again at six months.',
+    ],
     history: 'Most American railroads were built on bonds sold in London, Amsterdam and Frankfurt. When European buyers lost faith in 1873, construction across the country stopped almost overnight.',
   },
   newTrack: {
@@ -318,7 +324,7 @@ export const HELP = {
   },
   townWorks: {
     title: 'Works in a town',
-    game: 'Your own works and other men\'s. Capitalists from the big cities found collieries, furnaces, sawmills, wells and the heavy mills where a railroad meets something worth working, and soonest where a strike has just been made. Their freight runs on the roads like any other and pays the roads their charges. They crowd your works\' markets, at half the weight of works of your own, and their hands fill the town. Others build up to a large works, enlarge those that pay, and shut those that lose. When one is open you may buy it from its owners, who ask its plant and a few years of its earnings, and a fifth over.',
+    game: 'Your own works and other men\'s. Capitalists from the big cities found collieries, furnaces, sawmills, wells and the heavy mills where a railroad meets something worth working, and soonest where a strike has just been made. Their freight runs on the roads like any other and pays the roads their charges. They crowd your works\' markets, at half the weight of works of your own, and their hands fill the town. Others build up to a large works, enlarge those that pay, and shut those that lose. When one is open you may buy it from its owners, who ask its plant and a few years of its earnings, and a fifth over. Every town of size also has works of its own trade, its mills, wharves and packing houses, run by local owners. You can buy those too. Their hands already live in the town, so buying them brings no new people, though enlarging them does. On the town plan each works is marked by its kind and colored by whose it is.',
     history: 'Carnegie\'s Edgar Thomson works rose at Braddock in 1875 where the Pennsylvania and the Baltimore and Ohio met the Monongahela. The coal and iron companies of the anthracite field were mostly the creatures of its railroads, or became so.',
   },
   prospecting: {
@@ -328,7 +334,7 @@ export const HELP = {
   },
   townLots: {
     title: 'Town lots',
-    game: 'Buy a town\'s land before the railroad comes and sell it when it has. A town\'s lots are worth more as it grows, half again its growth. They are worth two fifths more once a railroad serves it, a little more on the rumor while a line is building toward it, and nearly a third more for four years after a strike. They fall in hard times with everything else. They pay a ground rent of about two percent a year after the taxes. The land agent takes four percent on each purchase and each sale, and you can hold no more than a quarter of a town. The papers notice when your own road opens to a town whose lots you have bought up.',
+    game: 'Buy a town\'s land before the railroad comes and sell it when it has. A town\'s lots are worth more as it grows, half again its growth. They are worth two fifths more once a railroad serves it, a little more on the rumor while a line is building toward it, and nearly a third more for four years after a strike. They fall in hard times with everything else. They pay a ground rent of about two percent a year after the taxes. The land agent takes four percent on each purchase and each sale, and you can hold no more than a quarter of a town. The papers notice when your own road opens to a town whose lots you have bought up. On the town plan the open lots are the dashed blocks at the edge of town. Click one to buy that block, and click a block of yours to put up houses to let. Houses cost about three quarters of the ground and pay about eight percent a year on their cost while the town fills them, less in a town people are leaving or in hard times. They sell with the lots.',
     history: 'The Illinois Central sold two and a half million acres and laid out dozens of towns along its line. The Union Pacific\'s directors, and the Central Pacific\'s Big Four through their Contract and Finance Company, kept town-site companies of their own, which bought the land where the stations were to go before the road announced them.',
   },
   backgrounds: {

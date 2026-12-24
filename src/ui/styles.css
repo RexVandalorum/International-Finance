@@ -2737,3 +2737,75 @@ table.cols-fixed > thead > tr > th, table.cols-fixed > tbody > tr > td:not([cols
 .price-tags path.costly { fill: color-mix(in srgb, var(--down) 38%, var(--paper)); }
 .price-tags path.cheap { fill: color-mix(in srgb, var(--up) 38%, var(--paper)); }
 .price-tags text { font-size: 15px; font-weight: bold; fill: var(--ink); font-variant-numeric: tabular-nums; }
+
+/* City panel: header, population, town plan, tiles */
+.city-panel h2 { margin-bottom: 0; }
+.city-panel .city-state { font-weight: normal; color: var(--ink-soft); }
+.city-panel .city-kind { margin: 2px 0 6px; }
+.city-pop { border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); padding: 5px 0; margin: 4px 0 8px; }
+.city-pop > summary { cursor: pointer; list-style: none; display: flex; align-items: baseline; gap: 8px; }
+.city-pop > summary::-webkit-details-marker { display: none; }
+.city-pop > summary::before { content: '▸'; color: var(--ink-soft); font-size: 0.8rem; }
+.city-pop[open] > summary::before { content: '▾'; }
+.city-pop > summary strong { font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.city-pop-body { padding: 4px 0 2px; }
+.city-pop-body h3 { margin-top: 10px; }
+.city-pop-body tr.total th, .city-pop-body tr.total td { font-weight: bold; }
+.share-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: 0.8rem; }
+.share-bars li { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) 3.6em; gap: 6px; align-items: center; }
+.share-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.share-bar { height: 7px; background: var(--paper-deep); border: 1px solid var(--rule); }
+.share-bar i { display: block; height: 100%; background: var(--accent); }
+.share-num { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink-soft); }
+.city-map-frame { margin: 0 0 6px; border: 1px solid var(--rule); background: #efe4c8; }
+.city-map { display: block; width: 100%; height: auto; }
+.city-map .cm-ground { fill: #efe4c8; }
+.city-map .cm-country-road { stroke: #d6c39a; stroke-width: 3; }
+.city-map .cm-water { fill: #a9c6cf; stroke: #7fa3ae; stroke-width: 1; }
+.city-map .cm-river { fill: none; stroke: #a9c6cf; stroke-linecap: round; }
+.city-map .cm-river.canal { stroke: #8fb4bf; }
+.city-map .cm-block rect { fill: #cdb48a; stroke: none; }
+.city-map .cm-block.commerce rect { fill: #a8765a; }
+.city-map .cm-block.square rect { fill: #b9c59a; }
+.city-map .cm-block.open rect { fill: rgb(255 255 255 / 0.35); stroke: #8a744f; stroke-width: 0.8; stroke-dasharray: 2 1.5; }
+.city-map .cm-block.yours rect { stroke-width: 1.6; }
+.city-map .cm-block.houses rect { stroke-width: 1; opacity: 0.85; }
+.city-map .cm-block.clickable { cursor: pointer; }
+.city-map .cm-block.clickable:hover rect, .city-map .cm-block.picked rect { stroke: #1f1a14; stroke-width: 1.6; stroke-dasharray: none; }
+.city-map .cm-block:focus-visible { outline: none; }
+.city-map .cm-block:focus-visible rect { stroke: #1f1a14; stroke-width: 2; }
+.city-map .cm-roofs { fill: none; stroke: #fff; stroke-width: 0.9; stroke-linejoin: round; }
+.city-map .cm-capitol rect, .city-map .cm-capitol path, .city-map .cm-hall rect, .city-map .cm-hall path { fill: #f4efe2; stroke: #4b3d2a; stroke-width: 0.8; }
+.city-map .cm-capitol line { stroke: #4b3d2a; stroke-width: 0.8; }
+.city-map .cm-green { fill: #8fa26a; }
+.city-map .cm-gov { fill: #f4efe2; stroke: #4b3d2a; stroke-width: 0.8; }
+.city-map .cm-gov-roof { fill: #4b3d2a; }
+.city-map .cm-rail line { stroke-width: 2.4; stroke-linecap: round; }
+.city-map .cm-rail .cm-ties { stroke: #3b3226; stroke-width: 5; stroke-dasharray: 0.8 3; stroke-linecap: butt; opacity: 0.55; }
+.city-map .cm-depot { fill: #3b3226; stroke: #efe4c8; stroke-width: 0.8; }
+.city-map .cm-works { cursor: pointer; }
+.city-map .cm-works circle { stroke: #fff; stroke-width: 1.2; }
+.city-map .cm-works.building { opacity: 0.55; }
+.city-map .cm-works:hover circle, .city-map .cm-works.picked circle, .city-map .cm-works:focus-visible circle { stroke: #1f1a14; stroke-width: 2; }
+.city-map .cm-works:focus-visible { outline: none; }
+.city-map-key { display: flex; flex-wrap: wrap; gap: 4px 10px; padding: 3px 6px; font-size: 0.72rem; color: #4b3d2a; border-top: 1px solid var(--rule); background: #f6eedb; }
+.city-map-key i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
+.city-map-key i.lot-key { border-radius: 0; border: 1px dashed #8a744f; background: rgb(255 255 255 / 0.5); }
+.owner-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: 0; }
+.city-pick { border: 1px solid var(--accent); background: var(--paper-row); padding: 6px 8px; margin: 0 0 8px; display: grid; gap: 6px; justify-items: start; }
+.city-pick header { display: flex; width: 100%; justify-content: space-between; align-items: baseline; }
+.city-pick p { margin: 0; }
+.city-pick .found-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.city-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: var(--rule); border: 1px solid var(--rule); margin: 4px 0 6px; }
+.city-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 5px 7px; min-width: 0; border: 0; background: var(--paper); color: var(--ink); text-align: left; }
+.city-tile:hover { background: var(--paper-row); }
+.city-tile.open { background: var(--paper-row); box-shadow: inset 0 -2px 0 var(--accent); }
+.city-tile-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-soft); }
+.city-tile strong { font-size: 1rem; font-variant-numeric: tabular-nums; }
+.city-tile .quiet { font-size: 0.7rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.city-sheet { border: 1px solid var(--rule); padding: 6px 8px; margin-bottom: 8px; background: var(--paper-row); }
+.city-sheet h3:first-child { margin-top: 0; }
+.city-works td:first-child { max-width: 13em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 520px) { .city-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.city-works .secondary.small { padding: 1px 7px; font-size: 0.78rem; white-space: nowrap; }
+.city-map .cm-yard { fill: #b7aa92; stroke: #8a7b62; stroke-width: 0.6; }
