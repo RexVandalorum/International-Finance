@@ -71,7 +71,7 @@ export const REORGANISATION_RATE = 0.06;
 /** Steel rails are rolled in America from this year. */
 export const STEEL_YEAR = 1867;
 /** Rails are about this share of what a mile of railroad costs. */
-const RAIL_SHARE = 0.25;
+export const RAIL_SHARE = 0.25;
 /** A second track costs this much more than the first: the grading is shared. */
 export const DOUBLE_EXTRA = 0.6;
 /** Laying two tracks slows the gangs by this factor. */

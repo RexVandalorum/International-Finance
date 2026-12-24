@@ -220,6 +220,6 @@ describe('the iron tariff and the Exchange', () => {
     for (const book of Object.values(old.regionMarkets!.goods)) { delete book.norm; delete book.late; }
     const back = endTurn(parseSave(stringifySave(old)));
     expect(back.regionMarkets!.goods.iron.norm!.philadelphia).toHaveLength(12);
-    expect(back.regionMarkets!.goods.iron.usual).toBeUndefined();
+    expect(back.regionMarkets!.goods.iron.usual!.philadelphia!.send).toHaveLength(12);
   });
 });

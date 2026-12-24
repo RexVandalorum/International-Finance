@@ -3,16 +3,15 @@ import { routeCost, type Rates, type RouteOption } from './traffic';
 import type { Network } from './network';
 import type { Freight, Railroad, Route, RouteLeg, Segment } from './types';
 
-// Grain and coal on maps with regional markets. The other freight goes where
-// it is sent however full the line. Grain and coal go in the room that is
-// left: each shipper tries the roads he would choose by price, then the next
+// Grain, coal and iron on maps with regional markets. The other freight goes
+// where it is sent however full the line. These go in the room that is left: each shipper tries the roads he would choose by price, then the next
 // way round if a line is full, a bridge is down or the men are out, then the
 // boats where the water joins the two towns. What still cannot go waits where
 // it is, and the markets feel it (regionMarkets.ts).
 
-/** How far past its capacity a division can be pushed before it takes no more grain or coal. */
+/** How far past its capacity a division can be pushed before it takes no more grain, coal or iron. */
 export const JAM = 1.25;
-/** Share of the grain and coal over a lost bridge that still crosses, in hired boats. */
+/** Share of the grain, coal and iron over a lost bridge that still crosses, in hired boats. */
 export const HIRED_BOATS = 0.4;
 /** The most a way round may cost, against the cheapest way, before a shipper would sooner wait. */
 const DETOUR = 1.8;
@@ -57,7 +56,7 @@ export interface BulkLot<S> {
   slices?: S;
 }
 
-export const isBulk = (f: Freight): boolean => f === 'grain' || f === 'coal';
+export const isBulk = (f: Freight): boolean => f === 'grain' || f === 'coal' || f === 'iron';
 
 /** The density keys of a stretch of track: a spur has one from each end of the line it leaves. */
 export function segmentKeys(railroad: string, seg: Pick<Segment, 'from' | 'to' | 'junction'>): string[] {
@@ -81,7 +80,7 @@ interface Paths {
 const pathsOf = new WeakMap<Network, Paths>();
 
 /**
- * Load the month's grain and coal. `density` holds what the other freight and
+ * Load the month's grain, coal and iron. `density` holds what the other freight and
  * the passengers already put on each stretch, and `carry` puts tons on a route
  * and adds them to it.
  */

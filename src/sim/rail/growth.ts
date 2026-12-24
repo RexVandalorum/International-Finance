@@ -1,3 +1,4 @@
+import { marketMapOf } from './scenarios/marketRegions';
 import { coalPull } from './coalRate';
 import { railroadsAt, type Network } from './network';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
@@ -421,12 +422,13 @@ const CITY_TRADE = 0.1;
  * What each city sends of each freight against what its size alone would
  * make. A town that has filled with works and the people of the works sends
  * more merchandise, and a city that has grown does more manufacturing for
- * each of its people than it did as a smaller place.
+ * each of its people than it did as a smaller place. Iron outgrows the towns
+ * that make it, as it takes the place of wood.
  */
 export function tradeMix(state: RailGameState): Record<string, Partial<Record<Freight, number>>> | undefined {
   const g = state.cityGrowth;
   if (!g) return undefined;
-  const { network } = worldOf(state);
+  const { network, scenario: { startYear } } = worldOf(state);
   const out: Record<string, Partial<Record<Freight, number>>> = {};
   for (const [id, i] of Object.entries(g.index)) {
     const city = network.cities.get(id);
@@ -436,6 +438,7 @@ export function tradeMix(state: RailGameState): Record<string, Partial<Record<Fr
     const cotton = cottonMix(state, city);
     const merchandise = Math.pow(Math.max(i, 1), CITY_TRADE) * (1 + WORKS_TRADE * share) * (cotton?.merchandise ?? 1);
     if (Math.abs(merchandise - 1) > 0.002) out[id] = { merchandise: round(merchandise, 4) };
+    if (city.ships?.iron) (out[id] ??= {}).iron = round(Math.pow(1 + (marketMapOf(state.scenarioId)?.spread.iron ?? 0), Math.max(0, state.year - startYear + (state.month - 1) / 12)), 4);
     if (cotton && Math.abs(cotton.grain - 1) > 0.002) (out[id] ??= {}).grain = round(cotton.grain, 4);
   }
   return out;

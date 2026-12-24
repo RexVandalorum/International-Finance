@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { GOODS, GOOD_LABEL, marketsNow, ordinaryPrice, regionNotes, type Good, type GoodsRow } from '../../sim/rail/regionMarkets';
 import { coin } from '../../sim/rail/money';
+import { railsPrice } from '../../sim/rail/industry';
+import { railIndex, trackPrice } from '../../sim/rail/railPrice';
+import { buildPrice } from '../../sim/rail/prices';
 import { worldOf, type RailGameState } from '../../sim/rail/railGame';
 import { formatDate } from '../format';
 import { Sparkline } from '../Sparkline';
@@ -63,11 +66,12 @@ export function GoodsPanel({ game, onMap, mapOn }: { game: RailGameState; onMap:
         <GoodPicker />
         <button type="button" className={`secondary small-button${mapOn ? ' active' : ''}`} aria-pressed={mapOn} data-tip="Mark each region's price on the map" onClick={onMap}><Icon name="map" /> On the map</button>
       </div>
+      {good === 'iron' && <RailsLine game={game} />}
       <table className="accounts goods-table">
         <thead>
           <tr>
             {head('name', 'Market', 'Each town trades at the center nearest to it', false)}
-            {head('price', 'A ton', `The price a ton. The country's works count ${tonPrice(ordinaryPrice(game, good))} an ordinary price`)}
+            {head('price', 'A ton', `The price a ton. An ordinary price is ${tonPrice(ordinaryPrice(game, good))}`)}
             {head('move', 'Month', 'The change since last month')}
             {head('store', 'In store', 'Tons in the elevators and yards at the end of the month')}
             {head('net', 'Net in', 'Tons brought in from other regions last month, less tons sent to them')}
@@ -93,6 +97,17 @@ export function GoodsPanel({ game, onMap, mapOn }: { game: RailGameState; onMap:
         </tbody>
       </table>
     </section>
+  );
+}
+
+/** What rails fetch at the mills, and what that does to the cost of new track. */
+function RailsLine({ game }: { game: RailGameState }) {
+  const off = Math.round((railIndex(game) - 1) * 100);
+  const track = Math.round((trackPrice(game) / buildPrice(game) - 1) * 100);
+  return (
+    <p className="small goods-rails" data-tip={`Rails follow the price of iron, and of coal a little. A new line costs ${track ? `about ${Math.abs(track)}% ${track > 0 ? 'more' : 'less'} than usual` : 'about the usual'} for the price of its rails, and a relay in steel moves more`}>
+      <span className="label">Rails at the mills</span> <strong>{coin(Math.round(railsPrice(game)))}</strong> a ton{off ? <span className={off > 0 ? 'up' : 'down'}> {signedPct(off)} on the usual</span> : null}
+    </p>
   );
 }
 

@@ -1,7 +1,7 @@
 import { firstLineToCome, germanNow, willOpen } from './germany';
 import { GENERAL_TO, generalRefuses } from './boom';
 import { reviewChance, strategicBuy, type StrategicReview } from './strategicTrades';
-import { buildPrice } from './prices';
+import { trackPrice } from './railPrice';
 import { notYetArrived } from './arrival';
 import type { Rng } from '../rng';
 import { baronRescue } from './lenders';
@@ -521,7 +521,7 @@ export function startPlan(state: RailGameState, b: Baron, news: RailNews[]): boo
     const inShares = b.id === 'strousberg' && isGermany(state.scenarioId) && germanNow(state) < GENERAL_TO && !generalRefuses(state, rid);
     const terminal = rivalTerminal(state, network, rid, from, to);
     const spec = inShares ? { ...terminal, contractor: GENERAL } : terminal;
-    const s = survey(network, from, to, spec, state.year, buildPrice(state))!;
+    const s = survey(network, from, to, spec, state.year, trackPrice(state))!;
     // No baron tries a river no one has bridged, where the map says none will.
     if (s.barred) continue;
     // Only when the bankers would carry most of it.

@@ -38,6 +38,8 @@ export interface MarketMap {
   coast?: string[];
   /** Thousands of tons of pig iron a year from each town's furnaces, and those of the country around it, at the opening. */
   iron: Record<string, number>;
+  /** Thousands of tons of coal a year from pits that sell beside the shaft, and send none by the railroads. */
+  pits?: Record<string, number>;
   /**
    * How fast the country's trade in each good grew a year beyond the growth of
    * its towns, as coal took over from wood and iron from both.
@@ -60,6 +62,8 @@ const MAPS: Record<string, MarketMap> = {
     // the most, on anthracite, then the Shenango and the Mahoning. The split
     // among the towns is approximate.
     iron: { reading: 190, philadelphia: 90, scranton: 75, harrisburg: 80, altoona: 40, johnstown: 50, pittsburgh: 60, youngstown: 95, cleveland: 15, cincinnati: 45, baltimore: 35, 'richmond-va': 15, 'new-york': 15, albany: 20, 'st-louis': 10 },
+    // The Belleville pits in the bluffs over the river warmed St. Louis. The figure is approximate.
+    pits: { 'east-st-louis': 120 },
     spread: { grain: 0, coal: 0.02, iron: 0.045 },
     // The anthracite strikes follow the histories of the miners' union. The
     // suspension of 1869 ended field by field. In 1875 the Scranton men took

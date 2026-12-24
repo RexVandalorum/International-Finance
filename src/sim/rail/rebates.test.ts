@@ -97,7 +97,7 @@ describe('secret rebates', () => {
     // Everyone else's freight from the town pays the drawback, so the road gives up money even before the works opens.
     const plain = railStep(g, { type: 'endTurn' });
     const next = railStep(d, { type: 'endTurn' });
-    const m = (s: RailGameState) => s.companies['harlem']!.results.at(-1)!.revenue[on.freight];
+    const m = (s: RailGameState) => s.companies['harlem']!.results.at(-1)!.revenue[on.freight]!;
     expect(m(next)).toBeLessThan(m(plain));
     expect(m(next)).toBeGreaterThan(m(plain) * (1 - DRAWBACK * 1.5));
   });

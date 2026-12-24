@@ -45,10 +45,10 @@ export const WORKS: Record<WorkKind, WorkInfo> = {
   station: { label: 'Union station', blurb: 'A grand depot with a train shed draws passengers and the express trade.', months: 8, floor: 40_000, boost: { passengers: 0.2, local: 0.12 }, payback: 4.5 },
   yard: { label: 'Rail yard and shops', blurb: 'Room to sort cars and repair engines, for lower running costs and track kept in better order.', months: 6, floor: 60_000, saving: 0.03, payback: 3.5, max: 3 },
   elevator: { label: 'Grain elevators', blurb: 'Steam elevators load a car in minutes. Grain shippers come to the road that has them.', months: 5, floor: 40_000, boost: { grain: 0.25 }, payback: 4 },
-  docks: { label: 'Docks and wharves', blurb: 'Your own piers, so cargo moves straight from ship to car.', months: 7, floor: 50_000, boost: { merchandise: 0.15, coal: 0.15 }, payback: 4 },
-  mills: { label: 'Mills and factories', blurb: 'Land and cheap rates for a rolling mill or a factory on your sidings. Industry brings freight.', months: 10, floor: 60_000, boost: { merchandise: 0.1, local: 0.12, coal: 0.05 }, payback: 5 },
+  docks: { label: 'Docks and wharves', blurb: 'Your own piers, so cargo moves straight from ship to car.', months: 7, floor: 50_000, boost: { merchandise: 0.15, coal: 0.15, iron: 0.15 }, payback: 4 },
+  mills: { label: 'Mills and factories', blurb: 'Land and cheap rates for a rolling mill or a factory on your sidings. Industry brings freight.', months: 10, floor: 60_000, boost: { merchandise: 0.1, local: 0.12, coal: 0.05, iron: 0.1 }, payback: 5 },
   colliery: { label: 'Coal mine and breaker', needs: 'coal', blurb: 'Sink a shaft of the company\'s own and put up a breaker beside the track. Every ton it raises rides your cars, and your engines burn it at cost.', months: 9, floor: 70_000, boost: { coal: 0.35 }, saving: 0.01, payback: 4.5 },
-  furnace: { label: 'Blast furnace and rail mill', needs: 'iron', blurb: 'A furnace on your sidings takes ore and coke in and sends pig iron and rails out, all of it over your line.', months: 12, floor: 90_000, boost: { merchandise: 0.18, coal: 0.12 }, payback: 5 },
+  furnace: { label: 'Blast furnace and rail mill', needs: 'iron', blurb: 'A furnace on your sidings takes ore and coke in and sends pig iron and rails out, all of it over your line.', months: 12, floor: 90_000, boost: { merchandise: 0.18, coal: 0.12, iron: 0.35 }, payback: 5 },
   sawmill: { label: 'Lumber mill and yards', needs: 'lumber', blurb: 'Steam saws and drying yards at the railhead. The pineries ship boards by the trainload, and your tie contractor is next door.', months: 5, floor: 35_000, boost: { merchandise: 0.15, local: 0.1 }, payback: 4 },
   oiltanks: { label: 'Oil tanks and loading racks', needs: 'oil', blurb: 'Iron storage tanks and a rack to fill tank cars. The refiners ship by the road that can take their oil the day it is pumped.', months: 6, floor: 50_000, boost: { merchandise: 0.25 }, payback: 3.5 },
   saltworks: { label: 'Salt works', needs: 'salt', blurb: 'Evaporating blocks and a cooperage on your own ground. Salt goes west by the carload to every packing house.', months: 6, floor: 35_000, boost: { merchandise: 0.12, local: 0.06 }, payback: 4 },
@@ -217,7 +217,7 @@ export function worksGain(state: RailGameState, railroad: string, city: string, 
   if (info.saving) return (recent.reduce((s, r) => s + r.runningCost, 0) / (1 - TRACK_WEAR)) * scale * info.saving;
   const w = cityWeight(network, rr, city);
   let gain = 0;
-  for (const [src, b] of Object.entries(info.boost ?? {}) as [RevenueSource, number][]) gain += recent.reduce((s, r) => s + r.revenue[src], 0) * scale * b * w;
+  for (const [src, b] of Object.entries(info.boost ?? {}) as [RevenueSource, number][]) gain += recent.reduce((s, r) => s + (r.revenue[src] ?? 0), 0) * scale * b * w;
   return gain;
 }
 

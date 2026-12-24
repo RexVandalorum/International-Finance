@@ -1,4 +1,4 @@
-import { buildPrice } from './prices';
+import { trackPrice } from './railPrice';
 import { CHARTER_COST, survey, surveyProblem } from './building';
 import { PLAYER } from './control';
 import { isSouth } from './era';
@@ -63,7 +63,7 @@ export function mineralRoadsMonth(state: RailGameState, news: RailNews[]): void 
     for (const [x, y] of b.legs) {
       if (surveyProblem(network, rr, state.projects, x, y, state.year)) continue;
       const spec = rivalTerminal(state, network, b.railroad, x, y);
-      const s = survey(network, x, y, spec, state.year, buildPrice(state));
+      const s = survey(network, x, y, spec, state.year, trackPrice(state));
       if (!s || s.barred) continue;
       c.treasury -= CHARTER_COST;
       state.projects.push({ id: `p${state.nextId++}`, railroad: b.railroad, owner: c.controller, from: x, to: y, miles: s.miles, cost: s.cost, spent: 0, stage: 'building', monthsLeft: 0, ...(spec.terminal ? { spec } : {}) });

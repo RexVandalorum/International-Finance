@@ -12,7 +12,7 @@ import { trafficGrowth } from './growth';
 import { passed } from './federal';
 import { LEGISLATURES, GRANGER_CAP } from './politics';
 import { inquiryChance, offence, stakesWeight, statesOf } from './legal';
-import { worksOf, worksLabel, WORKS_SPECS } from './industry';
+import { worksOf, worksFreight, worksLabel, WORKS_SPECS } from './industry';
 import { canManage, worldOf, type RailGameState, type RailNews } from './railGame';
 import { coin } from './money';
 import { cover } from './complicity';
@@ -81,10 +81,10 @@ export const RUMOUR_MOOD = 0.01;
 /** Who the great shipper in a town is, by what he ships. */
 export function shipperName(state: Pick<RailGameState, 'scenarioId'>, cityName: string, freight: Freight): string {
   const who: Record<Freight, string> = isGermany(state.scenarioId)
-    ? { grain: 'grain dealers', livestock: 'cattle dealers', coal: 'mine owners', merchandise: 'forwarding houses', passengers: 'excursion agents' }
+    ? { grain: 'grain dealers', livestock: 'cattle dealers', coal: 'mine owners', iron: 'ironmasters', merchandise: 'forwarding houses', passengers: 'excursion agents' }
     : isMania(state.scenarioId)
-    ? { grain: 'corn factors', livestock: 'cattle dealers', coal: 'colliery owners', merchandise: 'warehousemen', passengers: 'excursion agents' }
-    : { grain: 'elevator men', livestock: 'stockyard men', coal: 'coal operators', merchandise: 'wholesale houses', passengers: 'excursion agents' };
+    ? { grain: 'corn factors', livestock: 'cattle dealers', coal: 'colliery owners', iron: 'ironmasters', merchandise: 'warehousemen', passengers: 'excursion agents' }
+    : { grain: 'elevator men', livestock: 'stockyard men', coal: 'coal operators', iron: 'ironmasters', merchandise: 'wholesale houses', passengers: 'excursion agents' };
   return `the ${cityName} ${who[freight]}`;
 }
 
@@ -104,10 +104,16 @@ export function rebatesUnlawful(state: RailGameState): boolean {
   return passed(state, 'interstate');
 }
 
+/** What a deal's freight goes as. An iron works that made its deal when iron went as merchandise keeps it. */
+function dealFreight(state: RailGameState, d: Rebate): Freight {
+  const w = d.works !== undefined ? worksOf(state).find((x) => x.id === d.works) : undefined;
+  return w ? worksFreight(w.kind, state.scenarioId) : d.freight;
+}
+
 /** The deals as the traffic needs them. */
 export function rebateDeals(state: RailGameState): RebateDeal[] {
   return dealsOf(state).map((d) => ({
-    railroad: d.railroad, city: d.city, freight: d.freight, cut: d.cut, share: d.works !== undefined ? 0 : SHIPPER_SHARE,
+    railroad: d.railroad, city: d.city, freight: dealFreight(state, d), cut: d.cut, share: d.works !== undefined ? 0 : SHIPPER_SHARE,
     ...(d.works !== undefined ? { works: true } : {}), ...(d.drawback ? { drawback: DRAWBACK } : {}),
   }));
 }
@@ -230,7 +236,7 @@ export function shippersFor(state: RailGameState, railroad: string, limit = 6): 
   if (!rr) return [];
   const out: ShipperOffer[] = [];
   for (const city of citiesServed(rr)) {
-    for (const freight of ['grain', 'livestock', 'coal', 'merchandise'] as Freight[]) {
+    for (const freight of ['grain', 'livestock', 'coal', 'iron', 'merchandise'] as Freight[]) {
       const tons = townTons(state, city, freight) * SHIPPER_SHARE;
       if (tons < MIN_SHIPPER_TONS * SHIPPER_SHARE) continue;
       const contested = flows.some((f) => f.from === city && f.freight === freight && f.routes.some((r) => r.legs.every((l) => l.railroad !== railroad)));
@@ -247,7 +253,7 @@ export function worksFor(state: RailGameState, railroad: string): { id: number; 
   const served = new Set(citiesServed(rr));
   return worksOf(state)
     .filter((w) => served.has(w.city) && !WORKS_SPECS[w.kind].trade)
-    .map((w) => ({ id: w.id, city: w.city, freight: WORKS_SPECS[w.kind].freight, name: w.name }));
+    .map((w) => ({ id: w.id, city: w.city, freight: worksFreight(w.kind, state.scenarioId), name: w.name }));
 }
 
 export type RebateOffer = { railroad: string; city: string; freight: Freight; cut: number; works?: number; drawback?: boolean };

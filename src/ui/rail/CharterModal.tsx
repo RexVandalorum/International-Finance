@@ -1,4 +1,4 @@
-import { buildPrice } from '../../sim/rail/prices';
+import { trackPrice } from '../../sim/rail/railPrice';
 import { coin } from '../../sim/rail/money';
 import { useCallback, useMemo, useState } from 'react';
 import { RESERVE_CHOICES, reservedShares } from '../../sim/rail/treasuryStock';
@@ -88,13 +88,13 @@ export function CharterModal({ game, act, onClose, onFounded }: { game: RailGame
   const cityName = (c: string) => network.cities.get(c)?.name ?? c;
   const rr = network.railroads.get(id);
   const routeProblem = founded && rr && from && to ? routeProblemOf(base, id, stops) ?? specProblem(spec, game.year) ?? generalProblem(base, id, spec) : null;
-  const route = founded && from && to && !routeProblem ? surveyRoute(network, stops, spec, game.year, buildPrice(game)) : null;
+  const route = founded && from && to && !routeProblem ? surveyRoute(network, stops, spec, game.year, trackPrice(game)) : null;
   const s = route?.total ?? null;
   const needed = s ? [...new Set(stops.slice(1).flatMap((b, k) => chartersNeeded(base, id, stops[k]!, b)))] : [];
   const routeOk = !!s;
   // Each contractor's bid for the same line, for the boxes to compare.
   const quote: ContractorQuote | undefined = s ? (k) => {
-    const r = surveyRoute(network, stops, { ...spec, contractor: k, ...(k === 'shell' ? { markup: spec.markup ?? '5' } : {}) }, game.year, buildPrice(game));
+    const r = surveyRoute(network, stops, { ...spec, contractor: k, ...(k === 'shell' ? { markup: spec.markup ?? '5' } : {}) }, game.year, trackPrice(game));
     return r ? { cost: r.total.cost, months: r.total.months } : null;
   } : undefined;
   const withRoute = useMemo(
@@ -113,7 +113,7 @@ export function CharterModal({ game, act, onClose, onFounded }: { game: RailGame
   // The same line by each of the three routes, priced and run for a year to compare on the route tiles.
   const trials = !s ? null : Object.fromEntries(ROUTE_CHOICES.flatMap((l) => {
     const bid = { ...spec, stops: l };
-    const r = surveyRoute(network, stops, bid, game.year, buildPrice(game));
+    const r = surveyRoute(network, stops, bid, game.year, trackPrice(game));
     if (!r) return [];
     const a: RailAction = stops.length > 2 ? { type: 'charterRoute', railroad: id, stops, spec: bid } : { type: 'charter', railroad: id, from, to, spec: bid };
     const trial: RouteTrial = { cost: r.total.cost + CHARTER_COST * needed.length, key: JSON.stringify(a), make: () => railStep(base, a) };

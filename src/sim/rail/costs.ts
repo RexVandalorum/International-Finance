@@ -4,6 +4,7 @@ import { benefitsCost, OPERATING_LABOR_SHARE, payrollOf, TRACK_LABOR_SHARE, work
 import { fuelFactor } from './technology';
 import { facilitiesOf, WORKS, type WorkKind } from './works';
 import { plantOf, worldOf, type RailGameState } from './railGame';
+import { railIndex } from './railPrice';
 import type { MonthResult } from './operations';
 
 // What it costs to work a railroad, taken apart the way the road's own annual
@@ -194,8 +195,9 @@ export function costBreakdown(state: RailGameState, railroad: string, months = 1
   // Track goods, with rails lighter on steel.
   const miles = rr?.segments.reduce((s, seg) => s + seg.miles, 0) ?? 0;
   const steel = miles > 0 ? (rr!.segments.reduce((s, seg) => s + (seg.rail === 'steel' ? seg.miles : 0), 0) / miles) : 0;
+  const railsNow = railIndex(state);
   const trackWeights = {
-    rails: TRACK_GOODS.rails.weight * (1 - 0.55 * steel),
+    rails: TRACK_GOODS.rails.weight * (1 - 0.55 * steel) * railsNow,
     ties: TRACK_GOODS.ties.weight,
     structures: TRACK_GOODS.structures.weight,
     ballast: TRACK_GOODS.ballast.weight,
@@ -227,7 +229,7 @@ export function costBreakdown(state: RailGameState, railroad: string, months = 1
   for (const [k, g] of Object.entries(TRACK_GOODS) as [keyof typeof TRACK_GOODS, (typeof TRACK_GOODS)[keyof typeof TRACK_GOODS]][]) {
     const amount = trackWeightSum > 0 ? (trackPool * trackWeights[k]) / trackWeightSum : 0;
     const label = mania && 'ukLabel' in g ? g.ukLabel : g.label;
-    const quantity = k === 'rails' ? railQuantity(amount, year, mania, steel) : k === 'ties' ? tieQuantity(amount, year, mania) : undefined;
+    const quantity = k === 'rails' ? railQuantity(amount, year, mania, steel, railsNow) : k === 'ties' ? tieQuantity(amount, year, mania) : undefined;
     lines.way.push({ id: k, label, amount, blurb: g.blurb, quantity });
   }
   if (Math.round(rolling) !== 0) {
@@ -270,11 +272,11 @@ function fuelQuantity(amount: number, year: number, mania: boolean): Quantity | 
   return year < COAL_YEAR ? per(amount, 'cords of wood', priceAt(US_PRICES.wood, year)) : per(amount, 'tons of coal', priceAt(US_PRICES.coal, year));
 }
 
-function railQuantity(amount: number, year: number, mania: boolean, steel: number): Quantity | undefined {
+function railQuantity(amount: number, year: number, mania: boolean, steel: number, market: number): Quantity | undefined {
   if (amount <= 0) return undefined;
   if (mania) return per(amount, 'tons of iron rails', priceAt(UK_PRICES.ironRail, year));
-  if (steel > 0.5) return per(amount, 'tons of steel rails', priceAt(US_PRICES.steelRail, year));
-  return per(amount, 'tons of iron rails', priceAt(US_PRICES.ironRail, year));
+  if (steel > 0.5) return per(amount, 'tons of steel rails', priceAt(US_PRICES.steelRail, year) * market);
+  return per(amount, 'tons of iron rails', priceAt(US_PRICES.ironRail, year) * market);
 }
 
 function tieQuantity(amount: number, year: number, mania: boolean): Quantity | undefined {

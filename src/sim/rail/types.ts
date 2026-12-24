@@ -7,7 +7,7 @@
 export type Gauge = 'standard' | 'broad' | 'provincial';
 
 /** What moves on the railroads. Passengers are counted in trips, freight in tons. */
-export type Freight = 'grain' | 'livestock' | 'coal' | 'merchandise' | 'passengers';
+export type Freight = 'grain' | 'livestock' | 'coal' | 'iron' | 'merchandise' | 'passengers';
 
 export type Industry = 'oil' | 'coal' | 'iron' | 'lumber' | 'salt' | 'stockyards' | 'phosphate' | 'tobacco' | 'mills' | 'resort';
 
