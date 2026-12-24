@@ -5,11 +5,12 @@ import { pointMiles } from './towns';
 import { coin } from './money';
 import type { Shipment } from './operations';
 import {
-  foundingCostAt, handsOf, siteCostOf, kindOpen, PEOPLE_PER_HAND, planContext, planWorks, siteProblemFor, SIZES, worksLabel, worksOf, WORKS_SPECS,
+  foundingCostAt, handsOf, improveCost, plantCost, siteCostOf, kindOpen, PEOPLE_PER_HAND, planContext, planWorks, siteProblemFor, SIZES, worksLabel, worksOf, WORKS_SPECS,
   type PlanContext, type Works, type WorksKind,
 } from './industry';
 import { worldOf, type RailGameState, type RailNews, type World } from './railGame';
 import { onMapCities } from './edgeTowns';
+import { hasPlant, improvementOf, ownersPlant, plantShare } from './worksPlant';
 
 // Other men's works. The country does not wait for you to build its mills:
 // capitalists from the big cities found collieries, furnaces, sawmills and
@@ -35,6 +36,8 @@ export interface RivalWorks {
   founded: [number, number];
   /** What it earns a month, smoothed over the last year or so. */
   earn: number;
+  /** The improvements its owners have fitted. */
+  plant?: string[];
 }
 
 /** Monthly odds a company of capitalists founds works somewhere, in ordinary times. */
@@ -69,7 +72,7 @@ export function rivalWorksOf(state: Pick<RailGameState, 'rivalWorks'>): RivalWor
 function asWorks(r: RivalWorks): Works {
   return {
     id: -r.id, kind: r.kind, city: r.city, name: r.name, size: r.size, building: r.building, output: 'full', wages: 'fair', shipping: 'cheapest',
-    yield: r.yield, invested: r.invested, founded: r.founded, books: [], paid: 0,
+    yield: r.yield, invested: r.invested, founded: r.founded, books: [], paid: 0, ...(r.plant ? { plant: r.plant } : {}),
   };
 }
 
@@ -95,7 +98,7 @@ export function townPeopleFromWorks(state: Pick<RailGameState, 'industries' | 'r
     if (n !== 0) out[w.city] = (out[w.city] ?? 0) + n * PEOPLE_PER_HAND;
   }
   for (const r of rivalWorksOf(state)) {
-    const n = handsOf({ kind: r.kind, size: r.size, output: 'full', building: r.building });
+    const n = handsOf({ kind: r.kind, size: r.size, output: 'full', building: r.building, plant: r.plant });
     if (n > 0) out[r.city] = (out[r.city] ?? 0) + n * PEOPLE_PER_HAND;
   }
   return out;
@@ -133,7 +136,7 @@ export function buyOut(state: RailGameState, id: number, news: RailNews[]): bool
   state.nextWorks = wid + 1;
   (state.industries ??= []).push({
     id: wid, kind: r.kind, city: r.city, name: r.name, size: r.size, building: 0, output: 'full', wages: 'fair', shipping: 'cheapest',
-    yield: r.yield, invested: price, founded: [state.year, state.month], books: [], paid: 0,
+    yield: r.yield, invested: price, founded: [state.year, state.month], books: [], paid: 0, ...(hasPlant(state.scenarioId) ? { plant: r.plant ?? [] } : {}),
   });
   news.push({ kind: 'personal', tab: 'industry', text: `You buy ${r.name} from the ${r.owner} for ${coin(price)}.` });
   return true;
@@ -155,10 +158,28 @@ function ownersFor(world: World, cityId: string): string {
 }
 
 /** A year of what a small works of this kind would earn here, to other men, on the times as they are. */
-function theirYear(ctx: PlanContext, kind: WorksKind, city: string, cost: number): number {
+function theirYear(ctx: PlanContext, kind: WorksKind, city: string, cost: number, plant: string[]): number {
   let net = 0;
-  for (const month of [3, 9]) net += planWorks({ ...ctx, month }, { kind, city, size: 0, output: 'full', wages: 'fair', shipping: 'cheapest', yield: 1, invested: cost, building: 0 }).net * 6;
+  for (const month of [3, 9]) net += planWorks({ ...ctx, month }, { kind, city, size: 0, output: 'full', wages: 'fair', shipping: 'cheapest', yield: 1, invested: cost, building: 0, plant }).net * 6;
   return net;
+}
+
+/** A works' label inside a sentence. */
+const worksName = (label: string) => (label.startsWith('Bessemer') ? label : label.toLowerCase());
+
+/** Other owners fit improvements too, each in his own time, once their works pays. Mutates the works. */
+function modernize(state: RailGameState, network: World['network'], r: RivalWorks, news: RailNews[]): void {
+  if (r.earn <= 0) return;
+  for (const id of ownersPlant(r.kind, state.scenarioId, `${r.city}|${r.kind}`, state.year, state.month)) {
+    if (r.plant?.includes(id)) continue;
+    const i = improvementOf(r.kind, id)!;
+    r.invested += improveCost(state, network, r, i);
+    (r.plant ??= []).push(id);
+    if (i.yield) r.yield = Math.round(r.yield * i.yield * 1000) / 1000;
+    if (id === 'bessemer') news.push({ kind: 'report', text: `The ${r.owner} put Bessemer converters into ${r.name}, and it rolls steel rails from now on.` });
+    // One at a time, as money comes in.
+    return;
+  }
 }
 
 /** The month at other men's works: building, earning, enlarging and closing, and new ones founded. Mutates the state. */
@@ -171,16 +192,18 @@ export function capitalistsMonth(state: RailGameState, rng: Rng, news: RailNews[
   for (const r of [...list]) {
     if (r.building > 0) {
       r.building -= 1;
-      if (r.building === 0) news.push({ kind: 'report', text: `The new ${worksLabel(r.kind, state.year, state.scenarioId).toLowerCase()} the ${r.owner} put up at ${town(r.city)} begins work.` });
+      if (r.building === 0) news.push({ kind: 'report', text: `The new ${worksName(worksLabel(r.kind, state.year, state.scenarioId, r.plant))} the ${r.owner} put up at ${town(r.city)} begins work.` });
       continue;
     }
     if (!network.cities.has(r.city)) continue;
+    modernize(state, network, r, news);
     const p = planWorks(ctx!, asWorks(r));
     r.earn = Math.round(r.earn * 0.85 + p.net * 0.15);
     const yearly = (12 * r.earn) / Math.max(1, r.invested);
     const age = (state.year - r.founded[0]) * 12 + state.month - r.founded[1];
     if (r.size < LARGEST && yearly > ENLARGE_AT && rng.chance(ENLARGE_ODDS)) {
-      const cost = siteCostOf(state, network, r.kind, r.city, (SIZES[r.size + 1]!.scale - SIZES[r.size]!.scale) * 0.9).total;
+      const cost = siteCostOf(state, network, r.kind, r.city, (SIZES[r.size + 1]!.scale - SIZES[r.size]!.scale) * 0.9).total
+        + plantCost(state, network, r.kind, r.city, plantShare(r.kind, r.plant), (SIZES[r.size + 1]!.scale - SIZES[r.size]!.scale) * 0.9);
       r.size += 1;
       r.invested += cost;
       news.push({ kind: 'report', text: `The ${r.owner} enlarge ${r.name}, and it is now a ${SIZES[r.size]!.label.toLowerCase()} works.` });
@@ -209,7 +232,7 @@ export function capitalistsMonth(state: RailGameState, rng: Rng, news: RailNews[
     picks.add(served[k]!.id);
   }
   const look = theirContext(state, world);
-  let best: { kind: WorksKind; city: string; roi: number; cost: number } | null = null;
+  let best: { kind: WorksKind; city: string; roi: number; cost: number; plant: string[] } | null = null;
   for (const city of picks) {
     const here = network.cities.get(city)!;
     for (const kind of THEIR_KINDS) {
@@ -218,20 +241,22 @@ export function capitalistsMonth(state: RailGameState, rng: Rng, news: RailNews[
       if ((kind === 'rollingmill' && here.industry !== 'iron') || (kind === 'refinery' && here.industry !== 'oil') || (kind === 'packing' && here.industry !== 'stockyards') || (kind === 'textile' && here.industry !== 'mills')) continue;
       if (siteProblemFor(state, network, kind, city, false)) continue;
       if (worksOf(state).some((w) => w.kind === kind && w.city === city) || rivalWorksOf(state).some((w) => w.kind === kind && w.city === city)) continue;
-      const cost = foundingCostAt(state, network, kind, city);
-      const roi = theirYear(look, kind, city, cost) / cost;
-      if (roi >= HURDLE && (!best || roi > best.roi)) best = { kind, city, roi, cost };
+      // They buy the plant the trade is buying, and pay for it.
+      const plant = ownersPlant(kind, state.scenarioId, `${city}|${kind}`, state.year, state.month);
+      const cost = foundingCostAt(state, network, kind, city) + plantCost(state, network, kind, city, plantShare(kind, plant), 1);
+      const roi = theirYear(look, kind, city, cost, plant) / cost;
+      if (roi >= HURDLE && (!best || roi > best.roi)) best = { kind, city, roi, cost, plant };
     }
   }
   if (!best) return;
   const id = state.nextRivalWorks ?? 1;
   state.nextRivalWorks = id + 1;
   const owner = ownersFor(world, best.city);
-  const label = worksLabel(best.kind, state.year, state.scenarioId);
+  const label = worksLabel(best.kind, state.year, state.scenarioId, best.plant);
   const yieldK = Math.round((0.8 + 0.4 * rng.next()) * 100) / 100;
   (state.rivalWorks ??= []).push({
     id, kind: best.kind, city: best.city, name: `${town(best.city)} ${label}`.slice(0, 48), owner, size: 0, building: WORKS_SPECS[best.kind].months,
-    yield: yieldK, invested: best.cost, founded: [state.year, state.month], earn: 0,
+    yield: yieldK, invested: best.cost, founded: [state.year, state.month], earn: 0, ...(hasPlant(state.scenarioId) ? { plant: best.plant } : {}),
   });
-  news.push({ kind: 'report', text: `A company of ${owner} puts up ${/^[aeiou]/i.test(label) ? 'an' : 'a'} ${label.toLowerCase()} at ${town(best.city)}.` });
+  news.push({ kind: 'report', text: `A company of ${owner} puts up ${/^[aeiou]/i.test(label) ? 'an' : 'a'} ${worksName(label)} at ${town(best.city)}.` });
 }

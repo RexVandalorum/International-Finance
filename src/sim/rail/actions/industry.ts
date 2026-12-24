@@ -7,7 +7,7 @@ import { buyOut as buyRivalWorks } from '../capitalists';
 import { buildHouses, buyLot, buyLots, sellLots } from '../townLots';
 import { buyLocal } from '../localWorks';
 import { fireCorp, hireCorp } from '../corpOfficers';
-import { expandWorks, foundWorks, sellProblem, sellWorks, setLevers } from '../industry';
+import { expandWorks, foundWorks, improveWorks, sellProblem, sellWorks, setLevers } from '../industry';
 import { foundLine, issueLineBonds, orderVessel, payIn, retireLineBonds, sellLine, sellLineProblem, sellVessel, setCalls, setLineLevers } from '../shipping';
 import { amendContract, breakContract, issueWorksBonds, retireWorksBonds, signContract } from '../worksFinance';
 import { worldOf, canManage, type RailGameState, type RailAction } from '../railGame';
@@ -102,6 +102,10 @@ export function industryStep(state: RailGameState, action: RailAction): RailGame
     case 'expandWorks': {
       const next = structuredClone(state);
       return expandWorks(next, action.id, worldOf(next).network) ? next : state;
+    }
+    case 'improveWorks': {
+      const next = structuredClone(state);
+      return improveWorks(next, action.id, action.item, worldOf(next).network) ? next : state;
     }
     case 'worksBonds': {
       const next = structuredClone(state);

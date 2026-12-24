@@ -398,7 +398,7 @@ export function expose(state: RailGameState, d: Rebate, rng: Rng, news: RailNews
 export function rebateLine(state: RailGameState, d: Rebate): string {
   const label = d.works !== undefined ? (() => {
     const w = worksOf(state).find((x) => x.id === d.works);
-    return w ? worksLabel(w.kind, state.year, state.scenarioId).toLowerCase() : 'works';
+    return w ? worksLabel(w.kind, state.year, state.scenarioId, w.plant).toLowerCase() : 'works';
   })() : '';
   return `${dealShipper(state, d).replace(/^./, (m) => m.toUpperCase())}${label ? ` (your ${label})` : ''}, ${Math.round(d.cut * 100)}% back${d.drawback ? `, and a ${Math.round(DRAWBACK * 100)}% drawback on the rest` : ''}`;
 }

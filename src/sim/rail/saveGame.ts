@@ -9,6 +9,7 @@ import { daysIn } from './calendar';
 import { weekOf } from './exchange';
 import { validOrderInput } from './actionValidation';
 import { RAIL_SCENARIOS, worldOf, type RailGameState } from './railGame';
+import { withPlant } from './worksPlant';
 
 export const SAVE_FORMAT = 'iron-barons';
 export const SAVE_VERSION = 7;
@@ -111,7 +112,7 @@ const orderShape = shape({ id: str, market: oneOf('rail', 'exchange'), asset: st
 const order: Check = (v, p) => { orderShape(v, p); if (!validOrderInput(v)) fail(p); };
 const shell = shape({ name: str, founded: num, profits: num, skimmed: numbers, exposure: num, congress: bool,
   treasury: optional(num), capital: optional(num), stock: optional(record(count)), bonds: optional(record(nonneg)), placed: optional(numbers) });
-const works = shape({ id: count, kind: str, city: str, name: str, size: count, building: num, output: str, wages: str, shipping: str, yield: num, invested: num, founded: datePair, books: array(obj), paid: num, bonds: optional(array(obj)), contracts: optional(array(obj)) });
+const works = shape({ id: count, kind: str, city: str, name: str, size: count, building: num, output: str, wages: str, shipping: str, yield: num, invested: num, founded: datePair, books: array(obj), paid: num, bonds: optional(array(obj)), contracts: optional(array(obj)), plant: optional(strings), fitting: optional(shape({ item: str, months: count })), asked: optional(strings) });
 const shipping = shape({ id: count, kind: str, name: str, home: str, calls: strings, founded: datePair, capital: num, treasury: num, fleet: array(obj), nextVessel: count, rates: str, pace: str, pay: str, care: str, insured: bool, payout: str, books: array(obj), paid: num, bonds: optional(array(obj)) });
 const sandbox = shape({ startYear: integer, endYear: nullable(integer), history: bool, shift: optional(integer), closed: optional(strings), absent: optional(strings),
   madeRoads: optional(array(railroad)), newBarons: optional(array(shape({ id: str, name: str, born: integer, color: str, blurb: str }))), arrivals: optional(record(array((v, p) => { if (typeof v !== 'string') num(v, p); }))) });
@@ -350,8 +351,9 @@ export function readSave(value: unknown): RailGameState {
       ? 'This game was saved by an older version of The Iron Barons and can no longer be opened.'
       : 'This game was saved by a newer version of The Iron Barons. Open it in that version.', true);
   }
-  const state = withoutOldMarks(entry.state);
-  validateGame(state);
+  const saved = withoutOldMarks(entry.state);
+  validateGame(saved);
+  const state = withPlant(saved);
   restoreJournal(state, entry.deskJournal);
   return state;
 }

@@ -109,6 +109,7 @@ export function validAction(action: RailAction): boolean {
     case 'leaseConvicts': return shares(action.men);
     case 'lobbyOrder': return action.side === undefined || action.side === 1 || action.side === -1;
     case 'hire': return count(action.candidate);
+    case 'improveWorks': return count(action.id) && typeof action.item === 'string';
     case 'hireCorpOfficer': return count(action.id) && count(action.candidate);
     case 'shellHire': return count(action.pick);
     case 'sellVessel': return count(action.id) && count(action.vessel);

@@ -104,6 +104,7 @@ import { promotePlaces } from './promotion';
 import { complicityMonth } from './complicity';
 import { corpOfficersMonth } from './corpOfficers';
 import { industryMonth } from './industry';
+import { managersMonth } from './worksAdvice';
 import { shippingMonth } from './shipping';
 import { lineOfficersMonth } from './lineOfficers';
 import { harvestNews, regionMarketsMonth } from './regionMarkets';
@@ -298,7 +299,7 @@ export const MONTH_STAGES: readonly MonthStage[] = [
   },
   { name: 'shipping', run: ({ next, rng, news }) => shippingMonth(next, worldOf(next), rng, news) },
   { name: 'lineOfficers', run: ({ next, news }) => lineOfficersMonth(next, worldOf(next).network, news) },
-  { name: 'corpOfficers', run: ({ next, news }) => corpOfficersMonth(next, news), book: 'Your shipping lines' },
+  { name: 'corpOfficers', run: ({ next, news }) => { corpOfficersMonth(next, news); managersMonth(next, news); }, book: 'Your shipping lines' },
   {
     name: 'resources',
     run: ({ next, news }) => {

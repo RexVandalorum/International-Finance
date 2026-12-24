@@ -84,7 +84,7 @@ export function IndustryDrawer({ network, game, act, pick, setPick }: Props) {
             return (
               <li key={`works-${w.id}`} role="none">
                 <button type="button" role="radio" aria-checked={on} className={`company-card works-card${on ? ' active' : ''}${w.strike ? ' down' : ''}`} onClick={() => open(`works:${w.id}`)}
-                  data-tip={`${w.name}, ${worksLabel(w.kind, game.year, game.scenarioId).toLowerCase()} at ${network.cities.get(w.city)?.name ?? w.city}`}>
+                  data-tip={`${w.name}, ${worksLabel(w.kind, game.year, game.scenarioId, w.plant).toLowerCase()} at ${network.cities.get(w.city)?.name ?? w.city}`}>
                   <span className="company-name"><WorksGlyph kind={w.kind} size={13} />{w.name}</span>
                   <span className={`company-meta${last && last.net < 0 ? ' down' : ''}`}>{w.building > 0 ? `Opens in ${w.building} mo` : w.strike ? 'On strike' : last ? `${last.net < 0 ? '' : '+'}${formatDollarsCompact(last.net)} last month` : 'Open'}</span>
                 </button>

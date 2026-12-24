@@ -224,7 +224,7 @@ export function contractRoom(state: RailGameState, w: Works, railroad: string): 
   const g = contractGood(state, w.kind);
   if (!g) return null;
   const need = Math.max(0, roadNeeds(state, railroad, w.kind) - contractedTo(state, railroad, g.good));
-  return { market: contractMarket(planContext(state, worldOf(state)), w.kind), need, spare: worksSpare(state, w), output: fullOutput(w) };
+  return { market: contractMarket(planContext(state, worldOf(state)), w.kind, w), need, spare: worksSpare(state, w), output: fullOutput(w) };
 }
 
 /** The price a ton the Contracts form offers first: the going price, in whole cents, which every road will sign at. */
@@ -236,7 +236,7 @@ export function contractQuote(state: RailGameState, id: number, t: ContractTerms
   const w = worksOf(state).find((x) => x.id === id);
   if (!w) return 'No such works.';
   const g = contractGood(state, w.kind);
-  if (!g) return `A ${worksLabel(w.kind, state.year, state.scenarioId).toLowerCase()} makes nothing the railroads buy by contract${CONTRACT_GOODS[w.kind]?.good === 'fuel' ? ' yet, as the engines here still burn wood' : ''}.`;
+  if (!g) return `A ${worksLabel(w.kind, state.year, state.scenarioId, w.plant).toLowerCase()} makes nothing the railroads buy by contract${CONTRACT_GOODS[w.kind]?.good === 'fuel' ? ' yet, as the engines here still burn wood' : ''}.`;
   if (w.building > 0) return 'It is not open yet.';
   if (!(CONTRACT_YEARS as readonly number[]).includes(t.years)) return 'Choose the term.';
   if (!Number.isFinite(t.tons) || !Number.isFinite(t.price) || t.price <= 0) return 'Name the tons and the price.';

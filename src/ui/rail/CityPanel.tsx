@@ -53,6 +53,8 @@ interface WorksRow {
   /** A year's earnings, or null while it builds. */
   year: number | null;
   building?: number;
+  /** Improvements fitted. */
+  plant?: string[];
   price?: number;
   problem?: string | null;
   buy?: RailAction;
@@ -64,19 +66,19 @@ const share = (x: number) => (x >= 0.995 ? '100%' : x < 0.01 ? 'under 1%' : `${M
 /** Every works in a town, yours, other men's and its own men's. */
 function worksRows(game: RailGameState, city: string): WorksRow[] {
   const mine: WorksRow[] = worksOf(game).filter((w) => w.city === city).map((w) => ({
-    key: `m${w.id}`, kind: w.kind, name: w.name, owner: 'You', ownerColor: playerColor(), size: w.size, hands: handsOf(w),
+    key: `m${w.id}`, kind: w.kind, name: w.name, owner: 'You', ownerColor: playerColor(), size: w.size, plant: w.plant, hands: handsOf(w),
     year: w.building > 0 ? null : w.books.slice(-12).reduce((s, b) => s + b.net, 0), ...(w.building > 0 ? { building: w.building } : {}),
   }));
   const theirs: WorksRow[] = rivalWorksOf(game).filter((r) => r.city === city).map((r) => {
     const problem = buyOutProblem(game, r.id);
     return {
       key: `r${r.id}`, kind: r.kind, name: r.name, owner: cap(r.owner), ownerColor: CAPITALISTS_COLOR, size: r.size,
-      hands: handsOf({ kind: r.kind, size: r.size, output: 'full', building: r.building }), year: r.building > 0 ? null : r.earn * 12,
+      plant: r.plant, hands: handsOf({ kind: r.kind, size: r.size, output: 'full', building: r.building, plant: r.plant }), year: r.building > 0 ? null : r.earn * 12,
       ...(r.building > 0 ? { building: r.building } : {}), price: buyOutPrice(r), problem, buy: { type: 'buyRivalWorks', id: r.id } as RailAction,
     };
   });
   const local: WorksRow[] = localWorksAt(game, city).map((w) => ({
-    key: `l${w.kind}`, kind: w.kind, name: w.name, owner: w.owner, ownerColor: INDEPENDENT_COLOR, size: w.size, hands: w.hands, year: w.earn,
+    key: `l${w.kind}`, kind: w.kind, name: w.name, owner: w.owner, ownerColor: INDEPENDENT_COLOR, size: w.size, plant: w.plant, hands: w.hands, year: w.earn,
     price: w.price, problem: buyLocalProblem(game, city, w.kind), buy: { type: 'buyLocalWorks', city, kind: w.kind } as RailAction,
   }));
   return [...mine, ...theirs, ...local];
@@ -356,7 +358,7 @@ function IndustrySheet({ game, works, act }: { game: RailGameState; works: Works
         <tbody>
           {works.map((w) => (
             <tr key={w.key}>
-              <td data-tip={`${w.owner === 'You' ? 'Yours' : w.owner}, ${SIZES[w.size]!.label.toLowerCase()} ${worksLabel(w.kind, game.year, game.scenarioId).toLowerCase()}`}><i className="owner-dot" style={{ background: w.ownerColor }} />{w.name}</td>
+              <td data-tip={`${w.owner === 'You' ? 'Yours' : w.owner}, ${SIZES[w.size]!.label.toLowerCase()} ${worksLabel(w.kind, game.year, game.scenarioId, w.plant).toLowerCase()}`}><i className="owner-dot" style={{ background: w.ownerColor }} />{w.name}</td>
               <td className="num">{w.building ? <span className="quiet" data-tip="Months until it opens">{w.building} mo</span> : w.hands.toLocaleString('en-US')}</td>
               <td className={`num${w.year !== null && w.year < 0 ? ' down' : ''}`}>{w.year === null ? '—' : formatDollarsCompact(w.year)}</td>
               <td className="num">{w.buy && w.price !== undefined && !w.building && (

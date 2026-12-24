@@ -1378,6 +1378,7 @@ export type RailAction =
   | { type: 'breakWorksContract'; id: number; contract: number }
   | { type: 'amendWorksContract'; id: number; contract: number; tons: number; price: number; years: number }
   | { type: 'expandWorks'; id: number }
+  | { type: 'improveWorks'; id: number; item: string }
   | { type: 'sellWorks'; id: number }
   | { type: 'foundLine'; kind: LineKind; home: string; calls: string[]; cls: VesselClass; capital: number; name?: string }
   | { type: 'orderVessel'; id: number; cls: VesselClass }
