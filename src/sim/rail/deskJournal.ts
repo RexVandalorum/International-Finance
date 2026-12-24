@@ -26,7 +26,9 @@ const labels:Record<string,string> = {
   setMaintenance:'Changed maintenance',setPayout:'Changed dividend policy',setRates:'Changed rates',
   worksLevers:'Changed works policy',lineLevers:'Changed shipping policy',setLever:'Changed operating policy',
 };
-export function recordOrder(entries:DeskEntry[], before:RailGameState, after:RailGameState, action:RailAction):DeskEntry[] {
+/** Names an order in the player's words where its fields would not, such as a possession bought (see householdDetail). */
+export type OrderDetail = (before:RailGameState, after:RailGameState, action:RailAction) => string | undefined;
+export function recordOrder(entries:DeskEntry[], before:RailGameState, after:RailGameState, action:RailAction, describe?:OrderDetail):DeskEntry[] {
   // The trade blotter already carries quantities, prices, shorts and margin.
   if (before===after || ['buy','sell','tradeAsset','sellShort','coverShort','shortRail','coverRail','joinSpecPool'].includes(action.type)) return entries;
   const a=action as unknown as Record<string,unknown>;
@@ -40,8 +42,9 @@ export function recordOrder(entries:DeskEntry[], before:RailGameState, after:Rai
     const info=typeof v==='boolean'?(v?'yes':'no'):typeof v==='number'?v.toLocaleString('en-US'):words(String(v));
     return [(['name','item','job','kind','motion','policy'].includes(k)?'':words(k)+' ')+info];
   });
+  const household=describe?.(before,after,action);
   const title=labels[action.type]??words(action.type).replace(/^./,s=>s.toUpperCase());
   return entries.concat({year:before.year,month:before.month,day:before.clock.day,title,
-    detail:[firm?.name,...details].filter(Boolean).join(' · ').slice(0,240),cash:after.cash-before.cash,company,
+    detail:(household ? [household] : [firm?.name,...details]).filter(Boolean).join(' · ').slice(0,240),cash:after.cash-before.cash,company,
     agent:/agent|lobbyist|broker|guards|story/i.test(action.type)}).slice(-1200);
 }

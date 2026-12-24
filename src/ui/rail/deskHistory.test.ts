@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { newRailGame, worldOf } from '../../sim/rail/railGame';
+import { newRailGame, railStep, worldOf } from '../../sim/rail/railGame';
 import { periodIndex } from '../../sim/rail/monthClose';
 import { journalFor, recordOrder, attachJournal } from '../../sim/rail/deskJournal';
 import { makeSave, readSave } from '../../sim/rail/saveGame';
+import { householdDetail } from '../../sim/rail/householdDetail';
 import { deskHistory, inRange } from './deskHistory';
 import { currentPositions } from '../../sim/rail/report';
 
@@ -36,5 +37,14 @@ describe('Desk history',()=>{
     expect(h.actions.map(x=>x.cash)).toEqual([-70]);
     expect(currentPositions(g,0).length).toBeGreaterThan(0);
     expect(g).toEqual(before);
+  });
+  it('names the possession bought or sold as the player chose it',()=>{
+    let g=newRailGame('trunk-lines-1865',271,{baron:'vanderbilt'});
+    g.cash=5_000_000;
+    let entries=recordOrder([],g,g=railStep(g,{type:'buyItem',item:'yacht',variant:'launch'}),{type:'buyItem',item:'yacht',variant:'launch'},householdDetail);
+    entries=recordOrder(entries,g,g=railStep(g,{type:'buyItem',item:'opera',variant:'academy'}),{type:'buyItem',item:'opera',variant:'academy'},householdDetail);
+    entries=recordOrder(entries,g,railStep(g,{type:'sellItem',item:'yacht'}),{type:'sellItem',item:'yacht'},householdDetail);
+    expect(entries.map(e=>e.title+' · '+e.detail)).toEqual([
+      'Bought a possession · A Steam Launch','Bought a possession · A Box at Academy of Music, New York','Sold a possession · A Steam Launch']);
   });
 });
