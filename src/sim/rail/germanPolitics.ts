@@ -281,7 +281,7 @@ export const GERMAN_WORDS: Partial<Record<ProjectKind, { label: string; blurb: s
 export const noChamber = (body: string, year: number): boolean => body !== REICHSTAG && (body !== 'Prussia' || year < 1849);
 
 /** When the Reichstag was chosen: the North German one twice, and the Empire's first (eventsGermany.ts has the news of them). */
-export const REICHSTAG_ELECTIONS: readonly (readonly [number, number])[] = [[1867, 2], [1867, 8], [1871, 3], [1874, 1], [1877, 1], [1878, 7], [1881, 10], [1884, 10], [1887, 2]];
+export const REICHSTAG_ELECTIONS: readonly (readonly [number, number])[] = [[1867, 2], [1867, 8], [1871, 3], [1874, 1], [1877, 1], [1878, 7], [1881, 10], [1884, 10], [1887, 2], [1890, 2], [1893, 6], [1898, 6], [1903, 6], [1907, 1], [1912, 1]];
 
 /** When Prussia chose its deputies, with a word on each. */
 export const PRUSSIAN_ELECTIONS: { year: number; month: number; note: string }[] = [
@@ -302,4 +302,9 @@ export const PRUSSIAN_ELECTIONS: { year: number; month: number; note: string }[]
   { year: 1882, month: 10, note: 'The Conservatives gain a little more. The liberals who broke with Bismarck over the tariff sit by themselves now.' },
   { year: 1885, month: 11, note: 'The Conservatives are the largest party by far, and the new Free-minded party, Bismarck\'s least favorite, comes back smaller.' },
   { year: 1888, month: 11, note: 'It is the first election under the young Emperor, and the last for three years. The voters now sit for five years at a time, and little changes.' },
+  { year: 1893, month: 11, note: 'The Conservatives come back stronger than ever, angry about cheap Russian rye. The Free-minded party split in the spring, and both halves are smaller for it.' },
+  { year: 1898, month: 11, note: 'Hardly a seat changes hands. The Conservatives hold the East, the Center holds the West, and the Emperor holds speeches.' },
+  { year: 1903, month: 11, note: 'The Socialists ask for votes for the first time. In some Berlin wards one rich man chooses as many electors as a thousand workmen, and they win nothing.' },
+  { year: 1908, month: 6, note: 'Seven Socialists have got in, three-class voting and all. The Conservatives have a hundred and fifty, and find seven too many.' },
+  { year: 1913, month: 6, note: 'It is the last Prussian chamber chosen by the taxes a man pays, though nobody knows it. The Conservatives are the largest party, as they have been for thirty years.' },
 ];

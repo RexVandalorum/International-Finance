@@ -117,6 +117,12 @@ export const BARON_UPBRINGING: Record<string, Upbringing> = {
   bleichroder: { schooling: 'apprenticed', family: 'merchant' },
   strousberg: { schooling: 'apprenticed', family: 'merchant' },
   adolph: { family: 'merchant' },
+  kirdorf: { schooling: 'apprenticed', family: 'merchant' },
+  thyssen: { schooling: 'college', family: 'merchant' },
+  siemens: { schooling: 'college' },
+  gwinner: { schooling: 'apprenticed' },
+  stinnes: { schooling: 'apprenticed', family: 'merchant' },
+  furstenberg: { schooling: 'apprenticed', family: 'merchant' },
 };
 
 /** The upbringing in words, schooling first. */

@@ -198,6 +198,7 @@ export const BANKS: Bank[] = [
     scenario: DE, id: 'de-rothschild', name: 'M. A. Rothschild & Sons', city: 'Frankfurt',
     blurb: 'Old Amschel lends to kings, and to railroads when a king asks him to. The cheapest money in Germany, and he wants to see twice the interest earned before he parts with it.',
     rate: -0.03, cover: 1.5, commission: 0.03, term: 30, sinking: 0.005, construction: false,
+    until: ym(1901, 6),
   },
   {
     scenario: DE, id: 'de-bleichroder', name: 'S. Bleichröder', city: 'Berlin',
@@ -225,6 +226,18 @@ export const BANKS: Bank[] = [
     scenario: DE, id: 'de-berenberg', name: 'Joh. Berenberg, Gossler & Co.', city: 'Hamburg',
     blurb: 'Hanseatic merchants two hundred and fifty years in trade, who sell a few good bonds to captains, widows and one another. Their word is their contract, and it is a short one.',
     rate: -0.0175, cover: 1.2, commission: 0.015, term: 10, sinking: 0, construction: false,
+  },
+  {
+    scenario: DE, id: 'de-deutsche', name: 'Deutsche Bank', city: 'Berlin',
+    blurb: 'It takes small savings over the counter, which the older houses thought beneath them, and so it always has money. It likes a long bond and a big line.',
+    rate: -0.02, cover: 1.1, commission: 0.025, term: 30, sinking: 0.005, construction: 0.0025,
+    from: ym(1876, 6),
+  },
+  {
+    scenario: DE, id: 'de-handels', name: 'Berliner Handels-Gesellschaft', city: 'Berlin',
+    blurb: 'Mr. Fürstenberg\'s house. It lends to men with ideas, on light railways, electric lamps and thin earnings, and charges for the pleasure of his conversation.',
+    rate: -0.0075, cover: 0.75, commission: 0.035, term: 20, sinking: 0, construction: 0,
+    from: ym(1883, 7),
   },
 ];
 

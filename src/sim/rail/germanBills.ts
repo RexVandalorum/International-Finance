@@ -32,7 +32,7 @@ export const GERMAN_STATE_BILLS: Partial<Record<StateBillId, StateBillSpec>> = {
   },
   railTax: {
     title: 'The railroad tax', good: false, from: 1852, start: 0.12,
-    blurb: 'Every private railroad to pay a part of its profit, from a fortieth of a small one to a fifth of all above six per cent, and the Crown to spend the money on railroad shares.',
+    blurb: 'Every private railroad to pay a part of its profit, from a fortieth of a small one to a fifth of all above six percent, and the Crown to spend the money on railroad shares.',
     ifPassed: 'Each January the private roads pay a tax on their profit, and the Crown buys their shares with it.',
     lobby: [{ who: 'Von der Heydt and his officials', push: 0.02 }, { who: 'The railroad directors', push: -0.015 }],
   },
@@ -54,6 +54,12 @@ export const GERMAN_STATE_BILLS: Partial<Record<StateBillId, StateBillSpec>> = {
     ifPassed: 'The state buys the railroads that have said yes. If it is beaten, no more offers come before the next election.',
     lobby: [{ who: 'Bismarck and Maybach', push: 0.03 }, { who: 'The railroad directors and the free traders', push: -0.01 }],
   },
+  canal: {
+    title: 'The canal bill', good: false, from: 1899, start: 0,
+    blurb: 'The Emperor wants a canal from the Rhine to the Elbe, so that barges can take Ruhr coal to Berlin.',
+    ifPassed: 'Barges begin to run some years on, and take a quarter of the coal and a fifth of the grain from the railroads beside them.',
+    lobby: [{ who: 'The Emperor and the chambers of commerce of the west', push: 0.02 }, { who: 'The squires of the east', push: -0.025 }],
+  },
 };
 
 export const GERMAN_LAW_TITLES: Partial<Record<StateLawId, string>> = {
@@ -64,9 +70,15 @@ export const GERMAN_LAW_TITLES: Partial<Record<StateLawId, string>> = {
 };
 
 /** Bills von der Heydt and his enemies bring in on their dates, the year and month each is laid before the house, and the months to the vote. */
-export const GERMAN_BILL_DATES: readonly { id: StateBillId; at: readonly [number, number]; months: number; support: number }[] = [
-  { id: 'railTax', at: [1853, 1], months: 5, support: 0.2 },
-  { id: 'taxToBudget', at: [1859, 1], months: 5, support: 0.12 },
+export const GERMAN_BILL_DATES: readonly { id: StateBillId; at: readonly [number, number]; months: number; support: number; /** Up to the name of the house. */ brings: string; /** Where this year's bill is not the usual one. */ blurb?: string }[] = [
+  { id: 'railTax', at: [1853, 1], months: 5, support: 0.2, brings: 'Von der Heydt lays the railroad tax before' },
+  { id: 'taxToBudget', at: [1859, 1], months: 5, support: 0.12, brings: 'The liberals bring a bill to put the railroad tax in the budget before' },
+  { id: 'canal', at: [1899, 3], months: 5, support: 0.02, brings: 'The Emperor\'s ministers lay the canal bill before' },
+  { id: 'canal', at: [1901, 1], months: 4, support: 0, brings: 'The Emperor has dismissed the officials who voted against him, and the canal bill comes back before' },
+  {
+    id: 'canal', at: [1904, 4], months: 10, support: 0.12, brings: 'The canal bill comes a third time before',
+    blurb: 'It stops at Hanover now, and the squires are promised that the Elbe will never see it. Boats would run from 1915.',
+  },
 ];
 
 /** The upper house sits as a house of lords from October 12, 1854. */

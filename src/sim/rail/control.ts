@@ -6,6 +6,7 @@ import { loyaltyTrait } from './traits';
 import type { CompanyState, RailGameState, RailNews } from './railGame';
 import type { RailScenario } from './types';
 import { crownBacks, crownPrefersYou } from './crownStock';
+import { depositVotes } from './greatBanks';
 import { barred, loyaltyPenalty } from './darkArts';
 import { smearPenalty } from './press';
 import { paidInCapital } from './legal';
@@ -202,8 +203,11 @@ export function countVotes(state: RailGameState, id: string): VoteCount {
     if (c.rivalCanvass) loyalty -= CANVASS_SWING;
     loyalty = Math.max(0.05, Math.min(0.95, loyalty));
     const friendly = royal > 0 && crownBacks(state);
-    const management = mine + publicVotes * loyalty + (friendly ? royal : 0);
-    const challenger = block + publicVotes * (1 - loyalty) + (friendly ? 0 : royal);
+    // Shares left with your house bank are voted by the bank, whatever their owners think of you.
+    const bank = depositVotes(state, id);
+    const deposited = bank ? publicVotes * bank.part : 0;
+    const management = mine + (publicVotes - deposited) * loyalty + (bank?.friendly ? deposited : 0) + (friendly ? royal : 0);
+    const challenger = block + (publicVotes - deposited) * (1 - loyalty) + (bank && !bank.friendly ? deposited : 0) + (friendly ? 0 : royal);
     // A road you have just chartered is given time to build and run before its shareholders judge you.
     const grace = founderGrace(state, id);
     return { management, challenger, winner: challenger > management && !grace ? 'challenger' : 'management', loyalty, publicVotes, playerChallenging: false, ...(grace ? { grace } : {}) };

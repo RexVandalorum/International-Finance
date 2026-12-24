@@ -75,6 +75,12 @@ import type { GaugeDay } from './gaugeDay';
 import { coalReceipts, haulsAtPfennig } from './coalRate';
 import { makeGood, type CrownAsk } from './crownStock';
 import { saleService, type SaleAnswer } from './theSale';
+import { ventureWorth } from './privateAge';
+import { canalLeaves } from './canalBill';
+import { houseDiscount, type HouseId } from './greatBanks';
+import { lightTrade, type LightGauge } from './lightRailways';
+import type { CartelAnswer } from './syndicate';
+import type { AbroadId, ConcessionAnswer } from './abroad';
 import { warService, type WarOrder } from './germanWars';
 import { generalRefuses, noteGeneral, type InquiryAnswer } from './boom';
 import { fundsTrack, seedGermany, type GermanyState } from './germany';
@@ -853,6 +859,10 @@ export interface RailNews {
   tab?: 'railroads' | 'construction' | 'industry' | 'politics' | 'markets';
   /** The road the item is about. */
   railroad?: string;
+  /** The works of yours the item is about, where its picture asks for an answer. */
+  works?: number;
+  /** The railroad abroad whose shares it offers you. */
+  abroad?: AbroadId;
   /** Day of the month it comes over the wire. */
   day?: number;
   /** Stable identity and dates for newly committed notices. Older saves lack these. */
@@ -890,7 +900,7 @@ export type PopId =
   | 'wedding' | 'birth' | 'mansion'
   | 'arrest' | 'warrant' | 'suit' | 'inquiry' | 'shot'
   | 'expelled' | 'exposed' | 'bribery' | 'fraud' | 'injunction' | 'verdict' | 'embezzled' | 'disaster' | 'strikebreakers' | 'sabotage' | 'diluted'
-  | 'crownBuy' | 'crownRuns' | 'stateOffer' | 'billBeaten' | 'mobilized' | 'charter' | 'charterLost' | 'election' | 'consolidated' | 'unconsolidated'
+  | 'crownBuy' | 'crownRuns' | 'stateOffer' | 'billBeaten' | 'mobilized' | 'syndicate' | 'bankLeaves' | 'abroad' | 'sultan' | 'charter' | 'charterLost' | 'election' | 'consolidated' | 'unconsolidated'
   | 'won' | 'lost' | 'cornered' | 'opened' | 'receiver' | 'wreck' | 'strike'
   | 'defected'
   | 'gaugeDay' | 'morgan'
@@ -1411,6 +1421,12 @@ export type RailAction =
   | { type: 'askCrown'; railroad: string; ask: CrownAsk }
   | { type: 'lasker'; answer: InquiryAnswer }
   | { type: 'answerSale'; railroad: string; answer: SaleAnswer }
+  | { type: 'cartel'; id: number; answer: CartelAnswer }
+  | { type: 'houseBank'; railroad: string; bank: HouseId | null }
+  | { type: 'buildLight'; city: string; miles: number; gauge: LightGauge }
+  | { type: 'sellLight'; id: number }
+  | { type: 'tradeAbroad'; id: AbroadId; face: number }
+  | { type: 'concession'; answer: ConcessionAnswer }
   | { type: 'coalRate'; railroad: string; on: boolean }
   | { type: 'warOrder'; railroad: string; order: WarOrder }
   | { type: 'upgrade'; railroad: string; from: string; to: string; kind: Upgrade; markup?: string; contractor?: string; mix?: PayMix }
@@ -1673,7 +1689,7 @@ export function bondInputs(state: RailGameState, railroad: string, amount: numbe
     buildingLeft: buildingLeft(state, railroad),
     constructionBonds: c.constructionBonds,
     crunch: state.creditCrunch > 0,
-    premium: c.controller === PLAYER ? notorietyPremium(state) * premiumTrait(state) + bondTrait(state) - treasurerDiscount(c) - federalBondDiscount(state) : 0,
+    premium: c.controller === PLAYER ? notorietyPremium(state) * premiumTrait(state) + bondTrait(state) - treasurerDiscount(c) - federalBondDiscount(state) - houseDiscount(state, railroad) : 0,
     room: charter === null ? bondRoom(c) : Math.max(bondRoom(c), charter - c.bonds),
     capital: c.shares * parOf(c),
     debt: c.bonds,
@@ -1772,7 +1788,7 @@ export function shortName(name: string): string {
 export function railNetWorth(state: RailGameState): number {
   let worth = state.cash - (state.marginLoan ?? 0) - (state.personalLoan ?? 0) - backersCapital(state) + possessionsValue(state);
   for (const [id, n] of Object.entries(state.holdings)) worth += n * (state.companies[id] ? markPrice(state.companies[id]!) : 0);
-  return worth + poolStakes(state) + schemeStakes(state) + exchangeWorth(state) + railShortsWorth(state) + loansOutWorth(state) + directorLoansOwed(state) + brokerWorth(state) + shellWorth(state) + industriesWorth(state) + shippingWorth(state) + bondsWorth(state) + lotsWorth(state) + holdingStockWorth(state);
+  return worth + poolStakes(state) + schemeStakes(state) + exchangeWorth(state) + railShortsWorth(state) + loansOutWorth(state) + directorLoansOwed(state) + brokerWorth(state) + shellWorth(state) + industriesWorth(state) + shippingWorth(state) + bondsWorth(state) + lotsWorth(state) + holdingStockWorth(state) + ventureWorth(state);
 }
 
 /** The gap between what the dealers bid for a share and what they ask, as a share of the price: half of it is paid on each side. */
@@ -1971,7 +1987,7 @@ function localInputs(state: RailGameState, world: World, plants: Record<string, 
       return Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, strikeEffect(c.strike) * (riot.has(id) ? RIOT_WORK : 1)]));
     })(),
     service: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, serviceFactor(c, state.month) * dilapidation(c.condition) * crossingService(state, id, network) * ruinService(state, id) * warService(state, id) * saleService(state, id)])),
-    boost: state.facilities?.length || state.press?.booms?.length || Object.keys(state.germany?.coal ?? {}).length ? Object.fromEntries(Object.keys(state.companies).map((id) => [id, pfennigs(state, id, boomed(worksBoost(state, network, id), pressBoost(state, id)))])) : undefined,
+    boost: state.facilities?.length || state.press?.booms?.length || Object.keys(state.germany?.coal ?? {}).length || state.germany?.light || state.germany?.canal ? Object.fromEntries(Object.keys(state.companies).map((id) => [id, newWays(state, network, id, pfennigs(state, id, boomed(worksBoost(state, network, id), pressBoost(state, id))))])) : undefined,
   };
 }
 
@@ -2212,6 +2228,15 @@ export function closeHalf(state: RailGameState, news: RailNews[]): void {
 /** Coal hauled at a pfennig brings less a ton, and in time many more tons (coalRate.ts). */
 function pfennigs(state: RailGameState, id: string, boost: Partial<Record<RevenueSource, number>>): Partial<Record<RevenueSource, number>> {
   return haulsAtPfennig(state, id) ? { ...boost, coal: (boost.coal ?? 1) * coalReceipts(state, id) } : boost;
+}
+
+/** Light railways bring a road the trade of the villages behind its stations, and a canal beside it takes some of its coal and grain. */
+function newWays(state: RailGameState, network: Network, id: string, boost: Partial<Record<RevenueSource, number>>): Partial<Record<RevenueSource, number>> {
+  const light = state.germany?.light ? lightTrade(state, network, id) : 1;
+  const left = canalLeaves(state, network, id);
+  if (light === 1 && !left) return boost;
+  const all = boomed(boost, light);
+  return left ? { ...all, coal: (all.coal ?? 1) * left.coal, grain: (all.grain ?? 1) * left.grain } : all;
 }
 
 /** A newspaper boom lifts every kind of traffic on the road, on top of what its works bring. */

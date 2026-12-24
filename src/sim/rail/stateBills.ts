@@ -1,6 +1,7 @@
 import { priced } from './prices';
 import type { Rng } from '../rng';
 import { eraOf, isGermany, isMania, nationOf, onEra, refill } from './era';
+import { canalBeaten, canalPassed, canalWanted } from './canalBill';
 import { BILL_CHAMBER, CHAMBER_FROM, GERMAN_BILL_DATES, GERMAN_LAW_TITLES, GERMAN_STATE_BILLS, JUNKER_PURCHASE, JUNKER_SWAY, LORDS_AGAINST, LORDS_FOR, LORDS_FROM } from './germanBills';
 import { applyBillMove, billMoveProblem, SUNSET_MONTHS, type BillTrack, type FederalMove } from './federal';
 import { GAINS, hasGain, influence, playerStates } from './lobbying';
@@ -23,7 +24,7 @@ import { agendaOn, control, divided, houseOf } from './parties';
 // add one of their own. You can also have a friendly member bring in a bill
 // of yours, or move to repeal a law you dislike.
 
-export type StateBillId = 'aidAct' | 'rightOfWay' | 'incorporation' | 'railTax' | 'stockLaw' | 'antiPass' | 'roadTax' | 'roadRates' | 'consolidation' | 'taxToBudget' | 'purchase';
+export type StateBillId = 'aidAct' | 'rightOfWay' | 'incorporation' | 'railTax' | 'stockLaw' | 'antiPass' | 'roadTax' | 'roadRates' | 'consolidation' | 'taxToBudget' | 'purchase' | 'canal';
 /** Laws a rival baron gets passed against one road of yours. */
 export type RoadLawKind = 'roadTax' | 'roadRates';
 /** Laws that stand until repealed (or until a sunset clause runs out). The good ones that lapse on their own live where they always did. */
@@ -99,6 +100,7 @@ const COMMON_BILLS: Record<StateBillId, StateBillSpec> = {
   // Prussia's alone (germanBills.ts).
   taxToBudget: GERMAN_STATE_BILLS.taxToBudget!,
   purchase: GERMAN_STATE_BILLS.purchase!,
+  canal: GERMAN_STATE_BILLS.canal!,
 };
 
 /** The bills as they read where this game is played. */
@@ -268,6 +270,7 @@ export function billApplies(state: RailGameState, st: string, id: StateBillId): 
     case 'roadTax':
     case 'roadRates':
     case 'purchase':
+    case 'canal':
     case 'consolidation': return false;
     default: return !hasLaw(state, st, id);
   }
@@ -443,6 +446,9 @@ function pass(state: RailGameState, b: StateBill, news: RailNews[]): void {
     case 'purchase':
       salePassed(state, b, news);
       return;
+    case 'canal':
+      canalPassed(state, news);
+      return;
     default:
       ((state.stateLaws ??= {})[st] ??= {})[b.id] = b.amended && !STATE_BILLS[b.id].good ? SUNSET_MONTHS : -1;
   }
@@ -567,6 +573,7 @@ export function stateBillsMonth(state: RailGameState, rng: Rng, news: RailNews[]
     }
     else if (b.merger) refuseConsolidation(state, b, `${cap(theHouse(b.body))} refuses its consent to ${b.merger.title.toLowerCase()}. The roads stay as they were.`, news);
     else if (b.id === 'purchase') saleBeaten(state, news);
+    else if (b.id === 'canal') canalBeaten(state, news);
     else news.push({ kind: 'politics', text: `${billTitle(b)} fails in ${theHouse(b.body)}.` });
   }
   sb.open = sb.open.filter((x) => x.monthsLeft > 0);
@@ -576,11 +583,11 @@ export function stateBillsMonth(state: RailGameState, rng: Rng, news: RailNews[]
 function datedBills(state: RailGameState, sb: StateBills, news: RailNews[]): void {
   if (!isGermany(state.scenarioId) || (state.sandbox && state.sandbox.history === false)) return;
   for (const d of GERMAN_BILL_DATES) {
-    if (state.year - (state.sandbox?.shift ?? 0) !== d.at[0] || state.month !== d.at[1] || !billApplies(state, BILL_CHAMBER, d.id)) continue;
+    if (state.year - (state.sandbox?.shift ?? 0) !== d.at[0] || state.month !== d.at[1] || !(d.id === 'canal' ? canalWanted(state) : billApplies(state, BILL_CHAMBER, d.id))) continue;
     // The ministry's bill goes to the head of the day's business.
     sb.open = sb.open.filter((b) => b.body !== BILL_CHAMBER);
     sb.open.push({ id: d.id, body: BILL_CHAMBER, monthsLeft: d.months, support: Math.max(-0.9, Math.min(0.9, d.support + effectiveMood(state, BILL_CHAMBER) * 0.15 * (STATE_BILLS[d.id].good ? 1 : -1))) });
-    news.push({ kind: 'politics', text: `${d.id === 'railTax' ? 'Von der Heydt lays the railroad tax before' : 'The liberals bring a bill to put the railroad tax in the budget before'} ${theHouse(BILL_CHAMBER)}. ${STATE_BILLS[d.id].blurb} It comes to a vote in ${d.months} months.` });
+    news.push({ kind: 'politics', text: `${d.brings} ${theHouse(BILL_CHAMBER)}. ${d.blurb ?? STATE_BILLS[d.id].blurb} It comes to a vote in ${d.months} months.` });
   }
 }
 

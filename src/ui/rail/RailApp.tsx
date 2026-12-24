@@ -572,7 +572,7 @@ export function RailApp() {
   const pickingSite = drawer === 'industry' && picksSite(game, industryPick);
   const onMapSelect = (s: Selection) => {
     if (picking && s?.kind === 'city') setPick(pickCity({ ...pick, road }, s.id));
-    else if (pickingSite && s?.kind === 'city') setIndustryPick({ ...industryPick, company: 'new', city: s.id });
+    else if (pickingSite && s?.kind === 'city') setIndustryPick({ ...industryPick, company: industryPick.company === 'light' ? 'light' : 'new', city: s.id });
     else select(s);
   };
 

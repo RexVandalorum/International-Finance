@@ -1,4 +1,5 @@
 import { purchaseLean } from './theSale';
+import { canalLean } from './canalBill';
 import { HOUSE_SIZE, PARTY_RECORD, CONGRESS_BLACK } from './partyRecord';
 import { CONGRESS, LEGISLATURES } from './politics';
 import { campaignLift } from './elections';
@@ -333,6 +334,7 @@ export function agendaOn(state: RailGameState, body: string, id: StateBillId, re
     case 'incorporation': a = leanOn(state, body, 'corp'); break;
     case 'consolidation': a = (leanOn(state, body, 'rail') - leanOn(state, body, 'reg')) / 2; break;
     case 'purchase': a = purchaseLean(state); break;
+    case 'canal': a = canalLean(state); break;
     default: a = leanOn(state, body, 'reg');
   }
   return repeal ? -a : a;

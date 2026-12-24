@@ -30,6 +30,7 @@ import { cycleMonth } from './cycle';
 import { autoSplits, callBoards, closeMeetings, openMeetings, seatDirectors } from './board';
 import { loanMonth } from './loans';
 import { milestoneNews } from './ending';
+import { lastMonth, privateAgeMonth } from './privateAge';
 import { streetMonth } from './street';
 import { prospectsMonth } from './prospects';
 import { personalMonth } from './personal';
@@ -116,7 +117,7 @@ import { roadUse } from './worksFinance';
 import { yearlyPriceChange } from './prices';
 import { nationOf } from './era';
 import { shockNews } from './marketShocks';
-import { YEARLY_RATE_DRIFT, YEARLY_COST_DRIFT, RATE_SQUEEZE, worldOf, getRailScenario, type RailNews, type NewsFrom, sentBy, stampDays, type RailGameState, bondsMonth, railNetWorth, fillPrice, roadDelays, operate, closeHalf, movePrices, moveConditions, rivalDoubling, plantNews, buildLines, accrueConstructionDay, checkSolvency, advance, endYearOf, roadNames, seasonNews } from './railGame';
+import { YEARLY_RATE_DRIFT, YEARLY_COST_DRIFT, RATE_SQUEEZE, worldOf, getRailScenario, type RailNews, type NewsFrom, sentBy, stampDays, type RailGameState, bondsMonth, railNetWorth, fillPrice, roadDelays, operate, closeHalf, movePrices, moveConditions, rivalDoubling, plantNews, buildLines, accrueConstructionDay, checkSolvency, advance, roadNames, seasonNews } from './railGame';
 
 /** What a stage of the month works on. */
 export interface MonthWork {
@@ -224,6 +225,7 @@ export const MONTH_STAGES: readonly MonthStage[] = [
   { name: 'baronMergers', run: ({ next, news }) => baronMergersMonth(next, news) },
   { name: 'rivals', run: ({ next, rng, news }) => rivalsMonth(next, rng, news, baronBuys(next)) },
   { name: 'germany', run: ({ next, news }) => germanyMonth(next, news), book: 'Mergers and foreclosures' },
+  { name: 'privateAge', run: ({ next, news }) => privateAgeMonth(next, news), book: 'Light railways and shares abroad' },
   { name: 'mineralRoads', run: ({ next, news }) => mineralRoadsMonth(next, news) },
   { name: 'holdings', run: ({ next, news }) => holdingsMonth(next, news), book: 'Holding company shares' },
   { name: 'morgan', run: ({ next, news }) => morganMonth(next, news), book: 'Morgan\'s assessments' },
@@ -372,7 +374,7 @@ export function endTurn(state: RailGameState): RailGameState {
   const closingCount = news.length;
   if (next.finished) {
     // Ruined this month: the game ends where it stands.
-  } else if (next.shot || (!next.continued && next.year === endYearOf(next) && next.month === 12)) {
+  } else if (next.shot || lastMonth(next)) {
     next.finished = true;
   } else {
     advance(next);

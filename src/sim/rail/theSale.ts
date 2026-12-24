@@ -101,7 +101,7 @@ const TOWARD = 0.4;
 const STAKED = 0.5;
 
 /** Each party's stand on the purchase, from the votes of 1879 and after. */
-const STANDS: Record<string, number> = { dKO: 0.9, dFK: 0.9, dNL: 0.45, dZE: -0.7, dFP: -0.9, dLU: -0.6, dFR: -0.9, dPO: -0.3, dDA: -0.3, dUN: 0.1 };
+const STANDS: Record<string, number> = { dKO: 0.9, dFK: 0.9, dNL: 0.45, dZE: -0.7, dFP: -0.9, dLU: -0.6, dFR: -0.9, dFV: -0.6, dVP: -0.9, dPV: -0.9, dSD: 0.3, dPO: -0.3, dDA: -0.3, dUN: 0.1 };
 
 const shortOf = (state: RailGameState, id: string) => worldOf(state).network.railroads.get(id)?.short ?? id;
 const listed = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and the ${xs.at(-1)}` : xs[0] ?? '');
@@ -326,7 +326,17 @@ export function saleVerdict(state: RailGameState): { now: number; then: number; 
   return { now: priv, then: s.miles, lasts: priv * 2 > s.miles };
 }
 
-const SUMMING_UP = no([1889, 12]);
+/** The month the question is settled, one way or the other: no letters go out after it. */
+export const SETTLED = no([1889, 12]);
+
+/** The matter rests. Letters still out lapse, and where the private railroads have lasted the state's lines give up working round them. Mutates the state. */
+function rest(state: RailGameState, s: Sale): void {
+  s.offers = {};
+  delete s.bill;
+  delete s.laid;
+  delete s.until;
+  if (Object.keys(s.refused).length && saleVerdict(state)!.lasts) s.refused = {};
+}
 
 /** The purchase, by the month. Mutates the state. */
 export function saleMonth(state: RailGameState, news: RailNews[]): void {
@@ -334,6 +344,10 @@ export function saleMonth(state: RailGameState, news: RailNews[]): void {
   const now = germanNow(state);
   if (now < no(WAVES[0]!.letters)) return;
   const g = germanyOf(state);
+  if (now > SETTLED) {
+    if (g.sale) rest(state, g.sale);
+    return;
+  }
   const s = (g.sale ??= { miles: prussianMiles(state).priv, wave: 0, beaten: 0, offers: {}, refused: {}, sold: [] });
   if (s.bill === undefined && (s.until === undefined || now >= s.until)) writeLetters(state, s, news);
   else if (s.bill !== undefined && !s.laid && now >= s.bill) layBill(state, s, news);
@@ -346,13 +360,13 @@ export function saleMonth(state: RailGameState, news: RailNews[]): void {
     if (blocks(state, id) && o.answer !== 'take') continue;
     c.price = Math.max(2, Math.round((c.price + TOWARD * (o.pct * parOf(c) * 0.98 - c.price)) * 8) / 8);
   }
-  if (now === SUMMING_UP && !g.done.includes('sale-end')) {
+  if (now === SETTLED && !g.done.includes('sale-end')) {
     g.done.push('sale-end');
     const v = saleVerdict(state)!;
     news.push({
       kind: 'politics',
       text: v.lasts
-        ? `The year ends with ${v.now.toLocaleString('en-US')} miles of private railroad in Prussia, of the ${v.then.toLocaleString('en-US')} there were ten years ago. Maybach has asked for his pension. The private railroads have lasted, and Germany will go into the new century with them.`
+        ? `The year ends with ${v.now.toLocaleString('en-US')} miles of private railroad in Prussia, of the ${v.then.toLocaleString('en-US')} there were ten years ago. Maybach has asked for his pension. The private railroads have lasted, and Germany will go into the new century with them. There is money looking for work, and more doors open to it than there were.`
         : `The year ends with ${v.now.toLocaleString('en-US')} miles of private railroad left in Prussia, of the ${v.then.toLocaleString('en-US')} there were ten years ago. The Prussian state is the greatest railroad company in the world, and the age of the railroad kings is over in Germany.`,
     });
   }
@@ -397,6 +411,6 @@ export function germanGoals(state: RailGameState): { label: string; value: strin
   return [
     { label: 'From the Rhine to the Russian border', value: way ? `Yes, from ${name(way.from)} to ${name(way.to)}` : 'Not yet', tip: `Control an unbroken line of your own roads, and the roads they lease, from a town on the Rhine to ${RUSSIA.map(name).join(', ').replace(/, ([^,]*)$/, ' or $1')}.` },
     { label: 'The best price', value: yours ? (yours.pct >= best ? `Yes, ${at(yours)}` : `No, ${at(yours)}, and another road got ${Math.round(best * 100)}`) : 'You have sold nothing to the state', tip: 'Sell a road of yours to the Prussian state for more, against the par of its shares, than any other road gets.' },
-    { label: 'Private railroads forever', value: !v ? 'Not yet tested' : v.lasts ? (runs ? `${state.finished ? 'Yes' : 'So far'}, with ${v.now.toLocaleString('en-US')} private miles, against ${v.then.toLocaleString('en-US')} in 1879` : 'They last, but you run none of them') : `No, ${v.now.toLocaleString('en-US')} of ${v.then.toLocaleString('en-US')} miles are left`, tip: 'Keep more than half of Prussia\'s private miles of 1879 out of the state\'s hands to the end of 1889, and run one of its private railroads yourself.' },
+    { label: 'Private railroads forever', value: !v ? 'Not yet tested' : v.lasts ? (runs ? `${state.finished ? 'Yes' : 'So far'}, with ${v.now.toLocaleString('en-US')} private miles, against ${v.then.toLocaleString('en-US')} in 1879` : 'They last, but you run none of them') : `No, ${v.now.toLocaleString('en-US')} of ${v.then.toLocaleString('en-US')} miles are left`, tip: 'Keep more than half of Prussia\'s private miles of 1879 out of the state\'s hands to the end of 1889, and run one of its private railroads yourself when the war comes in August 1914.' },
   ];
 }

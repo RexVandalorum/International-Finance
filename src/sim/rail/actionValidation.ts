@@ -59,6 +59,9 @@ export function validAction(action: RailAction): boolean {
     case 'buy': case 'sell': case 'shortRail': case 'coverRail': case 'issueStock': case 'buyIn': case 'resellTreasury': case 'shellSell': case 'spinOff':
       return shares(action.shares);
     case 'tradeBogus': return count(action.id) && shares(action.shares) && (action.side === 'buy' || action.side === 'sell');
+    case 'cartel': case 'sellLight': return count(action.id);
+    case 'buildLight': return shares(action.miles);
+    case 'tradeAbroad': return integer(action.face) && action.face !== 0;
     case 'tradeAsset': return integer(action.lots) && action.lots !== 0;
     case 'sellShort': case 'coverShort': return shares(action.lots);
     case 'takeLoan': case 'repayLoan': case 'repayMargin': case 'brokerDeposit': case 'brokerWithdraw': case 'issueBonds': case 'buyLots':

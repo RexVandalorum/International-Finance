@@ -6,6 +6,11 @@ import { isGermany } from './era';
 import { crownStockMonth, seatCrown, type Guarantee } from './crownStock';
 import { coalMonth } from './coalRate';
 import { saleMonth, type Sale } from './theSale';
+import type { Abroad } from './abroad';
+import type { Canal } from './canalBill';
+import type { HouseBank } from './greatBanks';
+import type { LightRailway } from './lightRailways';
+import type { Cartel, CartelId } from './syndicate';
 import { boomMonth, type GeneralPaper, type Inquiry } from './boom';
 import { unionMonth } from './germanUnion';
 import { warsMonth, type GermanWar } from './germanWars';
@@ -45,6 +50,18 @@ export interface GermanyState {
   sale?: Sale;
   /** The war in hand, or the one now looked for (germanWars.ts). */
   war?: GermanWar;
+  /** The coal and steel syndicates your works belong to (syndicate.ts). */
+  cartels?: Partial<Record<CartelId, Cartel>>;
+  /** The house bank of each road of yours that has one, and the month before which no bank will take up a road again (greatBanks.ts). */
+  houses?: Record<string, HouseBank>;
+  bankRest?: Record<string, number>;
+  /** Your light railways (lightRailways.ts), and the number of the last. */
+  light?: LightRailway[];
+  nextLight?: number;
+  /** Your shares in railroads abroad (abroad.ts). */
+  abroad?: Abroad;
+  /** The Midland Canal, once the chamber has voted it (canalBill.ts). */
+  canal?: Canal;
 }
 
 /** The part of a share paid down when it is signed for. */

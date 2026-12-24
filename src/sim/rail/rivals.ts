@@ -1,5 +1,6 @@
 import { buildingMood, creditFollowsEarnings, rivalTerms, tightness, TOO_DEAR } from './credit';
 import { firstLineToCome, germanNow, willOpen } from './germany';
+import { peaceWith } from './greatBanks';
 import { GENERAL_TO, generalRefuses } from './boom';
 import { reviewChance, strategicBuy, type StrategicReview } from './strategicTrades';
 import { trackPrice } from './railPrice';
@@ -188,6 +189,8 @@ export function rivalsMonth(state: RailGameState, rng: Rng, news: RailNews[], bu
 function comingsAndGoings(state: RailGameState, scenario: RailScenario, news: RailNews[]): void {
   for (const b of scenario.barons) {
     if (state.playingAs === b.id) continue;
+    // A game begun before he was thought of has put no money by for him.
+    if (b.cash && baronActive(state, b)) state.baronCash[b.id] ??= b.cash;
     if (b.arrives === state.year && state.month === (b.arrivesMonth ?? 1) && !b.heirOf) {
       const took = b.debut ? debut(state, b, news) : null;
       if (took !== false) news.push({ kind: 'rivals', text: b.arrivesText ? `${b.arrivesText} ${aimsSaid(state, b)}`.trim() : `${b.name} arrives ${inNation(state.scenarioId, 'on Wall Street', 'in Capel Court', 'on the Exchange')}${took ? ` and buys control of the ${took}` : ''}. ${aimsSaid(state, b)}`.trim() });
@@ -237,9 +240,11 @@ function debut(state: RailGameState, b: Baron, news: RailNews[]): string | false
   const open = Object.entries(state.companies).filter(([id, c]) => c.controller === BOARD && c.receivership === 0 && (network.railroads.get(id)?.segments.length ?? 0) > 0);
   if (b.debut === 'takeover' && open.length) {
     const own = open.filter(([id]) => network.railroads.get(id)?.baron === b.id);
-    const pool = own.length ? own : open;
-    const [id, c] = pool[Math.floor(hash(`${state.seed}|debut|${b.id}`) * pool.length)]!;
     const cash = state.baronCash[b.id] ?? 0;
+    // A man of history buys the road he came for, where he can pay for it.
+    const aim = state.sandbox ? undefined : b.aims?.targets?.map((t) => open.find(([id, c]) => id === t && c.shares * DEBUT_STAKE * c.price <= cash * 0.8)).find((x) => x);
+    const pool = aim ? [aim] : own.length ? own : open;
+    const [id, c] = pool[Math.floor(hash(`${state.seed}|debut|${b.id}`) * pool.length)]!;
     const want = Math.round(c.shares * DEBUT_STAKE);
     const n = Math.max(0, Math.min(want, Math.floor((cash * 0.8) / Math.max(1, c.price))));
     c.stakes[b.id] = (c.stakes[b.id] ?? 0) + n;
@@ -421,7 +426,7 @@ export function raid(state: RailGameState, scenario: RailScenario, rng: Rng, new
       r.months += 1;
       if (account) account.aged = true;
     }
-    if (!c || c.controller === b.id || c.receivership > 0 || r.months > 48) {
+    if (!c || c.controller === b.id || c.receivership > 0 || r.months > 48 || peaceWith(state, b.id, r.target)) {
       delete state.raids[b.id];
       continue;
     }
@@ -482,6 +487,7 @@ function chooseTarget(state: RailGameState, b: Baron, network: Network): string 
     const preferred = b.aims!.targets?.indexOf(id) ?? -1;
     const connects = rr.segments.some((s) => reach.has(s.from) || reach.has(s.to));
     if (preferred < 0 && !connects) continue;
+    if (peaceWith(state, b.id, id)) continue;
     const need = Math.max(0, c.shares * 0.4 - (c.stakes[b.id] ?? 0)) * c.price;
     if (need > cash * 1.5 || need <= 0) continue;
     const net = trailing(c.results).net;

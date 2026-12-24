@@ -92,6 +92,8 @@ const GERMAN: Record<TechPart, Generation[]> = {
     { year: 1870, rating: 3.8, name: 'Heavy six-coupled goods engines', blurb: 'Steel tires and thirty-five tons. The pattern that will become the Prussian standard.' },
     { year: 1880, rating: 4.3, name: 'Prussian standard engines', blurb: 'One set of drawings for every works in the kingdom.' },
     { year: 1893, rating: 5, name: 'Compound and eight-coupled engines', blurb: 'The steam is used twice, and eight wheels pull a coal train a kilometer long.' },
+    { year: 1902, rating: 5.25, name: 'Garbe\'s superheated engines', blurb: 'Dr. Schmidt of Kassel heats the steam again before it is used, and it does a fifth more work for the same coal.' },
+    { year: 1908, rating: 5.5, name: 'The P 8 and the ten-coupled goods engine', blurb: 'Two engines for every job there is, by the thousand. The passenger one will outlast three governments.' },
   ],
   cars: [
     { year: 1835, rating: 1.4, name: 'Coach bodies and open trucks', blurb: 'Three classes, and the third has no roof.' },
@@ -101,6 +103,7 @@ const GERMAN: Record<TechPart, Generation[]> = {
     { year: 1867, rating: 3.4, name: 'Steel-wheeled wagons', blurb: 'Cast steel wheels that do not burst in a frost, and brakes on every fourth wagon.' },
     { year: 1880, rating: 4.2, name: 'Standard wagons and continuous brakes', blurb: 'One pattern of wagon for the whole kingdom, and a brake the engineman works for the whole train.' },
     { year: 1892, rating: 5, name: 'Corridor trains and twenty-ton wagons', blurb: 'Bogie coaches joined end to end for the expresses, and coal in wagons of twenty tons.' },
+    { year: 1909, rating: 5.5, name: 'Pool wagons and steel coaches', blurb: 'Every goods wagon in Germany belongs to one pool and goes home when it likes. Expresses have steel sides and electric light.' },
   ],
   shops: [
     { year: 1835, rating: 1.4, name: 'Engine sheds and water cranes', blurb: 'A shed at each end, coke and water between, and a man on a tower with a basket to signal with.' },
@@ -110,6 +113,7 @@ const GERMAN: Record<TechPart, Generation[]> = {
     { year: 1866, rating: 3.4, name: 'Marshaling yards and coal stages', blurb: 'Yards where a train is broken up and made again down a slope, with no engine at all.' },
     { year: 1873, rating: 4, name: 'Siemens block and interlocking', blurb: 'No train may enter a section until the last has left it, and no signal can say otherwise.' },
     { year: 1888, rating: 5, name: 'Electric light and great yards', blurb: 'Yards that work all night, and shops run to a single book of rules.' },
+    { year: 1906, rating: 5.5, name: 'Terminal stations and gravity yards', blurb: 'Hamburg\'s one great hall in place of four, and yards on a slope that sort four thousand wagons in a day.' },
   ],
 };
 
@@ -210,12 +214,12 @@ function along(points: [number, number][], r: number): number {
 // Trains of the 1840s carried a hundred tons or so; a heavy American of 1865
 // pulled four or five hundred; a Consolidation on steel rail nearly twice that.
 // Track capacity in operations.ts is set for the plant a typical road ran in 1865, rated 2.85.
-const CAPACITY_CURVE: [number, number][] = [[1, 0.2], [2, 0.42], [2.7, 0.95], [2.85, 1], [3, 1.05], [4, 1.5], [5, 2]];
+const CAPACITY_CURVE: [number, number][] = [[1, 0.2], [2, 0.42], [2.7, 0.95], [2.85, 1], [3, 1.05], [4, 1.5], [5, 2], [5.5, 2.25]];
 // Miles a road works its trains economically before engines must be changed,
 // coaled and watered at every station: forty or fifty on the first English
 // lines; by 1865 shops at the division points and the telegraph let a road
 // work a through train four or five hundred miles.
-const RANGE_CURVE: [number, number][] = [[1, 25], [2, 60], [2.5, 150], [2.85, 500], [4, 700], [5, 1000]];
+const RANGE_CURVE: [number, number][] = [[1, 25], [2, 60], [2.5, 150], [2.85, 500], [4, 700], [5, 1000], [5.5, 1100]];
 
 /** What a division carries against the 1865 standard, from the engines, cars and shops. */
 export function capacityFactor(tech: Tech, rails: number): number {

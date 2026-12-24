@@ -120,6 +120,30 @@ export const GERMAN_WITH: Record<string, { call: string; entries: Entry[] }> = {
   adolph: { call: 'Adolph Hansemann', entries: [
     { text: 'Spent an hour with $ at the Discount Company. He said eleven words, and nine of them were numbers.' },
   ] },
+  kirdorf: { call: 'Emil Kirdorf', entries: [
+    { text: 'Went down a pit at Gelsenkirchen with $. He counted the men aloud, and the lamps, and found one lamp too many.' },
+    { text: 'Dined with $ and nine other mine owners. They agreed on the price of coal before the soup, and on nothing afterward.', standing: 0.2 },
+  ] },
+  thyssen: { call: 'August Thyssen', entries: [
+    { text: 'Met $ in a third-class carriage at Duisburg, eating sausage from a tin. He said that he was saving to buy the line.' },
+    { text: 'Walked round the works at Bruckhausen with $, who asked you what was new and did not wait to be told.' },
+  ] },
+  siemens: { call: 'Georg von Siemens', entries: [
+    { text: 'Called on $ at the Deutsche Bank. He could not find his hat, your letter or the contract, and knew all the figures by heart.' },
+    { text: 'Heard $ on Anatolia for two hours after dinner. By the cigars you were halfway to Basra.', standing: 0.3 },
+  ] },
+  gwinner: { call: 'Arthur von Gwinner', entries: [
+    { text: 'Was shown $\'s minerals, eleven cabinets of them, each with a label in his own hand and the price he had paid.', standing: 0.2 },
+    { text: 'Took luncheon with $, who had a telegram from Constantinople under his napkin and said that it was from his tailor.' },
+  ] },
+  stinnes: { call: 'Hugo Stinnes', entries: [
+    { text: 'Sat next to $ on the Rhine steamer. He was taken for a commercial traveler twice, and seemed pleased.' },
+    { text: 'Was offered a coal mine by $ between two stations, and a half share in a steamer by the third.' },
+  ] },
+  furstenberg: { call: 'Carl Fürstenberg', entries: [
+    { text: 'Traveled to Hamburg with $. A man asked him for the upper berth in his sleeping car, and he said that he would sleep on it.', standing: 0.3 },
+    { text: 'Heard three new things from $ at the Exchange. By noon everybody was saying them, and two people were saying them about you.', standing: 0.2 },
+  ] },
 };
 
 export const GERMAN_ALONE: Entry[] = [

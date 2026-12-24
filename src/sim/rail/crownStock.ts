@@ -152,7 +152,7 @@ function yearly(state: RailGameState, news: RailNews[]): void {
     if (x.year > 0) {
       // The first years of a new line are not held against it.
       if (state.year - x.since > NEW_LINE_YEARS) x.calls += 1;
-      if (mine) news.push({ kind: 'politics', railroad: id, text: `The Crown paid ${coin(x.year)} last year to keep the ${shortOf(state, id)}'s dividend at three and a half per cent. ${x.calls === 0 ? 'It does not count the first years of a new line.' : x.calls >= PATIENCE_YEARS ? 'That is the third year running.' : x.calls === PATIENCE_YEARS - 1 ? 'That is two years running. After a third, the ministry may put its own men in to run the road.' : 'Three such years running, and the ministry may put its own men in to run the road.'}` });
+      if (mine) news.push({ kind: 'politics', railroad: id, text: `The Crown paid ${coin(x.year)} last year to keep the ${shortOf(state, id)}'s dividend at three and a half percent. ${x.calls === 0 ? 'It does not count the first years of a new line.' : x.calls >= PATIENCE_YEARS ? 'That is the third year running.' : x.calls === PATIENCE_YEARS - 1 ? 'That is two years running. After a third, the ministry may put its own men in to run the road.' : 'Three such years running, and the ministry may put its own men in to run the road.'}` });
       // With history kept, the other roads go under management on their own dates.
       if (x.calls >= PATIENCE_YEARS && !c.managed && (mine || !historyOn(state))) manage(state, id, news);
     } else {
@@ -163,7 +163,7 @@ function yearly(state: RailGameState, news: RailNews[]): void {
         const back = Math.min(Math.round(over * SHARE_BACK), c.guaranteed ? Infinity : x.advanced);
         c.treasury -= back;
         x.advanced = Math.max(0, x.advanced - back);
-        if (mine && back > 0) news.push({ kind: 'politics', railroad: id, text: `The ${shortOf(state, id)} earned more than five per cent on its shares, and pays the Crown a third of the rest, ${coin(back)}.` });
+        if (mine && back > 0) news.push({ kind: 'politics', railroad: id, text: `The ${shortOf(state, id)} earned more than five percent on its shares, and pays the Crown a third of the rest, ${coin(back)}.` });
       }
     }
     x.year = 0;
@@ -309,7 +309,7 @@ export function askCrown(state: RailGameState, id: string, ask: CrownAsk, news: 
     c.stakes[CROWN] = (c.stakes[CROWN] ?? 0) + n;
     c.treasury += face;
     guarantee(state, id);
-    news.push({ kind: 'politics', railroad: id, text: `The Crown guarantees three and a half per cent on every share of the ${short}${n > 0 ? `, and takes ${n.toLocaleString('en-US')} new shares at par, which puts ${coin(face)} in the treasury` : ''}. It will vote its shares, and hold the road to the tariff.` });
+    news.push({ kind: 'politics', railroad: id, text: `The Crown guarantees three and a half percent on every share of the ${short}${n > 0 ? `, and takes ${n.toLocaleString('en-US')} new shares at par, which puts ${coin(face)} in the treasury` : ''}. It will vote its shares, and hold the road to the tariff.` });
     return;
   }
   if (ask === 'shares') {

@@ -97,6 +97,12 @@ export const BARON_TRAITS: Record<string, TraitId[]> = {
   bleichroder: ['banker', 'secretive'],
   strousberg: ['builder', 'showman'],
   adolph: ['banker', 'politician'],
+  kirdorf: ['ruthless', 'litigious'],
+  thyssen: ['pennyPincher', 'builder'],
+  siemens: ['banker', 'builder'],
+  gwinner: ['banker', 'politician'],
+  stinnes: ['speculator', 'secretive'],
+  furstenberg: ['banker', 'showman'],
 };
 
 export function hasTrait(state: RailGameState, t: TraitId): boolean {

@@ -104,6 +104,76 @@ export const GERMAN_BIOGRAPHIES: Biography[] = [
     accomplishments: ['Made the Disconto-Gesellschaft the largest private bank in Germany', 'Led the Prussia Consortium', 'Raised the money for the Saint Gotthard tunnel'],
     scandals: ['His New Guinea Company ran a colony as a business, and its plantation laborers died in great numbers'],
   },
+  {
+    id: 'siemens', scenario: S,
+    born: '21 October 1839, Torgau', died: '23 October 1901, Berlin',
+    roads: ['Anatolian', 'Northern Pacific'],
+    paragraphs: [
+      'A young lawyer in the Prussian service, Georg Siemens was sent to Tehran in 1868 to get his cousin Werner a telegraph line to India, and got it. Two years later he was made a director of the new Deutsche Bank. He was thirty, and said himself that he knew nothing about banking.',
+      'The bank was meant to finance trade abroad. He gave it small depositors as well, which the old houses thought undignified, and by 1900 it was the largest in Germany. He sold Germans the bonds of the Northern Pacific, and had to go and rescue them when it failed in 1893.',
+      'In 1888 he took the Sultan\'s concession for a railroad to Angora, against the advice of nearly everybody and without much help from Bismarck. It was finished four years later. The line to Konya followed, and he spent his last years on the one to Baghdad. He sat in the Reichstag on and off, as a liberal and a free trader.',
+    ],
+    accomplishments: ['Built the Deutsche Bank from 1870 to 1900', 'Opened the Anatolian Railway to Angora in 1892 and Konya in 1896', 'Helped to found the electrical industry in Berlin'],
+    scandals: ['Thousands of German savers had bought the Northern Pacific on his word'],
+  },
+  {
+    id: 'gwinner', scenario: S,
+    born: '6 April 1856, Frankfurt', died: '29 December 1931, Berlin',
+    roads: ['Baghdad', 'Anatolian'],
+    paragraphs: [
+      'His father was the friend, lawyer and first biographer of the philosopher Schopenhauer. The son learned banking in Frankfurt, London and Madrid, and came to the Deutsche Bank in 1894. The Anatolian railroad was put in his care, and when Siemens died he had the Baghdad line as well.',
+      'He got the concession in 1903 and spent eleven years looking for the money and for a way past the English, the French and the Russians. By June 1914 he had settled with all three. The tunnels through the Amanus and the Taurus were not finished. The line reached Baghdad in 1940, when neither the Sultan nor the Emperor was there to see it.',
+    ],
+    accomplishments: ['Signed the Baghdad concession in 1903', 'Bought into Romanian oil for the Deutsche Bank', 'Left one of the great private collections of minerals'],
+    scandals: ['Critics in the Reichstag asked for years why German savings were building railroads in Turkey'],
+  },
+  {
+    id: 'kirdorf', scenario: S,
+    born: '8 April 1847, Mettmann', died: '13 July 1938, Mülheim an der Ruhr',
+    roads: ['The coal lines of the Ruhr'],
+    paragraphs: [
+      'The family weaving mill failed when he was a young man, and Kirdorf went to work as a bookkeeper. In 1873 he became commercial director of the new Gelsenkirchen Mining Company, and he stayed for more than fifty years. By 1904 it was the largest coal company in Europe.',
+      'He believed that the Ruhr was ruined by its own competition, and argued for one selling office until in 1893 there was one. He was in its chair until 1913. He would not speak with a trade union, in the strikes of 1889, 1905 and 1912 or at any other time, and said that a mine owner was master in his own house.',
+      'He hated the republic that came after 1918, and in 1927 he joined Hitler\'s party and introduced him to other owners. He left it a year later over its attacks on the syndicate, and went back when it was in power.',
+    ],
+    accomplishments: ['Led the Gelsenkirchen Mining Company from 1873 to 1926', 'Founded the Rhenish-Westphalian Coal Syndicate in 1893'],
+    scandals: ['Refused to meet a delegation of his own miners in 1905', 'Lent Hitler his name and his friends when few men of business would'],
+  },
+  {
+    id: 'thyssen', scenario: S,
+    born: '17 May 1842, Eschweiler', died: '4 April 1926, Landsberg Castle, near Kettwig',
+    roads: ['His own works lines and his own Rhine harbor'],
+    paragraphs: [
+      'A small-town banker\'s son, Thyssen started a strip mill at Mülheim in 1871 with seventy men. From 1883 he bought up the shares of a colliery called the German Emperor, at Hamborn, until he had them all. In 1891 he lit a steelworks next to it, and went on to ore in Lorraine and Normandy, a harbor, ships, cement and gas.',
+      'He would have no partners and hardly any shareholders. He traveled third class, wore his suits until they shone, and carried his luncheon with him. "If I rest, I rust" was his motto. His one extravagance was marble by Rodin.',
+      'He joined the syndicates when he had to and fought for a bigger quota in all of them. By 1914 he was one of the three greatest steelmakers in Germany.',
+    ],
+    accomplishments: ['Built the first great German works to join coal, iron and steel in one place', 'Employed about fifty thousand people by 1914'],
+    scandals: ['He and his wife divorced in 1885, and he fought his own children in the courts for years over the works', 'Asked the Emperor\'s government in 1914 to annex the ore fields of France'],
+  },
+  {
+    id: 'stinnes', scenario: S,
+    born: '12 February 1870, Mülheim an der Ruhr', died: '10 April 1924, Berlin',
+    roads: ['Street railroads of the Ruhr'],
+    paragraphs: [
+      'Grandson of the man who first sent coal trains of barges down the Rhine, Stinnes worked some months as a miner and studied for one year in Berlin. At twenty-three he left the family firm and founded his own with fifty thousand marks.',
+      'With Thyssen he bought into a small electric works at Essen in 1902 and turned it into the power company that lights the Rhineland to this day. He put failing mines together into the German-Luxemburg company, and paid with other men\'s credit whenever he could.',
+      'In the inflation after the war he borrowed in marks, paid back in paper, and came to own or steer some fifteen hundred companies. An American magazine called him the new Emperor of Germany. He died in 1924, and within fifteen months it was all gone.',
+    ],
+    accomplishments: ['Built up the Rhenish-Westphalian Electric Company', 'Signed the agreement of 1918 that gave German workers the eight-hour day'],
+    scandals: ['Pressed for Belgian workers to be sent to Germany by force in the First World War', 'Grew rich on an inflation that ruined the savings of a nation'],
+  },
+  {
+    id: 'furstenberg', scenario: S,
+    born: '28 August 1850, Danzig', died: '9 February 1933, Berlin',
+    roads: ['The light railways of Lenz and Company'],
+    paragraphs: [
+      'The son of an amber merchant, Fürstenberg came to Berlin at twenty and learned his trade with Bleichröder. In 1883 he was given the Berliner Handels-Gesellschaft, which was nearly bankrupt. He kept it to one building without a single branch, and made it the banker of the electrical industry, the potash mines and the light railways.',
+      'He is remembered for his tongue. When a stranger begged him for the spare berth in his sleeping car he said that he would think it over and let him know in the morning. He is supposed to have said that shareholders are stupid, because they give you their money, and insolent, because they want a dividend for it.',
+    ],
+    accomplishments: ['Rebuilt the Berliner Handels-Gesellschaft from 1883', 'Financed Rathenau\'s AEG', 'Found the capital for Lenz and Company\'s light railways in 1892'],
+    scandals: ['Sat on dozens of boards at once, and was paid for all of them'],
+  },
 ];
 
 export const GERMAN_FIGURES: Figure[] = [
@@ -256,7 +326,7 @@ export const GERMAN_EPISODES: Episode[] = [
       'A great part of the money that built Germany\'s railroads passed through Jewish banking houses, the Rothschilds at Frankfurt, the Oppenheims at Cologne, the Bleichröders and Mendelssohns at Berlin. The reason was plain. For centuries the guilds, the land, the army and the civil service had been shut to Jews, and lending had not.',
       'Prussia made its Jews citizens in 1812 and then took much of it back. Until 1869, when the North German Confederation struck religion out of its laws, a Jew could own a railroad and could not be a judge, an officer or a village mayor. Many were baptized to get past the door. Others would not be.',
       'When the boom of the early seventies broke in 1873, a great many people looked for someone to blame. Most of the promoters who had fleeced them were not Jews, and many were noblemen. The papers wrote about Strousberg and Bleichröder. Otto Glagau told the readers of a family weekly in 1874 that the swindlers were nine tenths Jewish, which was a lie. The court preacher Adolf Stoecker made a political party of it in 1878, and the historian Heinrich von Treitschke gave it a professor\'s blessing the next year. The word antisemitism itself dates from then.',
-      'It outlived the crash that fed it. What was said in those years about bankers and railroads was printed again, nearly word for word, in the 1920s, by men who meant to act on it, and did.',
+      'In 1893 sixteen members were elected to the Reichstag on no other program. The larger parties took up some of it to win their voters back, and by 1912 there was little left of the small ones. It outlived the crash that fed it. What was said in those years about bankers and railroads was printed again, nearly word for word, in the 1920s, by men who meant to act on it, and did.',
     ],
     milestones: [['1812', 'Prussia makes its Jews citizens, with exceptions'], ['1819', 'The Hep-Hep riots'], ['1869', 'The North German Confederation grants equal rights'], ['1873', 'The crash'], ['1878', 'Stoecker founds his party in Berlin'], ['1879', 'Treitschke\'s essay, and the first League of Antisemites'], ['1880', 'Theodor Mommsen and seventy-four other Berlin notables publish a protest against it']],
   },
@@ -326,5 +396,60 @@ export const GERMAN_EPISODES: Episode[] = [
       'The state ran them well and cheaply, and kept the profit. Within ten years the railroads brought Prussia more than its taxes on income did. A government with that much money of its own did not have to ask the Landtag for much, which was what the liberals had said, and Bismarck had thought.',
     ],
     milestones: [['1879', 'The first letters in June, and the first four roads in December'], ['1880', 'The Rhenish and the Berlin, Potsdam and Magdeburg'], ['1882', 'The Bergisch-Märkisch, the Thuringian and the Berlin and Anhalt'], ['1884', 'The Silesian roads, the Berlin and Hamburg and the Altona and Kiel'], ['1887', 'The last of the small ones']],
+  },
+  {
+    id: 'private-age', scenario: S, title: 'If the vote had gone the other way', years: '1879 to 1914',
+    paragraphs: [
+      'No purchase bill was ever beaten. If you beat them, everything after December 1889 in this game is a guess at a Germany that never was, set among things that happened.',
+      'There is something to guess from. France, England and the United States kept their great railroads in private hands until after the war, and argued about rates the whole time. In Germany a few private lines lived on beside the state, the Lübeck and Büchen among them, which paid good dividends until 1938. And the money that the state paid out for railroads after 1879 did what it does here. It went into coal, steel, electricity, light railways and foreign loans.',
+      'In fact the Prussian state railroads became the largest employer in the world, with half a million men by 1913. They earned a clear profit in every one of those years, and paid for a good part of what the kingdom spent.',
+    ],
+    milestones: [['1890', 'Mecklenburg takes back its railroad'], ['1897', 'Prussia and Hesse buy the Hessian Ludwig and run their lines as one'], ['1909', 'Bavaria buys the Palatine Railways'], ['1913', 'The Prussian and Hessian state railroads run more than twenty-four thousand miles']],
+  },
+  {
+    id: 'coal-and-steel', scenario: S, title: 'The syndicates', years: '1893 to 1914',
+    paragraphs: [
+      'In the slump after 1873 the pits of the Ruhr sold coal below what it cost to raise, because a pit that stops fills with water. For twenty years their owners signed agreements to raise less, and broke them. On February 16, 1893 ninety-eight companies gave up selling altogether. One office at Essen would sell for all of them, at one price, and each had a quota.',
+      'It worked. The price of coal rose slowly and hardly ever fell. In the coal famine of 1900 the office was slow to raise it, and pointed to that for years. The steel firms at first stayed out, since they owned pits and burned their own coal. They came in in 1903, and in March 1904 they made a Steelworks Union for rails, sleepers and beams at Düsseldorf.',
+      'An American who agreed a price with his competitors could go to prison under the act of 1890. A German who broke such an agreement could be sued for it. The high court at Leipzig said so in 1897. By 1914 there were several hundred cartels in Germany, for everything from potash to cement.',
+    ],
+    milestones: [['1879', 'The first agreement to raise less coal'], ['1893', 'The Coal Syndicate at Essen'], ['1897', 'The high court upholds a cartel contract'], ['1904', 'The Steelworks Union, and the fight over the Hibernia mines'], ['1913', 'The Syndicate sells more than nine tenths of Ruhr coal']],
+  },
+  {
+    id: 'light-railways', scenario: S, title: 'Light railways', years: '1892 to 1914',
+    paragraphs: [
+      'By 1890 a farmer in Pomerania could send his potatoes to London once he had got them to the station, which was twelve miles off on a sand road. Lines to fetch them could never pay under the law of 1838, with its gates, signals and stationmasters. The law of July 28, 1892 let the district president license a light railway with hardly any rules at all.',
+      'Friedrich Lenz, a builder of Stettin, was ready for it. He went into partnership with the districts, which gave the land, and from 1895 the state had a fund to help. He put down narrow track along the edge of the high road, with a tin shed for a station and one guard who also sold the tickets.',
+      'By 1914 Prussia had more than six thousand miles of light railways, not counting the street railroads. The squires got their beets to the sugar mill, their laborers got to the town, and a good many of those did not come back.',
+    ],
+    milestones: [['1892', 'The light railways law, and Lenz and Company'], ['1895', 'The state fund'], ['1914', 'More than six thousand miles']],
+  },
+  {
+    id: 'baghdad', scenario: S, title: 'The railroad to Baghdad', years: '1888 to 1914',
+    paragraphs: [
+      'The Sultan wanted a railroad that could carry an army to his frontiers, and had no money. He offered to make up the income of any company that built one to a fixed sum on each kilometer. In October 1888 he gave the first concession to the Deutsche Bank, since Germany was the one great power that did not want a piece of his empire.',
+      'It worked better than anyone had expected. The trains reached Angora in 1892 and Konya in 1896, and grain that had rotted in the villages went to Constantinople. The peasants\' tithes were collected at the stations by a European office before the Sultan\'s treasury saw them, and paid the guarantee.',
+      'The next step was Baghdad and the Gulf. The Germans asked the English and the French to join, and in 1903 the London papers talked the government out of it. A bank\'s railroad became a question between empires. The company built on slowly by itself. In 1908 the Young Turks overthrew the Sultan, looked at his contracts, and kept them.',
+      'In June 1914 the last of the quarrels was settled on paper. In 1915 the unfinished line carried Armenians to their deaths in the Syrian desert, in goods wagons, and many of them were made to buy tickets. Some of its German engineers hid people and wrote home about what they saw, and Berlin told them to be quiet.',
+    ],
+    milestones: [['1888', 'The Angora concession'], ['1892', 'Trains reach Angora'], ['1896', 'Konya'], ['1903', 'The Baghdad concession'], ['1908', 'The Young Turks'], ['1914', 'Agreement with England, in June'], ['1940', 'The first train through to Baghdad']],
+  },
+  {
+    id: 'canal-rebels', scenario: S, title: 'The canal rebels', years: '1899 to 1905',
+    paragraphs: [
+      'The Emperor wanted a canal from the Rhine to the Elbe. The Ruhr wanted it for its ore, and the minister of railroads for the coal trains that he could no longer find room for. The landowners of the east did not want American wheat brought into the middle of Prussia by barge.',
+      'In August 1899 the Prussian chamber threw the bill out. Many of the Conservatives who voted against it were district presidents and commissioners, officials of the King who had put it forward. He had some twenty of them suspended by telegram, and forbade them the court. They were all back in their offices, or in better ones, within a few years.',
+      'A second bill was withdrawn in 1901. The third passed in 1905, when the stretch from Hanover to the Elbe had been taken out of it. The gap was closed in 1938.',
+    ],
+    milestones: [['1899', 'The Dortmund and Ems Canal opens, and the great canal is voted down'], ['1901', 'The second bill is withdrawn'], ['1905', 'The canal to Hanover is voted'], ['1914', 'The Rhine and Herne Canal opens'], ['1916', 'Barges reach Hanover'], ['1938', 'The canal reaches the Elbe']],
+  },
+  {
+    id: 'august-1914', scenario: S, title: 'The railroads go to war', years: '1914',
+    paragraphs: [
+      'On August 1, 1914, at five in the afternoon, Germany ordered its army to mobilize. The railroad section of the General Staff had rewritten the timetable every winter for forty years. The Emperor asked that evening whether the whole of it could be sent east, and Moltke\'s nephew told him that it was not possible to improvise the movement of a million men.',
+      'The railroads were put under the army from the second day. In about two weeks they ran some eleven thousand trains and moved more than three million men and eight hundred and sixty thousand horses. Over the Hohenzollern bridge at Cologne a train went west every ten minutes for a fortnight, at the same slow speed, so that none could catch up another.',
+      'Nothing ever ran better. It was the last thing in the war that went by the timetable.',
+    ],
+    milestones: [['July 28', 'Austria declares war on Serbia'], ['July 30', 'The Exchange at Berlin quotes no more prices'], ['August 1', 'The order to mobilize'], ['August 6', 'The great movement west begins'], ['August 17', 'The armies are in place']],
   },
 ];

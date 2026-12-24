@@ -1,4 +1,5 @@
 import { journalFor, restoreJournal, type DeskEntry } from './deskJournal';
+import { packGame, unpackGame, type PackedGame } from './savePack';
 import { strategicActorActive } from './rivals';
 import { strategicCount, STRATEGIC_MONTH_PACE } from './strategicTrades';
 // A save is untrusted JSON, not a RailGameState until checked. Only the
@@ -116,6 +117,7 @@ const shell = shape({ name: str, founded: num, profits: num, skimmed: numbers, e
 const works = shape({ id: count, kind: str, city: str, name: str, size: count, building: num, output: str, wages: str, shipping: str, yield: num, invested: num, founded: datePair, books: array(obj), paid: num, bonds: optional(array(obj)), contracts: optional(array(obj)), plant: optional(strings), fitting: optional(shape({ item: str, months: count })), asked: optional(strings), co: optional(count) });
 const industryCo = shape({ id: count, name: str, founded: datePair, treasury: num, capital: num, shares: count, mine: count, payout: str, paid: num, books: array(obj), log: optional(array(obj)), officers: optional(obj) });
 const shipping = shape({ id: count, kind: str, name: str, home: str, calls: strings, founded: datePair, capital: num, treasury: num, fleet: array(obj), nextVessel: count, rates: str, pace: str, pay: str, care: str, insured: bool, payout: str, books: array(obj), paid: num, bonds: optional(array(obj)), shares: optional(count), mine: optional(count) });
+const cartel = shape({ members: record(shape({ quota: nonneg, asked: optional(count) })), call: positive });
 const sandbox = shape({ startYear: integer, endYear: nullable(integer), history: bool, shift: optional(integer), closed: optional(strings), absent: optional(strings),
   madeRoads: optional(array(railroad)), newBarons: optional(array(shape({ id: str, name: str, born: integer, color: str, blurb: str }))), arrivals: optional(record(array((v, p) => { if (typeof v !== 'string') num(v, p); }))) });
 
@@ -194,7 +196,12 @@ const stateShape = shape({
     sale: optional(shape({ miles: nonneg, wave: count, beaten: count, until: optional(count), bill: optional(count), laid: optional(bool),
       offers: record(shape({ pct: nonneg, asked: optional(oneOf('won', 'lost')), answer: optional(oneOf('take', 'refuse')) })),
       refused: record(shape({ pct: nonneg, at: count })), sold: array(shape({ id: str, pct: nonneg, year: count, mine: bool })) })),
-    war: optional(shape({ id: oneOf('denmark', 'austria', 'france'), near: count, began: optional(count), grades: record(nonneg), firsts: record(oneOf('army', 'trade')), paid: record(nonneg), wanted: strings })) })),
+    war: optional(shape({ id: oneOf('denmark', 'austria', 'france'), near: count, began: optional(count), grades: record(nonneg), firsts: record(oneOf('army', 'trade')), paid: record(nonneg), wanted: strings })),
+    cartels: optional(shape({ coal: optional(cartel), steel: optional(cartel) })),
+    houses: optional(record(shape({ id: oneOf('deutsche', 'disconto', 'dresdner', 'handels', 'schaaffhausen'), since: count, poor: count, against: optional(count) }))), bankRest: optional(record(count)),
+    light: optional(array(shape({ id: count, city: str, miles: positive, gauge: oneOf('narrow', 'standard'), cost: positive, yours: positive, building: count, opened: optional(count), last: optional(num), paid: num }))), nextLight: optional(count),
+    abroad: optional(shape({ held: record(shape({ face: nonneg, cost: nonneg, paid: nonneg })), won: record(num), open: optional(shape({ id: oneOf('konya', 'gulf'), until: count })) })),
+    canal: optional(shape({ kind: oneOf('whole', 'half'), opens: count })) })),
   gaugeDay: optional(shape({ done: optional(bool), saved: record(count), late: record(count) })),
   holdingCos: optional(record(shape({ status: oneOf('buying', 'holding', 'selling', 'failed'), shares: shareCount, price: nonneg, mine: count, cost: nonneg, bonds: nonneg,
     bid: optional(shape({ railroad: str, premium: nonneg, since: count, raises: count, hostile: optional(bool) })), sale: optional(shape({ railroad: str, discount: nonneg, until: count })),
@@ -335,12 +342,12 @@ export function validateGame(value: unknown): asserts value is RailGameState {
   }
 }
 
-export interface SaveEnvelope { format: typeof SAVE_FORMAT; version: typeof SAVE_VERSION; state: RailGameState; deskJournal?: DeskEntry[] }
+export interface SaveEnvelope { format: typeof SAVE_FORMAT; version: typeof SAVE_VERSION; state: PackedGame; deskJournal?: DeskEntry[] }
 
 export function makeSave(state: RailGameState): SaveEnvelope {
   validateGame(state);
   const deskJournal = journalFor(state);
-  return { format: SAVE_FORMAT, version: SAVE_VERSION, state, ...(deskJournal.length ? {deskJournal} : {}) };
+  return { format: SAVE_FORMAT, version: SAVE_VERSION, state: packGame(state), ...(deskJournal.length ? {deskJournal} : {}) };
 }
 
 /** Decode stored values as well as imported files, without mutating the input. */
@@ -353,7 +360,7 @@ export function readSave(value: unknown): RailGameState {
       ? 'This game was saved by an older version of The Iron Barons and can no longer be opened.'
       : 'This game was saved by a newer version of The Iron Barons. Open it in that version.', true);
   }
-  const saved = withoutOldMarks(entry.state);
+  const saved = withoutOldMarks(unpackGame(entry.state));
   validateGame(saved);
   const state = withCompanies(withPlant(saved));
   restoreJournal(state, entry.deskJournal);
