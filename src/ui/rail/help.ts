@@ -144,7 +144,7 @@ export const HELP = {
       'A share is worth the company\'s treasury and works, less its bonds, over the shares out. It moves with the times, as what the works earn is most of it.',
       'When you found a works or a line, others may pay for some of its shares. They come in for one that should pay well, and stay away in a panic or from a man with a bad name.',
       'After half a year of accounts, private investors will buy your shares or new ones, a little under their worth. They ask a little over it to sell. You must keep more than half while they are your only market.',
-      'A company worth $250,000 or more, with a tenth of its shares in other hands, is listed on the Exchange, under Companies in Markets. Anyone may buy it there, and you may sell as many of your shares as you like.',
+      'A company worth $500,000 or more, with a tenth of its shares in other hands, is listed on the Exchange, under Companies in Markets. Anyone may buy it there, and you may sell as many of your shares as you like.',
       'One company can hold several works. Found or buy a works in a company you have, out of its treasury, or join two companies into one. Its president, treasurer and counsel then serve all of them, and each works keeps its own manager.',
       'Money you pay in buys you new shares. Where every share is yours it changes nothing but the treasury.',
       'A treasury that runs out goes on notes at 10% a year. Past a limit its creditors sell the works.',

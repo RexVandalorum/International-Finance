@@ -1,26 +1,23 @@
 import { hash } from './executives';
 import { bookOf, newcomers, ownersFor, rivalValue, rivalWorksOf, theirContext, type RivalWorks } from './capitalists';
 import { inNation } from './era';
-import { firmEntries, firmKey, listFirm } from './firmMarket';
+import { firmEntries, firmKey, listFirm, LISTING_SIZE } from './firmMarket';
 import { planWorks, type WorksKind } from './industry';
 import { localWorksAt, type LocalWorks } from './localWorks';
 import { onMapCities } from './edgeTowns';
 import { round8, worldOf, type RailGameState } from './railGame';
-import { priced } from './prices';
 import { logCompany, asWorks, hasCompanies, newCompany, otherCosOf, type CompanyMonth, type IndustryCo } from './worksCompany';
 
 // Companies other men run. When the war ended the big ironworks, wharves and
 // packing houses were already there, with shareholders of their own. The
-// larger of the towns' own works are companies from the opening, listed on the
-// Exchange, so there is something to buy into before you have built anything.
-// A capitalists' works that grows past the same size becomes one too.
+// towns' own works big enough for the Exchange are companies from the opening,
+// and listed on it, so there is something to buy into before you have built
+// anything. A capitalists' works that grows to the same size becomes one too.
 //
 // A town's own works is already in the town's trade and its people. Making a
 // company of it changes who gets the profit and nothing else, so it is marked
 // `local` and its freight, its hands and its tons are not counted again.
 
-/** What a works must be worth to be a company of its own, in the money of 1865. */
-export const COMPANY_SIZE = 200_000;
 /** The most companies the towns' own works begin with, and the number below which another comes on in January. */
 const OPENING = 12;
 const FEW = 8;
@@ -85,11 +82,10 @@ function incorporate(state: RailGameState, r: RivalWorks, name: string, founded:
 
 /** The towns' own works worth making companies of, the largest first. */
 function largest(state: RailGameState): (LocalWorks & { value: number })[] {
-  const size = priced(state, COMPANY_SIZE);
   const ctx = theirContext(state, worldOf(state));
   return onMapCities(worldOf(state).scenario.cities)
     .flatMap((c) => localWorksAt(state, c.id, ctx))
-    .filter((w) => w.earn > 0 && w.value >= size)
+    .filter((w) => w.earn > 0 && w.value >= LISTING_SIZE)
     .sort((a, b) => b.value - a.value || (a.city < b.city ? -1 : 1));
 }
 
@@ -150,11 +146,10 @@ export function withOtherFirms(state: RailGameState): RailGameState {
 /** New companies among other men's works: a capitalists' works that has grown, and in January one of the towns' own where few are left. What is rich pays out. Mutates the state. */
 export function incorporations(state: RailGameState): void {
   if (!hasCompanies(state.scenarioId)) return;
-  const size = priced(state, COMPANY_SIZE);
   const { network } = worldOf(state);
   for (const r of newcomers(state)) {
     const age = (state.year - r.founded[0]) * 12 + state.month - r.founded[1];
-    if (r.co !== undefined || r.building > 0 || age < 12 || r.earn <= 0 || rivalValue(r) < size) continue;
+    if (r.co !== undefined || r.building > 0 || age < 12 || r.earn <= 0 || rivalValue(r) < LISTING_SIZE) continue;
     const co = incorporate(state, r, nameFor(r.kind, network.cities.get(r.city)?.name ?? r.city), r.founded);
     logCompany(co, state, `The ${r.owner} make a company of ${r.name}.`);
   }

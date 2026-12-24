@@ -4,7 +4,7 @@ import { endTurn } from './month';
 import { buyOutProblem, rivalWorksOf } from './capitalists';
 import { blockPrice, firmMeeting, firmMeetings, firmMoveProblem, firmVotes, siegeOdds, siegesMonth } from './firmControl';
 import {
-  coverFirm, fairShare, firmBidAsk, firmCost, firmEntries, firmFloat, firmHoldings, firmShortEquity, firmShortsMonth, firmsClose, firmTradeProblem, listedFirms, LISTING_SIZE, listingProblem, listingsMonth,
+  coverFirm, fairShare, firmBidAsk, firmCost, firmEntries, firmFloat, firmHoldings, firmShortEquity, firmShortsMonth, firmsClose, firmTradeProblem, firmWorth, listedFirms, LISTING_SIZE, listingProblem, listingsMonth,
   otherFirmsWorth, payDividend, type FirmEntry,
 } from './firmMarket';
 import { addedPart, saleProceeds, worksOf } from './industry';
@@ -32,9 +32,10 @@ const hold = (s: RailGameState, name: string, part: number) => {
 describe('companies other men run', () => {
   it('are there from the opening of the Trunk Line Wars, with their real names where the map has such works', () => {
     const cos = otherCosOf(OPENING);
-    expect(cos).toHaveLength(12);
-    for (const name of ['Cambria Iron Company', 'Canton Company', 'Atlantic Dock Company', 'Boston Wharf Company']) expect(cos.map((c) => c.name)).toContain(name);
+    expect(cos).toHaveLength(5);
+    for (const name of ['Pittsburgh Furnace Company', 'Canton Company', 'Atlantic Dock Company', 'Boston Wharf Company']) expect(cos.map((c) => c.name)).toContain(name);
     for (const c of cos) {
+      expect(firmWorth(OPENING, c)).toBeGreaterThanOrEqual(500_000);
       expect(c.mine).toBe(0);
       expect(c.block! / c.shares).toBeGreaterThan(0.27);
       expect(c.block! / c.shares).toBeLessThan(0.43);
@@ -52,7 +53,7 @@ describe('companies other men run', () => {
 
   it('count a town\'s own works once, whoever owns it', () => {
     const s = start();
-    const e = named(s, 'Cambria');
+    const e = named(s, 'Canton');
     const before = worksIn(s, e.f.id)[0]!;
     expect(rivalWorksOf(s).find((r) => r.co === e.f.id)!.local).toBe(true);
     // Its hands and its tons were in the town already, so taking it over adds nothing to them.
@@ -67,7 +68,7 @@ describe('companies other men run', () => {
     const old = structuredClone(OPENING);
     delete old.otherCos;
     old.rivalWorks = [];
-    expect(otherCosOf(withOtherFirms(old))).toHaveLength(12);
+    expect(otherCosOf(withOtherFirms(old))).toHaveLength(5);
     const s = go(start(), buy(named(OPENING, 'Canton'), 100));
     const back = parseSave(stringifySave(s));
     expect(named(back, 'Canton').f).toEqual(named(s, 'Canton').f);
@@ -82,7 +83,7 @@ describe('companies other men run', () => {
 describe('industrial shares', () => {
   it('are worth the treasury, the plant and some years of earnings, less the bonds', () => {
     const s = start();
-    const e = named(s, 'Cambria');
+    const e = named(s, 'Canton');
     const fair = fairShare(s, e);
     e.f.treasury += 100_000;
     expect(fairShare(s, e)).toBeCloseTo(fair + 100_000 / e.f.shares!, 1);
@@ -314,7 +315,7 @@ describe('money', () => {
 
   it('runs five years with every share, every dollar of the books and the save in order', () => {
     let s = start();
-    for (const name of ['Canton', 'Tredegar']) s = go(s, buy(named(s, name), 400));
+    for (const name of ['Canton', 'Boston']) s = go(s, buy(named(s, name), 400));
     for (let k = 0; k < 60; k++) s = endTurn(s);
     for (const { f } of firmEntries(s)) {
       expect(f.shares! - (f.mine ?? 0) - (f.block ?? 0)).toBeGreaterThanOrEqual(0);

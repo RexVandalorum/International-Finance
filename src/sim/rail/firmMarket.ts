@@ -5,7 +5,6 @@ import { companyWorth, monthIndex, planContext, planWorks, stakeWorth, worksDebt
 import { theirContext } from './capitalists';
 import { marginTerms, repayFromSale } from './margin';
 import { coin } from './money';
-import { priced } from './prices';
 import type { RailShort } from './railShort';
 import { lineWorth, linesOf, otherLinesOf, type ShippingLine } from './shipping';
 import { barredReason, SHORT_FEE, SHORT_MAINTAIN, SHORT_MARGIN } from './street';
@@ -26,8 +25,8 @@ import { anyCompany, companiesOf, otherCosOf, worksIn, type IndustryCo } from '.
 export type FirmKind = 'company' | 'line';
 export type Firm = IndustryCo | ShippingLine;
 
-/** What a firm must be worth to be dealt in, in the money of 1865. */
-export const LISTING_SIZE = 250_000;
+/** What a firm must be worth to come on to the Exchange, whatever prices do. One already there may fall below it. */
+export const LISTING_SIZE = 500_000;
 /** Months of accounts, and the part of the shares in the public's hands, that the Exchange asks. */
 export const LISTING_RECORD = 6;
 export const LISTING_FLOAT = 0.1;
@@ -184,8 +183,7 @@ export function firmsClose(state: RailGameState): void {
 export function listingProblem(state: RailGameState, f: Firm): string | null {
   if (!f.shares) return 'It has no shares.';
   if (f.books.length < LISTING_RECORD) return 'The Exchange wants half a year of its accounts.';
-  const size = priced(state, LISTING_SIZE);
-  if (firmWorth(state, f) < size) return `The Exchange lists companies worth ${coin(size)} or more.`;
+  if (firmWorth(state, f) < LISTING_SIZE) return `The Exchange lists companies worth ${coin(LISTING_SIZE)} or more.`;
   if (firmFloat(f) / f.shares < LISTING_FLOAT) return `The Exchange wants ${Math.round(LISTING_FLOAT * 100)}% of the shares in other hands.`;
   return null;
 }
