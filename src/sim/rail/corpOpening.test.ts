@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CORP_POSTS, corpOfficeCost, corpOpen } from './corpOfficers';
+import { CORP_POSTS, corpOfficeCost, corpOpen, officersOf, staffed } from './corpOfficers';
 import { newRailGame, railStep, type RailGameState } from './railGame';
 import { vesselCost } from './shipping';
 
@@ -18,9 +18,9 @@ describe('officers of a new company', () => {
     const id = g.industries![0]!.id;
     let bare = g;
     g = slate(g, 'works', id);
-    expect(Object.keys(g.industries![0]!.officers ?? {})).toHaveLength(CORP_POSTS.length);
+    expect(Object.keys(officersOf(g, 'works', id) ?? {})).toHaveLength(CORP_POSTS.length);
     expect(corpOpen(g.industries![0]!)).toBe(false);
-    expect(corpOfficeCost(g.industries![0]!, 0)).toBe(0);
+    expect(corpOfficeCost(staffed(g, g.industries![0]!), 0)).toBe(0);
     // Month for month, cash runs the same as a works with no officers at all.
     while (g.industries![0]!.building > 0) {
       g = railStep(g, { type: 'endTurn' });

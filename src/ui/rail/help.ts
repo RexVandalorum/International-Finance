@@ -137,6 +137,20 @@ export const HELP = {
     ],
     history: 'The railroad barons were seldom only railroad men. Rockefeller built Standard Oil on refineries and the rates the roads gave him. Carnegie rolled rails for the Pennsylvania and bought Frick\'s coke ovens to feed his furnaces. Armour and Swift packed meat for the trunk lines to carry east, and the Scrantons and the Delaware and Hudson dug coal for their own cars.',
   },
+  companies: {
+    title: 'Industrial companies',
+    game: 'Where the map has regional markets, each works you found belongs to a company, and so does each shipping line. The company has its own treasury. Sales come into it, and wages, coupons, new plant and new works are paid out of it. You are paid as its shareholders are, by a dividend each June and December, or by an extra dividend whenever the treasury can bear one.',
+    points: [
+      'A share is worth the company\'s treasury and works, less its bonds, over the shares out. It moves with the times, as what the works earn is most of it.',
+      'When you found a works or a line, others may pay for some of its shares. They come in for one that should pay well, and stay away in a panic or from a man with a bad name.',
+      'After half a year of accounts, private investors will buy your shares or new ones, a little under their worth. They ask a little over it to sell. These shares are not on the Exchange.',
+      'You must keep more than half of the shares.',
+      'One company can hold several works. Found or buy a works in a company you have, out of its treasury, or join two companies into one. Its president, treasurer and counsel then serve all of them, and each works keeps its own manager.',
+      'Money you pay in buys you new shares. Where every share is yours it changes nothing but the treasury.',
+      'A treasury that runs out goes on notes at 10% a year. Past a limit its creditors sell the works.',
+    ],
+    history: 'The ironmasters of the 1860s began as partners and moved to shares as furnaces and mills outgrew one man\'s purse. The Cambria Iron Company and the Pennsylvania Steel Company sold their stock among railroad men and Philadelphia investors long before industrial shares were common on the Exchange.',
+  },
   press: {
     title: 'The press',
     game: 'A newspaper man in your pay runs one story a month for a fee. A flattering profile raises your standing and takes a little off your notoriety. A campaign against a rival cools the public on his management at his roads\' meetings for a year and marks their shares down. A boom lifts a road\'s traffic by up to a tenth for eight months, most at first, and its shares give some back when it ends. A rumor that a road is short of money breaks its shares by about an eighth at once. Each story has a chance, from one in ten to one in four, of being traced to you, which costs notoriety and standing. When a story is traced, the other papers print that instead.',

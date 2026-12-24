@@ -29,6 +29,8 @@ describe('cash outlook', () => {
     h = railStep(h, { type: 'buyLots', city: 'chicago', units: 5 } as never);
     const w = h.industries![0]!;
     w.building = 0;
+    // Held by you with no company between, as on the maps without them.
+    delete w.co;
     expect(cashOutlook(structuredClone(h), 1).works).toBe(0);
     w.books = [1000, 3000, 2000].map((net, i) => ({ year: 1865, month: i + 1, tons: 0, revenue: 0, freight: 0, inputs: 0, wages: 0, upkeep: 0, net }));
     const o = cashOutlook(h, 1);

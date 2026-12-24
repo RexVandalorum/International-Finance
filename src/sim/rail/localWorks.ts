@@ -1,6 +1,7 @@
 import { coin } from './money';
 import { BUYOUT_PREMIUM, rivalWorksOf, theirContext } from './capitalists';
-import { cityNow, handsOf, kindOpen, plantCost, planWorks, siteCostOf, siteProblemFor, SIZES, worksLabel, worksOf, type WorksKind } from './industry';
+import { companyOf, fundsFor, shortOf } from './worksCompany';
+import { cityNow, handsOf, kindOpen, plantCost, planWorks, siteCostOf, siteProblemFor, SIZES, ownerProblem, takeIn, worksLabel, worksOf, type Ownership, type WorksKind } from './industry';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 import type { Industry } from './types';
 import { hasPlant, ownersPlant, plantShare } from './worksPlant';
@@ -77,25 +78,26 @@ export function localWorksAt(state: RailGameState, cityId: string): LocalWorks[]
   return out;
 }
 
-export function buyLocalProblem(state: RailGameState, cityId: string, kind: WorksKind): string | null {
+export function buyLocalProblem(state: RailGameState, cityId: string, kind: WorksKind, own: Ownership = {}): string | null {
   if (state.finished) return 'The game is over.';
   const w = localWorksAt(state, cityId).find((x) => x.kind === kind);
   if (!w) return 'There are no such works here to buy.';
-  if (state.cash < w.price) return 'You have not the cash.';
+  if (ownerProblem(state, own)) return ownerProblem(state, own);
+  if (fundsFor(state, own) < w.price) return shortOf(state, own);
   return null;
 }
 
-/** Buy a town's own works from its owners. Mutates the state. */
-export function buyLocal(state: RailGameState, cityId: string, kind: WorksKind, news: RailNews[]): boolean {
-  if (buyLocalProblem(state, cityId, kind)) return false;
+/** Buy a town's own works from its owners, for a company of yours if `own` names one. Mutates the state. */
+export function buyLocal(state: RailGameState, cityId: string, kind: WorksKind, news: RailNews[], own: Ownership = {}): boolean {
+  if (buyLocalProblem(state, cityId, kind, own)) return false;
   const w = localWorksAt(state, cityId).find((x) => x.kind === kind)!;
-  state.cash -= w.price;
   const id = state.nextWorks ?? 1;
   state.nextWorks = id + 1;
-  (state.industries ??= []).push({
+  const buyer = companyOf(state, own);
+  takeIn(state, {
     id, kind, city: cityId, name: w.name, size: w.size, building: 0, output: 'full', wages: 'fair', shipping: 'cheapest',
     yield: 1, invested: w.price, founded: [state.year, state.month], books: [], paid: 0, localHands: w.hands, ...(hasPlant(state.scenarioId) ? { plant: w.plant ?? [] } : {}),
-  });
-  news.push({ kind: 'personal', tab: 'industry', text: `You buy the ${w.name} from its owners in the town for ${coin(w.price)}.` });
+  }, w.price, { co: own.co }, `Buys ${w.name} from its owners for ${coin(w.price)}.`);
+  news.push({ kind: 'personal', tab: 'industry', text: `${buyer ? `${buyer.name} buys` : 'You buy'} the ${w.name} from its owners in the town for ${coin(w.price)}.` });
   return true;
 }

@@ -16,7 +16,8 @@ import type { Find } from './resources';
 import { siteCost, type SiteCost } from './worksSite';
 import { ironFreight, worksMarkets, type Good, type WorksMarkets } from './regionMarkets';
 import { railIndex } from './railPrice';
-import { corpAccidentFactor, corpClaimFactor, corpCostFactor, corpMoraleShift, corpOfficeCost, corpSalesFactor, corpStaffSaving, type CorpPost } from './corpOfficers';
+import { corpAccidentFactor, corpClaimFactor, corpCostFactor, corpMoraleShift, corpOfficeCost, corpSalesFactor, corpStaffSaving, headPay, refitHeads, staffed, type CorpPost } from './corpOfficers';
+import { companiesOf, companyOf, fundsFor, hasCompanies, logCompany, shortOf, spendFor, startCompany, worksIn, yourPart, type IndustryCo } from './worksCompany';
 import type { Executive } from './executives';
 import { cartelTerms, newcomerTerms, type CartelId, type CartelTerms } from './syndicate';
 import { hasPlant, improvementOf, midLabel, improvementsFor, isOut, plantEffect, plantPrice, plantShare, type Improvement } from './worksPlant';
@@ -448,6 +449,8 @@ export interface Works {
   kind: WorksKind;
   city: string;
   name: string;
+  /** The company it belongs to, on maps where works are companies. */
+  co?: number;
   /** 0 to 3: small, middling, large, great. */
   size: number;
   /** Months until it opens. */
@@ -473,7 +476,7 @@ export interface Works {
   founded: [number, number];
   /** Its last two years of accounts, oldest first. */
   books: WorksMonth[];
-  /** Paid out to you, all told. */
+  /** Cleared since it opened, all told: paid out to you, or to its company where it has one. */
   paid: number;
   hours?: HoursRule;
   /** Company houses and store. */
@@ -654,7 +657,7 @@ export function improveProblem(state: RailGameState, id: number, item: string, n
   if (!isOut(i, state.year, state.month)) return 'It is not to be had yet.';
   if (w.fitting) return w.fitting.item === item ? 'It is being fitted now.' : 'One improvement is fitted at a time.';
   if (w.expanding) return 'Wait until the works is enlarged.';
-  if (improveCost(state, network, w, i) > state.cash) return 'You have not the cash.';
+  if (improveCost(state, network, w, i) > fundsFor(state, w)) return shortOf(state, w);
   return null;
 }
 
@@ -664,7 +667,7 @@ export function improveWorks(state: RailGameState, id: number, item: string, net
   const w = state.industries!.find((x) => x.id === id)!;
   const i = improvementOf(w.kind, item)!;
   const cost = improveCost(state, network, w, i);
-  state.cash -= cost;
+  spendFor(state, w, cost);
   w.invested += cost;
   w.fitting = { item, months: i.months };
   return true;
@@ -683,12 +686,23 @@ function fitMonth(w: Works, news: RailNews[]): void {
   news.push({ kind: 'personal', tab: 'industry', text: i.id === 'bessemer' ? `${w.name} blows its first heat of Bessemer steel. Its rails are steel from now on.` : `The new plant at ${w.name} is at work. It now has ${midLabel(i)}.` });
 }
 
-export function foundProblem(state: RailGameState, network: Network, kind: WorksKind, cityId: string): string | null {
+/** How a new works is to be owned, on maps where works are companies: by a company you have already, out of its treasury, or by a new one with others taking part of its shares. */
+export interface Ownership {
+  co?: number;
+  /** Your part of a new company's shares, over a half and up to all of them. */
+  stake?: number;
+}
+
+export function foundProblem(state: RailGameState, network: Network, kind: WorksKind, cityId: string, own: Ownership = {}): string | null {
   if (state.finished) return 'The game is over.';
   const site = siteProblemFor(state, network, kind, cityId);
   if (site) return site;
   if (worksOf(state).some((w) => w.kind === kind && w.city === cityId)) return 'You already run one here. Enlarge it instead.';
-  if (foundingCostAt(state, network, kind, cityId) > state.cash) return 'You have not the cash.';
+  const cost = foundingCostAt(state, network, kind, cityId);
+  if (hasCompanies(state.scenarioId) && own.co !== undefined) {
+    return ownerProblem(state, own) ?? (cost > fundsFor(state, own) ? shortOf(state, own) : null);
+  }
+  if (cost * (own.stake ?? 1) > state.cash) return 'You have not the cash.';
   return null;
 }
 
@@ -700,7 +714,7 @@ export function expandProblem(state: RailGameState, id: number, network: Network
   if (w.fitting) return 'Wait until its new plant is fitted.';
   const cost = expandCost(state, w, network);
   if (cost === null) return 'It is as large as works of its kind get.';
-  if (cost > state.cash) return 'You have not the cash.';
+  if (cost > fundsFor(state, w)) return shortOf(state, w);
   return null;
 }
 
@@ -710,8 +724,8 @@ function luckDraw(state: RailGameState, id: number): number {
 }
 
 /** Found a works. Mutates the state; returns false if it cannot be done. */
-export function foundWorks(state: RailGameState, network: Network, kind: WorksKind, cityId: string, name?: string): boolean {
-  if (foundProblem(state, network, kind, cityId)) return false;
+export function foundWorks(state: RailGameState, network: Network, kind: WorksKind, cityId: string, name?: string, own: Ownership = {}): boolean {
+  if (foundProblem(state, network, kind, cityId, own)) return false;
   const s = WORKS_SPECS[kind];
   const cost = foundingCostAt(state, network, kind, cityId);
   const id = (state.nextWorks ?? 1);
@@ -719,21 +733,45 @@ export function foundWorks(state: RailGameState, network: Network, kind: WorksKi
   const [lo, hi] = s.luck ?? [1, 1];
   const yieldK = lo + (hi - lo) * luckDraw(state, id);
   const city = network.cities.get(cityId)!;
-  state.cash -= cost;
-  (state.industries ??= []).push({
-    id, kind, city: cityId,
-    name: (name?.trim() || `${city.name} ${worksLabel(kind, state.year, state.scenarioId)}`).slice(0, 48),
+  const called = (name?.trim() || `${city.name} ${worksLabel(kind, state.year, state.scenarioId)}`).slice(0, 48);
+  takeIn(state, {
+    id, kind, city: cityId, name: called,
     size: 0, building: s.months, output: 'full', wages: 'fair', shipping: 'cheapest',
     yield: Math.round(yieldK * 100) / 100, invested: cost, founded: [state.year, state.month], books: [], paid: 0, ...(hasPlant(state.scenarioId) ? { plant: [] } : {}),
-  });
+  }, cost, own, `Founds ${called} at ${city.name} for ${coin(cost)}.`);
   return true;
 }
+
+/** Take a works that is founded or bought, and pay for it: out of the company it joins, or as the capital of a new one. Where works are not companies you pay for it yourself. Mutates the state. */
+export function takeIn(state: RailGameState, w: Works, cost: number, own: Ownership, log: string): void {
+  const list = (state.industries ??= []);
+  if (!hasCompanies(state.scenarioId)) {
+    state.cash -= cost;
+    list.push(w);
+    return;
+  }
+  let co = companyOf(state, own);
+  if (co) {
+    co.treasury -= cost;
+    const before = headPay(worksIn(state, co.id));
+    list.push({ ...w, co: co.id });
+    refitHeads(co, before, headPay(worksIn(state, co.id)));
+  } else {
+    co = startCompany(state, w.name, cost, own.stake ?? 1);
+    state.cash -= Math.round(cost * yourPart(co));
+    list.push({ ...w, co: co.id });
+  }
+  logCompany(co, state, log);
+}
+
+/** Why a company cannot take on a works, before its price is asked. */
+export const ownerProblem = (state: RailGameState, own: Ownership): string | null => (own.co !== undefined && !companyOf(state, own) ? 'No such company.' : null);
 
 export function expandWorks(state: RailGameState, id: number, network: Network): boolean {
   if (expandProblem(state, id, network)) return false;
   const w = state.industries!.find((x) => x.id === id)!;
   const cost = expandCost(state, w, network)!;
-  state.cash -= cost;
+  spendFor(state, w, cost);
   w.invested += cost;
   w.expanding = EXPAND_MONTHS;
   return true;
@@ -769,10 +807,22 @@ export function salePrice(w: Works): number {
   return Math.round(worksValue(w) * SALE_DISCOUNT - worksDebt(w));
 }
 
+/** The company that goes with a works when it is sold: one with no other works. */
+export function companySoldWith(state: RailGameState, w: Works): IndustryCo | undefined {
+  const co = companyOf(state, w);
+  return co && worksIn(state, co.id).length === 1 ? co : undefined;
+}
+
+/** What selling a works brings: to its company's treasury if it has others, or to the shareholders, with whatever is in the treasury, if the company goes with it. */
+export function saleProceeds(state: RailGameState, w: Works): number {
+  return salePrice(w) + (companySoldWith(state, w)?.treasury ?? 0);
+}
+
 export function sellProblem(state: RailGameState, id: number): string | null {
   const w = worksOf(state).find((x) => x.id === id);
   if (!w) return 'No such works.';
-  const got = salePrice(w);
+  const got = saleProceeds(state, w);
+  if (companyOf(state, w) && !companySoldWith(state, w)) return got < 0 && companyOf(state, w)!.treasury < -got ? `Its bonds are more than a buyer would pay, and the treasury has not the ${coin(-got)} to be rid of it.` : null;
   if (got < 0 && state.cash < -got) return `Its bonds are more than a buyer would pay, so you would have to put up ${coin(-got)} to be rid of it.`;
   return null;
 }
@@ -780,15 +830,29 @@ export function sellProblem(state: RailGameState, id: number): string | null {
 export function sellWorks(state: RailGameState, id: number): number {
   const w = worksOf(state).find((x) => x.id === id);
   if (!w || sellProblem(state, id)) return 0;
-  const got = salePrice(w);
-  state.cash += got;
+  const got = saleProceeds(state, w);
+  const co = companyOf(state, w);
+  if (co && !companySoldWith(state, w)) {
+    co.treasury += got;
+    logCompany(co, state, `Sells ${w.name} for ${coin(got)}.`);
+  } else {
+    // The other shareholders take their part of what is left, and none of what is owed.
+    state.cash += co && got > 0 ? Math.round(got * yourPart(co)) : got;
+    if (co) state.industryCos = companiesOf(state).filter((c) => c !== co);
+  }
   state.industries = state.industries!.filter((x) => x.id !== id);
   return got;
 }
 
-/** Your works, at what they would fetch less their bonds. */
-export function industriesWorth(state: Pick<RailGameState, 'industries'>): number {
-  return worksOf(state).reduce((s, w) => s + worksValue(w) - worksDebt(w), 0);
+/** What a company is worth to its shareholders: its treasury, and its works at what they would fetch less their bonds. */
+export function companyWorth(state: Pick<RailGameState, 'industries' | 'industryCos'>, co: IndustryCo): number {
+  return co.treasury + worksIn(state, co.id).reduce((s, w) => s + worksValue(w) - worksDebt(w), 0);
+}
+
+/** Your works, at what they would fetch less their bonds: your part of each company, and all of any you own yourself. */
+export function industriesWorth(state: Pick<RailGameState, 'industries' | 'industryCos'>): number {
+  return worksOf(state).filter((w) => !companyOf(state, w)).reduce((s, w) => s + worksValue(w) - worksDebt(w), 0)
+    + companiesOf(state).reduce((s, c) => s + companyWorth(state, c) * yourPart(c), 0);
 }
 
 // ---- Markets, suppliers and carriage ----
@@ -1556,7 +1620,7 @@ function settleContracts(state: RailGameState, delivered: Delivered[], use?: (ra
   }
 }
 
-/** The month's work at each of your works: accounts kept, profits paid to you, strikes, accidents, bonds and contracts falling due. Mutates the state. */
+/** The month's work at each of your works: accounts kept, profits paid to you or to its company, strikes, accidents, bonds and contracts falling due. Mutates the state. */
 export function industryMonth(state: RailGameState, world: Pick<World, 'network'>, rng: Rng, news: RailNews[], use?: (railroad: string, kind: WorksKind) => number): void {
   const list = worksOf(state);
   if (!list.length) return;
@@ -1590,12 +1654,13 @@ export function industryMonth(state: RailGameState, world: Pick<World, 'network'
       ...(p.forfeits > 0 ? { forfeits: Math.round(p.forfeits) } : {}),
     };
     // The president sells more or less of it, and at better or worse prices; the manager runs it cheaper or more costly.
-    const sales = Math.round(book.revenue * (corpSalesFactor(w) - 1));
+    const men = staffed(state, w);
+    const sales = Math.round(book.revenue * (corpSalesFactor(men) - 1));
     if (sales) {
       book.revenue += sales;
       book.net += sales;
     }
-    const run = corpCostFactor(w);
+    const run = corpCostFactor(men);
     if (run !== 1) {
       for (const k of ['wages', 'upkeep', 'inputs'] as const) {
         const d = Math.round(book[k] * (run - 1));
@@ -1604,12 +1669,12 @@ export function industryMonth(state: RailGameState, world: Pick<World, 'network'
       }
     }
     // Each officer replaces foremen and clerks on the wage bill.
-    const staff = Math.min(book.wages, Math.round(corpStaffSaving(w, state.costLevel)));
+    const staff = Math.min(book.wages, Math.round(corpStaffSaving(men, state.costLevel)));
     if (staff > 0) {
       book.wages -= staff;
       book.net += staff;
     }
-    const office = Math.round(corpOfficeCost(w, book.revenue));
+    const office = Math.round(corpOfficeCost(men, book.revenue));
     if (office > 0) {
       book.office = office;
       book.net -= office;
@@ -1619,9 +1684,9 @@ export function industryMonth(state: RailGameState, world: Pick<World, 'network'
 
     // The hands: their temper, their lodge, their strikes and their accidents.
     w.morale = Math.round((moraleOf(w) + (moraleTarget(w) - moraleOf(w)) * MORALE_DRIFT) * 1000) / 1000;
-    if (w.output !== 'shut' && !w.strike && rng.chance(accidentOdds(w) * corpAccidentFactor(w))) {
+    if (w.output !== 'shut' && !w.strike && rng.chance(accidentOdds(w) * corpAccidentFactor(men))) {
       const disaster = (DANGER[w.kind] ?? 0) >= 0.01 && rng.chance(0.2);
-      const cost = Math.round(w.invested * (disaster ? 0.08 : 0.02) * (w.safety === 'careful' ? 0.7 : 1) * corpClaimFactor(w));
+      const cost = Math.round(w.invested * (disaster ? 0.08 : 0.02) * (w.safety === 'careful' ? 0.7 : 1) * corpClaimFactor(men));
       book.forfeits = (book.forfeits ?? 0) + cost;
       book.accidents = (book.accidents ?? 0) + 1;
       book.net -= cost;
@@ -1636,7 +1701,7 @@ export function industryMonth(state: RailGameState, world: Pick<World, 'network'
         news.push({ kind: 'personal', tab: 'industry', text: `${what} ${dead} ${dead === 1 ? 'man' : 'men'} at ${w.name}. Compensation and repairs cost ${money(cost)}.` });
       }
     }
-    state.cash += book.net;
+    spendFor(state, w, -book.net);
     w.paid += book.net;
     w.books.push(book);
     if (w.books.length > BOOK_MONTHS) w.books.splice(0, w.books.length - BOOK_MONTHS);
@@ -1681,11 +1746,11 @@ export function industryMonth(state: RailGameState, world: Pick<World, 'network'
       if (before >= 0.3 && w.yield < 0.3) news.push({ kind: 'personal', tab: 'industry', text: `${w.name} is giving out. What is left is poor stuff and costly to get. Sell it while it still earns, or shut it.` });
     }
 
-    // Bonds falling due: paid off if you have the cash, else renewed at a stiff rate.
+    // Bonds falling due: paid off if there is the money, else renewed at a stiff rate.
     for (const b of [...(w.bonds ?? [])]) {
       if (b.due > now) continue;
-      if (state.cash >= b.amount) {
-        state.cash -= b.amount;
+      if (fundsFor(state, w) >= b.amount) {
+        spendFor(state, w, b.amount);
         w.bonds = w.bonds!.filter((x) => x.id !== b.id);
         news.push({ kind: 'finance', tab: 'industry', text: `${w.name}'s ${money(b.amount)} of bonds fall due and are paid off.` });
       } else {

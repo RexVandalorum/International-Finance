@@ -5,7 +5,8 @@ import { borrowerShort, loansOut, RECEIVER_SETTLES } from './lending';
 import { isDirectorLoan } from './directorLoans';
 import { brokerWorth } from './broker';
 import { shellWorth } from './shell';
-import { monthIndex, worksOf, worksValue } from './industry';
+import { companyWorth, monthIndex, worksOf, worksValue } from './industry';
+import { companiesOf, companyOf, yourPart } from './worksCompany';
 import { linesOf, lineWorth } from './shipping';
 import { bondQuote } from './wrecking';
 import { ITEMS, saleLots, type ItemId } from './personal';
@@ -111,12 +112,13 @@ export function worthSnap(state: RailGameState, names: (railroad: string) => str
   put('shell', shellWorth(state));
 
   const works: Record<string, WorthItem> = {};
-  for (const w of worksOf(state)) add(works, String(w.id), { n: w.name, v: worksValue(w) });
+  for (const w of worksOf(state)) if (!companyOf(state, w)) add(works, String(w.id), { n: w.name, v: worksValue(w) });
+  for (const c of companiesOf(state)) add(works, `co:${c.id}`, { n: c.name, v: companyWorth(state, c) * yourPart(c) });
   put('works', total(works), works);
 
   const lines: Record<string, WorthItem> = {};
   const nowIdx = monthIndex(state.year, state.month);
-  for (const l of linesOf(state)) add(lines, String(l.id), { n: l.name, v: lineWorth(l, nowIdx) });
+  for (const l of linesOf(state)) add(lines, String(l.id), { n: l.name, v: lineWorth(l, nowIdx) * yourPart(l) });
   put('shipping', total(lines), lines);
 
   const light: Record<string, WorthItem> = {};
@@ -211,9 +213,10 @@ export function actionCashLabel(a: RailAction, names: (railroad: string) => stri
     case 'hireBroker': case 'brokerDeposit': case 'brokerWithdraw': case 'brokerSet': case 'brokerClose': return 'Your account with a broker';
     case 'joinPool': case 'leavePool': case 'joinSpecPool': case 'declinePool': return 'Plungers\' pools';
     case 'found': case 'buyIn': case 'issueStock': case 'resellTreasury': case 'waterStock': case 'printShares': case 'breakCorner': return 'Founding and issuing shares';
-    case 'foundWorks': case 'expandWorks': case 'improveWorks': case 'sellWorks': case 'worksLevers': case 'buyRivalWorks': case 'buyLocalWorks': case 'survey': return 'Your works';
+    case 'foundWorks': case 'expandWorks': case 'improveWorks': case 'sellWorks': case 'worksLevers': case 'buyRivalWorks': case 'buyLocalWorks': case 'survey': case 'companyPayIn': case 'companyPayout': case 'combineCompanies': return 'Your works';
     case 'buildLight': case 'sellLight': case 'tradeAbroad': case 'concession': return 'Light railways and shares abroad';
     case 'foundLine': case 'linePayIn': case 'sellLine': case 'orderVessel': case 'sellVessel': case 'lineCalls': case 'lineLevers': case 'lineBonds': case 'retireLineBonds': return 'Your shipping lines';
+    case 'firmShares': case 'firmDividend': return a.firm === 'line' ? 'Your shipping lines' : 'Your works';
     case 'buyLots': case 'buyLot': case 'buildHouses': case 'sellLots': return 'Town lots';
     case 'charter': case 'charterSpur': case 'charterRoute': case 'startProject': case 'upgrade': case 'orderWork': case 'shareStation': case 'regauge': case 'fundWork': case 'buildCrossing': return 'Building and charters';
     case 'charity': return 'Gifts to charity';

@@ -105,6 +105,7 @@ import { promotePlaces } from './promotion';
 import { complicityMonth } from './complicity';
 import { corpOfficersMonth } from './corpOfficers';
 import { industryMonth } from './industry';
+import { companiesMonth } from './companyShares';
 import { managersMonth } from './worksAdvice';
 import { shippingMonth } from './shipping';
 import { lineOfficersMonth } from './lineOfficers';
@@ -296,6 +297,7 @@ export const MONTH_STAGES: readonly MonthStage[] = [
         if (!used.has(k)) used.set(k, roadUse(next, railroad, kind, 1));
         return used.get(k)!;
       });
+      companiesMonth(next, news);
     },
     book: 'Your works',
   },

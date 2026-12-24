@@ -15,6 +15,9 @@ function withWorks(kind: Works['kind'], city: string, seed = 5, g0?: RailGameSta
   g = railStep(g, { type: 'foundWorks', kind, city });
   const w = g.industries!.at(-1)!;
   w.building = 0;
+  // Held by you with no company between, as on the maps without them, so its money is your cash.
+  delete w.co;
+  delete g.industryCos;
   return g;
 }
 

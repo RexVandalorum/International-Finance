@@ -6,6 +6,7 @@ import { wageForecast } from '../../sim/rail/wagesWatch';
 import { planContext, planWorks, worksOf } from '../../sim/rail/industry';
 import { linesOf } from '../../sim/rail/shipping';
 import { lotRent, lotsOf } from '../../sim/rail/townLots';
+import { companiesOf, companyOf } from '../../sim/rail/worksCompany';
 
 /** The income lines of the cash book that recur: dividends and coupons. */
 export const INCOME_LINES = ['Dividends on railroad shares', 'Coupons on railroad bonds', 'Coupons and dividends on the Exchange'];
@@ -37,7 +38,7 @@ export interface CashOutlook {
 function worksCash(game: RailGameState): { works: number; swing: number } {
   let works = 0;
   let swing = 0;
-  const open = worksOf(game).filter((w) => w.building <= 0 && w.books.length > 0);
+  const open = worksOf(game).filter((w) => !companyOf(game, w) && w.building <= 0 && w.books.length > 0);
   if (!open.length) return { works, swing };
   const ctx = planContext(game, worldOf(game));
   const usual = ctx.usualGoods ? { ...ctx, goods: ctx.usualGoods, rails: 1 } : undefined;
@@ -55,7 +56,8 @@ export function cashOutlook(game: RailGameState, ahead = 3): CashOutlook {
   const book = (game.cashBook ?? []).slice(-INCOME_MONTHS);
   const booked = book.length ? book.reduce((s, m) => s + INCOME_LINES.reduce((t, k) => t + (m.lines[k] ?? 0), 0), 0) / book.length : 0;
   // Your shipping lines pay by halves too. Their line in the cash book has the boats you bought in it, so their own books are read.
-  const boats = linesOf(game).reduce((s, l) => s + l.books.slice(-INCOME_MONTHS).reduce((t, b) => t + (b.dividend ?? 0), 0), 0) / INCOME_MONTHS;
+  // So do the companies your works belong to.
+  const boats = [...linesOf(game), ...companiesOf(game)].reduce((s, l) => s + l.books.slice(-INCOME_MONTHS).reduce((t, b) => t + (b.dividend ?? 0), 0), 0) / INCOME_MONTHS;
   const income = booked + boats;
   const { works, swing: worksSwing } = worksCash(game);
   const rents = lotsOf(game).reduce((s, h) => s + lotRent(game, h), 0);

@@ -4,7 +4,7 @@ import type { RailGameState, RailNews } from './railGame';
 import { makeOfficer, POST_LABEL, POST_LEVERS, POSTS, SEVERANCE, type Executive, type Post } from './executives';
 import { officerIdentity } from './officerNames';
 import { fx } from './officerTraits';
-import { appointCorp, CORP_POSTS, corpCandidates, corpLabel, corpOf, fireCorp, type CorpKind, type CorpPost } from './corpOfficers';
+import { appointCorp, CORP_POSTS, corpCandidates, corpLabel, corpOf, fireCorp, officersOf, type CorpKind, type CorpPost } from './corpOfficers';
 import type { OfficeKind } from './officerBullets';
 
 // Asking the board to find you a management team. You give the board one
@@ -101,8 +101,7 @@ export function railBoardPlan(state: RailGameState, railroad: string, brief: Bri
 }
 
 export function corpBoardPlan(state: RailGameState, kind: CorpKind, id: number, brief: Brief): BoardMove<CorpPost>[] {
-  const h = corpOf(state, kind, id);
-  return decide(CORP_POSTS, h?.officers, (p) => corpCandidates(state, kind, id, p, BOARD_POOL, 'board'), brief, kind, occupiedOfficerFaces(state));
+  return decide(CORP_POSTS, officersOf(state, kind, id), (p) => corpCandidates(state, kind, id, p, BOARD_POOL, 'board'), brief, kind, occupiedOfficerFaces(state));
 }
 
 /** Severance the plan pays, and the change in salaries a year. */
