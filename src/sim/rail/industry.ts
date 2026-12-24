@@ -18,6 +18,7 @@ import { ironFreight, worksMarkets, type Good, type WorksMarkets } from './regio
 import { railIndex } from './railPrice';
 import { corpAccidentFactor, corpClaimFactor, corpCostFactor, corpMoraleShift, corpOfficeCost, corpSalesFactor, corpStaffSaving, type CorpPost } from './corpOfficers';
 import type { Executive } from './executives';
+import { hasPlant, improvementOf, midLabel, improvementsFor, isOut, plantEffect, plantPrice, plantShare, type Improvement } from './worksPlant';
 
 // Industrial works of your own: mines, mills, ranches, refineries and wharves.
 //
@@ -408,11 +409,11 @@ export function strikeOdds(w: Pick<Works, 'wages' | 'hours' | 'store' | 'safety'
 }
 
 /** Monthly odds of an accident at the works. */
-export function accidentOdds(w: Pick<Works, 'kind' | 'safety' | 'hours' | 'output' | 'morale'>): number {
+export function accidentOdds(w: Pick<Works, 'kind' | 'safety' | 'hours' | 'output' | 'morale'> & Partial<Pick<Works, 'plant'>>): number {
   const base = DANGER[w.kind] ?? DANGER_ELSE;
   const tired = HOURS_RULES[w.hours ?? 'usual'].danger * (w.output === 'push' ? 1.4 : 1);
   const careless = 1 + Math.max(0, 0.5 - moraleOf(w));
-  return base * SAFETY_RULES[w.safety ?? 'ordinary'].danger * tired * careless;
+  return base * SAFETY_RULES[w.safety ?? 'ordinary'].danger * tired * careless * plantEffect(w.kind, w.plant).danger;
 }
 
 /** A month of one works' accounts. */
@@ -452,6 +453,12 @@ export interface Works {
   building: number;
   /** Months until enlarged plant is ready. */
   expanding?: number;
+  /** The improvements fitted to its plant, on maps where a works has them. */
+  plant?: string[];
+  /** The improvement being fitted, and the months it has to go. */
+  fitting?: { item: string; months: number };
+  /** Improvements its manager has already written to you about. */
+  asked?: string[];
   output: OutputLevel;
   wages: WageLevel;
   shipping: ShippingRule;
@@ -524,9 +531,9 @@ const PAY_A_YEAR = 450;
 export const PEOPLE_PER_HAND = 5;
 
 /** Hands a works employs, on its size and how hard it runs: none while it is building. */
-export function handsOf(w: Pick<Works, 'kind' | 'size' | 'output' | 'building'>): number {
+export function handsOf(w: Pick<Works, 'kind' | 'size' | 'output' | 'building'> & Partial<Pick<Works, 'plant'>>): number {
   if (w.building > 0) return 0;
-  return Math.round((WORKS_SPECS[w.kind].labor * SIZES[w.size]!.scale * OUTPUT_LEVELS[w.output].wages) / PAY_A_YEAR);
+  return Math.round((WORKS_SPECS[w.kind].labor * SIZES[w.size]!.scale * OUTPUT_LEVELS[w.output].wages * plantEffect(w.kind, w.plant).hands) / PAY_A_YEAR);
 }
 
 export function countryOf(scenarioId: string): Country {
@@ -539,9 +546,9 @@ export function steelYear(scenarioId: string): number {
   return inNation(scenarioId, 1867, 1860, 1864);
 }
 
-/** What a works is called in this year and country. */
-export function worksLabel(kind: WorksKind, year: number, scenarioId: string): string {
-  if (kind === 'rollingmill' && year >= steelYear(scenarioId)) return 'Bessemer steel works';
+/** What a works is called in this year and country. Where plant is bought piece by piece, a rolling mill makes steel only once it has the converters. */
+export function worksLabel(kind: WorksKind, year: number, scenarioId: string, plant?: string[]): string {
+  if (kind === 'rollingmill' && (hasPlant(scenarioId) ? plant?.includes('bessemer') : year >= steelYear(scenarioId))) return 'Bessemer steel works';
   if (kind === 'textile' && countryOf(scenarioId) === 'us') return 'Woolen and cotton mill';
   if (kind === 'stockfarm' && countryOf(scenarioId) === 'gb') return 'Grazing farm';
   if (kind === 'distillery' && countryOf(scenarioId) === 'gb') return 'Distillery and maltings';
@@ -622,7 +629,57 @@ export function foundingCostAt(state: RailGameState, network: Network, kind: Wor
 export function expandCost(state: RailGameState, w: Works, network: Network): number | null {
   if (w.size >= SIZES.length - 1) return null;
   const step = (SIZES[w.size + 1]!.scale - SIZES[w.size]!.scale) * 0.9;
-  return siteCostOf(state, network, w.kind, w.city, step).total;
+  return siteCostOf(state, network, w.kind, w.city, step).total + plantCost(state, network, w.kind, w.city, plantShare(w.kind, w.plant), step);
+}
+
+/** What improvements cost here, for this share of the price of the works' plant: the machinery and the hands to set it up, but no ground. */
+export function plantCost(state: RailGameState, network: Network, kind: WorksKind, cityId: string, share: number, scale: number): number {
+  if (!share) return 0;
+  const site = siteCostOf(state, network, kind, cityId, scale);
+  const land = site.lines.find((l) => l.key === 'land');
+  return Math.round((share * (site.total - (land?.amount ?? 0)) * (site.usual / Math.max(1, site.usual - (land?.usual ?? 0)))) / 1000) * 1000;
+}
+
+/** What it costs to fit an improvement to a works of this size here now. Big plant costs a little less for its size. */
+export function improveCost(state: RailGameState, network: Network, w: Pick<Works, 'kind' | 'city' | 'size'>, i: Improvement): number {
+  return plantCost(state, network, w.kind, w.city, i.share, 1 + (SIZES[w.size]!.scale - 1) * 0.9);
+}
+
+export function improveProblem(state: RailGameState, id: number, item: string, network: Network): string | null {
+  const w = worksOf(state).find((x) => x.id === id);
+  const i = w && improvementsFor(w.kind, state.scenarioId).find((x) => x.id === item);
+  if (!w || !i) return 'No such works.';
+  if (w.plant?.includes(item)) return 'It has this already.';
+  if (!isOut(i, state.year, state.month)) return 'It is not to be had yet.';
+  if (w.fitting) return w.fitting.item === item ? 'It is being fitted now.' : 'One improvement is fitted at a time.';
+  if (w.expanding) return 'Wait until the works is enlarged.';
+  if (improveCost(state, network, w, i) > state.cash) return 'You have not the cash.';
+  return null;
+}
+
+/** Buy an improvement for a works. It keeps working while the new plant goes in. */
+export function improveWorks(state: RailGameState, id: number, item: string, network: Network): boolean {
+  if (improveProblem(state, id, item, network)) return false;
+  const w = state.industries!.find((x) => x.id === id)!;
+  const i = improvementOf(w.kind, item)!;
+  const cost = improveCost(state, network, w, i);
+  state.cash -= cost;
+  w.invested += cost;
+  w.fitting = { item, months: i.months };
+  return true;
+}
+
+/** A month's work on the improvement being fitted. */
+function fitMonth(w: Works, news: RailNews[]): void {
+  if (!w.fitting) return;
+  w.fitting.months -= 1;
+  if (w.fitting.months > 0) return;
+  const i = improvementOf(w.kind, w.fitting.item);
+  delete w.fitting;
+  if (!i) return;
+  (w.plant ??= []).push(i.id);
+  if (i.yield) w.yield = Math.round(w.yield * i.yield * 1000) / 1000;
+  news.push({ kind: 'personal', tab: 'industry', text: i.id === 'bessemer' ? `${w.name} blows its first heat of Bessemer steel. Its rails are steel from now on.` : `The new plant at ${w.name} is at work. It now has ${midLabel(i)}.` });
 }
 
 export function foundProblem(state: RailGameState, network: Network, kind: WorksKind, cityId: string): string | null {
@@ -639,6 +696,7 @@ export function expandProblem(state: RailGameState, id: number, network: Network
   if (!w) return 'No such works.';
   if (w.building > 0) return 'It is not open yet.';
   if (w.expanding) return 'The new plant is still going up.';
+  if (w.fitting) return 'Wait until its new plant is fitted.';
   const cost = expandCost(state, w, network);
   if (cost === null) return 'It is as large as works of its kind get.';
   if (cost > state.cash) return 'You have not the cash.';
@@ -665,7 +723,7 @@ export function foundWorks(state: RailGameState, network: Network, kind: WorksKi
     id, kind, city: cityId,
     name: (name?.trim() || `${city.name} ${worksLabel(kind, state.year, state.scenarioId)}`).slice(0, 48),
     size: 0, building: s.months, output: 'full', wages: 'fair', shipping: 'cheapest',
-    yield: Math.round(yieldK * 100) / 100, invested: cost, founded: [state.year, state.month], books: [], paid: 0,
+    yield: Math.round(yieldK * 100) / 100, invested: cost, founded: [state.year, state.month], books: [], paid: 0, ...(hasPlant(state.scenarioId) ? { plant: [] } : {}),
   });
   return true;
 }
@@ -999,8 +1057,9 @@ export function marketPrice(ctx: PriceContext & Pick<PlanContext, 'others'>, kin
  */
 export const CONTRACT_BASIS: Partial<Record<WorksKind, number>> = { colliery: 0.8, quarry: 0.8, sawmill: 0.85, rollingmill: 0.95 };
 
-export function contractMarket(ctx: PriceContext, kind: WorksKind): number {
-  return marketPrice({ ...ctx, others: {} }, kind) * (CONTRACT_BASIS[kind] ?? 1);
+export function contractMarket(ctx: PriceContext & Pick<PlanContext, 'month'>, kind: WorksKind, w?: Partial<Pick<Works, 'plant'>>): number {
+  // Named for one works, it is the going price of what that works' plant can make: iron rails go for less than steel.
+  return marketPrice({ ...ctx, others: {} }, kind) * (CONTRACT_BASIS[kind] ?? 1) * (w ? plantPrice(kind, ctx.scenarioId, w.plant, ctx.year, ctx.month) : 1);
 }
 
 /** What a ton of rails fetches at the mills now. */
@@ -1014,14 +1073,14 @@ function inputPrice(ctx: Pick<PlanContext, 'economy' | 'costLevel' | 'goods'>, i
 }
 
 type PlanWorks = Pick<Works, 'kind' | 'city' | 'size' | 'output' | 'wages' | 'shipping' | 'yield' | 'strike' | 'invested' | 'building'>
-  & Partial<Pick<Works, 'id' | 'hours' | 'store' | 'safety' | 'union' | 'lodge' | 'morale' | 'bonds' | 'contracts' | 'supply'>>;
+  & Partial<Pick<Works, 'id' | 'hours' | 'store' | 'safety' | 'union' | 'lodge' | 'morale' | 'bonds' | 'contracts' | 'supply' | 'plant'>>;
 
 /** Tons a works can make this month, on its levers and its hands' temper. */
 export function capacityOf(w: PlanWorks): number {
   if (w.building > 0 || (w.strike && w.strike > 0)) return 0;
   const s = WORKS_SPECS[w.kind];
   const temper = 1 + MORALE_OUTPUT * (moraleOf(w) - MORALE_START);
-  return (s.output * SIZES[w.size]!.scale * OUTPUT_LEVELS[w.output].output * WAGE_LEVELS[w.wages].output * w.yield * HOURS_RULES[w.hours ?? 'usual'].output * temper) / 12;
+  return (s.output * SIZES[w.size]!.scale * OUTPUT_LEVELS[w.output].output * WAGE_LEVELS[w.wages].output * w.yield * HOURS_RULES[w.hours ?? 'usual'].output * temper * plantEffect(w.kind, w.plant).output) / 12;
 }
 
 /** The contracts a works is bound by this month. */
@@ -1094,9 +1153,10 @@ function integrate(ctx: PlanContext, list: Works[]): void {
   for (const w of consumers) {
     const made = w.output === 'shut' ? 0 : capacityOf(w);
     if (made <= 0) continue;
+    const uses = plantEffect(w.kind, w.plant).inputs;
     for (const input of WORKS_SPECS[w.kind].inputs ?? []) {
       if (!input.own?.length) continue;
-      let need = made * input.per;
+      let need = made * input.per * (uses[input.label] ?? 1);
       const f = inputFreight(input, ctx.scenarioId);
       const landed = (from: string, routes: Route[]) => inputPrice(ctx, input, from) + (routes.length ? routeShares(ctx.network, routes, f, ctx.rates, w.shipping, ctx.mine).reduce((t, o) => t + o.share * chargePerTon(ctx.network, o.route, f, ctx.rates), 0) : 0);
       const seller = supplierFor(ctx.network, w.city, input);
@@ -1161,7 +1221,10 @@ export function planWorks(ctx: PlanContext, w: PlanWorks): WorksPlan {
   const scale = SIZES[w.size]!.scale;
   const lever = OUTPUT_LEVELS[w.output];
   const pay = WAGE_LEVELS[w.wages];
-  const price = marketPrice(ctx, w.kind, scale, w.city);
+  const plant = plantEffect(w.kind, w.plant);
+  /** What its goods fetch against the trade's, on its own plant. */
+  const worth = plantPrice(w.kind, ctx.scenarioId, w.plant, ctx.year, ctx.month);
+  const price = marketPrice(ctx, w.kind, scale, w.city) * worth;
   const freight = worksFreight(w.kind, ctx.scenarioId);
   const now = monthIndex(ctx.year, ctx.month);
   const plan: WorksPlan = {
@@ -1170,9 +1233,9 @@ export function planWorks(ctx: PlanContext, w: PlanWorks): WorksPlan {
   };
   const wageBill = pay.cost * STORE_RULES[w.store ? 'yes' : 'no'].wages * (w.lodge && w.union === 'recognize' ? UNION_WAGES : 1);
   const hands = s.labor * (w.kind === 'textile' && city.industry === 'mills' && isSouth(eraOf()) ? MILL_HANDS : 1);
-  const fullWages = (hands * scale * ctx.costLevel * wageBill * (ctx.wage?.(w.city) ?? 1)) / 12;
+  const fullWages = (hands * plant.hands * scale * ctx.costLevel * wageBill * (ctx.wage?.(w.city) ?? 1)) / 12;
   const contracts = liveContracts(w, now);
-  const coverPrice = contracts.length ? contractMarket(ctx, w.kind) : 0;
+  const coverPrice = contracts.length ? contractMarket(ctx, w.kind, w) : 0;
   const captiveOut = w.id !== undefined ? ctx.captiveOut?.get(w.id) ?? [] : [];
   const captiveIn = w.id !== undefined ? ctx.captiveIn?.get(w.id) ?? [] : [];
   /** Contracts with nothing delivered: the works pays the forfeit on every ton. */
@@ -1281,7 +1344,7 @@ export function planWorks(ctx: PlanContext, w: PlanWorks): WorksPlan {
       const options = routeShares(network, m.routes, freight, ctx.rates, w.shipping, ctx.mine);
       const charge = options.reduce((t, o) => t + o.share * chargePerTon(network, o.route, freight, ctx.rates), 0) + driveCost;
       // Freight that eats most of the price is not worth sending: the works sells nearer home.
-      const at = ctx.goods ? marketPrice(ctx, w.kind, scale, m.to) : price;
+      const at = ctx.goods ? marketPrice(ctx, w.kind, scale, m.to) * worth : price;
       const netback = at - charge;
       if (netback < at * (1 - FREIGHT_CEILING)) continue;
       markets.push({ m, options, charge, weight: m.weight * netback, at });
@@ -1320,10 +1383,10 @@ export function planWorks(ctx: PlanContext, w: PlanWorks): WorksPlan {
   }
   if (head && head.city !== w.city) plan.drive = { to: head.city, miles: Math.round(head.miles) };
   const tons = plan.tons;
-  plan.inputs += tons * s.supplies * ctx.costLevel;
+  plan.inputs += tons * s.supplies * plant.supplies * ctx.costLevel;
   for (const sp of supplies) {
     const by = inputFreight(sp.input, ctx.scenarioId);
-    const need = tons * sp.input.per;
+    const need = tons * sp.input.per * (plant.inputs[sp.input.label] ?? 1);
     let ownTons = 0;
     for (const o of sp.own) {
       // What a works of yours sends is paid for at the market price, so each keeps honest books; the money stays yours.
@@ -1479,16 +1542,17 @@ export function industryMonth(state: RailGameState, world: Pick<World, 'network'
   const roadName = (id: string) => world.network.railroads.get(id)?.short ?? id;
   const delivered: Delivered[] = [];
   for (const w of list) {
-    const label = worksLabel(w.kind, state.year, state.scenarioId);
+    const label = worksLabel(w.kind, state.year, state.scenarioId, w.plant);
     if (w.building > 0) {
       w.building -= 1;
+      fitMonth(w, news);
       if (w.building === 0) news.push({ kind: 'personal', tab: 'industry', text: `${w.name} opens for business at ${world.network.cities.get(w.city)?.name ?? w.city}.` });
       continue;
     }
     const p = planWorks(ctx, w);
     const good = p.contracts.length ? CONTRACT_GOODS_OF[w.kind] : undefined;
     if (good) {
-      const market = contractMarket(ctx, w.kind);
+      const market = contractMarket(ctx, w.kind, w);
       for (const d of p.contracts) delivered.push({ railroad: d.railroad, kind: w.kind, good, tons: d.tons, paid: d.revenue, forfeit: d.forfeit, market });
     }
     const contracted = p.contracts.reduce((s, c) => s + c.revenue, 0);
@@ -1553,6 +1617,7 @@ export function industryMonth(state: RailGameState, world: Pick<World, 'network'
     w.books.push(book);
     if (w.books.length > BOOK_MONTHS) w.books.splice(0, w.books.length - BOOK_MONTHS);
 
+    fitMonth(w, news);
     if (w.expanding) {
       w.expanding -= 1;
       if (w.expanding <= 0) {

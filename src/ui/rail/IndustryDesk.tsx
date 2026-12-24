@@ -25,6 +25,8 @@ import { FILLED, MARK_COLOR, MARK_GLYPH } from './cityMarks';
 import { Help, Icon, IconButton, type IconName } from './Icons';
 import { CoinInput } from './CoinInput';
 import { Tile } from './FinanceTab';
+import { WorksPlant } from './WorksPlant';
+import { improvementOf, improvementsFor } from '../../sim/rail/worksPlant';
 
 /** A works' mark, as the map draws its kind of place. */
 export function WorksGlyph({ kind, size = 18 }: { kind: WorksKind; size?: number }) {
@@ -203,7 +205,7 @@ const SUPPLY_RULES: Record<SupplyRule, { label: string; tip: string }> = {
 };
 const STORE_KEYS = { no: STORE_RULES.no, yes: STORE_RULES.yes };
 
-type WorksTab = 'overview' | 'trade' | 'labor' | 'finances' | 'officers' | 'contracts' | 'log';
+type WorksTab = 'overview' | 'plant' | 'trade' | 'labor' | 'finances' | 'officers' | 'contracts' | 'log';
 
 /** One of your works, laid out as a railroad's report: an executive summary, then tabs for its trade, its hands, its money, its contracts and its log. */
 export function IndustryWorksDesk({ network, game, act, works }: { network: Network; game: RailGameState; act: (a: RailAction) => void; works: Works }) {
@@ -211,7 +213,7 @@ export function IndustryWorksDesk({ network, game, act, works }: { network: Netw
   const [tab, setTab] = useState<WorksTab>('overview');
   const w = works;
   const spec = WORKS_SPECS[w.kind];
-  const label = worksLabel(w.kind, game.year, game.scenarioId);
+  const label = worksLabel(w.kind, game.year, game.scenarioId, w.plant);
   const world = useMemo(() => worldOf(game), [game]);
   const plan = useMemo(() => planWorks(planContext(game, world), w), [game, world, w]);
   const cityName = (id: string) => network.cities.get(id)?.name ?? id;
@@ -241,6 +243,7 @@ export function IndustryWorksDesk({ network, game, act, works }: { network: Netw
 
   const tabs: { id: WorksTab; label: string; icon: IconName; tip: string }[] = [
     { id: 'overview', label: 'Overview', icon: 'control', tip: 'How it stands' },
+    ...(improvementsFor(w.kind, game.scenarioId).length ? [{ id: 'plant' as const, label: 'Plant', icon: 'works' as IconName, tip: 'Improvements to its plant, and what each would bring in' }] : []),
     { id: 'trade', label: 'Trade', icon: 'traffic', tip: 'How hard it works, where it sells and buys' },
     { id: 'labor', label: 'Hands', icon: 'labor', tip: 'The hands\' pay, hours, housing, safety and the lodge' },
     { id: 'finances', label: 'Finances', icon: 'pay', tip: 'The books and its bonds' },
@@ -283,7 +286,7 @@ export function IndustryWorksDesk({ network, game, act, works }: { network: Netw
             <Tile label="Debt" value={formatDollarsCompact(debt)} sub={bonds.length ? `${bonds.length} bond issue${bonds.length === 1 ? '' : 's'}` : 'None'} />
             <Tile label="Paid you" value={formatDollarsCompact(w.paid)} tip="Since it opened" />
             <Tile label="Hands" value={w.strike ? 'On strike' : cap(moraleWord(morale))} tone={w.strike || morale < 0.45 ? 'down' : undefined} sub={`${Math.round(morale * 100)} of 100${w.lodge ? ', a lodge' : ''}`} tip={(w.accidents ?? 0) > 0 ? `${w.accidents} accident${w.accidents === 1 ? '' : 's'} since it opened` : undefined} />
-            <Tile label="Plant" value={SIZES[w.size]!.label} sub={w.expanding ? `Enlarging, ${w.expanding} mo` : seam ?? `${live.length} contract${live.length === 1 ? '' : 's'}`} />
+            <Tile label="Plant" value={SIZES[w.size]!.label} sub={w.expanding ? `Enlarging, ${w.expanding} mo` : w.fitting ? `${improvementOf(w.kind, w.fitting.item)?.label ?? 'New plant'}, ${w.fitting.months} mo` : seam ?? `${live.length} contract${live.length === 1 ? '' : 's'}`} />
             <Tile label="Rail freight" value={carried > 0 ? formatDollarsCompact(carried) : '—'} sub={carried > 0 ? (ownShare > 0 ? `${pct(ownShare)} to your roads` : `Most to the ${roadName(carriers[0]![0])}`) : spec.trade ? undefined : 'Nothing by rail'} tip="Paid to the railroads a month" />
           </dl>
           <div className="works-actions">
@@ -302,6 +305,8 @@ export function IndustryWorksDesk({ network, game, act, works }: { network: Netw
           </div>
         </>
       )}
+
+      {active === 'plant' && <WorksPlant network={network} game={game} act={act} works={w} />}
 
       {active === 'trade' && (
         <>

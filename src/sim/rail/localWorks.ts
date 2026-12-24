@@ -1,8 +1,9 @@
 import { coin } from './money';
 import { BUYOUT_PREMIUM, rivalWorksOf, theirContext } from './capitalists';
-import { cityNow, handsOf, kindOpen, planWorks, siteCostOf, siteProblemFor, SIZES, worksLabel, worksOf, type WorksKind } from './industry';
+import { cityNow, handsOf, kindOpen, plantCost, planWorks, siteCostOf, siteProblemFor, SIZES, worksLabel, worksOf, type WorksKind } from './industry';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 import type { Industry } from './types';
+import { hasPlant, ownersPlant, plantShare } from './worksPlant';
 
 // A town's own works. Before any baron came, every town of size had its mills,
 // its wharves and the works of its trade, owned by its own men. They are not
@@ -20,6 +21,8 @@ export interface LocalWorks {
   /** What it clears a year, to its owners, on the times as they are. */
   earn: number;
   price: number;
+  /** The improvements its owners have fitted. */
+  plant?: string[];
 }
 
 /** The works a town's trade gives it. */
@@ -58,16 +61,17 @@ export function localWorksAt(state: RailGameState, cityId: string): LocalWorks[]
     const main = (!!c.industry && kind === TRADE_WORKS[c.industry]) || kind === 'wharves';
     const size = Math.min(main ? 2 : 1, sizeFor(c.population));
     // Old plant, worth less than new.
-    const plant = siteCostOf(state, network, kind, cityId, SIZES[size]!.scale).total * 0.8;
+    const has = ownersPlant(kind, state.scenarioId, `${cityId}|${kind}`, state.year, state.month);
+    const plant = (siteCostOf(state, network, kind, cityId, SIZES[size]!.scale).total + plantCost(state, network, kind, cityId, plantShare(kind, has), SIZES[size]!.scale)) * 0.8;
     ctx ??= theirContext(state, worldOf(state));
     let earn = 0;
-    for (const month of [3, 9]) earn += planWorks({ ...ctx, month }, { kind, city: cityId, size, output: 'full', wages: 'fair', shipping: 'cheapest', yield: 1, invested: plant, building: 0 }).net * 6;
+    for (const month of [3, 9]) earn += planWorks({ ...ctx, month }, { kind, city: cityId, size, output: 'full', wages: 'fair', shipping: 'cheapest', yield: 1, invested: plant, building: 0, plant: has }).net * 6;
     // Otherwise a town's own men keep only the works that pay them.
     if (earn <= 0 && !main) continue;
     const value = plant * 0.6 + 4 * Math.max(0, earn);
     out.push({
-      kind, city: cityId, size, earn: Math.round(earn), name: `${town} ${worksLabel(kind, state.year, state.scenarioId)}`.slice(0, 48),
-      owner: 'Local owners', hands: handsOf({ kind, size, output: 'full', building: 0 }), price: Math.round((value * BUYOUT_PREMIUM) / 1000) * 1000,
+      kind, city: cityId, size, earn: Math.round(earn), name: `${town} ${worksLabel(kind, state.year, state.scenarioId, has)}`.slice(0, 48),
+      owner: 'Local owners', hands: handsOf({ kind, size, output: 'full', building: 0, plant: has }), price: Math.round((value * BUYOUT_PREMIUM) / 1000) * 1000, ...(has.length ? { plant: has } : {}),
     });
   }
   return out;
@@ -90,7 +94,7 @@ export function buyLocal(state: RailGameState, cityId: string, kind: WorksKind, 
   state.nextWorks = id + 1;
   (state.industries ??= []).push({
     id, kind, city: cityId, name: w.name, size: w.size, building: 0, output: 'full', wages: 'fair', shipping: 'cheapest',
-    yield: 1, invested: w.price, founded: [state.year, state.month], books: [], paid: 0, localHands: w.hands,
+    yield: 1, invested: w.price, founded: [state.year, state.month], books: [], paid: 0, localHands: w.hands, ...(hasPlant(state.scenarioId) ? { plant: w.plant ?? [] } : {}),
   });
   news.push({ kind: 'personal', tab: 'industry', text: `You buy the ${w.name} from its owners in the town for ${coin(w.price)}.` });
   return true;

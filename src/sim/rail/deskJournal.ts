@@ -24,7 +24,7 @@ const labels:Record<string,string> = {
   agentJob:'Assigned an agent',hireAgent:'Changed staff',buyItem:'Bought a possession',sellItem:'Sold a possession',
   tradeBonds:'Traded bonds',found:'Chartered a railroad',foundWorks:'Established works',foundLine:'Founded a shipping line',
   setMaintenance:'Changed maintenance',setPayout:'Changed dividend policy',setRates:'Changed rates',
-  worksLevers:'Changed works policy',lineLevers:'Changed shipping policy',setLever:'Changed operating policy',
+  improveWorks:'Bought new plant',worksLevers:'Changed works policy',lineLevers:'Changed shipping policy',setLever:'Changed operating policy',
 };
 /** Names an order in the player's words where its fields would not, such as a possession bought (see householdDetail). */
 export type OrderDetail = (before:RailGameState, after:RailGameState, action:RailAction) => string | undefined;
