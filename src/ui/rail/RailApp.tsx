@@ -11,7 +11,7 @@ import { dateAt } from '../../sim/rail/chronology';
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { isMania, inNation } from '../../sim/rail/era';
 import { Ticker, useTickerPrefs } from './Ticker';
-import { useReportEvery, useReportPopUp } from './Report';
+import { ReportWindow, useReportEvery, useReportPopUp } from './Report';
 import { reportDue } from '../../sim/rail/report';
 import type { Network } from '../../sim/rail/network';
 import { FloatWindow } from './FloatWindow';
@@ -65,6 +65,7 @@ import { clearOldSaves, loadAutoSave, writeAutoSave } from './saveStorage';
 import { AgentsPanel } from './AgentsPanel';
 import { standingWord } from './PersonalPanel';
 import { standingTarget } from '../../sim/rail/personal';
+import { householdDetail } from '../../sim/rail/householdDetail';
 import { EndGame } from './EndGame';
 import { PersonalPanel } from './PersonalPanel';
 import { ResizeHandle, usePanelWidth } from './PanelResize';
@@ -211,7 +212,7 @@ export function RailApp() {
   if (!sessionRef.current) {
     sessionRef.current = new SimulationSession(game, next => { attachJournal(next, journal.current); setGame(next); },
       (before, after, action) => {
-        journal.current = recordOrder(journal.current, before, after, action);
+        journal.current = recordOrder(journal.current, before, after, action, householdDetail);
         setSimulationNotice(undefined);
         // A newly chartered company asks for its officers at once.
         if (action.type === 'found' && after !== before) {
@@ -791,9 +792,7 @@ export function RailApp() {
       )}
       {primaryPause === 'report-window' && (
         <div className="modal-back" role="dialog" aria-modal="true" aria-label="Report">
-          <div className="modal report">
-            {showDesk(true,true)}
-          </div>
+          <ReportWindow>{showDesk(true,true)}</ReportWindow>
         </div>
       )}
       {primaryPause === 'meeting' && meeting && (

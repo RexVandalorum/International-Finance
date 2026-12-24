@@ -52,7 +52,7 @@ export function captureOperatingClose(next: RailGameState, period: Period, befor
     const settlement = result.net - localPosted;
     const cashChange = c.treasury - before[id]!;
     if (!Number.isFinite(cashChange) || Math.abs(cashChange - settlement) > 0.005)
-      throw new Error('Operating cash did not reconcile for ' + id);
+      throw new Error(`Operating cash did not reconcile for ${id}: treasury ${before[id]} to ${c.treasury}, net ${result.net}, posted ${localPosted}, interest ${result.interest}, gross ${result.gross}, expenses ${result.expenses}, bonds ${c.bonds}, bond interest ${c.bondInterest}`);
     roads[id] = { operatingNet: result.net, localPosted, settlement, constructionCash: construction[id] ?? 0, result: structuredClone(result) };
   }
   return roads;

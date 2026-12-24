@@ -3,7 +3,7 @@
 .stage .drawer.baron-drawer{padding:12px;gap:0;overflow-x:hidden;container-type:inline-size}
 .stage .drawer.baron-drawer>.close{display:block;z-index:6;margin:0;position:sticky;top:0;grid-row:1;grid-column:1;align-self:start;justify-self:end}
 .barons-desk{grid-row:1;grid-column:1;min-width:0;max-width:100%;color:var(--ink);font-size:.91rem;line-height:1.35;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;padding-bottom:1rem}
-.modal.report:has(.desk-modal){display:block;overflow-y:auto;max-height:88vh;width:min(820px,94vw);container-type:inline-size;padding:18px}
+.modal.report:has(.desk-modal){display:block;overflow-y:auto;max-height:94vh;max-width:96vw;min-width:360px;min-height:280px;width:min(820px,94vw);height:min(760px,88vh);resize:both;container-type:inline-size;padding:18px}
 .barons-desk :is(h2,h3,h4,p,ul,ol,dl){margin:0}
 .barons-desk h2{font:600 1.65rem/1.18 var(--font-display,Georgia,serif);padding-right:36px}
 .barons-desk small,.tib-desk-facts dt{font-size:.8rem;color:var(--ink-soft);display:block}

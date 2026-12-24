@@ -1,4 +1,4 @@
-import { Fragment, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { WorthLine } from '../../sim/rail/worthBook';
 import { MONTH_NAMES, type RailGameState } from '../../sim/rail/railGame';
 import { buildReport, REPORT_MONTHS, type ReportEvery, type RoadReport, type Sums } from '../../sim/rail/report';
@@ -49,6 +49,49 @@ export function useReportPopUp() {
     }
   };
   return [on, set] as const;
+}
+
+const SIZE_KEY = 'international-finance:rail:report-size';
+type Size = { width: number; height: number };
+
+function savedSize(): Size | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(SIZE_KEY) ?? 'null') as Partial<Size> | null;
+    return v && Number.isFinite(v.width) && Number.isFinite(v.height) && v.width! >= 360 && v.height! >= 280 ? { width: v.width!, height: v.height! } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The report's pop-up window: one size for every tab, which the player can drag from the corner and which is kept for the next report. */
+export function ReportWindow({ children }: { children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [size] = useState(savedSize);
+  useEffect(() => {
+    const el = box.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    let first = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const ro = new ResizeObserver(() => {
+      // The first call is the window opening at its size, not the player dragging it.
+      if (first) { first = false; return; }
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        try {
+          localStorage.setItem(SIZE_KEY, JSON.stringify({ width: Math.round(el.offsetWidth), height: Math.round(el.offsetHeight) }));
+        } catch {
+          // Only a convenience.
+        }
+      }, 200);
+    });
+    ro.observe(el);
+    return () => { ro.disconnect(); clearTimeout(timer); };
+  }, []);
+  return (
+    <div ref={box} className="modal report report-window" style={size ? { width: size.width, height: size.height } : undefined}>
+      {children}
+    </div>
+  );
 }
 
 const pct = (now: number, before: number) => (before ? `${now >= before ? '+' : '−'}${Math.abs(((now - before) / Math.abs(before)) * 100).toFixed(1)}%` : '');
