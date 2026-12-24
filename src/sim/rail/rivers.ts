@@ -1,11 +1,12 @@
 // The rivers new track has to bridge. Boats on them also compete for the
 // traffic of the river towns (see City.water). Points are [longitude, latitude].
 
-import { isGateway, isGermany, isIndiana, isMania, isPacific, isSouth, onEra, refill } from './era';
+import { eraOf, isGateway, isGermany, isIndiana, isMania, isPacific, isSouth, onEra, refill } from './era';
 import { BRITISH_RIVERS } from './riversBritain';
 import { WESTERN_RIVERS } from './riversWest';
 import { GERMAN_RIVERS, GERMAN_RULES } from './riversGermany';
 import { SOUTHERN_RIVERS, SOUTHERN_RULES } from './riversSouth';
+import { worldWaters } from './worldMaps';
 
 type Pt = [number, number];
 
@@ -14,6 +15,8 @@ export interface River {
   points: Pt[];
   /** What a railroad bridge over it costs, in dollars; 0 for a canal, which is crossed for nothing. */
   bridge: number;
+  /** The navigable waters it belongs to, where shipping.ts does not know it by name. */
+  system?: string;
 }
 
 export const RIVERS: River[] = [
@@ -112,7 +115,7 @@ const GATEWAY_RIVERS: River[] = INDIANA_RIVERS.map((r) => {
   }
   return r;
 });
-onEra((id) => refill(RIVERS, isMania(id) ? BRITISH_RIVERS : isGermany(id) ? GERMAN_RIVERS : isPacific(id) ? WESTERN_RIVERS : isSouth(id) ? SOUTHERN_RIVERS : isIndiana(id) ? INDIANA_RIVERS : isGateway(id) ? GATEWAY_RIVERS : AMERICAN_RIVERS));
+onEra((id) => refill(RIVERS, worldWaters(id)?.rivers ?? (isMania(id) ? BRITISH_RIVERS : isGermany(id) ? GERMAN_RIVERS : isPacific(id) ? WESTERN_RIVERS : isSouth(id) ? SOUTHERN_RIVERS : isIndiana(id) ? INDIANA_RIVERS : isGateway(id) ? GATEWAY_RIVERS : AMERICAN_RIVERS)));
 
 /**
  * A great river that tried the engineers: the year its first railroad bridge opened, and what bridging it costs around then.
@@ -168,7 +171,7 @@ const BRITISH_RULES: Record<string, BridgeRule> = {
   'Firth of Forth': { opens: 1890, premium: 2, years: 10, navigable: true },
   Humber: { opens: 1900, premium: 2, years: 10, navigable: true },
 };
-onEra((id) => refill(BRIDGE_RULES, isIndiana(id) ? INDIANA_RULES : isGateway(id) ? GATEWAY_RULES : isMania(id) ? BRITISH_RULES : isGermany(id) ? GERMAN_RULES : isPacific(id) ? WESTERN_RULES : isSouth(id) ? SOUTHERN_RULES : AMERICAN_RULES));
+onEra((id) => refill(BRIDGE_RULES, worldWaters(id)?.rules ?? (isIndiana(id) ? INDIANA_RULES : isGateway(id) ? GATEWAY_RULES : isMania(id) ? BRITISH_RULES : isGermany(id) ? GERMAN_RULES : isPacific(id) ? WESTERN_RULES : isSouth(id) ? SOUTHERN_RULES : AMERICAN_RULES)));
 
 /** A river whose crossing a road chooses, and which can take its bridge away. */
 export function isMajorRiver(name: string): boolean {
@@ -230,4 +233,15 @@ export function riversCrossed(a: Pt, b: Pt): River[] {
     if (crossings % 2 === 0) return false;
     return !(nearRiver(a, r) && nearRiver(b, r));
   });
+}
+
+/** The water a straight line between two places would have to cross where no bridge can be built: a strait, or the open sea. */
+export function seaBetween(a: { id: string; lon: number; lat: number }, b: { id: string; lon: number; lat: number }): string | null {
+  const w = worldWaters(eraOf());
+  if (!w) return null;
+  const from: Pt = [a.lon, a.lat];
+  const to: Pt = [b.lon, b.lat];
+  const strait = w.straits.find((s) => s.points.some((p, i) => i > 0 && intersects(from, to, s.points[i - 1]!, p)));
+  if (strait) return strait.name;
+  return w.apart.some(([x, y]) => (x === a.id && y === b.id) || (x === b.id && y === a.id)) ? 'The sea' : null;
 }

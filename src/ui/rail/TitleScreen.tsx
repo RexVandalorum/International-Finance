@@ -95,13 +95,18 @@ function Pick<T extends string>({ value, options, onChange, label }: { value: T;
   );
 }
 
+/** A map's own rivals. A map with none of its own opens with a few newcomers. */
+const NEWCOMERS = { rivals: 6, starters: 3 };
+const chiefsOf = (s: RailScenario) => s.barons.filter((b) => !b.heirOf && !b.firm);
+const usualRivals = (s: RailScenario) => chiefsOf(s).length || NEWCOMERS.rivals;
+const usualStarters = (s: RailScenario) => (chiefsOf(s).length ? chiefsOf(s).filter((b) => !b.arrives).length : NEWCOMERS.starters);
+
 function SandboxSetup({ scenarios, scenarioId, setScenarioId, rules, setRules, head, setHead }: {
   scenarios: RailScenario[]; scenarioId: string; setScenarioId: (id: string) => void;
   rules: SandboxOptions; setRules: (r: SandboxOptions) => void; head: number; setHead: (n: number) => void;
 }) {
   const scenario = scenarios.find((s) => s.id === scenarioId) ?? scenarios[0]!;
-  const chiefs = scenario.barons.filter((b) => !b.heirOf && !b.firm);
-  const rivals = rules.rivals ?? chiefs.length;
+  const rivals = rules.rivals ?? usualRivals(scenario);
   const calendar = rules.calendar ?? scenario.startYear;
   const span = scenario.endYear - scenario.startYear;
   const set = (patch: Partial<SandboxOptions>) => setRules({ ...rules, ...patch });
@@ -114,7 +119,7 @@ function SandboxSetup({ scenarios, scenarioId, setScenarioId, rules, setRules, h
     if (kind === 'random') return set({ roadKind: kind, roads: n, roadIds: undefined, madeRoads: madeRoads(scenario, n, seed) });
     return set({ roadKind: kind, roads: n, madeRoads: undefined, roadIds: n >= scenario.railroads.length ? undefined : drawRoads(scenario, n, seed) });
   };
-  const starters = Math.min(rivals, rules.starters ?? chiefs.filter((b) => !b.arrives).length);
+  const starters = Math.min(rivals, rules.starters ?? usualStarters(scenario));
   const arrive = calendar + head;
   const ends = rules.endYear === null ? 'never' : String((rules.endYear ?? arrive + span) - arrive);
   const setRivals = (n: number) => set({ rivals: n, starters: Math.min(n, starters) });
@@ -132,7 +137,7 @@ function SandboxSetup({ scenarios, scenarioId, setScenarioId, rules, setRules, h
           <strong>January {calendar}</strong>
         </span>
       </label>
-      <label className="desk-row" data-tip="The map's own barons come first, and past them, newcomers of no history. Barons left out never come, and their roads answer to their boards."><span>Rival barons</span>
+      <label className="desk-row" data-tip={chiefsOf(scenario).length ? 'The map\'s own barons come first, and past them, newcomers of no history. Barons left out never come, and their roads answer to their boards.' : 'Newcomers of no history. The roads they do not hold answer to their boards.'}><span>Rival barons</span>
         <span className="range-row">
           <input type="range" min={0} max={MAX_RIVALS} step={1} value={rivals} aria-label="Number of rival barons" onChange={(e) => setRivals(Number(e.target.value))} />
           <strong>{rivals === 0 ? 'None' : rivals}</strong>
@@ -224,7 +229,7 @@ export function TitleScreen({ scenarios, start = 'home', canContinue, current, s
   const [note, setNote] = useState('');
   const file = useRef<HTMLInputElement>(null);
   const scenario = scenarios.find((s) => s.id === scenarioId) ?? scenarios[0]!;
-  // The sandbox is built on the American map for now: its calendar runs over the American century.
+  // The sandbox keeps to the maps that count in dollars: its calendar runs over the American century.
   const sandboxScenarios = scenarios.filter((x) => !x.currency || x.currency === '$');
   const network = useMemo(() => buildNetwork(scenario), [scenario]);
   const slots = useMemo(() => (page === 'load' ? loadSlots() : { saves: [], notice: undefined }), [page]);
@@ -234,10 +239,9 @@ export function TitleScreen({ scenarios, start = 'home', canContinue, current, s
   const span = scenario.endYear - scenario.startYear;
   // Play runs for its years from the day you arrive.
   // Arrivals are always the sandbox's own: those at work from the first, and a new man every so often after.
-  const chiefs = scenario.barons.filter((b) => !b.heirOf && !b.firm);
-  const rivals = rules.rivals ?? chiefs.length;
-  const arrivals: SandboxOptions = rules.starts === 'random' ? {} : { starters: Math.min(rivals, rules.starters ?? chiefs.filter((b) => !b.arrives).length), interval: rules.interval ?? 2 };
-  const sandboxRules: SandboxOptions | undefined = sandbox ? { ...rules, ...arrivals, calendar, startYear: calendar + head, endYear: rules.endYear === null ? null : rules.endYear ?? calendar + head + span } : undefined;
+  const rivals = rules.rivals ?? usualRivals(scenario);
+  const arrivals: SandboxOptions = rules.starts === 'random' ? {} : { starters: Math.min(rivals, rules.starters ?? usualStarters(scenario)), interval: rules.interval ?? 2 };
+  const sandboxRules: SandboxOptions | undefined = sandbox ? { ...rules, ...(scenario.sandboxOnly ? { rivals } : {}), ...arrivals, calendar, startYear: calendar + head, endYear: rules.endYear === null ? null : rules.endYear ?? calendar + head + span } : undefined;
   const upload = async (f: File | undefined) => {
     if (!f) return;
     try {
@@ -284,7 +288,7 @@ export function TitleScreen({ scenarios, start = 'home', canContinue, current, s
             {back()}
             <h2>Start a New Game</h2>
             <div className="title-choice">
-              <button className="choice-card" onClick={() => { setSandbox(false); setPage('scenario'); }}>
+              <button className="choice-card" onClick={() => { setSandbox(false); if (scenario.sandboxOnly) setScenarioId(scenarios[0]!.id); setPage('scenario'); }}>
                 <strong>Choose a Scenario</strong>
                 <span className="small">A map, a set of companies and rivals, and a span of years, as history left them. Pick one and see how it stands before you begin.</span>
               </button>
@@ -302,7 +306,7 @@ export function TitleScreen({ scenarios, start = 'home', canContinue, current, s
             <h2>Choose a Scenario</h2>
             <div className="scenario-layout">
               <ul className="plain scenario-list" role="radiogroup" aria-label="Scenarios">
-                {scenarios.map((s) => (
+                {scenarios.filter((s) => !s.sandboxOnly).map((s) => (
                   <li key={s.id} className={`scenario-row${s.id === scenarioId ? ' active' : ''}`}>
                     <button role="radio" aria-checked={s.id === scenarioId} className={`scenario-item${s.id === scenarioId ? ' active' : ''}`} onClick={() => setScenarioId(s.id)}>
                       <strong>{s.name}</strong>

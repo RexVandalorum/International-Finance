@@ -1,4 +1,5 @@
 import { eraOf, isGateway, isGermany, isIndiana, isMania, isPacific, isSouth, onEra, refill, stageOf } from '../../sim/rail/era';
+import { WORLD_GEOGRAPHY } from './worldGeo';
 import { SOUTH_BOUNDS, SOUTH_LABELS, SOUTH_LAKES, SOUTH_MINOR_RIVERS, SOUTH_MOUNTAINS, SOUTH_PRAIRIE, SOUTH_QUIET_STATES, SOUTH_RIVER_LABELS, SOUTH_SEAS, SOUTH_STATE_LINES, SOUTH_STATE_NAMES, SOUTH_TERRAIN_LABELS, SOUTH_WOODS } from './geographySouth';
 import { GERMAN_BOUNDS, GERMAN_LABELS, GERMAN_LAKES, GERMAN_MINOR_RIVERS, GERMAN_MOUNTAINS, GERMAN_PRAIRIE, GERMAN_QUIET_STATES, GERMAN_RIVER_LABELS, GERMAN_SEAS, GERMAN_STATE_LINES, GERMAN_STATE_NAMES, GERMAN_STATE_PARTS, GERMAN_TERRAIN_LABELS, GERMAN_WOODS, germanBorders } from './geographyGermany';
 import { WEST_BOUNDS, WEST_LABELS, WEST_LAKES, WEST_MINOR_RIVERS, WEST_MOUNTAINS, WEST_PRAIRIE, WEST_RIVER_LABELS, WEST_SEAS, WEST_STATE_LINES, WEST_STATE_NAMES, WEST_TERRAIN_LABELS, WEST_WOODS } from './geographyWest';
@@ -501,7 +502,8 @@ export function roomy(bounds: typeof BOUNDS, id: string): typeof BOUNDS {
 }
 
 onEra((id) => {
-  const g = isMania(id) ? BRITAIN : isGermany(id) ? GERMAN_MAP : isPacific(id) ? WEST : isSouth(id) ? SOUTH : isIndiana(id) ? INDIANA_MAP : isGateway(id) ? GATEWAY_MAP : AMERICA;
+  const world = WORLD_GEOGRAPHY[id];
+  const g = world ?? (isMania(id) ? BRITAIN : isGermany(id) ? GERMAN_MAP : isPacific(id) ? WEST : isSouth(id) ? SOUTH : isIndiana(id) ? INDIANA_MAP : isGateway(id) ? GATEWAY_MAP : AMERICA);
   // A scenario on part of the American map draws only its own corner of it.
   refill(BOUNDS, roomy(RAIL_SCENARIOS.find((s) => s.id === id)?.bounds ?? g.bounds, id));
   refill(LAKES, g.lakes);
@@ -511,7 +513,7 @@ onEra((id) => {
   refill(WOODS, g.woods);
   refill(MINOR_RIVERS, g.minor);
   // Germany's borders move twice (germanBorders.ts).
-  const b = isGermany(id) ? germanBorders(stageOf()) : { lines: g.lines, names: g.names, quiet: g.quiet, parts: AMERICAN_PARTS };
+  const b = isGermany(id) ? germanBorders(stageOf()) : { lines: g.lines, names: g.names, quiet: g.quiet, parts: world?.parts ?? AMERICAN_PARTS };
   refill(STATE_LINES, b.lines);
   refill(STATE_NAMES, b.names);
   refill(QUIET_STATES, b.quiet);

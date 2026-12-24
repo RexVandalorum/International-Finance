@@ -1,5 +1,5 @@
 import { nextRandom, type Rng } from '../rng';
-import { eraOf, isMania, isPacific, isSouth, inNation, nationOf, type Nation, isGermany } from './era';
+import { eraOf, isMania, isPacific, isSouth, inNation, nationOf, type Nation, isGermany, isWorldMap } from './era';
 import { cottonTown } from './cotton';
 import { cityNumber, milesFrom, railroadsAt, roadIn, type Network } from './network';
 import { isBeyond, onMapCities } from './edgeTowns';
@@ -162,6 +162,8 @@ export interface WorksSpec {
 const PLAINS = new Set(['Kansas', 'Nebraska', 'Texas', 'Colorado', 'Wyoming', 'Dakota', 'Dakota Territory', 'Montana', 'Indian Territory', 'New Mexico']);
 const LODES = new Set(['Nevada', 'Colorado', 'California', 'Montana', 'Idaho', 'Utah', 'Arizona']);
 const FARMING = new Set(['Indiana', 'Ohio', 'Illinois', 'Iowa', 'Missouri', 'Kentucky', 'Michigan', 'Wisconsin', 'Minnesota', 'Kansas', 'Nebraska', 'Dakota', 'Dakota Territory', 'New York', 'Pennsylvania', 'California', 'Oregon']);
+/** Farming country: the farm states, and on a map of the wider world any town that ships grain or stock. */
+const farming = (c: City, scenarioId: string) => (isWorldMap(scenarioId) ? !!(c.ships?.grain || c.ships?.livestock) : FARMING.has(c.state));
 
 const ships = (c: City, f: Freight, at = 1) => (c.ships?.[f] ?? 0) >= at;
 const grainCountry = (c: City) => ships(c, 'grain', 5) || (c.draws?.grain ?? 0) > 0;
@@ -217,20 +219,20 @@ export const WORKS_SPECS: Record<WorksKind, WorksSpec> = {
     label: 'Cattle ranch', product: 'cattle', freight: 'livestock', mark: 'livestock',
     blurb: 'Longhorns on the open range, driven to the railhead and shipped east to the packers. Cheap to start, it lives on its railroad.',
     output: 3_000, price: 38, swing: 0.8, supplies: 11, labor: 34_000, cost: 65_000, months: 4, drive: 320,
-    site: (c, country) => country === 'us' && !!c.west && (PLAINS.has(c.state) || c.industry === 'stockyards') && c.population < 20_000, siteWhy: 'Ranches belong on the western plains.',
+    site: (c, country, id) => country === 'us' && !!c.west && (PLAINS.has(c.state) || (isWorldMap(id) && !!c.ships?.livestock) || c.industry === 'stockyards') && c.population < 20_000, siteWhy: 'Ranches belong on the western plains.',
     countries: ['us'],
   },
   stockfarm: {
     label: 'Stock farm', product: 'hogs and cattle', freight: 'livestock', mark: 'livestock',
     blurb: 'Feeding hogs and steers on the corn around a country town, for the packing houses.',
     output: 1_600, price: 52, swing: 0.6, supplies: 24, labor: 26_000, cost: 50_000, months: 6,
-    site: (c, country) => c.population < 25_000 && !c.hilly && (country !== 'us' || FARMING.has(c.state)), siteWhy: 'Stock farms want open farming country around a small town.',
+    site: (c, country, id) => c.population < 25_000 && !c.hilly && (country !== 'us' || farming(c, id)), siteWhy: 'Stock farms want open farming country around a small town.',
   },
   farm: {
     label: 'Grain farm', product: 'wheat and corn', freight: 'grain', mark: 'grain',
     blurb: 'Thousands of acres under the plow with hired gangs and reapers. Grain is the railroads\' greatest freight, and it moves after the harvest.',
     output: 7_000, price: 22, swing: 0.7, supplies: 6.5, labor: 66_000, cost: 90_000, months: 9,
-    site: (c, country) => country === 'us' && c.population < 15_000 && !c.hilly && FARMING.has(c.state), siteWhy: 'Grain farms want the open prairie around a small town.',
+    site: (c, country, id) => country === 'us' && c.population < 15_000 && !c.hilly && farming(c, id), siteWhy: 'Grain farms want the open prairie around a small town.',
     countries: ['us'],
   },
   mine: {

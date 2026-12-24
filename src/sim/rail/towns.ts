@@ -1,5 +1,5 @@
 import type { Network } from './network';
-import { eraOf, isGateway, isGermany, isIndiana, isMania, isPacific, isSouth, onEra, refill } from './era';
+import { eraOf, isGateway, isGermany, isIndiana, isMania, isPacific, isSouth, onEra, refill, isWorldMap } from './era';
 import { FEVER_CUT_TOWNS, indiana1840 } from './scenarios/indiana1840';
 import { gateway1847 } from './scenarios/gateway1847';
 import { south1865 } from './scenarios/south1865';
@@ -741,7 +741,7 @@ function germanTowns(): typeof AMERICA {
   return { places: [], villages, towns: townsOf(villages, germany1844.cities) };
 }
 onEra((id) => {
-  const g = isMania(id) ? (britain ??= britishTowns())
+  const g = isWorldMap(id) ? { places: [], villages: [], towns: [] } : isMania(id) ? (britain ??= britishTowns())
     : isGermany(id) ? (germany ??= germanTowns())
     : isPacific(id) ? (west ??= { places: WEST_PLACES, villages: WEST_VILLAGES, towns: townsOf(WEST_VILLAGES, pacificRace1864.cities) })
     : isIndiana(id) ? (indiana ??= indianaTowns())

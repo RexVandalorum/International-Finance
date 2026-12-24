@@ -5,6 +5,7 @@ import { lobbyistName } from './lobbyist';
 import { PLAYER } from './control';
 import { LEGISLATURES } from './politics';
 import { isGateway, isMania, isPacific, isSouth, onEra, refill, isGermany, stageOf } from './era';
+import { worldWaters } from './worldMaps';
 import { southNeighbors } from './south';
 import { WEST_NEIGHBORS } from './west';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
@@ -51,7 +52,7 @@ const GATEWAY_NEIGHBORS: Record<string, string[]> = {
   Iowa: ['Illinois', 'Wisconsin', 'Missouri'],
 };
 const SOUTH_NEIGHBORS = southNeighbors(AMERICAN_NEIGHBORS);
-onEra((id) => refill(NEIGHBORS, isMania(id) ? BRITISH_NEIGHBORS : isGermany(id) ? neighborsAt(stageOf()) : isPacific(id) ? WEST_NEIGHBORS : isGateway(id) ? GATEWAY_NEIGHBORS : isSouth(id) ? SOUTH_NEIGHBORS : AMERICAN_NEIGHBORS));
+onEra((id) => refill(NEIGHBORS, worldWaters(id)?.neighbors ?? (isMania(id) ? BRITISH_NEIGHBORS : isGermany(id) ? neighborsAt(stageOf()) : isPacific(id) ? WEST_NEIGHBORS : isGateway(id) ? GATEWAY_NEIGHBORS : isSouth(id) ? SOUTH_NEIGHBORS : AMERICAN_NEIGHBORS)));
 
 /** What he can bring off in a state on his own. */
 export type GainKind = 'mood' | 'charters' | 'press' | 'aidBonds' | 'taxRelief' | 'rivalDelay' | 'rightOfWay' | 'granger' | 'judges' | 'prosecutor' | 'landGrant';

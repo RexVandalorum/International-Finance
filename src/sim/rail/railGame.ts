@@ -96,6 +96,7 @@ import {
 } from './shell';
 import type { FoundingPlan } from './shellFounding';
 import { BOND_INTEREST, operateMonth, roadDelay, segmentLoad, type CarriedFlow, type FreightNoise, type MonthResult, type OperateInput, type Revenue, type RevenueSource } from './operations';
+import { WORLD_SCENARIOS } from './worldMaps';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
 import { railwayMania1844 } from './scenarios/railwayMania1844';
 import { indiana1840 } from './scenarios/indiana1840';
@@ -217,7 +218,7 @@ export function rateDrift(state: Pick<RailGameState, 'priceDrift'>, years: numbe
   return state.priceDrift !== undefined ? state.priceDrift * Math.pow(RATE_SQUEEZE, y) : Math.pow(YEARLY_RATE_DRIFT, y);
 }
 
-const SCENARIOS: Record<string, RailScenario> = { [trunkLines1865.id]: trunkLines1865, [railwayMania1844.id]: railwayMania1844, [nyCentral1853.id]: nyCentral1853, [pacificRace1864.id]: pacificRace1864, [indiana1840.id]: indiana1840, [gateway1847.id]: gateway1847, [south1865.id]: south1865, [germany1844.id]: germany1844 };
+const SCENARIOS: Record<string, RailScenario> = { [trunkLines1865.id]: trunkLines1865, [railwayMania1844.id]: railwayMania1844, [nyCentral1853.id]: nyCentral1853, [pacificRace1864.id]: pacificRace1864, [indiana1840.id]: indiana1840, [gateway1847.id]: gateway1847, [south1865.id]: south1865, [germany1844.id]: germany1844, ...Object.fromEntries(WORLD_SCENARIOS.map((s) => [s.id, s])) };
 
 export function getRailScenario(id: string): RailScenario {
   const s = SCENARIOS[id];
@@ -226,7 +227,7 @@ export function getRailScenario(id: string): RailScenario {
   return s;
 }
 
-/** All the scenarios that can be played. */
+/** All the maps that can be played, the sandbox's own among them. */
 export const RAIL_SCENARIOS: RailScenario[] = Object.values(SCENARIOS);
 
 /**
@@ -407,7 +408,9 @@ function worldFor(state: WorldInputs): World {
   if (!world) {
     const base = getRailScenario(state.scenarioId);
     // Lines beyond the map that a road owns are its track, from the day they open.
-    const all = [...withOwnedLines(base.railroads, base.edgeLines, state.beyond), ...madeRoads, ...founded];
+    // A sandbox's own copy of a road of history, with a rival at its head, stands in its place.
+    const taken = new Set(madeRoads.map((r) => r.id));
+    const all = [...withOwnedLines(base.railroads, base.edgeLines, state.beyond).filter((r) => !taken.has(r.id)), ...madeRoads, ...founded];
     const railroads = all.filter((rr) => !merged[rr.id] && !closed.includes(rr.id)).map((rr0) => {
       const rr = renamed[rr0.id] ? { ...rr0, ...renamed[rr0.id]! } : rr0;
       const extra = built.filter((b) => b.railroad === rr.id);
@@ -3089,6 +3092,11 @@ function sandboxWorld(scenario: RailScenario, opts: NewGameOptions | undefined, 
         const r = out.madeRoads![i];
         if (r) Object.assign(r, { baron: b.id, control: b.name, insiders: Math.max(r.insiders ?? 0.1, 0.25) });
       });
+    } else if (scenario.sandboxOnly) {
+      // A map with no barons of its own gives each of them one of history's roads instead.
+      const free = shuffled(scenario.railroads.filter((r) => !out.closed?.includes(r.id)), seed);
+      const held = list.slice(0, Math.max(0, starters)).flatMap((b, i) => (free[i] ? [{ ...free[i], baron: b.id, control: b.name, insiders: 0.25 }] : []));
+      if (held.length) out.madeRoads = held;
     }
   }
   // Holding companies belong to history's own roads and calendar.
@@ -3236,7 +3244,7 @@ export function newRailGame(scenarioId: string, seed: number, opts?: NewGameOpti
     // The barons play the years before you arrive.
     while (state.year < startYear) state = railStep(state, { type: 'endTurn' });
   }
-  const scene = rules.shift || rules.madeRoads ? 'The calendar and the roads are your own.' : base.opening ?? 'The war is ending and the railroads are worn out from carrying it.';
+  const scene = rules.shift || (rules.madeRoads && !base.sandboxOnly) ? 'The calendar and the roads are your own.' : base.opening ?? 'The war is ending and the railroads are worn out from carrying it.';
   const late = state.year > scenario.startYear;
   const opens = MONTH_NAMES[(late ? 1 : base.startMonth ?? 1) - 1];
   const opening = late ? `January ${state.year}. The barons have had ${state.year - scenario.startYear} years' start on you.` : `${opens} ${scenario.startYear}. ${scene}`;

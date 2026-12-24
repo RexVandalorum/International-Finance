@@ -5,7 +5,7 @@ import type { PriceTag } from './mapLayers';
 import type { Network } from '../../sim/rail/network';
 import { edgeSide } from '../../sim/rail/edgeTowns';
 import type { City, Route, Segment } from '../../sim/rail/types';
-import { eraOf, onEra, stageOf } from '../../sim/rail/era';
+import { eraOf, onEra, stageOf, isWorldMap } from '../../sim/rail/era';
 import { enterScenario, RAIL_SCENARIOS } from '../../sim/rail/railGame';
 import { insideRing, inWater, mapShapes, svgLine, type WaterShape } from './mapShapes';
 import { paperGrain, paperStains } from './paperTexture';
@@ -118,7 +118,7 @@ function terrainIcons(): TerrainIcon[] {
   };
   scatter(PRAIRIE, 'tuft', 15, 11);
   scatter(WOODS, 'tree', 8, 23);
-  MOUNTAINS.forEach((m, k) => scatter(m.points, /Rocky|Sierra|Cascade|Wind River|Bitterroot|Wasatch|Uinta|Bighorn|Highlands/.test(m.name) ? 'high' : 'peak', 13, 40 + k * 7));
+  MOUNTAINS.forEach((m, k) => scatter(m.points, /Rocky|Sierra|Cascade|Wind River|Bitterroot|Wasatch|Uinta|Bighorn|Highlands|Andes|Alps|Himalaya|Karakoram|Caucasus|Cordillera|Tien Shan|Kunlun/.test(m.name) ? 'high' : 'peak', 13, 40 + k * 7));
   // No mark drawn over another: the peaks are placed first, then the trees and
   // the tufts in the room left between them, each kept clear of all before it.
   const rank = { high: 0, peak: 0, tree: 1, tuft: 2 };
@@ -231,7 +231,8 @@ export function paintInput(scenario: string, terrain = false, stage?: number): P
     stateLines: STATE_LINES.map((l) => l.map(([lon, lat]) => project(lon, lat))),
     // The rivers that part one state from the next, where they do.
     rivers: [...WATER.rivers, ...WATER.minor].flatMap((r) => {
-      const border = BORDER_RIVERS.find((b) => b.name === r.name);
+      // The world maps draw every border as a line of its own.
+      const border = isWorldMap(scenario) ? undefined : BORDER_RIVERS.find((b) => b.name === r.name);
       return border ? within(r.line, border.box) : [];
     }),
     seeds: [...STATE_NAMES, ...QUIET_STATES, ...STATE_PARTS.filter((p) => STATE_NAMES.some((n) => n.name === p.name))].map((n) => ({ name: n.name, at: project(...n.at) })),

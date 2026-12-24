@@ -376,7 +376,7 @@ export function riverSystemOf(c: City): string | null {
   if (c.water === 'ohio') return 'western';
   let best: { sys: string; d: number } | null = null;
   for (const r of RIVERS) {
-    const sys = RIVER_SYSTEM[r.name];
+    const sys = r.system ?? RIVER_SYSTEM[r.name];
     if (!sys) continue;
     for (let i = 1; i < r.points.length; i++) {
       const d = ptSeg([c.lon, c.lat], r.points[i - 1]!, r.points[i]!);

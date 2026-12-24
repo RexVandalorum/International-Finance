@@ -5,7 +5,7 @@ import { CAMPAIGN_TIERS, campaignCost, campaignLift, campaignProblem, nextElecti
 import { BILLS } from '../../sim/rail/federal';
 import { opinionWord } from '../../sim/rail/opinion';
 import { homeState, officeTitle, runCost, runProblem, winChance, type OfficeKind } from '../../sim/rail/office';
-import { isMania, inNation, nationOf, isGermany } from '../../sim/rail/era';
+import { isMania, inNation, nationOf, isGermany, isWorldMap } from '../../sim/rail/era';
 import { BOSSES, bossesNow } from '../../sim/rail/bosses';
 import { BossRow } from './BossesPanel';
 import { iousIn } from '../../sim/rail/favours';
@@ -59,7 +59,7 @@ export function StateDetail({ network, game, name, act, onSelect, controllers }:
     ...(isGermany(game.scenarioId) && !house ? [] : house && !isMania(game.scenarioId) ? [['The house', <PartyStrip house={house} />] as [string, ReactNode]]
       : [['Party in control', party ? `${party.party}${federal || name === 'Canada' ? '' : `, ${HOLD[party.hold]}`}, since ${party.since}` : 'Not known'] as [string, ReactNode]]),
     ...(house && isMania(game.scenarioId) ? [['The members', <PartyStrip house={house} />] as [string, ReactNode]] : []),
-    ...(federal && nationOf(game.scenarioId) === 'us' ? [['President', president ? PRESIDENTS[president]!.name : 'Andrew Johnson'] as [string, ReactNode]] : []),
+    ...(federal && nationOf(game.scenarioId) === 'us' && !isWorldMap(game.scenarioId) ? [['President', president ? PRESIDENTS[president]!.name : 'Andrew Johnson'] as [string, ReactNode]] : []),
     ['Toward the railroads', <span className={mood < -0.2 ? 'down' : ''}>{moodWord(mood)}</span>],
     ...(game.opinion?.[name] !== undefined ? [['The public', <span className={game.opinion[name]! < -0.15 ? 'down' : ''} data-tip="Your rates, wrecks, strikes and name, and the legislature leans its way">{opinionWord(game.opinion[name]!)}</span>] as [string, ReactNode]] : []),
     ...(iousIn(game, name) ? [['Owed favors', iousIn(game, name)] as [string, ReactNode]] : []),

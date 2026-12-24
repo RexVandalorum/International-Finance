@@ -1,6 +1,6 @@
 import type { Rng } from '../rng';
 import { hash } from './executives';
-import { isGermany, isMania } from './era';
+import { isGermany, isMania, isWorldMap } from './era';
 import { railroadsAt } from './network';
 import { coin } from './money';
 import { tradeToCome } from './newSouth';
@@ -78,6 +78,8 @@ function likely(c: City, scenarioId: string): Deposit[] {
     if (c.hilly || c.lon > 16.5) out.push('lumber');
     return out;
   }
+  // The wider world: the hills hold whatever hills hold, and the new country has its forests.
+  if (isWorldMap(scenarioId)) return c.hilly ? ['coal', 'iron', 'lumber'] : c.west ? ['lumber', 'salt'] : ['coal', 'salt'];
   // Indiana's coal lies in the southwest of the state.
   const indianaCoal = c.state === 'Indiana' && c.lat < 40 && c.lon < -86.6;
   if (COAL_US.has(c.state) || indianaCoal) out.push('coal');

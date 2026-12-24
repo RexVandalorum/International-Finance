@@ -9,7 +9,9 @@ import { hired, reachIn } from './lobbyist';
 import { callIn, iousIn } from './favours';
 import { governorOf, theHouse } from './stateBills';
 import { senateFactor } from './office';
-import { isGateway, isMania, isPacific, isSouth, onEra, refill, inNation, nationOf, isGermany } from './era';
+import { isGateway, isMania, isPacific, isSouth, onEra, refill, inNation, nationOf, isGermany, isWorldMap } from './era';
+import { worldMap } from './worldMaps';
+import { newCountry } from './worldMaps/build';
 import { SOUTH_LAND_GRANT_STATES } from './south';
 import { WEST_LAND_GRANT_STATES } from './west';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
@@ -231,10 +233,62 @@ const WESTERN_BILLS: Record<BillId, BillSpec> = {
 /** In the South the rate pool of 1875 has its twelve years: Congress takes the bill up in earnest in the eighties. */
 const SOUTHERN_BILLS: Record<BillId, BillSpec> = { ...AMERICAN_BILLS, interstate: { ...AMERICAN_BILLS.interstate, from: 1886 } };
 
+/** The same causes in the words of any country, for the world maps. The land grants go to the country lately opened. */
+const worldBills = (open: string[]): Record<BillId, BillSpec> => ({
+  tariff: {
+    title: 'A lower duty on foreign rails',
+    blurb: 'Rails, engines and bridge iron come in by sea and pay at the custom house. The treasury lives on the duty and the ironmasters shelter behind it.',
+    ifPassed: 'New track costs 7% less.',
+    from: 1850, good: true, start: -0.15,
+    lobby: [{ who: 'The ironmasters', push: -0.03 }, { who: 'The merchants of the ports', push: 0.015 }],
+  },
+  landGrants: {
+    title: 'Land grants for the frontier roads',
+    blurb: 'Blocks of public land along every new line in the open country. The landlords want no cheap acres on the market.',
+    ifPassed: open.length ? `Your roads get $1,500 for every mile they run in ${open.length > 1 ? `${open.slice(0, -1).join(', ')} and ${open[open.length - 1]}` : open[0]}.` : 'Nothing.',
+    from: open.length ? 1855 : 9999, good: true, start: 0.05,
+    lobby: [{ who: 'The landlords', push: -0.025 }, { who: 'The colonizing companies', push: 0.015 }],
+  },
+  mail: {
+    title: 'A subsidy for the mails',
+    blurb: 'Clerks sorting letters in cars on the move, and the post office paying the roads by the mile to carry them.',
+    ifPassed: 'The post office pays each of your roads $10 a mile a month.',
+    from: 1855, good: true, start: 0.1,
+    lobby: [{ who: 'The coaching firms', push: -0.02 }, { who: 'The minister of posts', push: 0.015 }],
+  },
+  resumption: {
+    title: 'A sound currency on gold',
+    blurb: 'Paper redeemed at par and the state\'s debts paid in gold. London likes it, and will lend more cheaply.',
+    ifPassed: 'Your bonds sell for a little more, at interest a quarter point lower.',
+    from: 1869, good: true, start: -0.1,
+    lobby: [{ who: 'The debtors and the exporters', push: -0.02 }, { who: 'The bankers', push: 0.02 }],
+  },
+  safety: {
+    title: 'An act for brakes and couplers',
+    blurb: 'Trainmen lose fingers and lives on every road. The bill would make every company fit the new brakes and couplers.',
+    ifPassed: 'Running costs rise 3% on every road.',
+    from: 1875, good: false, start: -0.05,
+    lobby: [{ who: 'The trainmen\'s societies', push: 0.025 }, { who: 'The railroad presidents', push: -0.015 }],
+  },
+  interstate: {
+    title: 'A railroad commission to fix the rates',
+    blurb: 'A board of the ministers\' choosing would hear every shipper\'s complaint and set the rates the roads may charge.',
+    ifPassed: 'No road may charge more than 95% of the tariff, anywhere.',
+    from: 1874, good: false, start: -0.1,
+    lobby: [{ who: 'The shippers', push: 0.03 }, { who: 'The railroad presidents', push: -0.015 }],
+  },
+});
+const WORLD_MOVES: typeof MOVES = {
+  ...AMERICAN_MOVES,
+  press: { ...AMERICAN_MOVES.press, label: 'Buy space in the capital\'s papers' },
+  dinners: { ...AMERICAN_MOVES.dinners, label: 'Dinners at the Grand Hotel', blurb: 'Oysters, game and champagne for the committee. Your lobbyist\'s friends make them go further.' },
+  senator: { ...AMERICAN_MOVES.senator, label: 'Put a member on retainer', blurb: 'Legal fees, they call it. For a year he leans every bill your way. If it is revealed, it is a scandal in every paper.' },
+};
+
 onEra((id) => {
-  refill(BILLS, isMania(id) ? BRITISH_BILLS : isGermany(id) ? GERMAN_BILLS : isPacific(id) ? WESTERN_BILLS : isSouth(id) ? SOUTHERN_BILLS : AMERICAN_BILLS);
-  refill(WESTERN_STATES, isPacific(id) ? WEST_LAND_GRANT_STATES : isGateway(id) ? [...AMERICAN_WESTERN_STATES, 'Iowa'] : isSouth(id) ? SOUTH_LAND_GRANT_STATES : AMERICAN_WESTERN_STATES);
-  refill(MOVES, inNation(id, AMERICAN_MOVES, BRITISH_MOVES, GERMAN_MOVES));
+  refill(BILLS, worldMap(id) ? worldBills(newCountry(worldMap(id)!)) : isMania(id) ? BRITISH_BILLS : isGermany(id) ? GERMAN_BILLS : isPacific(id) ? WESTERN_BILLS : isSouth(id) ? SOUTHERN_BILLS : AMERICAN_BILLS);
+  refill(WESTERN_STATES, worldMap(id) ? newCountry(worldMap(id)!) : isPacific(id) ? WEST_LAND_GRANT_STATES : isGateway(id) ? [...AMERICAN_WESTERN_STATES, 'Iowa'] : isSouth(id) ? SOUTH_LAND_GRANT_STATES : AMERICAN_WESTERN_STATES);
+  refill(MOVES, isWorldMap(id) ? WORLD_MOVES : inNation(id, AMERICAN_MOVES, BRITISH_MOVES, GERMAN_MOVES));
 });
 
 export const SESSION_MONTHS = 8;

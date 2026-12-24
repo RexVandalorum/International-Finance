@@ -1,7 +1,7 @@
 import { overloadShare, segmentDensity } from './operations';
 import { strikeTrait } from './traits';
 import { aggrieved, groupLabels, groupPay, laborWreckFactor, scheduleBroken, strikeLength, unionStrikeFactor } from './labor';
-import { isSouth, nationOf } from './era';
+import { isSouth, nationOf, isWorldMap } from './era';
 import { strikeFactor } from './works';
 import { Rng } from '../rng';
 import { datedPlay } from './chronology';
@@ -376,7 +376,7 @@ const TIMELINE: TimelineEvent[] = [
 /** The scenarios that see an event: its own, the ones it names, and New York for the trunk line events it shares. */
 const seenIn = (e: TimelineEvent, here: string) => (e.scenario ?? 'trunk-lines-1865') === here || !!e.also?.includes(here) || (here === 'ny-central-1853' && !e.scenario && SHARED_WITH_NEW_YORK.includes(e.id));
 
-/** The events a game's history holds: its map's own, and in a sandbox or in the South, which has none, the country's besides, where the map tells no version of them. */
+/** The events a game's history holds: its map's own, and in a sandbox or in the South, which has none, the country's besides (but not on a map of another part of the world), where the map tells no version of them. */
 type Dated = Pick<TimelineEvent, 'id' | 'year' | 'month' | 'run'> & { day?: number };
 const historyCache = new Map<string, Dated[]>();
 function historyOf(state: RailGameState): Dated[] {
@@ -386,7 +386,7 @@ function historyOf(state: RailGameState): Dated[] {
   if (!list) {
     const own = TIMELINE.filter((e) => seenIn(e, here));
     const ids = new Set(own.map((e) => e.id));
-    const all: Dated[] = (state.sandbox || isSouth(here)) && nationOf(here) === 'us' ? [...own, ...NATIONAL_TIMELINE.filter((e) => !e.covers?.some((id) => ids.has(id)))] : own;
+    const all: Dated[] = (state.sandbox || isSouth(here)) && nationOf(here) === 'us' && !isWorldMap(here) ? [...own, ...NATIONAL_TIMELINE.filter((e) => !e.covers?.some((id) => ids.has(id)))] : own;
     list = all.map((e) => ({ ...e, day: historyDay(here, e.id) }));
     historyCache.set(key, list);
   }

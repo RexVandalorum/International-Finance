@@ -73,12 +73,19 @@ export const isSouth = (scenarioId: string) => scenarioId === SOUTH;
 export const GERMANY = 'germany-1844';
 export const isGermany = (scenarioId: string) => scenarioId === GERMANY;
 
+/**
+ * The maps of the wider world, played only in the sandbox (worldMaps/). They
+ * run on the American rules, money and market, with their own towns, rivers,
+ * governments and railroads.
+ */
+export const isWorldMap = (scenarioId: string) => scenarioId.startsWith('world-');
+
 /** The country a scenario is set in, for whatever goes by countries: prices, people, wages and names. */
 export type Nation = 'us' | 'gb' | 'de';
 export const nationOf = (scenarioId: string): Nation => (isMania(scenarioId) ? 'gb' : isGermany(scenarioId) ? 'de' : 'us');
 
-/** The scenario whose exchange, banks and brokers a game trades with: the race to the Pacific and the South share the trunk line market, the Gateway to Chicago Railroad Fever's, and every other scenario keeps its own. */
-export const marketOf = (scenarioId: string) => (isPacific(scenarioId) || isSouth(scenarioId) ? 'trunk-lines-1865' : isGateway(scenarioId) ? INDIANA : scenarioId);
+/** The scenario whose exchange, banks and brokers a game trades with: the race to the Pacific, the South and the maps of the wider world share the trunk line market, the Gateway to Chicago Railroad Fever's, and every other scenario keeps its own. */
+export const marketOf = (scenarioId: string) => (isPacific(scenarioId) || isSouth(scenarioId) || isWorldMap(scenarioId) ? 'trunk-lines-1865' : isGateway(scenarioId) ? INDIANA : scenarioId);
 
 /** One of three wordings, or sums, by the country the scenario is set in. */
 export function inNation<T>(scenarioId: string, us: T, gb: T, de: T): T {

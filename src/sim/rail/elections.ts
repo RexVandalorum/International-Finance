@@ -4,7 +4,8 @@ import { bossRaceLift } from './bossData';
 import type { Rng } from '../rng';
 import { OFFICIALS, type Temper } from './charters';
 import { CONGRESS, LEGISLATURES } from './politics';
-import { isMania, isGermany } from './era';
+import { isMania, isGermany, isWorldMap } from './era';
+import { officialName } from './worldMaps/officials';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 import { playerStates } from './lobbying';
 import { opinionIn } from './opinion';
@@ -184,6 +185,12 @@ export function backRace(state: RailGameState, i: number, news: RailNews[]): voi
   news.push({ kind: 'politics', text: `You put ${coin(raceCost(state, r.body))} behind ${r.friend} in ${r.seat}.` });
 }
 
+/** A name for a new man in this state. */
+function newName(state: RailGameState, body: string, rng: Rng): string {
+  const roll = rng.next();
+  return isWorldMap(state.scenarioId) ? officialName(state.scenarioId, body, roll) : NEW_NAMES[Math.floor(roll * NEW_NAMES.length)]!;
+}
+
 const ORDINAL = ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eighth', 'Ninth', 'Tenth', 'Eleventh', 'Twelfth'];
 
 /** The summer before: the close races in the states where you run. Mutates the state. */
@@ -197,7 +204,7 @@ function drawRaces(state: RailGameState, rng: Rng): void {
       const seat = town ? `the ${town.name} district` : `the ${ORDINAL[Math.floor(rng.next() * ORDINAL.length)]} district`;
       if (state.races.some((r) => r.body === body && r.seat === seat)) continue;
       const sides = racePartiesOf(state, body);
-      state.races.push({ body, seat, friend: NEW_NAMES[Math.floor(rng.next() * NEW_NAMES.length)]!, foe: NEW_NAMES[Math.floor(rng.next() * NEW_NAMES.length)]!, ...(sides ? { friendParty: sides.friend, foeParty: sides.foe } : {}) });
+      state.races.push({ body, seat, friend: newName(state, body, rng), foe: newName(state, body, rng), ...(sides ? { friendParty: sides.friend, foeParty: sides.foe } : {}) });
     }
   }
 }
@@ -241,7 +248,7 @@ export function electionsMonth(state: RailGameState, rng: Rng, news: RailNews[])
   const warmer: string[] = [];
   const cooler: string[] = [];
   const reform = state.notoriety >= 50 ? (state.notoriety - 50) / 100 : 0;
-  const national = !britain && presidentYear(state.year) ? PRESIDENT_SWING[state.year] ?? 0 : 0;
+  const national = !britain && !isWorldMap(state.scenarioId) && presidentYear(state.year) ? PRESIDENT_SWING[state.year] ?? 0 : 0;
   // The new members, party by party: the record's, with this game's luck and your money.
   const flips: SeatResult[] = [];
   for (const name of Object.keys(state.legislatures)) {
@@ -266,13 +273,13 @@ export function electionsMonth(state: RailGameState, rng: Rng, news: RailNews[])
         const roll = rng.next();
         const temper: Temper = backed ? (roll < 0.6 ? 'ambitious' : 'venal') : roll < 0.4 ? 'principled' : roll < 0.75 ? 'ambitious' : 'venal';
         const party = governorParty(state, name, (roll * 7.31) % 1);
-        (state.officeholders ??= {})[o.id] = { name: NEW_NAMES[Math.floor(rng.next() * NEW_NAMES.length)]!, temper, ...(party ? { party } : {}) };
+        (state.officeholders ??= {})[o.id] = { name: newName(state, name, rng), temper, ...(party ? { party } : {}) };
       }
     }
   }
   state.campaigns = {};
   const seats = settleRaces(state, rng);
-  const pres = !britain && presidentYear(state.year) ? PRESIDENTS[state.year] : undefined;
+  const pres = !britain && !isWorldMap(state.scenarioId) && presidentYear(state.year) ? PRESIDENTS[state.year] : undefined;
   const list = (xs: string[]) => xs.map((x) => (x === CONGRESS ? CONGRESS : x)).join(', ');
   if (britain) {
     news.push({

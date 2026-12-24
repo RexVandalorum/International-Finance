@@ -30,6 +30,8 @@ export interface City {
   west?: boolean;
   /** Reached by boat in open season: the lakes, the Erie Canal, the Hudson, or the Ohio and Mississippi. */
   water?: 'lakes' | 'canal' | 'river' | 'ohio';
+  /** The river system it stands on, where a map has several that do not meet: boats run only between towns of one. */
+  waterway?: string;
   /** In the Alleghenies or the Southern Tier hills, where track costs more to build. */
   hilly?: boolean;
   /** The works that make its freight. */
@@ -233,6 +235,8 @@ export interface RailScenario {
   id: string;
   name: string;
   region: string;
+  /** A map for the sandbox alone, with no barons or story of its own. */
+  sandboxOnly?: boolean;
   startYear: number;
   endYear: number;
   /** The last month of play in that year: December when missing. */
