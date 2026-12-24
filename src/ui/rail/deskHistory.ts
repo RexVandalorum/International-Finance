@@ -25,8 +25,8 @@ export function deskHistory(game:RailGameState,network:Network,range:Range){
   const trades=(game.ledger??[]).filter(within).map(d=>{
     const bought=d.side==='buy';
     const title=d.pool?(bought?'Joined pool':'Pool payout'):d.short?(bought?'Covered':'Sold short'):(bought?'Bought':'Sold');
-    const name=d.pool??(d.exchange?instrument(d.id)?.short:network.railroads.get(d.id)?.short)??d.id;
-    return {month:index(d),day:0,title,company:d.exchange?undefined:d.id,agent:false,
+    const name=d.pool??d.firm??(d.exchange?instrument(d.id)?.short:network.railroads.get(d.id)?.short)??d.id;
+    return {month:index(d),day:0,title,company:d.exchange||d.firm?undefined:d.id,agent:false,
       detail:name+(d.pool?'':' · '+d.qty.toLocaleString('en-US')+(d.exchange?' lots':' shares'))+(d.margin?' · on margin':''),
       cash:d.amount*(bought?-1:1)};
   });

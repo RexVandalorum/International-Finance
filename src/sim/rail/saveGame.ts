@@ -12,6 +12,7 @@ import { validOrderInput } from './actionValidation';
 import { RAIL_SCENARIOS, worldOf, type RailGameState } from './railGame';
 import { withPlant } from './worksPlant';
 import { withCompanies } from './worksCompany';
+import { withOtherFirms } from './otherFirms';
 
 export const SAVE_FORMAT = 'iron-barons';
 export const SAVE_VERSION = 7;
@@ -77,6 +78,7 @@ const result = shape({ ...date, revenue: revenues, gross: num, runningCost: num,
 const half = shape({ year: integer, half: oneOf(1, 2), gross: num, expenses: num, interest: num, net: num, earningsPerShare: num, dividend: num });
 const flow = shape({ from: str, to: str, freight, volume: nonneg, revenue: num });
 const issue = shape({ bank: str, amount: nonneg, rate: nonneg, ...date, sinking: num });
+const tape = shape({ base: positive, net: integer, k: positive, external: optional(integer) });
 const company = shape({
   shares: shareCount, price: positive, priceHistory: array(positive), dividend: num,
   results: array(result), accounts: array(half), rateIndex: positive, topFlows: array(flow), bulk: optional(record(array(nonneg))),
@@ -87,7 +89,7 @@ const company = shape({
   ...opts('defending distress founded panicked aid officerCut cutUnpaid milking', bool),
   ...opts('rivals overrides benefits cutRefused', strings),
   ...opts('lease paperShares motions injunction divEnjoined sale', obj),
-  tape: optional(shape({ base: positive, net: integer, k: positive, external: optional(integer) })),
+  tape: optional(tape),
   ...opts('rivalCanvass', str),
   treasuryStock: optional(count), split: optional(positive), issues: optional(array(issue)),
   cashFlow: optional(array(num)), through: optional(record(array(num))), handed: optional(numbers),
@@ -109,14 +111,15 @@ const railroad = shape({ id: str, name: str, short: str, gauge: oneOf('standard'
 const project = shape({ id: str, railroad: str, from: str, to: str, miles: nonneg, cost: nonneg, spent: nonneg, stage: oneOf('charter', 'building'), monthsLeft: num, workCarry: optional(nonneg), stockCarry: optional(nonneg), workReview: optional(count), spec: optional(obj) });
 const bond = shape({ face: nonneg, cost: num, of: optional(nonneg) });
 const position = shape({ proceeds: nonneg, deposit: num, shares: shareCount });
-const orderShape = shape({ id: str, market: oneOf('rail', 'exchange'), asset: str, side: oneOf('buy', 'sell', 'cover'), qty: shareCount,
+const orderShape = shape({ id: str, market: oneOf('rail', 'exchange', 'firm'), asset: str, side: oneOf('buy', 'sell', 'cover'), qty: shareCount,
   type: oneOf('limit', 'stop', 'stopLimit', 'trailing'), limit: optional(positive), stop: optional(positive), trail: optional(positive), mark: optional(positive), good: oneOf('gtc', 'month'), placed: integer });
 const order: Check = (v, p) => { orderShape(v, p); if (!validOrderInput(v)) fail(p); };
 const shell = shape({ name: str, founded: num, profits: num, skimmed: numbers, exposure: num, congress: bool,
   treasury: optional(num), capital: optional(num), stock: optional(record(count)), bonds: optional(record(nonneg)), placed: optional(numbers) });
 const works = shape({ id: count, kind: str, city: str, name: str, size: count, building: num, output: str, wages: str, shipping: str, yield: num, invested: num, founded: datePair, books: array(obj), paid: num, bonds: optional(array(obj)), contracts: optional(array(obj)), plant: optional(strings), fitting: optional(shape({ item: str, months: count })), asked: optional(strings), co: optional(count) });
-const industryCo = shape({ id: count, name: str, founded: datePair, treasury: num, capital: num, shares: count, mine: count, payout: str, paid: num, books: array(obj), log: optional(array(obj)), officers: optional(obj) });
-const shipping = shape({ id: count, kind: str, name: str, home: str, calls: strings, founded: datePair, capital: num, treasury: num, fleet: array(obj), nextVessel: count, rates: str, pace: str, pay: str, care: str, insured: bool, payout: str, books: array(obj), paid: num, bonds: optional(array(obj)), shares: optional(count), mine: optional(count) });
+const holding: Fields = { quote: optional(shape({ price: positive, fair: positive, history: array(positive), tape: optional(tape), since: datePair })), block: optional(count), owner: optional(str), siege: optional(count), cost: optional(num), stand: optional(bool), canvassed: optional(bool) };
+const industryCo = shape({ ...holding, id: count, name: str, founded: datePair, treasury: num, capital: num, shares: count, mine: count, payout: str, paid: num, books: array(obj), log: optional(array(obj)), officers: optional(obj) });
+const shipping = shape({ ...holding, id: count, kind: str, name: str, home: str, calls: strings, founded: datePair, capital: num, treasury: num, fleet: array(obj), nextVessel: count, rates: str, pace: str, pay: str, care: str, insured: bool, payout: str, books: array(obj), paid: num, bonds: optional(array(obj)), shares: optional(count), mine: optional(count) });
 const cartel = shape({ members: record(shape({ quota: nonneg, asked: optional(count) })), call: positive });
 const sandbox = shape({ startYear: integer, endYear: nullable(integer), history: bool, shift: optional(integer), closed: optional(strings), absent: optional(strings),
   madeRoads: optional(array(railroad)), newBarons: optional(array(shape({ id: str, name: str, born: integer, color: str, blurb: str }))), arrivals: optional(record(array((v, p) => { if (typeof v !== 'string') num(v, p); }))) });
@@ -225,7 +228,7 @@ const stateShape = shape({
   player: optional(shape({ name: str, born: integer, traits: strings, portrait: obj, upbringing: optional(obj) })),
   difficulty: optional(oneOf('clerk', 'executive', 'baron')), sandbox: optional(sandbox),
   cityGrowth: optional(shape({ index: numbers, rate: numbers, lines0: numbers, drawn: optional(numbers) })),
-  shell: optional(shell), pastShells: optional(array(shell)), industries: optional(array(works)), industryCos: optional(array(industryCo)), shippingLines: optional(array(shipping)),
+  shell: optional(shell), pastShells: optional(array(shell)), industries: optional(array(works)), industryCos: optional(array(industryCo)), otherCos: optional(array(industryCo)), otherLines: optional(array(shipping)), firmShorts: optional(record(position)), shippingLines: optional(array(shipping)),
 });
 
 // Also check unknown/optional nested fields for non-JSON data, overflow, and
@@ -362,7 +365,7 @@ export function readSave(value: unknown): RailGameState {
   }
   const saved = withoutOldMarks(unpackGame(entry.state));
   validateGame(saved);
-  const state = withCompanies(withPlant(saved));
+  const state = withOtherFirms(withCompanies(withPlant(saved)));
   restoreJournal(state, entry.deskJournal);
   return state;
 }

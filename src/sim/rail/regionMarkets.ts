@@ -1,7 +1,7 @@
 import { WAGON_RATE, WINDING } from './access';
 import { CROPS, cropYear, exportTrend, harvest, harvestPriceFactor } from './economy';
 import { trafficGrowth } from './growth';
-import { SIZES, WORKS_SPECS, type WorksKind } from './industry';
+import { addedPart, SIZES, WORKS_SPECS, type WorksKind } from './industry';
 import type { Network } from './network';
 import { roadDelays, worldOf, type RailGameState, type RailNews } from './railGame';
 import { marketMapOf, type MarketMap } from './scenarios/marketRegions';
@@ -344,8 +344,8 @@ function addWorks(state: RailGameState, plan: RegionPlan, good: Good, y: Yearly)
     if (PRODUCES[kind] === good) y.made[r]! += made;
     for (const i of WORKS_SPECS[kind].inputs ?? []) if (INPUT[i.label] === good) y.fixed[r]! += made * i.per;
   };
-  for (const w of state.industries ?? []) if (w.building <= 0) add(w.city, w.kind, ((w.books[w.books.length - 1]?.tons ?? 0) * 12) / 1000);
-  for (const w of state.rivalWorks ?? []) if (w.building <= 0) add(w.city, w.kind, (WORKS_SPECS[w.kind].output * SIZES[w.size]!.scale * w.yield) / 1000);
+  for (const w of state.industries ?? []) if (w.building <= 0) add(w.city, w.kind, (((w.books[w.books.length - 1]?.tons ?? 0) * 12) / 1000) * addedPart(w, state.scenarioId));
+  for (const w of state.rivalWorks ?? []) if (w.building <= 0 && !w.local) add(w.city, w.kind, (WORKS_SPECS[w.kind].output * SIZES[w.size]!.scale * w.yield * addedPart(w, state.scenarioId)) / 1000);
 }
 
 /** The harvest a month's grain comes from, against an ordinary one: corn for the most part, and wheat. */

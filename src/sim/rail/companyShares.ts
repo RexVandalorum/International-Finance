@@ -1,25 +1,29 @@
 import { headPay, refitHeads } from './corpOfficers';
 import { SEVERANCE } from './executives';
-import { companyWorth, estimateYear, monthIndex, SALE_DISCOUNT, worksDebt, worksValue, type WorksKind } from './industry';
+import { estimateYear, monthIndex, SALE_DISCOUNT, companyWorth, worksDebt, worksValue, type WorksKind } from './industry';
+import { firmAffords, firmAt, firmBidAsk, firmCost, firmFloat, firmKey, firmName, firmProceeds, firmTradeProblem, firmWorth, ISSUE_MOST, noteCost, payDividend, printFirm, settleShort, stockOf, tradeFirm, type Firm, type FirmKind } from './firmMarket';
+import { scatterWorks } from './otherFirms';
 import { coin } from './money';
-import { worldOf, type RailGameState, type RailNews } from './railGame';
-import { estimateLineYear, FLOATING_RATE, lineOf, lineWorth, logLine, PAYOUTS, vesselCost, type LineKind, type Payout, type ShippingLine, type VesselClass } from './shipping';
-import { companiesOf, companyById, COMPANY_BOOK_MONTHS, HEAD_POSTS, logCompany, PAR, worksIn, yourPart, type CompanyMonth, type IndustryCo } from './worksCompany';
+import { buyCost, sellProceeds, worldOf, type RailGameState, type RailNews } from './railGame';
+import { estimateLineYear, FLOATING_RATE, logLine, PAYOUTS, vesselCost, type LineKind, type Payout, type VesselClass } from './shipping';
+import { companiesOf, companyById, COMPANY_BOOK_MONTHS, HEAD_POSTS, logCompany, otherCosOf, PAR, worksIn, yourPart, type CompanyMonth, type IndustryCo } from './worksCompany';
 
-// The shares of your industrial companies and shipping lines, and a company's
-// month. None of these shares is on the Exchange. They change hands privately:
-// friends and small investors take them a little under what they are worth, and
-// want a little over it to part with them. What a share is worth is the
-// company's worth over the shares out, so it follows the treasury, the plant,
-// the bonds and what the works earn. New money buys shares at that same price,
-// so nobody's part is watered unawares.
+// The shares of industrial companies and shipping lines, and a company's
+// month. A small firm's shares are not on the Exchange. They change hands
+// privately: friends and small investors take them a little under what they are
+// worth, and want a little over it to part with them. What a share is worth is
+// the company's worth over the shares out, so it follows the treasury, the
+// plant, the bonds and what the works earn. New money buys shares at that same
+// price, so nobody's part is watered unawares. You must keep more than half of
+// such a firm, for private investors come in behind the man who runs the
+// company, not to fight him for it.
 //
-// You must keep more than half the shares. Private investors come in behind
-// the man who runs the company, not to fight him for it.
+// Once a firm is listed on the Exchange (firmMarket.ts) the same deals are done
+// there at the market, you may sell as much as you like, and whoever carries
+// the yearly meeting runs it (firmControl.ts).
 
-/** An industrial company, or a shipping line. */
-export type FirmKind = 'company' | 'line';
-export type Firm = IndustryCo | ShippingLine;
+export type { Firm, FirmKind } from './firmMarket';
+export { firmWorth } from './firmMarket';
 
 /** What private investors pay for a share against its worth, and what they ask to part with one. */
 export const SHARE_BID = 0.92;
@@ -39,13 +43,15 @@ const RETURN_ALL = 0.14;
 /** Months of costs kept in the treasury when a dividend is paid. */
 const RESERVE = 1;
 
-export function firmOf(state: Pick<RailGameState, 'industryCos' | 'shippingLines'>, firm: FirmKind, id: number): Firm | undefined {
-  return firm === 'company' ? companyById(state, id) : lineOf(state, id);
+/** A firm, yours or another man's. */
+export function firmOf(state: Pick<RailGameState, 'industryCos' | 'otherCos' | 'shippingLines' | 'otherLines'>, firm: FirmKind, id: number): Firm | undefined {
+  return firmAt(state, firmKey(firm, id))?.f;
 }
 
-/** What a company or a line is worth to its shareholders. */
-export function firmWorth(state: RailGameState, f: Firm): number {
-  return 'fleet' in f ? lineWorth(f, monthIndex(state.year, state.month)) : companyWorth(state, f);
+/** A firm you run. */
+export function yourFirm(state: Pick<RailGameState, 'industryCos' | 'otherCos' | 'shippingLines' | 'otherLines'>, firm: FirmKind, id: number): Firm | undefined {
+  const e = firmAt(state, firmKey(firm, id));
+  return e?.yours ? e.f : undefined;
 }
 
 /** What one share stands for. */
@@ -53,9 +59,10 @@ export function shareWorth(state: RailGameState, f: Firm): number {
   return Math.max(LEAST, firmWorth(state, f) / Math.max(1, f.shares ?? 1));
 }
 
-/** What investors would pay you for a share, and what they would ask. */
+/** What investors would pay you for a share, and what they would ask. For a listed firm, the dealers' prices on the Exchange. */
 export function sharePrices(state: RailGameState, f: Firm): { worth: number; bid: number; ask: number } {
   const worth = shareWorth(state, f);
+  if (f.quote) return { worth, ...firmBidAsk(f) };
   const mood = (state.creditCrunch > 0 ? PANIC_BID : 1) * (1 - (state.notoriety / 100) * SHADY_BID);
   const cents = (x: number) => Math.round(x * 100) / 100;
   return { worth: cents(worth), bid: cents(worth * SHARE_BID * mood), ask: cents(worth * SHARE_ASK) };
@@ -95,6 +102,12 @@ export const SHARE_DEALS: ShareDeal[] = ['sell', 'issue', 'buy', 'retire'];
 export function dealRoom(state: RailGameState, f: Firm, deal: ShareDeal): number {
   const shares = f.shares ?? 0;
   const mine = f.mine ?? 0;
+  if (f.quote) {
+    const float = firmFloat(f);
+    if (deal === 'sell') return mine;
+    if (deal === 'issue') return Math.floor(shares * ISSUE_MOST);
+    return deal === 'buy' ? firmAffords(state, f, state.cash, float) : firmAffords(state, f, f.treasury, Math.floor(float / 2), (n) => buyCost(stockOf(f), n));
+  }
   const { ask } = sharePrices(state, f);
   const most = deal === 'sell' ? mine - majority(shares) : deal === 'issue' ? 2 * mine - 1 - shares
     : Math.min(shares - mine, Math.floor((deal === 'buy' ? state.cash : f.treasury) / ask));
@@ -110,11 +123,14 @@ export interface ShareQuote {
 }
 
 /** What a deal in shares would come to, or why it cannot be done. */
-export function shareQuote(state: RailGameState, firm: FirmKind, id: number, deal: ShareDeal, n: number): ShareQuote | string {
+export function shareQuote(state: RailGameState, firm: FirmKind, id: number, deal: ShareDeal, n: number, margin = false): ShareQuote | string {
   if (state.finished) return 'The game is over.';
   const f = firmOf(state, firm, id);
   if (!f?.shares) return 'It has no shares.';
   const shares = Math.round(n);
+  if (f.quote) return listedQuote(state, firm, f, deal, shares, margin);
+  if (margin) return 'No broker lends on shares that are not listed.';
+  if (!yourFirm(state, firm, id)) return 'Its shares are not dealt in on the Exchange.';
   const mine = f.mine ?? 0;
   const selling = deal === 'sell' || deal === 'issue';
   if (selling) {
@@ -133,6 +149,29 @@ export function shareQuote(state: RailGameState, firm: FirmKind, id: number, dea
   };
 }
 
+/** The same for a listed firm: at the market, with the deal's own effect on the price. */
+function listedQuote(state: RailGameState, firm: FirmKind, f: Firm, deal: ShareDeal, shares: number, margin: boolean): ShareQuote | string {
+  const mine = f.mine ?? 0;
+  const key = firmKey(firm, f.id);
+  let total: number;
+  if (deal === 'buy' || deal === 'sell') {
+    const why = firmTradeProblem(state, key, deal, shares, margin);
+    if (why) return why;
+    total = deal === 'buy' ? firmCost(state, f, shares) : firmProceeds(state, f, shares);
+  } else {
+    if (!yourFirm(state, firm, f.id)) return 'Only the men who run it can do that.';
+    if (!(shares >= 1)) return 'Name a number of shares.';
+    const room = dealRoom(state, f, deal);
+    if (room < 1) return deal === 'issue' ? 'It has too few shares.' : firmFloat(f) < 2 ? 'There is next to none in the public\'s hands.' : 'Its treasury has not the money.';
+    if (shares > room) return `No more than ${room.toLocaleString('en-US')} shares at one time.`;
+    total = deal === 'issue' ? sellProceeds(stockOf(f), shares) : buyCost(stockOf(f), shares);
+  }
+  return {
+    shares, price: total / shares, total: Math.round(total),
+    after: { shares: f.shares! + (deal === 'issue' ? shares : deal === 'retire' ? -shares : 0), mine: mine + (deal === 'buy' ? shares : deal === 'sell' ? -shares : 0) },
+  };
+}
+
 function note(state: RailGameState, f: Firm, text: string): void {
   if ('fleet' in f) logLine(f, state, text);
   else logCompany(f, state, text);
@@ -141,10 +180,13 @@ function note(state: RailGameState, f: Firm, text: string): void {
 const count = (n: number) => `${n.toLocaleString('en-US')} share${n === 1 ? '' : 's'}`;
 
 /** Deal in a firm's shares. Mutates the state; returns false if it cannot be done. */
-export function dealShares(state: RailGameState, firm: FirmKind, id: number, deal: ShareDeal, n: number): boolean {
-  const q = shareQuote(state, firm, id, deal, n);
+export function dealShares(state: RailGameState, firm: FirmKind, id: number, deal: ShareDeal, n: number, margin = false): boolean {
+  const q = shareQuote(state, firm, id, deal, n, margin);
   if (typeof q === 'string') return false;
   const f = firmOf(state, firm, id)!;
+  if (f.quote && (deal === 'buy' || deal === 'sell')) return tradeFirm(state, firmKey(firm, id), deal, q.shares, margin) > 0;
+  if (f.quote) printFirm(f, q.shares, deal === 'issue' ? 'sell' : 'buy');
+  if (deal === 'sell' || deal === 'buy') noteCost(f, deal === 'buy' ? q.shares : -q.shares, q.total);
   if (deal === 'sell') state.cash += q.total;
   else if (deal === 'buy') state.cash -= q.total;
   else if (deal === 'issue') {
@@ -158,14 +200,14 @@ export function dealShares(state: RailGameState, firm: FirmKind, id: number, dea
   return true;
 }
 
-/** The new shares you would get for a sum paid in: at par while every share is yours, else at what a share is worth. */
+/** The new shares you would get for a sum paid in: at par while every share is yours, else at what a share is worth, or fetches where it fetches more. */
 export function sharesFor(state: RailGameState, f: Firm, amount: number): number {
-  return Math.max(1, Math.round(amount / (yourPart(f) >= 1 ? PAR : shareWorth(state, f))));
+  return Math.max(1, Math.round(amount / (yourPart(f) >= 1 ? PAR : Math.max(f.quote?.price ?? 0, shareWorth(state, f)))));
 }
 
 export function payInProblem(state: RailGameState, firm: FirmKind, id: number, amount: number): string | null {
   if (state.finished) return 'The game is over.';
-  if (!firmOf(state, firm, id)) return 'No such company.';
+  if (!yourFirm(state, firm, id)) return 'No such company.';
   if (!(Math.round(amount) >= 1)) return 'Name a sum.';
   return Math.round(amount) > state.cash ? 'You have not the cash.' : null;
 }
@@ -180,6 +222,7 @@ export function payInto(state: RailGameState, firm: FirmKind, id: number, amount
   f.treasury += sum;
   f.capital += sum;
   if (f.shares) {
+    noteCost(f, n, sum);
     f.shares += n;
     f.mine = (f.mine ?? 0) + n;
   }
@@ -187,21 +230,12 @@ export function payInto(state: RailGameState, firm: FirmKind, id: number, amount
   return true;
 }
 
-/** Pay a dividend of this much in all: your part to you and the rest to the others. Mutates; returns your part. */
-function payOut(state: RailGameState, f: Firm, sum: number): { mine: number; others: number } {
-  const mine = Math.round(sum * yourPart(f));
-  f.treasury -= sum;
-  f.paid += mine;
-  state.cash += mine;
-  return { mine, others: sum - mine };
-}
-
 /** Pay a dividend now, out of the treasury, besides the half-yearly one. Mutates the state. */
 export function extraDividend(state: RailGameState, firm: FirmKind, id: number, amount: number): boolean {
-  const f = firmOf(state, firm, id);
+  const f = yourFirm(state, firm, id);
   const sum = Math.round(amount);
   if (state.finished || !f?.shares || sum < 1 || sum > f.treasury) return false;
-  const { mine, others } = payOut(state, f, sum);
+  const { mine, others } = payDividend(state, firm, f, sum);
   const book = f.books.at(-1);
   if (book) {
     book.dividend = (book.dividend ?? 0) + mine;
@@ -257,6 +291,14 @@ export function combineCompanies(state: RailGameState, id: number, into: number,
   to.treasury += from.treasury - q.severance;
   to.capital += from.capital;
   to.paid += from.paid;
+  // A block held against you in either company goes on in the one that stays.
+  const block = (to.block ?? 0) + Math.round(((from.block ?? 0) / Math.max(1, from.shares)) * q.issue);
+  if (block > 0) {
+    to.owner ??= from.owner;
+    to.block = Math.min(block, q.after.shares - q.after.mine);
+  }
+  if (to.cost !== undefined && from.cost !== undefined) to.cost += from.cost;
+  else delete to.cost;
   to.shares = q.after.shares;
   to.mine = q.after.mine;
   // Their accounts run together from here, month by month.
@@ -283,50 +325,69 @@ export function companyCredit(state: RailGameState, co: IndustryCo): number {
   return Math.round(25_000 + Math.max(0, worksIn(state, co.id).reduce((s, w) => s + w.invested * 0.55 - worksDebt(w), 0)) * 0.4);
 }
 
-/** Each company's month, once its works have had theirs: interest on its notes, the half-yearly dividend, its books and its creditors. Mutates the state. */
+/** Each of your companies' month, once its works have had theirs. Mutates the state. */
 export function companiesMonth(state: RailGameState, news: RailNews[]): void {
-  for (const co of [...companiesOf(state)]) {
-    const works = worksIn(state, co.id);
-    const months = works.map((w) => w.books.at(-1)).filter((b) => b && b.year === state.year && b.month === state.month);
-    if (!months.length) continue;
-    const book: CompanyMonth = {
-      year: state.year, month: state.month, revenue: months.reduce((s, b) => s + b!.revenue, 0), net: months.reduce((s, b) => s + b!.net, 0), treasury: 0,
-    };
-    if (co.treasury < 0) {
-      const due = Math.round((-co.treasury * FLOATING_RATE) / 12);
-      book.interest = due;
-      book.net -= due;
-      co.treasury -= due;
-    }
-    if (state.month === 6 || state.month === 12) {
-      const past = co.books.slice(-5);
-      const half = [...past, book].reduce((s, b) => s + b.net, 0);
-      const costs = [...past, book].reduce((s, b) => s + b.revenue - b.net, 0) / (past.length + 1);
-      const sum = Math.round(Math.max(0, Math.min(half * PAYOUTS[co.payout].share, co.treasury - RESERVE * Math.max(0, costs))) / 100) * 100;
-      if (sum > 0) {
-        const { mine, others } = payOut(state, co, sum);
-        book.dividend = mine;
-        if (others) book.others = others;
-        const each = `${coin(sum / co.shares, 2)} a share`;
-        news.push({ kind: 'dividend', tab: 'industry', text: others ? `${co.name} pays a dividend of ${each}, ${coin(mine)} of it to you.` : `${co.name} pays you a dividend of ${coin(mine)}.` });
-        logCompany(co, state, `Pays a dividend of ${coin(sum)}, ${each}.`);
-      }
-    }
-    book.treasury = Math.round(co.treasury);
-    co.books.push(book);
-    if (co.books.length > COMPANY_BOOK_MONTHS) co.books.splice(0, co.books.length - COMPANY_BOOK_MONTHS);
+  for (const co of [...companiesOf(state)]) companyMonth(state, co, true, news);
+}
 
-    if (co.treasury >= 0) continue;
-    const limit = companyCredit(state, co);
-    if (-co.treasury > limit) {
-      const fetched = works.reduce((s, w) => s + Math.round(worksValue(w) * SALE_DISCOUNT * 0.7) - worksDebt(w), 0);
-      const left = Math.round(Math.max(0, fetched + co.treasury) * yourPart(co));
-      state.cash += left;
+/** The month at companies other men run. You hear of the ones you have money in. Mutates the state. */
+export function otherCompaniesMonth(state: RailGameState, news: RailNews[]): void {
+  for (const co of [...otherCosOf(state)]) companyMonth(state, co, false, news);
+}
+
+/** A company's month: interest on its notes, the half-yearly dividend, its books and its creditors. Mutates the state. */
+function companyMonth(state: RailGameState, co: IndustryCo, yours: boolean, news: RailNews[]): void {
+  const works = worksIn(state, co.id);
+  const months = works.map((w) => w.books.at(-1)).filter((b) => b && b.year === state.year && b.month === state.month);
+  if (!months.length) return;
+  const key = firmKey('company', co.id);
+  const book: CompanyMonth = {
+    year: state.year, month: state.month, revenue: months.reduce((s, b) => s + b!.revenue, 0), net: months.reduce((s, b) => s + b!.net, 0), treasury: 0,
+  };
+  if (co.treasury < 0) {
+    const due = Math.round((-co.treasury * FLOATING_RATE) / 12);
+    book.interest = due;
+    book.net -= due;
+    co.treasury -= due;
+  }
+  if (state.month === 6 || state.month === 12) {
+    const past = co.books.slice(-5);
+    const half = [...past, book].reduce((s, b) => s + b.net, 0);
+    const costs = [...past, book].reduce((s, b) => s + b.revenue - b.net, 0) / (past.length + 1);
+    const sum = Math.round(Math.max(0, Math.min(half * PAYOUTS[co.payout].share, co.treasury - RESERVE * Math.max(0, costs))) / 100) * 100;
+    if (sum > 0) {
+      const { mine, others, each: per } = payDividend(state, 'company', co, sum);
+      book.dividend = mine;
+      if (others) book.others = others;
+      const each = `${coin(per, 2)} a share`;
+      if (yours) news.push({ kind: 'dividend', tab: 'industry', text: others ? `${co.name} pays a dividend of ${each}, ${coin(mine)} of it to you.` : `${co.name} pays you a dividend of ${coin(mine)}.` });
+      else if (mine > 0) news.push({ kind: 'dividend', text: `${firmName(co, true)} pays a dividend of ${each}, ${coin(mine)} of it to you.` });
+      logCompany(co, state, `Pays a dividend of ${coin(sum)}, ${each}.`);
+    }
+  }
+  book.treasury = Math.round(co.treasury);
+  co.books.push(book);
+  if (co.books.length > COMPANY_BOOK_MONTHS) co.books.splice(0, co.books.length - COMPANY_BOOK_MONTHS);
+
+  if (co.treasury >= 0) return;
+  const limit = companyCredit(state, co);
+  if (-co.treasury > limit) {
+    const fetched = works.reduce((s, w) => s + Math.round(worksValue(w) * SALE_DISCOUNT * 0.7) - worksDebt(w), 0);
+    const left = Math.round(Math.max(0, fetched + co.treasury) * yourPart(co));
+    const held = (co.mine ?? 0) > 0;
+    state.cash += left;
+    const over = left > 0 ? `${coin(left)} is left over for you.` : 'Nothing is left over for you.';
+    if (yours) {
       state.industries = state.industries!.filter((w) => w.co !== co.id);
       state.industryCos = companiesOf(state).filter((c) => c !== co);
-      news.push({ kind: 'finance', tab: 'industry', text: `${co.name} cannot meet its notes, and its creditors sell ${works.length === 1 ? 'the works' : 'its works'} at auction. ${left > 0 ? `${coin(left)} is left over for you.` : 'Nothing is left over for you.'}` });
-    } else if (-co.treasury > limit * 0.6 && state.month % 3 === 1) {
-      news.push({ kind: 'finance', tab: 'industry', text: `${co.name} owes ${coin(-co.treasury)} on its notes. Past ${coin(limit)} its creditors will sell its works, so pay in money, sell bonds or cut its costs.` });
+      news.push({ kind: 'finance', tab: 'industry', text: `${co.name} cannot meet its notes, and its creditors sell ${works.length === 1 ? 'the works' : 'its works'} at auction. ${over}` });
+    } else {
+      scatterWorks(state, co.id);
+      state.otherCos = otherCosOf(state).filter((c) => c !== co);
+      news.push({ kind: 'finance', text: `${firmName(co, true)} cannot meet its notes, and its creditors sell ${works.length === 1 ? 'the works' : 'its works'} at auction.${held ? ` ${over}` : ''}` });
     }
+    settleShort(state, key, firmName(co), news);
+  } else if (yours && -co.treasury > limit * 0.6 && state.month % 3 === 1) {
+    news.push({ kind: 'finance', tab: 'industry', text: `${co.name} owes ${coin(-co.treasury)} on its notes. Past ${coin(limit)} its creditors will sell its works, so pay in money, sell bonds or cut its costs.` });
   }
 }

@@ -76,7 +76,7 @@ import { useBaronColors, type Controllers, type Selection } from './selection';
 import { DRAWER_GROUPS, DRAWERS, drawerLabel, jumpsFor, Shortcuts } from './railNav';
 import { MapTool, MapKey } from './MapChrome';
 import { AlertMenu, PoliticsDrawer } from './DrawerParts';
-import { MarketConditions, MarketsDrawer, keepGoodsPage } from './MarketsDrawer';
+import { MarketConditions, MarketsDrawer, keepMarketPage } from './MarketsDrawer';
 const SCENARIO_ID = 'trunk-lines-1865';
 const TERRAIN_KEY = 'trunk-lines-terrain';
 const VIEW_KEY = 'international-finance:rail:drawer';
@@ -123,8 +123,8 @@ export function RailApp() {
     setDrawer(d);
     if (from && from !== d) setCameFrom(from);
   };
-  /** Counts the times the Goods page of the Markets drawer was asked for, so asking again opens it again. */
-  const [marketRequest, setMarketRequest] = useState(0);
+  /** The page of the Markets drawer last asked for, counted so that asking again opens it again. */
+  const [marketRequest, setMarketRequest] = useState<{ page: 'goods' | 'companies'; firm?: string; at: number }>();
   const [roadRequest, setRoadRequest] = useState<{ id: string; tab: 'finances' | 'labor' | 'traffic'; at: number } | null>(null);
   // The panels' widths, dragged by their inner edges and kept in this browser.
   const [drawerW, setDrawerW] = usePanelWidth('international-finance:rail:drawer-w', 420);
@@ -496,6 +496,12 @@ export function RailApp() {
   useLayoutEffect(() => {
     if (drawer === 'desk' && primaryPause === 'gazette') setDrawer('gazette');
   }, [drawer, primaryPause]);
+  /** Open a page of the Markets drawer, at one company's shares if named. */
+  const askMarket = (page: 'goods' | 'companies', firm?: string) => {
+    keepMarketPage(page);
+    setMarketRequest({ page, ...(firm ? { firm } : {}), at: ++wakes.current });
+    follow('markets');
+  };
   const deskTarget = (target: DeskTarget) => {
     if ('drawer' in target) {
       if (target.road) goTo(target.drawer, target.road);
@@ -503,7 +509,7 @@ export function RailApp() {
         follow(game.personal && game.player ? 'personal' : 'agents');
         setPersonalRequest(target.section);
       } else {
-        if (target.good) { pickGood(target.good); keepGoodsPage(); setMarketRequest(++wakes.current); }
+        if (target.good) { pickGood(target.good); askMarket('goods'); }
         follow(target.drawer);
       }
       return;
@@ -670,7 +676,7 @@ export function RailApp() {
     construction: () => <ConstructionDrawer network={network} game={game} act={act} onSelect={select} pick={pick} setPick={setPick} />,
     politics: () => <PoliticsDrawer network={network} game={game} act={act} onSelect={select} onClaims={askClaims} />,
     markets: () => (
-      <MarketsDrawer goodsAsked={marketRequest} network={network} selection={selection} onSelect={select} game={game} act={act} onCover={onCover} onWide={setWideMarkets} onPrices={() => setMapMode(mapMode === 'prices' ? 'control' : 'prices')} pricesOn={mapMode === 'prices'} top={<>
+      <MarketsDrawer asked={marketRequest} onCompany={(company) => { setIndustryPick({ ...NO_INDUSTRY, company }); follow('industry'); }} network={network} selection={selection} onSelect={select} game={game} act={act} onCover={onCover} onWide={setWideMarkets} onPrices={() => setMapMode(mapMode === 'prices' ? 'control' : 'prices')} pricesOn={mapMode === 'prices'} top={<>
         <AlertMenu drawer="markets" prefs={alertPrefs} setAlert={setAlert} />
         <MarketConditions game={game} topic={marketTopic} onTopic={(t) => { setMarketTopic(marketTopic === t ? null : t); setMarketWake((w) => w + 1); }} />
       </>} />
@@ -918,7 +924,7 @@ export function RailApp() {
           <FloatWindow title={selectionTitle(network, selection)} onClose={() => setSelection(null)} wake={wake} domId="detail-win">
             {selection?.kind === 'state' ? (
               <StateDetail network={network} game={game} name={selection.id} act={act} onSelect={select} controllers={controllers} />
-            ) : <RailDetail network={network} game={game} selection={selection} onSelect={select} act={act} onBuild={(r, t) => goTo('construction', r, t)} />}
+            ) : <RailDetail network={network} game={game} selection={selection} onSelect={select} act={act} onBuild={(r, t) => goTo('construction', r, t)} onShares={(key) => askMarket('companies', key)} />}
           </FloatWindow>
         )}
         {roads.filter((w) => network.railroads.has(w.id)).map((w) => (

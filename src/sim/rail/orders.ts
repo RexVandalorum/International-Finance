@@ -2,6 +2,7 @@ import { validOrderInput } from './actionValidation';
 import { assetProblem, exchangeOf, instrument, quote, tradeAsset } from './exchange';
 import { buyShares, sellShares, sharesCost, worldOf, type RailGameState, type RailNews } from './railGame';
 import { coin } from './money';
+import { coverFirm, firmAt, firmCoverProblem, firmTradeProblem, shortOfFirm, tradeFirm } from './firmMarket';
 import { coverProblem, coverShort, shortOf } from './street';
 import { coverRailShort, railCoverProblem, railShortOf } from './railShort';
 
@@ -17,17 +18,17 @@ import { coverRailShort, railCoverProblem, railShortOf } from './railShort';
 // every week and at the month's close.
 
 export type OrderType = 'limit' | 'stop' | 'stopLimit' | 'trailing';
-export type OrderMarket = 'rail' | 'exchange';
+export type OrderMarket = 'rail' | 'exchange' | 'firm';
 export type OrderSide = 'buy' | 'sell' | 'cover';
 
 export interface StandingOrder {
   id: string;
   market: OrderMarket;
-  /** A railroad's id or an instrument's. */
+  /** A railroad's id, an instrument's, or an industrial firm's key. */
   asset: string;
   /** A cover buys back a short on the Exchange; it watches the price as a buy does. */
   side: OrderSide;
-  /** Shares of a railroad, lots on the Exchange. */
+  /** Shares of a railroad or a firm, lots on the Exchange. */
   qty: number;
   type: OrderType;
   limit?: number;
@@ -54,6 +55,7 @@ export const MAX_ORDERS = 20;
 /** The price an order is watching. */
 export function orderPrice(state: RailGameState, o: Pick<StandingOrder, 'market' | 'asset'>): number | null {
   if (o.market === 'rail') return state.companies[o.asset]?.price ?? null;
+  if (o.market === 'firm') return firmAt(state, o.asset)?.f.quote?.price ?? null;
   const i = instrument(o.asset);
   return i ? exchangeOf(state).prices[o.asset] ?? i.base : null;
 }
@@ -61,6 +63,7 @@ export function orderPrice(state: RailGameState, o: Pick<StandingOrder, 'market'
 /** A name for what the order deals in. */
 export function orderAssetName(state: RailGameState, o: Pick<StandingOrder, 'market' | 'asset'>): string {
   if (o.market === 'rail') return worldOf(state).network.railroads.get(o.asset)?.short ?? o.asset;
+  if (o.market === 'firm') return firmAt(state, o.asset)?.f.name ?? 'a company';
   return instrument(o.asset)?.short ?? o.asset;
 }
 
@@ -75,9 +78,10 @@ export function orderProblem(state: RailGameState, o: Omit<StandingOrder, 'id' |
   for (const k of needs) if (!(Number(o[k]) > 0)) return k === 'trail' ? 'Set how far it may trail.' : `Set a ${k} price.`;
   if (o.type === 'trailing' && o.trail! >= 0.5) return 'Trail by less than half the price.';
   if (o.side === 'sell' && o.market === 'rail' && (state.holdings[o.asset] ?? 0) <= 0) return 'You hold none of it to sell.';
+  if (o.side === 'sell' && o.market === 'firm' && (firmAt(state, o.asset)?.f.mine ?? 0) <= 0) return 'You hold none of it to sell.';
   if (o.side === 'sell' && o.market === 'exchange' && (exchangeOf(state).held[o.asset] ?? 0) <= 0) return 'You hold none of it to sell.';
   const short = o.market === 'exchange' ? shortOf(state, o.asset) : undefined;
-  const railShort = o.market === 'rail' ? railShortOf(state, o.asset) : undefined;
+  const railShort = o.market === 'rail' ? railShortOf(state, o.asset) : o.market === 'firm' ? shortOfFirm(state, o.asset) : undefined;
   if (o.side === 'buy' && (short || railShort)) return 'You are short of it, so leave a cover order to buy back your short at a price.';
   if (o.side === 'cover') {
     if (railShort) {
@@ -119,6 +123,22 @@ function due(o: StandingOrder, price: number): boolean {
 }
 
 const money = (n: number) => `${coin(n)}`;
+
+/** Fill an order in an industrial firm's shares that has come due, or cancel it and say why. Mutates the state. */
+function fillFirmOrder(state: RailGameState, o: StandingOrder, price: number, what: string, news: RailNews[]): void {
+  const name = orderAssetName(state, o);
+  const f = firmAt(state, o.asset)!.f;
+  const most = o.side === 'sell' ? f.mine ?? 0 : o.side === 'cover' ? shortOfFirm(state, o.asset)?.shares ?? 0 : o.qty;
+  const n = Math.min(o.qty, most);
+  const why = n <= 0 ? (o.side === 'cover' ? 'You are no longer short of it' : 'You no longer hold any') : o.side === 'cover' ? firmCoverProblem(state, o.asset, n) : firmTradeProblem(state, o.asset, o.side, n);
+  if (why) {
+    news.push({ kind: 'market', text: `Your ${what} ${name} comes due at ${coin(price, 2)}, but it cannot be filled (${why.replace(/\.$/, '').toLowerCase()}). Your broker cancels it.` });
+    return;
+  }
+  if (o.side === 'cover') return coverFirm(state, o.asset, n, news);
+  const amount = tradeFirm(state, o.asset, o.side, n);
+  news.push({ kind: 'market', text: `Your broker fills your ${what} ${n.toLocaleString('en-US')} ${name} shares at about ${coin(price, 2)}, for ${money(amount)}.` });
+}
 
 /** The broker goes through the book at the new prices: fills what is due, and drops what can no longer be. Mutates the state. */
 export function runOrders(state: RailGameState, news: RailNews[]): void {
@@ -165,6 +185,10 @@ export function runOrders(state: RailGameState, news: RailNews[]): void {
       }
       continue;
     }
+    if (o.market === 'firm') {
+      fillFirmOrder(state, o, price, what, news);
+      continue;
+    }
     const i = instrument(o.asset)!;
     if (o.side === 'cover') {
       const n = Math.min(o.qty, shortOf(state, o.asset)?.lots ?? 0);
@@ -195,12 +219,12 @@ export function runOrders(state: RailGameState, news: RailNews[]): void {
  */
 export function trimSellOrders(state: RailGameState, news: RailNews[]): void {
   if (!state.orders?.length) return;
-  const held = (o: StandingOrder) => (o.market === 'rail' ? state.holdings[o.asset] ?? 0 : exchangeOf(state).held[o.asset] ?? 0);
+  const held = (o: StandingOrder) => (o.market === 'rail' ? state.holdings[o.asset] ?? 0 : o.market === 'firm' ? firmAt(state, o.asset)?.f.mine ?? 0 : exchangeOf(state).held[o.asset] ?? 0);
   const gone: StandingOrder[] = [];
   const covers: StandingOrder[] = [];
   state.orders = state.orders.filter((o) => {
     if (o.side === 'cover') {
-      const lots = o.market === 'rail' ? railShortOf(state, o.asset)?.shares ?? 0 : shortOf(state, o.asset)?.lots ?? 0;
+      const lots = o.market === 'rail' ? railShortOf(state, o.asset)?.shares ?? 0 : o.market === 'firm' ? shortOfFirm(state, o.asset)?.shares ?? 0 : shortOf(state, o.asset)?.lots ?? 0;
       if (lots <= 0) { covers.push(o); return false; }
       if (o.qty > lots) o.qty = lots;
       return true;

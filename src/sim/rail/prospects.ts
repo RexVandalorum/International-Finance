@@ -71,7 +71,7 @@ export function unopened(c: CompanyState): boolean {
  * A road founded in the game that the Street has not yet seen a year of earnings from: before it opens and in its first
  * year of running. Its stock is closely held: thin to trade, costly to borrow, and the insiders may corner a bear.
  */
-export function thin(c: CompanyState): boolean {
+export function thin(c: Pick<CompanyState, 'founded' | 'openMonths'>): boolean {
   return !!c.founded && (c.openMonths === undefined || c.openMonths < SEASONING_MONTHS);
 }
 

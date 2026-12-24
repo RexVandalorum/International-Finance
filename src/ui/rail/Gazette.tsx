@@ -434,11 +434,11 @@ export function PeriodGazette({ game, network, months, prefs, onSelect }: {
 /** One of your trades, in a line. */
 export function dealWords(d: Deal, network: Network): { what: string; name: string; road?: string } {
   if (d.pool) return { what: d.side === 'buy' ? 'Put a stake into' : 'Paid out of', name: d.pool };
-  const road = network.railroads.get(d.id);
-  const inst = road ? undefined : instrument(d.id);
-  const name = road?.short ?? inst?.short ?? d.id;
+  const road = d.firm ? undefined : network.railroads.get(d.id);
+  const inst = road || d.firm ? undefined : instrument(d.id);
+  const name = d.firm ?? road?.short ?? inst?.short ?? d.id;
   const qty = d.qty.toLocaleString('en-US');
-  const units = road ? (d.qty === 1 ? 'share' : 'shares') : inst ? `lot${d.qty === 1 ? '' : 's'}` : '';
+  const units = road || d.firm ? (d.qty === 1 ? 'share' : 'shares') : inst ? `lot${d.qty === 1 ? '' : 's'}` : '';
   const verb = d.short ? (d.side === 'sell' ? 'Sold short' : 'Bought back') : d.side === 'buy' ? 'Bought' : 'Sold';
   return { what: `${verb} ${qty} ${units} of`, name, road: road ? d.id : undefined };
 }

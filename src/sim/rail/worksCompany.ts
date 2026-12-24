@@ -2,7 +2,8 @@ import type { Executive } from './executives';
 import type { CorpPost } from './corpOfficers';
 import type { Works } from './industry';
 import type { Payout, ShippingLine } from './shipping';
-import type { RailGameState } from './railGame';
+import type { RailGameState, Tape } from './railGame';
+import type { RivalWorks } from './capitalists';
 import { hasPlant } from './worksPlant';
 
 // Works as companies. On the maps that have them, a works does not pay its
@@ -12,9 +13,14 @@ import { hasPlant } from './worksPlant';
 // their own books, bonds, contracts and managers; the company keeps the money,
 // the president, the treasurer and the counsel.
 //
+// Other men have companies too. Theirs are kept in a list of their own, and
+// their works among the capitalists' works, marked with the company's number.
+// A company changes lists when the chair changes hands (firmControl.ts).
+//
 // This file holds the company itself and its purse. What its shares are worth,
-// who will buy them, and its month are in companyShares.ts. It imports only
-// types from the works and the ships, so either may use it freely.
+// who will buy them, and its month are in companyShares.ts, and their market
+// on the Exchange is in firmMarket.ts. It imports only types from the works
+// and the ships, so either may use it freely.
 
 /** One month of a company's accounts: what its works took and cleared together. */
 export interface CompanyMonth {
@@ -32,7 +38,36 @@ export interface CompanyMonth {
   treasury: number;
 }
 
-export interface IndustryCo {
+/** The market in a firm's shares, where they are dealt in on the Exchange. */
+export interface FirmQuote {
+  price: number;
+  /** What a share is worth on its treasury, its plant, its earnings and today's prices for what it makes, before the temper of the market. */
+  fair: number;
+  /** Month by month, oldest first. */
+  history: number[];
+  /** Your own dealing since the price last moved, as for a railroad's shares. */
+  tape?: Tape;
+  since: [number, number];
+}
+
+/** What an industrial company and a shipping line both have where their shares are held by more than one man. */
+export interface Shareholding {
+  quote?: FirmQuote;
+  /** Shares held together by the men who run it, or in a firm of yours by men who would like to. */
+  block?: number;
+  /** Who those men are, in words. */
+  owner?: string;
+  /** Months those men have been buying into a firm of yours. */
+  siege?: number;
+  /** What you paid for the shares you hold, where it is known. */
+  cost?: number;
+  /** You have put up directors for the next yearly meeting. */
+  stand?: boolean;
+  /** You have been round the small shareholders before that meeting. */
+  canvassed?: boolean;
+}
+
+export interface IndustryCo extends Shareholding {
   id: number;
   name: string;
   founded: [number, number];
@@ -58,7 +93,7 @@ export const PAR = 100;
 const LOG_MAX = 30;
 export const COMPANY_BOOK_MONTHS = 24;
 
-type Books = Pick<RailGameState, 'industryCos' | 'industries'>;
+type Books = Pick<RailGameState, 'industryCos' | 'industries'> & Partial<Pick<RailGameState, 'otherCos' | 'rivalWorks'>>;
 
 /** Whether works are companies on this map. The same maps that have plant to buy. */
 export const hasCompanies = (scenarioId: string): boolean => hasPlant(scenarioId);
@@ -76,8 +111,28 @@ export function companyOf(state: Pick<RailGameState, 'industryCos'>, w: Pick<Wor
   return companyById(state, w?.co);
 }
 
+/** The companies other men run. */
+export function otherCosOf(state: Partial<Pick<RailGameState, 'otherCos'>>): IndustryCo[] {
+  return state.otherCos ?? [];
+}
+
+/** A company, yours or another's. */
+export function anyCompany(state: Partial<Pick<RailGameState, 'otherCos' | 'industryCos'>>, id: number | undefined): IndustryCo | undefined {
+  return id === undefined ? undefined : (state.industryCos ?? []).find((c) => c.id === id) ?? otherCosOf(state).find((c) => c.id === id);
+}
+
+/** Other men's works seen as works: they run full time at the going wage and ship the cheapest way. */
+export function asWorks(r: RivalWorks): Works {
+  return {
+    id: -r.id, kind: r.kind, city: r.city, name: r.name, size: r.size, building: r.building, output: 'full', wages: 'fair', shipping: 'cheapest',
+    yield: r.yield, invested: r.invested, founded: r.founded, books: r.books ?? [], paid: 0, ...(r.plant ? { plant: r.plant } : {}), ...(r.bonds ? { bonds: r.bonds } : {}),
+    ...(r.co !== undefined ? { co: r.co } : {}),
+  };
+}
+
+/** The works of a company, yours or another's. */
 export function worksIn(state: Books, id: number): Works[] {
-  return (state.industries ?? []).filter((w) => w.co === id);
+  return [...(state.industries ?? []).filter((w) => w.co === id), ...(state.rivalWorks ?? []).filter((r) => r.co === id).map(asWorks)];
 }
 
 /** Your part of a company or a line, 0 to 1. One with no shares is all yours. */
@@ -111,12 +166,19 @@ export function logCompany(co: Pick<IndustryCo, 'log'>, state: Pick<RailGameStat
 /** Shares at par for a sum paid in, never none. */
 export const parShares = (capital: number): number => Math.max(1, Math.round(capital / PAR));
 
-/** Start a company with this much paid in, of which your part is `stake`. Mutates the state. */
-export function startCompany(state: RailGameState, name: string, capital: number, stake = 1, payout: Payout = 'half', founded: [number, number] = [state.year, state.month]): IndustryCo {
+/** A company with this much paid in, of which your part is `stake`. Mutates the state for its number only: the caller puts it in a list. */
+export function newCompany(state: RailGameState, name: string, capital: number, stake = 1, payout: Payout = 'half', founded: [number, number] = [state.year, state.month]): IndustryCo {
   const id = state.nextWorks ?? 1;
   state.nextWorks = id + 1;
   const shares = parShares(capital);
-  const co: IndustryCo = { id, name, founded, treasury: 0, capital, shares, mine: Math.min(shares, Math.round(shares * stake)), payout, paid: 0, books: [], officerPay: 1 };
+  const mine = Math.min(shares, Math.round(shares * stake));
+  const co: IndustryCo = { id, name, founded, treasury: 0, capital, shares, mine, cost: Math.round((capital * mine) / shares), payout, paid: 0, books: [], officerPay: 1 };
+  return co;
+}
+
+/** Start a company of yours. Mutates the state. */
+export function startCompany(state: RailGameState, name: string, capital: number, stake = 1, payout: Payout = 'half', founded?: [number, number]): IndustryCo {
+  const co = newCompany(state, name, capital, stake, payout, founded);
   (state.industryCos ??= []).push(co);
   return co;
 }

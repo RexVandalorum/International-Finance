@@ -34,7 +34,7 @@ function spec(v: unknown): boolean {
 }
 export function validOrderInput(v: unknown): boolean {
   if (!record(v) || !shares(v.qty) || typeof v.asset !== 'string' || !cleanKey(v.asset) ||
-      (v.market !== 'rail' && v.market !== 'exchange') || (v.side !== 'buy' && v.side !== 'sell' && v.side !== 'cover') ||
+      (v.market !== 'rail' && v.market !== 'exchange' && v.market !== 'firm') || (v.side !== 'buy' && v.side !== 'sell' && v.side !== 'cover') ||
       (v.good !== 'gtc' && v.good !== 'month')) return false;
   if (!optional(v.limit, positive) || !optional(v.stop, positive) || !optional(v.trail, positive)) return false;
   switch (v.type) {
@@ -70,7 +70,8 @@ export function validAction(action: RailAction): boolean {
     case 'foundWorks': return optional(action.co, count) && optional(action.stake, majorityStake);
     case 'buyLocalWorks': return optional(action.co, count);
     case 'buyRivalWorks': return count(action.id) && optional(action.co, count);
-    case 'firmShares': return count(action.id) && shares(action.shares);
+    case 'firmShares': case 'firmShort': case 'firmCover': return count(action.id) && shares(action.shares);
+    case 'firmMove': return count(action.id) && ['stand', 'withdraw', 'canvass', 'take', 'block'].includes(action.move);
     case 'firmDividend': return count(action.id) && positive(action.amount);
     case 'companyPayout': return count(action.id);
     case 'combineCompanies': return count(action.id) && count(action.into);

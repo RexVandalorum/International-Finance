@@ -4,6 +4,7 @@ import { exchangeOf, instrument, quote } from '../../sim/rail/exchange';
 import { MAX_ORDERS, ORDER_LABEL, orderAssetName, orderPrice, orderProblem, SIDE_LABEL, type OrderMarket, type OrderSide, type OrderType, type StandingOrder } from '../../sim/rail/orders';
 import { SHORT_MAINTAIN, shortEquity, shortOf, shortValue } from '../../sim/rail/street';
 import { railShortEquity, railShortValue } from '../../sim/rail/railShort';
+import { firmAt, firmShortEquity, firmShortValue, listedFirms, shortOfFirm } from '../../sim/rail/firmMarket';
 import { formatDollars } from '../format';
 import { averageCost, worldOf, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { Help } from './Icons';
@@ -30,13 +31,14 @@ const round = (n: number) => (n >= 10 ? Math.round(n * 8) / 8 : Math.round(n * 1
 export function OrderForm({ game, act, market, asset, qty: start }: { game: RailGameState; act: (a: RailAction) => void; market: OrderMarket; asset: string; qty?: number }) {
   const price = orderPrice(game, { market, asset }) ?? 0;
   // While you are short of a thing, the only order to leave on it is one to buy the short back.
-  const railShort = market === 'rail' ? railShortOf(game, asset) : undefined;
+  const railShort = market === 'rail' ? railShortOf(game, asset) : market === 'firm' ? shortOfFirm(game, asset) : undefined;
+  const byShare = market !== 'exchange';
   const short = market === 'exchange' ? shortOf(game, asset) : railShort ? { lots: railShort.shares } : undefined;
   const sides: OrderSide[] = short ? ['cover'] : ['buy', 'sell'];
   const [chosen, setSide] = useState<OrderSide>('buy');
   const side: OrderSide = sides.includes(chosen) ? chosen : sides[0]!;
   const buying = side !== 'sell';
-  const [qty, setQty] = useState(short ? (market === 'rail' ? railShort!.shares : short.lots) : start ?? (market === 'rail' ? 100 : 1));
+  const [qty, setQty] = useState(short?.lots ?? start ?? (byShare ? 100 : 1));
   const [type, setType] = useState<OrderType>('limit');
   const [limit, setLimit] = useState(() => round(price * 0.95));
   const [stop, setStop] = useState(() => round(price * 1.05));
@@ -57,10 +59,10 @@ export function OrderForm({ game, act, market, asset, qty: start }: { game: Rail
     ...(type === 'trailing' ? { trail } : {}),
   };
   const problem = orderProblem(game, order);
-  const unit = market === 'rail' ? 'shares' : 'lots';
-  const fmt = (n: number) => (market === 'rail' ? `${coin(n, 2)}` : quote(instrument(asset)!, n));
+  const unit = byShare ? 'shares' : 'lots';
+  const fmt = (n: number) => (byShare ? `${coin(n, 2)}` : quote(instrument(asset)!, n));
   const name = orderAssetName(game, { market, asset });
-  const held = market === 'rail' ? game.holdings[asset] ?? 0 : exchangeOf(game).held[asset] ?? 0;
+  const held = market === 'rail' ? game.holdings[asset] ?? 0 : market === 'firm' ? firmAt(game, asset)?.f.mine ?? 0 : exchangeOf(game).held[asset] ?? 0;
   const words = `${side === 'cover' ? 'Buy back' : SIDE_LABEL[side]} ${Math.floor(qty).toLocaleString('en-US')} ${Math.floor(qty) === 1 ? unit.slice(0, -1) : unit} of ${name}${side === 'cover' ? ' to close your short' : ''}`
     + (type === 'limit' ? ` at ${fmt(limit)} or ${buying ? 'less' : 'more'}`
       : type === 'stop' ? ` at the market once it ${buying ? 'rises to' : 'falls to'} ${fmt(stop)}`
@@ -78,7 +80,7 @@ export function OrderForm({ game, act, market, asset, qty: start }: { game: Rail
             data-tip={s === 'cover' ? 'Buy back what you sold short. A limit takes the profit as it falls, and a stop cuts the loss as it rises.' : undefined}>{SIDE_LABEL[s]}</button>)}
         </span>
         <label>Type <select value={type} onChange={(e) => setType(e.target.value as OrderType)}>{TYPES.map((t) => <option key={t} value={t}>{ORDER_LABEL[t]}</option>)}</select></label>
-        <label>{market === 'rail' ? 'Shares' : 'Lots'} <input type="number" min={1} step={market === 'rail' ? 10 : 1} value={qty} onChange={(e) => setQty(Number(e.target.value))} /></label>
+        <label>{byShare ? 'Shares' : 'Lots'} <input type="number" min={1} step={byShare ? 10 : 1} value={qty} onChange={(e) => setQty(Number(e.target.value))} /></label>
         {(type === 'stop' || type === 'stopLimit') && <label>Stop <CoinInput min={0} step="any" value={stop} onSum={setStop} /></label>}
         {(type === 'limit' || type === 'stopLimit') && <label>Limit <CoinInput min={0} step="any" value={limit} onSum={setLimit} /></label>}
         {type === 'trailing' && (
@@ -93,7 +95,7 @@ export function OrderForm({ game, act, market, asset, qty: start }: { game: Rail
         <button className="place-order" disabled={!!problem} data-tip={problem ?? 'It waits on the book until the price is reached, or you cancel it'} onClick={() => act({ type: 'placeOrder', order })}>Place the Order</button>
         <span className="small">{words}</span>
       </div>
-      <p className="quiet small">{TYPE_HELP[type]} The price now is <strong>{fmt(price)}</strong>{held ? `. You hold ${held.toLocaleString('en-US')} ${unit}` : ''}{short ? `. You are short ${short.lots.toLocaleString('en-US')} ${short.lots === 1 ? 'lot' : 'lots'}` : ''}.</p>
+      <p className="quiet small">{TYPE_HELP[type]} The price now is <strong>{fmt(price)}</strong>{held ? `. You hold ${held.toLocaleString('en-US')} ${unit}` : ''}{short ? `. You are short ${short.lots.toLocaleString('en-US')} ${short.lots === 1 ? unit.slice(0, -1) : unit}` : ''}.</p>
       {problem && <p className="small down">{problem}</p>}
       {mine.length > 0 && <OrderTable game={game} act={act} orders={mine} />}
     </div>
@@ -123,6 +125,20 @@ export function positionsSummary(game: RailGameState): { value: number; gain: nu
     base += p.proceeds;
     // Within half the broker's margin of a buy-in.
     if (eq < railShortValue(game, id) * SHORT_MAINTAIN * 1.5) atRisk.push(network.railroads.get(id)?.short ?? id);
+  }
+  for (const { f, key } of listedFirms(game)) {
+    if (f.mine && f.cost) {
+      value += f.mine * f.quote!.price;
+      gain += f.mine * f.quote!.price - f.cost;
+      base += f.cost;
+    }
+    const p = shortOfFirm(game, key);
+    if (!p) continue;
+    const eq = firmShortEquity(game, key);
+    value += eq;
+    gain += eq - p.deposit;
+    base += p.proceeds;
+    if (eq < firmShortValue(game, key) * SHORT_MAINTAIN * 1.5) atRisk.push(f.name);
   }
   const x = exchangeOf(game);
   for (const [id, lots] of Object.entries(x.held)) {
@@ -205,7 +221,7 @@ function OrderTable({ game, act, orders }: { game: RailGameState; act: (a: RailA
 }
 
 function OrderRow({ game, o, act }: { game: RailGameState; o: StandingOrder; act: (a: RailAction) => void }) {
-  const fmt = (n: number) => (o.market === 'rail' ? `${coin(n, 2)}` : quote(instrument(o.asset)!, n));
+  const fmt = (n: number) => (o.market !== 'exchange' ? `${coin(n, 2)}` : quote(instrument(o.asset)!, n));
   const now = orderPrice(game, o);
   const terms = o.type === 'limit' ? `limit ${fmt(o.limit!)}`
     : o.type === 'stop' ? `stop ${fmt(o.stop!)}`

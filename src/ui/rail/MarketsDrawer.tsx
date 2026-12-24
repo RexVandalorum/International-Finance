@@ -9,6 +9,7 @@ import { exchangeOf, exchangeWorth } from '../../sim/rail/exchange';
 import { businessWord, moodWord, TOPIC_LABEL, type MarketTopic } from './MarketDetail';
 import { ShareList } from './ShareList';
 import { ExchangePanel } from './ExchangePanel';
+import { heldFirms, type CompanyPick } from './FirmStocks';
 import { BrokerPanel } from './BrokerPanel';
 import { StreetPanel } from './StreetPanel';
 import { StandingOrders } from './Orders';
@@ -51,23 +52,25 @@ export function MarketConditions({ game, onTopic, topic }: { game: RailGameState
 type MarketTab = 'portfolio' | 'stocks' | 'companies' | 'bonds' | 'commodities' | 'goods' | 'street' | 'broker';
 export const MARKET_TAB_KEY = 'international-finance:rail:market-tab';
 
-/** Have the drawer open at the Goods page next time. */
-export function keepGoodsPage(): void {
+/** Have the drawer open at one of its pages next time. */
+export function keepMarketPage(page: 'goods' | 'companies'): void {
   try {
-    localStorage.setItem(MARKET_TAB_KEY, 'goods');
+    localStorage.setItem(MARKET_TAB_KEY, page);
   } catch {
     // It opens where it was.
   }
 }
 
 /** Markets in pages: what you hold, then each kind of market, then your broker. */
-export function MarketsDrawer({ network, selection, onSelect, game, act, top, onCover, onWide, onPrices, pricesOn, goodsAsked = 0 }: {
+export function MarketsDrawer({ network, selection, onSelect, game, act, top, onCover, onWide, onPrices, pricesOn, asked, onCompany }: {
   network: Network; selection: Selection; onSelect: (s: Selection) => void; game: RailGameState; act: (a: RailAction) => void; top: ReactNode;
   onCover: (cover: boolean, pause: boolean) => void; onWide: (wide: boolean) => void;
   /** Show or hide the regions' prices on the map. */
   onPrices: () => void; pricesOn: boolean;
-  /** Changes each time the Goods page is asked for from elsewhere. */
-  goodsAsked?: number;
+  /** A page asked for from elsewhere, with the company to open on it; `at` changes each time. */
+  asked?: { page: 'goods' | 'companies'; firm?: string; at: number };
+  /** Open a company of yours in the Industry drawer. */
+  onCompany?: (c: CompanyPick) => void;
 }) {
   const mania = isMania(game.scenarioId);
   const tabs: { id: MarketTab; label: string; icon: IconName; tip: string }[] = [
@@ -97,12 +100,12 @@ export function MarketsDrawer({ network, selection, onSelect, game, act, top, on
     }
   };
   // Asked for while the drawer is open. When it opens afresh it reads the page kept above.
-  const asked = useRef(goodsAsked);
+  const answered = useRef(asked?.at);
   useEffect(() => {
-    if (goodsAsked === asked.current) return;
-    asked.current = goodsAsked;
-    setTabState('goods');
-  }, [goodsAsked]);
+    if (!asked || asked.at === answered.current) return;
+    answered.current = asked.at;
+    setTabState(asked.page);
+  }, [asked]);
   return (
     <>
       {/* Held at the top while the lists scroll under it. */}
@@ -121,13 +124,13 @@ export function MarketsDrawer({ network, selection, onSelect, game, act, top, on
         <SchemesList game={game} act={act} />
         <StandingOrders game={game} act={act} />
         <ShareList flat mineOnly network={network} game={game} act={act} selection={selection} onSelect={onSelect} onCover={onCover} onWide={onWide} />
-        {(exchangeWorth(game) > 0 || Object.keys(exchangeOf(game).short ?? {}).length > 0 || heldRoadBonds(game).length > 0) && <ExchangePanel game={game} act={act} mineOnly title="On the Exchange" onRoad={(id) => onSelect({ kind: 'railroad', id })} />}
+        {(exchangeWorth(game) > 0 || Object.keys(exchangeOf(game).short ?? {}).length > 0 || heldRoadBonds(game).length > 0 || heldFirms(game).length > 0) && <ExchangePanel game={game} act={act} mineOnly title="On the Exchange" onRoad={(id) => onSelect({ kind: 'railroad', id })} onCity={(id) => onSelect({ kind: 'city', id })} onCompany={onCompany} />}
         {(game.loansOut?.length ?? 0) > 0 && <LendingDesk game={game} act={act} notesOnly />}
       </>}
       {tab === 'stocks' && <>
         <ShareList flat noFold network={network} game={game} act={act} selection={selection} onSelect={onSelect} onCover={onCover} onWide={onWide} />
       </>}
-      {tab === 'companies' && <ExchangePanel game={game} act={act} groups={['stock']} title="Company Stocks" fill />}
+      {tab === 'companies' && <ExchangePanel game={game} act={act} groups={['stock']} title="Company Stocks" fill onCity={(id) => onSelect({ kind: 'city', id })} onCompany={onCompany} firmAsked={asked?.firm ? { key: asked.firm, at: asked.at } : undefined} />}
       {tab === 'bonds' && <>
         <ExchangePanel game={game} act={act} groups={['government', 'corporate']} title="Bonds" onRoad={(id) => onSelect({ kind: 'railroad', id })} />
         <LendingDesk game={game} act={act} />

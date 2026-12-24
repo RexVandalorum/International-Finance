@@ -1,7 +1,7 @@
 import { coin } from './money';
 import { BUYOUT_PREMIUM, rivalWorksOf, theirContext } from './capitalists';
 import { companyOf, fundsFor, shortOf } from './worksCompany';
-import { cityNow, handsOf, kindOpen, plantCost, planWorks, siteCostOf, siteProblemFor, SIZES, ownerProblem, takeIn, worksLabel, worksOf, type Ownership, type WorksKind } from './industry';
+import { cityNow, handsOf, kindOpen, plantCost, planWorks, siteCostOf, siteProblemFor, SIZES, ownerProblem, takeIn, worksLabel, worksOf, type Ownership, type PlanContext, type WorksKind } from './industry';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 import type { Industry } from './types';
 import { hasPlant, ownersPlant, plantShare } from './worksPlant';
@@ -21,6 +21,9 @@ export interface LocalWorks {
   hands: number;
   /** What it clears a year, to its owners, on the times as they are. */
   earn: number;
+  /** Put into it, and what it is worth to its owners. They ask something over that. */
+  invested: number;
+  value: number;
   price: number;
   /** The improvements its owners have fitted. */
   plant?: string[];
@@ -39,7 +42,7 @@ function sizeFor(people: number): number {
 }
 
 /** The works a town's own men run there now, and what they would take for each. */
-export function localWorksAt(state: RailGameState, cityId: string): LocalWorks[] {
+export function localWorksAt(state: RailGameState, cityId: string, known?: PlanContext): LocalWorks[] {
   const { network } = worldOf(state);
   const at = network.cities.get(cityId);
   if (!at || at.edge) return [];
@@ -54,7 +57,7 @@ export function localWorksAt(state: RailGameState, cityId: string): LocalWorks[]
   const taken = (k: WorksKind) => worksOf(state).some((w) => w.kind === k && w.city === cityId) || rivalWorksOf(state).some((w) => w.kind === k && w.city === cityId);
   const town = at.name;
   const out: LocalWorks[] = [];
-  let ctx: ReturnType<typeof theirContext> | null = null;
+  let ctx = known;
   for (const kind of [...new Set(kinds)]) {
     if (out.length >= MOST) break;
     if (!kindOpen(kind, state.scenarioId, state.year) || taken(kind) || siteProblemFor(state, network, kind, cityId, false)) continue;
@@ -72,7 +75,7 @@ export function localWorksAt(state: RailGameState, cityId: string): LocalWorks[]
     const value = plant * 0.6 + 4 * Math.max(0, earn);
     out.push({
       kind, city: cityId, size, earn: Math.round(earn), name: `${town} ${worksLabel(kind, state.year, state.scenarioId, has)}`.slice(0, 48),
-      owner: 'Local owners', hands: handsOf({ kind, size, output: 'full', building: 0, plant: has }), price: Math.round((value * BUYOUT_PREMIUM) / 1000) * 1000, ...(has.length ? { plant: has } : {}),
+      owner: 'Local owners', hands: handsOf({ kind, size, output: 'full', building: 0, plant: has }), invested: plant, value: Math.round(value), price: Math.round((value * BUYOUT_PREMIUM) / 1000) * 1000, ...(has.length ? { plant: has } : {}),
     });
   }
   return out;

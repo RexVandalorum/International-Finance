@@ -143,13 +143,26 @@ export const HELP = {
     points: [
       'A share is worth the company\'s treasury and works, less its bonds, over the shares out. It moves with the times, as what the works earn is most of it.',
       'When you found a works or a line, others may pay for some of its shares. They come in for one that should pay well, and stay away in a panic or from a man with a bad name.',
-      'After half a year of accounts, private investors will buy your shares or new ones, a little under their worth. They ask a little over it to sell. These shares are not on the Exchange.',
-      'You must keep more than half of the shares.',
+      'After half a year of accounts, private investors will buy your shares or new ones, a little under their worth. They ask a little over it to sell. You must keep more than half while they are your only market.',
+      'A company worth $250,000 or more, with a tenth of its shares in other hands, is listed on the Exchange, under Companies in Markets. Anyone may buy it there, and you may sell as many of your shares as you like.',
       'One company can hold several works. Found or buy a works in a company you have, out of its treasury, or join two companies into one. Its president, treasurer and counsel then serve all of them, and each works keeps its own manager.',
       'Money you pay in buys you new shares. Where every share is yours it changes nothing but the treasury.',
       'A treasury that runs out goes on notes at 10% a year. Past a limit its creditors sell the works.',
     ],
     history: 'The ironmasters of the 1860s began as partners and moved to shares as furnaces and mills outgrew one man\'s purse. The Cambria Iron Company and the Pennsylvania Steel Company sold their stock among railroad men and Philadelphia investors long before industrial shares were common on the Exchange.',
+  },
+  companyVotes: {
+    title: 'Who runs a company',
+    game: 'The shareholders of a listed company meet once a year, and whoever carries the most votes runs it. Run a company and you set its output, its improvements, its officers and its dividends. Hold its shares without the chair and you have the dividends and the price.',
+    points: [
+      'Hold more than half the shares and nobody can put you out. If you do not run the company yet, you can take the chair at once.',
+      'With less than half, you need the public. It votes some of its shares, mostly for the men in charge while the company earns and pays a dividend. A poor year, a bad name or a small holding of your own turns it against you.',
+      'With a twentieth of the shares you can put up directors for the next meeting. A canvass before it brings some of the public to your side.',
+      'The men who run most companies hold a block of the shares. They sell it for about a third over the market, and the chair goes with it.',
+      'If you run a company on less than half, a syndicate may start to buy into it. Buy more yourself, buy the syndicate out, canvass before the meeting, or give up the chair and keep the shares.',
+      'Industrial shares can be bought on margin, sold short and left on order, as railroad shares can.',
+    ],
+    history: 'Most works of the 1860s were run by the few men who had put up the money, and their shares mostly changed hands in private. The Cambria Iron Company was rescued in the 1850s by a group of Philadelphia merchants who then ran it for decades. Industrial shares became common on the New York Exchange only in the 1890s, so the game is some years ahead of its time.',
   },
   press: {
     title: 'The press',

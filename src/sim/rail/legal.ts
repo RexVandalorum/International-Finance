@@ -11,6 +11,7 @@ import { PLAYER } from './control';
 import { counselFactor } from './executives';
 import { CONGRESS, effectiveMood, LEGISLATURES } from './politics';
 import { baronActive } from './rivals';
+import { firmProceeds, listedFirms, tradeFirm } from './firmMarket';
 import { printTrade, parOf, sellProceeds, worldOf, type RailGameState, type RailNews } from './railGame';
 import { repayFromSale } from './margin';
 import { saleLots, sellLot } from './personal';
@@ -265,7 +266,8 @@ export function judgmentDue(j: Judgment): number {
 
 /** What your shares and possessions would fetch if sold now. */
 export function saleableAssets(state: RailGameState): number {
-  const shares = Object.entries(state.holdings).reduce((s, [id, n]) => s + (state.companies[id] ? sellProceeds(state.companies[id]!, n) : 0), 0);
+  const shares = Object.entries(state.holdings).reduce((s, [id, n]) => s + (state.companies[id] ? sellProceeds(state.companies[id]!, n) : 0), 0)
+    + listedFirms(state).reduce((s, { f }) => s + ((f.mine ?? 0) > 0 ? firmProceeds(state, f, f.mine!) : 0), 0);
   return shares - (state.marginLoan ?? 0) + saleLots(state).reduce((s, l) => s + l.value, 0);
 }
 
@@ -278,6 +280,13 @@ export function sellAssets(state: RailGameState, need: number): string[] {
   const sold: string[] = [];
   for (let guard = 0; guard < 300 && state.cash < need; guard++) {
     const entries = Object.entries(state.holdings).filter(([id, n]) => n > 0 && state.companies[id]);
+    const firm = listedFirms(state).filter((e) => (e.f.mine ?? 0) > 0).sort((a, b) => b.f.mine! * b.f.quote!.price - a.f.mine! * a.f.quote!.price)[0];
+    if (firm && !entries.some(([id, n]) => n * state.companies[id]!.price >= firm.f.mine! * firm.f.quote!.price)) {
+      const { f, key } = firm;
+      tradeFirm(state, key, 'sell', Math.min(f.mine!, Math.max(20, Math.ceil((need - state.cash) / Math.max(1, f.quote!.price) / 50) * 10)));
+      if (!sold.includes(`${f.name} shares`)) sold.push(`${f.name} shares`);
+      continue;
+    }
     if (!entries.length) break;
     const [id, held] = entries.sort((a, b) => b[1] * state.companies[b[0]]!.price - a[1] * state.companies[a[0]]!.price)[0]!;
     const c = state.companies[id]!;

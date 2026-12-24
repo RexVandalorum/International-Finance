@@ -138,6 +138,9 @@ import { brokerWorth, type BrokerAccount, type BrokerId } from './broker';
 import { type MergerMix, type MergerPayment } from './merger';
 import { trimSellOrders, type StandingOrder } from './orders';
 import { exchangeWorth, RAIL_WEEK_PULL, type Exchange } from './exchange';
+import { otherFirmsWorth } from './firmMarket';
+import { seedFirms } from './otherFirms';
+import type { FirmMove } from './firmControl';
 import { coin, setCurrency } from './money';
 import { FLOOD_PASS, floodsNow } from './marketShocks';
 import { keepCarriage, type CarriageBook } from './carriage';
@@ -741,6 +744,8 @@ export interface Deal {
   short?: boolean;
   /** A stake put into a plunger's pool (a buy) or what it paid back (a sell): the pool's name, as the record prints it. */
   pool?: string;
+  /** Shares in an industrial company or a shipping line: its name as it was. */
+  firm?: string;
 }
 
 /** What you paid for the railroad shares you hold: the shares bought and their cost, for the average price. */
@@ -754,7 +759,7 @@ export function recordDeal(state: RailGameState, d: Omit<Deal, 'year' | 'month'>
   const ledger = (state.ledger ??= []);
   ledger.push({ year: state.year, month: state.month, ...d });
   if (ledger.length > 300) ledger.splice(0, ledger.length - 300);
-  if (d.exchange || d.short || !state.companies[d.id] || d.qty <= 0) return;
+  if (d.exchange || d.short || d.firm || !state.companies[d.id] || d.qty <= 0) return;
   const basis = (state.shareBasis ??= {});
   const b = basis[d.id] ?? { shares: 0, cost: 0 };
   if (d.side === 'sell') keepIncomeOnSale(state, d.id, d.qty, b.shares);
@@ -1017,8 +1022,13 @@ export interface RailGameState {
   industries?: Works[];
   /** The companies they belong to, on maps where works are companies: see worksCompany.ts. */
   industryCos?: IndustryCo[];
+  /** The companies other men run, and your short sales of firms' shares, by firmKey: see firmControl.ts and firmMarket.ts. */
+  otherCos?: IndustryCo[];
+  firmShorts?: Record<string, RailShort>;
   /** Your shipping lines: see shipping.ts. */
   shippingLines?: ShippingLine[];
+  /** Lines you founded and other men now run. */
+  otherLines?: ShippingLine[];
   nextLine?: number;
   nextWorks?: number;
   /** Works other capitalists have founded since the game opened. */
@@ -1408,7 +1418,10 @@ export type RailAction =
   | { type: 'sellLine'; id: number }
   | { type: 'survey'; city: string }
   | { type: 'buyRivalWorks'; id: number; co?: number }
-  | { type: 'firmShares'; firm: FirmKind; id: number; deal: ShareDeal; shares: number }
+  | { type: 'firmShares'; firm: FirmKind; id: number; deal: ShareDeal; shares: number; margin?: boolean }
+  | { type: 'firmShort'; firm: FirmKind; id: number; shares: number }
+  | { type: 'firmCover'; firm: FirmKind; id: number; shares: number }
+  | { type: 'firmMove'; firm: FirmKind; id: number; move: FirmMove }
   | { type: 'firmDividend'; firm: FirmKind; id: number; amount: number }
   | { type: 'companyPayIn'; id: number; amount: number }
   | { type: 'companyPayout'; id: number; payout: Payout }
@@ -1788,7 +1801,7 @@ export function shortName(name: string): string {
 export function railNetWorth(state: RailGameState): number {
   let worth = state.cash - (state.marginLoan ?? 0) - (state.personalLoan ?? 0) - backersCapital(state) + possessionsValue(state);
   for (const [id, n] of Object.entries(state.holdings)) worth += n * (state.companies[id] ? markPrice(state.companies[id]!) : 0);
-  return worth + poolStakes(state) + schemeStakes(state) + exchangeWorth(state) + railShortsWorth(state) + loansOutWorth(state) + directorLoansOwed(state) + brokerWorth(state) + shellWorth(state) + industriesWorth(state) + shippingWorth(state) + bondsWorth(state) + lotsWorth(state) + holdingStockWorth(state) + ventureWorth(state);
+  return worth + poolStakes(state) + schemeStakes(state) + exchangeWorth(state) + railShortsWorth(state) + loansOutWorth(state) + directorLoansOwed(state) + brokerWorth(state) + shellWorth(state) + industriesWorth(state) + shippingWorth(state) + otherFirmsWorth(state) + bondsWorth(state) + lotsWorth(state) + holdingStockWorth(state) + ventureWorth(state);
 }
 
 /** The gap between what the dealers bid for a share and what they ask, as a share of the price: half of it is paid on each side. */
@@ -1813,16 +1826,19 @@ export interface Tape {
   k: number;
 }
 
-const round8 = (p: number) => Math.max(0.125, Math.round(p * 8) / 8);
+/** A stock as the tape sees it: a railroad, or an industrial firm's shares made up in the same shape (firmMarket.ts). */
+export type Stock = Pick<CompanyState, 'shares' | 'price'> & Partial<Pick<CompanyState, 'tape' | 'founded' | 'openMonths'>>;
 
-function impactRate(company: CompanyState): number {
+export const round8 = (p: number) => Math.max(0.125, Math.round(p * 8) / 8);
+
+function impactRate(company: Stock): number {
   // A new road is thinly held and seldom traded until the Street has seen a year of its earnings.
   const float = Math.max(1, company.shares * FLOAT_SHARE * (thin(company) ? THIN_FLOAT : 1));
   return MARKET_IMPACT / float;
 }
 
 /** The tape a trade now would walk along: the one standing, or a new one at the quoted price if the price has moved since. */
-function tapeOf(company: CompanyState): Tape {
+function tapeOf(company: Stock): Tape {
   const k = impactRate(company);
   const t = company.tape;
   if (t && t.k === k && round8(t.base * Math.exp(k * t.net)) === company.price) return t;
@@ -1830,7 +1846,7 @@ function tapeOf(company: CompanyState): Tape {
 }
 
 /** What a trade comes to at the tape before fees, and the price it leaves. */
-function walk(company: CompanyState, shares: number, side: 'buy' | 'sell'): { gross: number; end: number; tape: Tape } {
+function walk(company: Stock, shares: number, side: 'buy' | 'sell'): { gross: number; end: number; tape: Tape } {
   const t = tapeOf(company);
   const q1 = t.net + (side === 'buy' ? shares : -shares);
   const p0 = t.base * Math.exp(t.k * t.net);
@@ -1840,7 +1856,7 @@ function walk(company: CompanyState, shares: number, side: 'buy' | 'sell'): { gr
 }
 
 /** What your shares count for in your fortune: the price, but not what your own buying since the market last moved has put on it. */
-export function markPrice(company: CompanyState): number {
+export function markPrice(company: Stock): number {
   const t = company.tape;
   if (!t || tapeOf(company) !== t) return company.price;
   // The player's own price impact is not wealth. Actual rival buying is
@@ -1856,26 +1872,26 @@ export function closeTapes(state: RailGameState): void {
 }
 
 /** Average price per share a trade would fill at, after its own impact, before the spread and commission. */
-export function fillPrice(company: CompanyState, shares: number, side: 'buy' | 'sell'): number {
+export function fillPrice(company: Stock, shares: number, side: 'buy' | 'sell'): number {
   if (shares <= 0) return company.price;
   return walk(company, shares, side).gross / shares;
 }
 
 /** Commission and half the dealers' spread: what each side of a trade pays, as a share of its money. */
-export function dealingCost(company: CompanyState): number {
+export function dealingCost(company: Stock): number {
   return COMMISSION + (thin(company) ? THIN_SPREAD : SPREAD) / 2;
 }
 
-export function buyCost(company: CompanyState, shares: number): number {
+export function buyCost(company: Stock, shares: number): number {
   return walk(company, shares, 'buy').gross * (1 + dealingCost(company));
 }
 
-export function sellProceeds(company: CompanyState, shares: number): number {
+export function sellProceeds(company: Stock, shares: number): number {
   return walk(company, shares, 'sell').gross * (1 - dealingCost(company));
 }
 
 /** Print a trade on the tape: the price moves the whole way the trade took it. Mutates the company. */
-export function printTrade(company: CompanyState, shares: number, side: 'buy' | 'sell', external = false): void {
+export function printTrade(company: Stock, shares: number, side: 'buy' | 'sell', external = false): void {
   if (shares <= 0) return;
   const { end, tape } = walk(company, shares, side);
   company.price = round8(end);
@@ -2259,11 +2275,14 @@ export function closelyHeld(state: RailGameState, id: string): boolean {
   return !!c && c.shares > 0 && publicShares(state, id) / c.shares < CLOSE_HELD && (state.holdings[id] ?? 0) > 0;
 }
 
+/** How far a share moves toward its fair price in a month. */
+export const RAIL_PULL = 0.25;
+
 export function movePrices(state: RailGameState, rng: Rng): void {
   closeTapes(state);
   // Weeks already traded on the exchange this month have done part of the month's moving.
   const weeks = state.exchange?.week ?? 0;
-  const pull = 0.25 - RAIL_WEEK_PULL * weeks;
+  const pull = RAIL_PULL - RAIL_WEEK_PULL * weeks;
   const noise = 0.025 * Math.sqrt(1 - 0.25 * weeks);
   for (const [id, c] of Object.entries(state.companies)) {
     // The buyers a split brought in have mostly bought within half a year.
@@ -3196,6 +3215,7 @@ export function newRailGame(scenarioId: string, seed: number, opts?: NewGameOpti
   state.month = base.startMonth ?? 1;
   state.rngState = rng.state;
   initGrowth(state, sizes);
+  seedFirms(state);
   const sb = opts?.sandbox;
   if (sb) {
     // Only a man of your own making can arrive late: a baron of history is at his desk from the first.

@@ -3,6 +3,7 @@ import { periodIndex, samePeriod } from './monthClose';
 import { loansOutIncome } from './lending';
 import { illicitSince } from './illicit';
 import { PLAYER } from './control';
+import { firmAt, firmDividends, firmEntries, listedFirms } from './firmMarket';
 import { callRate, holdingsValue } from './margin';
 import { loanRate } from './loans';
 import { assetIncome, defaulted, exchangeOf, exchangeWorth, instrument, KIND_LABEL } from './exchange';
@@ -214,6 +215,18 @@ export function currentPositions(state:RailGameState, n:number):Report['position
         asset: id, kind: KIND_LABEL[i.kind], units: p.lots, price, priceBefore, short: true,
       };
     }),
+    // Shares in listed industrial firms, yours and other men's, and shorts in them.
+    ...listedFirms(state).flatMap(({ key, f }) => {
+      const q = f.quote!;
+      const priceBefore = q.history.at(-1 - n) ?? q.history[0] ?? q.price;
+      const each = firmDividends(f) / Math.max(1, f.shares!);
+      const base = { name: f.name, kind: 'Industrial shares', price: q.price, priceBefore };
+      const p = state.firmShorts?.[key];
+      return [
+        ...((f.mine ?? 0) > 0 ? [{ ...base, qty: `${f.mine!.toLocaleString('en-US')} shares`, value: f.mine! * q.price, income: f.mine! * each, units: f.mine!, ...(f.cost !== undefined ? { cost: f.cost } : {}) }] : []),
+        ...(p ? [{ ...base, qty: `${p.shares.toLocaleString('en-US')} shares`, value: -p.shares * q.price, income: -p.shares * each, cost: -p.proceeds, units: p.shares, short: true }] : []),
+      ];
+    }),
   ];
   const positions = held.sort((a, b) => Number(!!a.short) - Number(!!b.short) || Math.abs(b.value) - Math.abs(a.value));
   return positions;
@@ -267,10 +280,10 @@ function computeReport(state: RailGameState, months: number, frozen = false): Re
     .map((d) => {
       if (d.pool) return { year: d.year, month: d.month, side: d.side, amount: d.amount, margin: false, name: d.pool, qty: '', pool: true };
       const i = d.exchange ? instrument(d.id) : undefined;
-      const rr = d.exchange ? undefined : network.railroads.get(d.id);
+      const rr = d.exchange || d.firm ? undefined : network.railroads.get(d.id);
       return {
         year: d.year, month: d.month, side: d.side, amount: d.amount, margin: !!d.margin, ...(d.short ? { short: true } : {}),
-        name: i?.short ?? rr?.short ?? d.id,
+        name: d.firm ?? i?.short ?? rr?.short ?? d.id,
         qty: i ? `${d.qty.toLocaleString('en-US')} ${d.qty === 1 ? 'lot' : 'lots'}` : `${d.qty.toLocaleString('en-US')} shares`,
         ...(rr ? { railroad: rr.id } : {}),
       };
@@ -293,9 +306,17 @@ function computeReport(state: RailGameState, months: number, frozen = false): Re
     shortFees += p.shares * c.price * railShortFee(state, id);
     shortOwed += p.shares * (c.dividend ?? 0);
   }
+  for (const [key, p] of Object.entries(state.firmShorts ?? {})) {
+    const f = firmAt(state, key)?.f;
+    if (!f?.quote) continue;
+    shortFees += p.shares * f.quote.price * SHORT_FEE;
+    shortOwed += (p.shares * firmDividends(f)) / Math.max(1, f.shares!);
+  }
+  const firmIncome = firmEntries(state).filter((e) => !e.yours).reduce((s, { f }) => s + ((f.mine ?? 0) * firmDividends(f)) / Math.max(1, f.shares!), 0);
   const yearly: Report['yearly'] = [
     { label: 'Dividends on railroad shares', amount: shareDividends },
     { label: 'Coupons and dividends on the Exchange', amount: assetIncome(state) },
+    ...(firmIncome > 0 ? [{ label: 'Dividends on shares in industry', amount: firmIncome }] : []),
     ...(bondsIncome(state) > 0 ? [{ label: 'Coupons on railroad bonds', amount: bondsIncome(state) }] : []),
     ...(loansOutIncome(state) > 0 ? [{ label: 'Interest on money you have lent', amount: loansOutIncome(state) }] : []),
     ...(upkeep(state) > 0 ? [{ label: `The household, ${coin(upkeep(state))} a month`, amount: -upkeep(state) * 12 }] : []),
