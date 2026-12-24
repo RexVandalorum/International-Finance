@@ -24,13 +24,13 @@ const labels:Record<string,string> = {
   agentJob:'Assigned an agent',hireAgent:'Changed staff',buyItem:'Bought a possession',sellItem:'Sold a possession',
   tradeBonds:'Traded bonds',found:'Chartered a railroad',foundWorks:'Established works',foundLine:'Founded a shipping line',
   setMaintenance:'Changed maintenance',setPayout:'Changed dividend policy',setRates:'Changed rates',
-  improveWorks:'Bought new plant',firmShares:'Dealt in company shares',firmDividend:'Paid an extra dividend',companyPayIn:'Paid into a company',companyPayout:'Changed dividend policy',combineCompanies:'Joined two companies',worksLevers:'Changed works policy',lineLevers:'Changed shipping policy',setLever:'Changed operating policy',
+  improveWorks:'Bought new plant',firmShares:'Dealt in company shares',firmMove:'Moved for the chair',firmDividend:'Paid an extra dividend',companyPayIn:'Paid into a company',companyPayout:'Changed dividend policy',combineCompanies:'Joined two companies',worksLevers:'Changed works policy',lineLevers:'Changed shipping policy',setLever:'Changed operating policy',
 };
 /** Names an order in the player's words where its fields would not, such as a possession bought (see householdDetail). */
 export type OrderDetail = (before:RailGameState, after:RailGameState, action:RailAction) => string | undefined;
 export function recordOrder(entries:DeskEntry[], before:RailGameState, after:RailGameState, action:RailAction, describe?:OrderDetail):DeskEntry[] {
   // The trade blotter already carries quantities, prices, shorts and margin.
-  if (before===after || ['buy','sell','tradeAsset','sellShort','coverShort','shortRail','coverRail','joinSpecPool'].includes(action.type)) return entries;
+  if (before===after || ['buy','sell','tradeAsset','sellShort','coverShort','shortRail','coverRail','joinSpecPool','firmShort','firmCover'].includes(action.type)||(action.type==='firmShares'&&(action.deal==='buy'||action.deal==='sell')&&!!(after.ledger?.at(-1)?.firm))) return entries;
   const a=action as unknown as Record<string,unknown>;
   const kind=a.firm==='company'||/compan/i.test(action.type)?'company':a.kind==='line'||a.firm==='line'||/line|vessel/i.test(action.type)?'line':a.kind==='works'||/works/i.test(action.type)?'works':undefined;
   const firm=kind==='line'?(action.type==='foundLine'?after.shippingLines?.at(-1):before.shippingLines?.find(f=>f.id===a.id)):

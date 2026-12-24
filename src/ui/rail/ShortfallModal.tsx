@@ -4,6 +4,7 @@ import type { Network } from '../../sim/rail/network';
 import { saleLots } from '../../sim/rail/personal';
 import { sellProceeds, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { coverProblem, saleProceeds } from '../../sim/rail/shortfall';
+import { firmProceeds, listedFirms } from '../../sim/rail/firmMarket';
 import { formatDollars } from '../format';
 
 /** The household bills are due and the banker will not lend: choose what to sell. */
@@ -11,6 +12,7 @@ export function ShortfallModal({ network, game, act, onLater }: { network: Netwo
   const s = game.shortfall!;
   const owned = saleLots(game);
   const roads = Object.entries(game.holdings).filter(([id, n]) => n > 0 && game.companies[id]).sort((a, b) => b[1] * game.companies[b[0]]!.price - a[1] * game.companies[a[0]]!.price);
+  const firms = listedFirms(game).filter((e) => (e.f.mine ?? 0) > 0).sort((a, b) => b.f.mine! * b.f.quote!.price - a.f.mine! * a.f.quote!.price);
   const [items, setItems] = useState<string[]>([]);
   const [shares, setShares] = useState<Record<string, number>>({});
   const sale = { items, shares };
@@ -57,6 +59,28 @@ export function ShortfallModal({ network, game, act, onLater }: { network: Netwo
                       <button className="link small" onClick={() => setLot(id, Math.ceil(Math.max(0, short - got + (n ? sellProceeds(c, n) : 0)) / Math.max(1, c.price) / 100) * 100 + 100, held)}>Enough</button>
                       <button className="link small" onClick={() => setLot(id, held, held)}>All</button>
                       <span className="quiet small">{n ? formatDollars(sellProceeds(c, n)) : ''}</span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        )}
+        {firms.length > 0 && (
+          <>
+            <h3>Shares in industry</h3>
+            <ul className="plain sale-list">
+              {firms.map(({ key, f }) => {
+                const n = shares[key] ?? 0;
+                const now = n ? firmProceeds(game, f, n) : 0;
+                return (
+                  <li key={key} className="sale-shares">
+                    <span>{f.name} <span className="quiet small">{f.mine!.toLocaleString('en-US')} at {coin(f.quote!.price, 2)}</span></span>
+                    <span className="sale-lot">
+                      <input type="number" min={0} max={f.mine} step={10} value={n || ''} placeholder="0" aria-label={`Shares of ${f.name} to sell`} onChange={(e) => setLot(key, Number(e.target.value), f.mine!)} />
+                      <button className="link small" onClick={() => setLot(key, Math.ceil(Math.max(0, short - got + now) / Math.max(1, f.quote!.price) / 10) * 10 + 20, f.mine!)}>Enough</button>
+                      <button className="link small" onClick={() => setLot(key, f.mine!, f.mine!)}>All</button>
+                      <span className="quiet small">{n ? formatDollars(now) : ''}</span>
                     </span>
                   </li>
                 );

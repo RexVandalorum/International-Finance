@@ -4,6 +4,9 @@ import { repayFromSale } from './margin';
 import { saleLots, sellLot, upkeep } from './personal';
 import { printTrade, sellProceeds, worldOf, type RailGameState, type RailNews } from './railGame';
 import { coin } from './money';
+import { companySoldWith, saleProceeds as worksSale, sellProblem, worksOf, type Works } from './industry';
+import { hasCompanies } from './worksCompany';
+import { firmAt, firmHoldings, firmProceeds, firmShortEquity, tradeFirm } from './firmMarket';
 import { shortEquity } from './street';
 
 // When the household bills come due and there is no cash for them. Your
@@ -30,7 +33,7 @@ const money = (n: number) => `${coin(n)}`;
 /** Whether you own anything that would fetch money. */
 export function saleable(state: RailGameState): boolean {
   const p = state.personal;
-  return Object.entries(state.holdings).some(([id, n]) => n > 0 && state.companies[id]) || (!!p && saleLots(state).length > 0);
+  return Object.entries(state.holdings).some(([id, n]) => n > 0 && state.companies[id]) || firmHoldings(state) > 0 || (!!p && saleLots(state).length > 0);
 }
 
 /** Before the household's month: find the money, or put the question to you. Mutates the state. */
@@ -76,6 +79,8 @@ export function saleProceeds(state: RailGameState, sale: Sale): number {
     const c = state.companies[id];
     const lot = Math.min(Math.floor(n), state.holdings[id] ?? 0);
     if (c && lot > 0) got += sellProceeds(c, lot);
+    const f = c ? undefined : firmAt(state, id)?.f;
+    if (f?.quote && Math.min(Math.floor(n), f.mine ?? 0) > 0) got += firmProceeds(state, f, Math.min(Math.floor(n), f.mine!));
   }
   return got;
 }
@@ -104,6 +109,14 @@ export function coverShortfall(state: RailGameState, sale: Sale, news: RailNews[
   const roads: string[] = [];
   for (const [id, n] of Object.entries(sale.shares ?? {})) {
     const c = state.companies[id];
+    const firm = c ? undefined : firmAt(state, id)?.f;
+    if (firm?.quote) {
+      if (tradeFirm(state, id, 'sell', Math.min(Math.floor(n), firm.mine ?? 0)) > 0) {
+        firm.quote.price = Math.max(0.5, Math.round(firm.quote.price * (1 - PRESSED_PRICE) * 8) / 8);
+        roads.push(firm.name);
+      }
+      continue;
+    }
     const held = state.holdings[id] ?? 0;
     const lot = Math.min(Math.floor(n), held);
     if (!c || lot <= 0) continue;
@@ -140,9 +153,20 @@ export function closableShorts(state: RailGameState): string[] {
   return Object.keys(x?.short ?? {}).filter((id) => shortEquity(x!, id) > 0.5);
 }
 
+/** The same in industrial shares, by firmKey. */
+export function closableFirmShorts(state: RailGameState): string[] {
+  return Object.keys(state.firmShorts ?? {}).filter((key) => firmShortEquity(state, key) > 0.5);
+}
+
+/** Works of your companies that would bring you money if they were sold, on maps where works are companies. */
+export function saleableWorks(state: RailGameState): Works[] {
+  if (!hasCompanies(state.scenarioId)) return [];
+  return worksOf(state).filter((w) => companySoldWith(state, w) && !sellProblem(state, w.id) && worksSale(state, w) > 0);
+}
+
 /** Whether you own anything at all that would fetch money: shares, possessions, holdings on the Exchange, or shorts the broker holds money against. */
 export function anyAssets(state: RailGameState): boolean {
-  return saleable(state) || Object.values(state.exchange?.held ?? {}).some((n) => n > 0) || closableShorts(state).length > 0;
+  return saleable(state) || Object.values(state.exchange?.held ?? {}).some((n) => n > 0) || closableShorts(state).length > 0 || closableFirmShorts(state).length > 0 || saleableWorks(state).length > 0;
 }
 
 /** What the banker would lend toward the overdraft, in his steps; 0 if nothing. */

@@ -30,7 +30,7 @@ export function taxable(state: RailGameState, network: Network = worldOf(state).
   }
   for (const s of Object.keys(out)) out[s]! += Math.max(0, peopleIn(s, state.year) - town[s]!) * COUNTRY_PROPERTY * state.costLevel;
   for (const rr of network.railroads.values()) for (const s of rr.segments) for (const end of [s.from, s.to]) add(end, (s.miles / 2) * TRACK_PROPERTY * state.costLevel);
-  for (const w of [...(state.industries ?? []), ...(state.rivalWorks ?? [])]) add(w.city, w.invested * WORKS_PROPERTY);
+  for (const w of [...(state.industries ?? []), ...(state.rivalWorks ?? []).filter((w) => !w.local)]) add(w.city, w.invested * WORKS_PROPERTY);
   return Object.fromEntries(Object.entries(out).map(([s, v]) => [s, Math.round(v / 1e5) * 1e5]));
 }
 

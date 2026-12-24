@@ -15,8 +15,11 @@ import { coin } from '../../sim/rail/money';
 import { bondBlocks, listedRoadBonds } from '../../sim/rail/bondBlocks';
 import { BOND_LOT, bondsIncome, bondsWorth } from '../../sim/rail/wrecking';
 import { heldRoadBonds, OfferingRows, RoadBondRows } from './RailBonds';
+import { FirmRows, firmSums, heldFirms, type CompanyPick } from './FirmStocks';
+import { listedFirms } from '../../sim/rail/firmMarket';
 import { ariaSort, nextSort, sortMark, sortRows, useTableSort, type TableSort } from './tableSort';
 import { useColumnWidths } from './colWidths';
+import { bullets } from './ActionTiles';
 
 // The Exchange's columns and the player's own views of them, kept like the
 // railroad list's: a standard view, and up to eight of the player's making.
@@ -157,8 +160,11 @@ function useExchangeViews() {
 }
 
 /** The wider market: governments, other stocks and the commodity pits, with a desk to deal at under each name. */
-export function ExchangePanel({ game, act, mineOnly = false, groups, title = 'The Exchange', onRoad, fill = false }: {
+export function ExchangePanel({ game, act, mineOnly = false, groups, title = 'The Exchange', onRoad, onCity, onCompany, firmAsked, fill = false }: {
   game: RailGameState; act: (a: RailAction) => void; mineOnly?: boolean; groups?: string[]; title?: string; onRoad?: (id: string) => void;
+  onCity?: (id: string) => void; onCompany?: (c: CompanyPick) => void;
+  /** An industrial company to open in the list, asked for from elsewhere. */
+  firmAsked?: { key: string; at: number };
   /** The only list on its page: it fills the drawer and scrolls under its column titles. */
   fill?: boolean;
 }) {
@@ -174,9 +180,12 @@ export function ExchangePanel({ game, act, mineOnly = false, groups, title = 'Th
   const x = exchangeOf(game);
   // Showing only yours, the railroad bonds you hold count in with the rest.
   const roadsHeld = mineOnly ? heldRoadBonds(game) : [];
-  const held = exchangeWorth(game) + (mineOnly ? bondsWorth(game) : 0);
-  const cost = Object.values(x.cost).reduce((s, c) => s + c, 0) + roadsHeld.reduce((s, id) => s + (game.bondsHeld?.[id]?.cost ?? 0), 0);
-  const income = assetIncome(game) + (mineOnly ? bondsIncome(game) : 0);
+  // Industrial companies stand with the stocks, in a group of their own.
+  const firms = !shownGroups.some((g) => g.id === 'stock') ? [] : mineOnly ? heldFirms(game) : listedFirms(game);
+  const inFirms = mineOnly || firms.length ? firmSums(game) : { value: 0, cost: 0, gain: 0, income: 0 };
+  const held = exchangeWorth(game) + (mineOnly ? bondsWorth(game) : 0) + inFirms.value;
+  const cost = Object.values(x.cost).reduce((s, c) => s + c, 0) + roadsHeld.reduce((s, id) => s + (game.bondsHeld?.[id]?.cost ?? 0), 0) + inFirms.cost;
+  const income = assetIncome(game) + (mineOnly ? bondsIncome(game) : 0) + inFirms.income;
   const span = view.cols.length + 1;
   const [kept, setSort] = useTableSort(SORT_KEY);
   /** Words typed to narrow the table to the names that hold them. */
@@ -210,7 +219,7 @@ export function ExchangePanel({ game, act, mineOnly = false, groups, title = 'Th
       <h2 data-tip={weekly ? (groups ? 'Priced every week' : "Commodities are priced every week, the rest at the month's end") : groups ? "Priced at the month's end" : undefined}>{title}<Help topic="exchange" /></h2>
       {held > 0 ? (
         <p className="quiet small">You hold {formatDollars(held)} here, <span className={held < cost ? 'down' : 'up'}>{signed(cost > 0 ? held / cost - 1 : 0)}</span> on what you paid{income > 0 ? `, paying ${formatDollars(income)} a year` : ''}.</p>
-      ) : mineOnly && !Object.keys(x.short ?? {}).length ? <p className="quiet small">You hold nothing here just now.</p> : null}
+      ) : mineOnly && !Object.keys(x.short ?? {}).length && !firms.length ? <p className="quiet small">You hold nothing here just now.</p> : null}
       <div className="table-bar">
         <ViewMenu views={[EX_STANDARD, ...views.views]} current={view.id} pick={(id) => { views.pick(id); setEditing(false); }}
           onNew={views.views.length < MAX_VIEWS ? () => { views.add(); setEditing(true); } : undefined}
@@ -227,6 +236,20 @@ export function ExchangePanel({ game, act, mineOnly = false, groups, title = 'Th
             </tr>
           </thead>
           <tbody>
+            {firms.length > 0 && (() => {
+              const rows = firms.filter((e) => found(e.f.name, e.f.owner));
+              if (!rows.length) return null;
+              const mine = heldFirms(game).length;
+              const shut = !mineOnly && !want && (folded.industrial ?? false);
+              return (
+                <Fragment key="industrial">
+                  <tr className="kind"><th scope="colgroup" colSpan={span}>
+                    <button className="group-toggle" aria-expanded={!shut} data-tip={bullets(`${rows.length} companies that make and carry things${mine ? `, and you hold shares in ${mine}` : ''}.`, 'A company worth $250,000 or more is listed once it has half a year of accounts and a tenth of its shares in other hands.')} onClick={() => fold('industrial', !shut)}>{shut ? '▸' : '▾'} <Icon name="works" /> Industrial companies <span className="quiet small">{rows.length}{mine && !mineOnly ? `, ${mine} held` : ''}</span></button>
+                  </th></tr>
+                  {!shut && <FirmRows game={game} act={act} cols={view.cols} lot={lot} firms={rows} sort={sort} onCity={onCity} onCompany={onCompany} asked={firmAsked} />}
+                </Fragment>
+              );
+            })()}
             {shownGroups.map((g) => {
               const yours = (i: Instrument) => (x.held[i.id] ?? 0) > 0 || !!x.short?.[i.id];
               const ctx = (i: Instrument): Ctx => ({ i, x, price: x.prices[i.id] ?? i.base, lots: x.held[i.id] ?? 0, f: fundamentals(game, i), dead: defaulted(game, i) });

@@ -7,10 +7,12 @@ import { coin } from '../../sim/rail/money';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { PAYOUTS } from '../../sim/rail/shipping';
 import { companiesOf, worksIn, yourPart, type IndustryCo } from '../../sim/rail/worksCompany';
+import { firmKey, listingProblem } from '../../sim/rail/firmMarket';
 import { formatDollars, formatDollarsCompact } from '../format';
 import { ActionTiles, bullets, type ActionTile } from './ActionTiles';
 import { CoinInput } from './CoinInput';
 import { Tile } from './FinanceTab';
+import { FirmChair, OwnersBar } from './FirmStocks';
 import { Help } from './Icons';
 import { Segmented } from './IndustryDesk';
 
@@ -134,13 +136,15 @@ export function FirmShares({ game, act, firm, f }: { game: RailGameState; act: A
   const { worth, bid, ask } = sharePrices(game, f);
   const each = f.books.slice(-12).reduce((s, b) => s + (b.dividend ?? 0) + (b.others ?? 0), 0) / Math.max(1, shares);
   const others = firm === 'company' ? companiesOf(game).filter((c) => c.id !== f.id) : [];
+  const listed = !!f.quote;
+  const waits = listed ? null : listingProblem(game, f);
   const tiles: ActionTile[] = [
     ...(['sell', 'issue', 'buy', 'retire'] as ShareDeal[]).filter((d) => d === 'sell' || d === 'issue' || mine < shares).map((deal): ActionTile => {
       const d = DEALS[deal];
       const room = dealRoom(game, f, deal);
       const why = shareQuote(game, firm, f.id, deal, Math.max(1, room));
       return {
-        id: deal, icon: d.icon, title: d.title, sub: coin(deal === 'sell' || deal === 'issue' ? bid : ask, 2), tip: bullets(...d.tip, typeof why === 'string' && why), off: typeof why === 'string',
+        id: deal, icon: d.icon, title: d.title, sub: coin(deal === 'sell' || deal === 'issue' ? bid : ask, 2), tip: bullets(d.tip[0], listed ? 'At the price on the Exchange. A large deal moves it.' : d.tip[1], typeof why === 'string' && why), off: typeof why === 'string',
         body: typeof why === 'string' ? <p className="small quiet">{why}</p> : <DealBody game={game} act={act} firm={firm} f={f} deal={deal} room={room} />,
       };
     }),
@@ -153,15 +157,17 @@ export function FirmShares({ game, act, firm, f }: { game: RailGameState; act: A
     <>
       <h4 className="label">Shares<Help topic="companies" /></h4>
       <dl className="fin-tiles">
-        <Tile label="Shares out" value={many(shares)} />
+        {f.quote ? <Tile label="On the Exchange" value={coin(f.quote.price, 2)} sub={`${many(shares)} shares out`} tip="The last price dealt at" /> : <Tile label="Shares out" value={many(shares)} />}
         <Tile label="You hold" value={pct(yourPart(f), yourPart(f) < 1 ? 1 : 0)} sub={many(mine)} />
-        <Tile label="Worth a share" value={coin(worth, 2)} tip="The company's worth over the shares out" sub={`${formatDollarsCompact(firmWorth(game, f))} in all`} />
+        <Tile label="Worth a share" value={coin(f.quote?.fair ?? worth, 2)} tip={listed ? 'Its treasury, its plant and a few years of what it earns at these prices, less its bonds. The price on the Exchange follows it.' : 'The company\'s worth over the shares out'} sub={`${formatDollarsCompact(f.quote ? f.quote.fair * shares : firmWorth(game, f))} in all`} />
         <Tile label="Paid a share" value={coin(each, 2)} sub={`${pct(each / Math.max(1, worth), 1)} on its worth`} tip="Dividends over the last 12 months" />
       </dl>
-      <div className="holders" role="img" aria-label={`You hold ${pct(yourPart(f))}`}>
-        <span style={{ width: pct(yourPart(f), 2) }} /><i />
-      </div>
+      {listed ? null : <>
+        <OwnersBar f={f} yours />
+        <p className="quiet small">{waits ? `Not on the Exchange. ${waits}` : 'It goes on the Exchange at the month\'s end.'}</p>
+      </>}
       <ActionTiles key={f.id} tiles={tiles} label="Shares" className="works-plant" />
+      {listed && <FirmChair game={game} act={act} e={{ key: firmKey(firm, f.id), kind: firm, f, yours: true }} />}
     </>
   );
 }
@@ -181,6 +187,7 @@ function DealBody({ game, act, firm, f, deal, room }: { game: RailGameState; act
         <div><dt>Shares</dt><dd><strong>{many(q.shares)}</strong> <span className="quiet">at {coin(q.price, 2)}</span></dd></div>
         <div><dt>You hold</dt><dd>{pct(yourPart(f), 1)} → {pct(q.after.mine / q.after.shares, 1)}</dd></div>
       </dl>
+      {(deal === 'sell' || deal === 'issue') && yourPart(f) > 0.5 && q.after.mine / q.after.shares <= 0.5 && <p className="small down">With half the shares or less you can be voted out of the chair.</p>}
       <button type="button" className="secondary" onClick={() => act({ type: 'firmShares', firm, id: f.id, deal, shares: q.shares })}>{DEALS[deal].does(many(q.shares), formatDollars(q.total))}</button>
     </>
   );

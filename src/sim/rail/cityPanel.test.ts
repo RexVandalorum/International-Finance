@@ -47,24 +47,26 @@ describe("a town's own works", () => {
   it('lists the works of a town\'s trade and sells them to you without bringing new people', () => {
     let g = newRailGame(TRUNK, 2);
     g = { ...g, cash: 5_000_000 };
-    const list = localWorksAt(g, 'pittsburgh');
-    const furnace = list.find((w) => w.kind === 'furnace');
-    expect(furnace).toBeDefined();
+    // Pittsburgh's furnaces belong to a company with its shares on the Exchange, and the rest are the town's own.
+    expect(g.rivalWorks!.some((r) => r.city === 'pittsburgh' && r.kind === 'furnace' && r.co !== undefined)).toBe(true);
+    const own = localWorksAt(g, 'pittsburgh')[0]!;
+    const { kind } = own;
+    expect(kind).not.toBe('furnace');
     const before = townPeopleFromWorks(g).pittsburgh ?? 0;
-    g = railStep(g, { type: 'buyLocalWorks', city: 'pittsburgh', kind: 'furnace' });
-    const w = g.industries!.find((x) => x.kind === 'furnace' && x.city === 'pittsburgh')!;
+    g = railStep(g, { type: 'buyLocalWorks', city: 'pittsburgh', kind });
+    const w = g.industries!.find((x) => x.kind === kind && x.city === 'pittsburgh')!;
     expect(w.localHands).toBe(handsOf(w));
-    expect(g.cash).toBe(5_000_000 - furnace!.price);
+    expect(g.cash).toBe(5_000_000 - own.price);
     expect(townPeopleFromWorks(g).pittsburgh ?? 0).toBe(before);
-    expect(localWorksAt(g, 'pittsburgh').some((x) => x.kind === 'furnace')).toBe(false);
+    expect(localWorksAt(g, 'pittsburgh').some((x) => x.kind === kind)).toBe(false);
     // Bought once, it cannot be bought again.
-    expect(railStep(g, { type: 'buyLocalWorks', city: 'pittsburgh', kind: 'furnace' })).toBe(g);
+    expect(railStep(g, { type: 'buyLocalWorks', city: 'pittsburgh', kind })).toBe(g);
   });
 
   it('refuses what you cannot pay for', () => {
     let g = newRailGame(TRUNK, 2);
     g = { ...g, cash: 1000 };
-    expect(railStep(g, { type: 'buyLocalWorks', city: 'pittsburgh', kind: 'furnace' })).toBe(g);
+    expect(railStep(g, { type: 'buyLocalWorks', city: 'pittsburgh', kind: localWorksAt(g, 'pittsburgh')[0]!.kind })).toBe(g);
   });
 });
 

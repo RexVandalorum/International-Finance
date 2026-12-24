@@ -61,6 +61,8 @@ interface Props {
   act: (a: RailAction) => void;
   /** Open the construction drawer for a road at a tab. */
   onBuild?: (road: string, tab: BuildTab) => void;
+  /** Open a listed company's shares in Markets. */
+  onShares?: (key: string) => void;
   /** An explicit navigation request from the Baron’s Desk. */
   requestedTab?: { tab: 'finances' | 'labor' | 'traffic'; at: number };
 }
@@ -69,7 +71,7 @@ const SOURCE_LABEL: Record<RevenueSource, string> = { ...FREIGHT_LABEL, local: '
 const SOURCES: RevenueSource[] = ['passengers', 'grain', 'livestock', 'coal', 'iron', 'merchandise', 'local'];
 
 /** The side panel for whatever is picked on the map. */
-export function RailDetail({ network, game, selection, onSelect, act, onBuild, requestedTab }: Props) {
+export function RailDetail({ network, game, selection, onSelect, act, onBuild, onShares, requestedTab }: Props) {
   const ctl = (id: string) => game.companies[id]?.controller;
   const [tab, setTab] = useState<RailTab>(requestedTab?.tab ?? 'overview');
   useEffect(() => { if (requestedTab) setTab(requestedTab.tab); }, [requestedTab]);
@@ -96,7 +98,7 @@ export function RailDetail({ network, game, selection, onSelect, act, onBuild, r
   if (selection.kind === 'city') {
     const city = network.cities.get(selection.id)!;
     if (city.edge) return <EdgeTownPage network={network} game={game} city={city} link={link} />;
-    return <CityPanel key={city.id} network={network} game={game} city={city} act={act} onSelect={onSelect} />;
+    return <CityPanel key={city.id} network={network} game={game} city={city} act={act} onSelect={onSelect} onShares={onShares} />;
   }
 
   if (selection.kind === 'baron') {

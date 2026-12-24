@@ -8,6 +8,8 @@ import { buildHouses, buyLot, buyLots, sellLots } from '../townLots';
 import { buyLocal } from '../localWorks';
 import { combineCompanies, dealShares, extraDividend, lineDemand, payInto, setCompanyPayout, worksDemand } from '../companyShares';
 import { hasCompanies } from '../worksCompany';
+import { coverFirm, firmCoverProblem, firmKey, firmShortProblem, shortFirm } from '../firmMarket';
+import { firmMove } from '../firmControl';
 import { fireCorp, hireCorp } from '../corpOfficers';
 import { expandWorks, foundWorks, improveWorks, sellProblem, sellWorks, setLevers } from '../industry';
 import { foundLine, issueLineBonds, orderVessel, payIn, retireLineBonds, sellLine, sellLineProblem, sellVessel, setCalls, setLineLevers } from '../shipping';
@@ -172,7 +174,25 @@ export function industryStep(state: RailGameState, action: RailAction): RailGame
     }
     case 'firmShares': {
       const next = structuredClone(state);
-      return dealShares(next, action.firm, action.id, action.deal, action.shares) ? next : state;
+      return dealShares(next, action.firm, action.id, action.deal, action.shares, action.margin) ? next : state;
+    }
+    case 'firmShort': {
+      const key = firmKey(action.firm, action.id);
+      if (firmShortProblem(state, key, action.shares)) return state;
+      const next = structuredClone(state);
+      shortFirm(next, key, action.shares, next.news);
+      return next;
+    }
+    case 'firmCover': {
+      const key = firmKey(action.firm, action.id);
+      if (firmCoverProblem(state, key, action.shares)) return state;
+      const next = structuredClone(state);
+      coverFirm(next, key, action.shares, next.news);
+      return next;
+    }
+    case 'firmMove': {
+      const next = structuredClone(state);
+      return firmMove(next, firmKey(action.firm, action.id), action.move, next.news) ? next : state;
     }
     case 'firmDividend': {
       const next = structuredClone(state);

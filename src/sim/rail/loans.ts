@@ -1,7 +1,7 @@
 import { creditProblem, loanLimitBackground, loanRateBackground, uncalledDebt } from './backgrounds';
 import { strainPremium } from './cycle';
 import { sellAssets } from './legal';
-import { holdingsValue, marginLoan } from './margin';
+import { marginLoan, pledged } from './margin';
 import { possessionsValue, standingLoanLimit, standingLoanRate } from './personal';
 import { railNetWorth, type RailGameState, type RailNews } from './railGame';
 import { coin } from './money';
@@ -27,7 +27,7 @@ export function personalLoan(state: RailGameState): number {
 
 /** What your banker counts as security. */
 export function collateral(state: RailGameState): { shares: number; goods: number } {
-  return { shares: Math.max(0, holdingsValue(state) - marginLoan(state)), goods: possessionsValue(state) };
+  return { shares: Math.max(0, pledged(state) - marginLoan(state)), goods: possessionsValue(state) };
 }
 
 /** The most he will have out to you at once. */

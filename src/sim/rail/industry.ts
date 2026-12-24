@@ -11,13 +11,13 @@ import { wageAt } from './regionWages';
 import { openShare } from './winter';
 import type { City, Freight, Route } from './types';
 import { PLAYER } from './control';
-import type { RailGameState, RailNews, World } from './railGame';
+import { markPrice, type RailGameState, type RailNews, type World } from './railGame';
 import type { Find } from './resources';
 import { siteCost, type SiteCost } from './worksSite';
 import { ironFreight, worksMarkets, type Good, type WorksMarkets } from './regionMarkets';
 import { railIndex } from './railPrice';
 import { corpAccidentFactor, corpClaimFactor, corpCostFactor, corpMoraleShift, corpOfficeCost, corpSalesFactor, corpStaffSaving, headPay, refitHeads, staffed, type CorpPost } from './corpOfficers';
-import { companiesOf, companyOf, fundsFor, hasCompanies, logCompany, shortOf, spendFor, startCompany, worksIn, yourPart, type IndustryCo } from './worksCompany';
+import { companiesOf, companyOf, fundsFor, hasCompanies, logCompany, shortOf, spendFor, startCompany, worksIn, yourPart, type IndustryCo, type Shareholding } from './worksCompany';
 import type { Executive } from './executives';
 import { cartelTerms, newcomerTerms, type CartelId, type CartelTerms } from './syndicate';
 import { hasPlant, improvementOf, midLabel, improvementsFor, isOut, plantEffect, plantPrice, plantShare, type Improvement } from './worksPlant';
@@ -540,6 +540,22 @@ export function handsOf(w: Pick<Works, 'kind' | 'size' | 'output' | 'building'> 
   return Math.round((WORKS_SPECS[w.kind].labor * SIZES[w.size]!.scale * OUTPUT_LEVELS[w.output].wages * plantEffect(w.kind, w.plant).hands) / PAY_A_YEAR);
 }
 
+/**
+ * The part of a works its town did not have before, 0 to 1. A works that was
+ * the town's own is already in the town's trade and the region's tons, so on
+ * maps with regional markets only what has been added to it counts there
+ * again, whoever owns it now.
+ */
+export function addedPart(w: Pick<Works, 'kind' | 'size' | 'localHands'> & Partial<Pick<Works, 'plant'>>, scenarioId: string): number {
+  if (!w.localHands || !hasCompanies(scenarioId)) return 1;
+  return Math.max(0, 1 - w.localHands / Math.max(1, handsOf({ kind: w.kind, size: w.size, output: 'full', building: 0, plant: w.plant })));
+}
+
+/** Shipments cut to the part that is new to the traffic. */
+export function addedShipments(list: Shipment[], part: number): Shipment[] {
+  return part >= 1 ? list : part <= 0 ? [] : list.map((s) => ({ ...s, volume: s.volume * part }));
+}
+
 export function countryOf(scenarioId: string): Country {
   return nationOf(scenarioId);
 }
@@ -845,14 +861,19 @@ export function sellWorks(state: RailGameState, id: number): number {
 }
 
 /** What a company is worth to its shareholders: its treasury, and its works at what they would fetch less their bonds. */
-export function companyWorth(state: Pick<RailGameState, 'industries' | 'industryCos'>, co: IndustryCo): number {
+export function companyWorth(state: Pick<RailGameState, 'industries' | 'industryCos' | 'rivalWorks'>, co: IndustryCo): number {
   return co.treasury + worksIn(state, co.id).reduce((s, w) => s + worksValue(w) - worksDebt(w), 0);
+}
+
+/** What your shares in a firm count for: the price on the Exchange where it is listed, else your part of what it is worth. */
+export function stakeWorth(f: Shareholding & { shares?: number; mine?: number }, worth: number): number {
+  return f.quote ? (f.mine ?? 0) * markPrice({ shares: f.shares ?? 1, price: f.quote.price, ...(f.quote.tape ? { tape: f.quote.tape } : {}) }) : worth * yourPart(f);
 }
 
 /** Your works, at what they would fetch less their bonds: your part of each company, and all of any you own yourself. */
 export function industriesWorth(state: Pick<RailGameState, 'industries' | 'industryCos'>): number {
   return worksOf(state).filter((w) => !companyOf(state, w)).reduce((s, w) => s + worksValue(w) - worksDebt(w), 0)
-    + companiesOf(state).reduce((s, c) => s + companyWorth(state, c) * yourPart(c), 0);
+    + companiesOf(state).reduce((s, c) => s + stakeWorth(c, companyWorth(state, c)), 0);
 }
 
 // ---- Markets, suppliers and carriage ----
@@ -1081,9 +1102,9 @@ export function planContext(state: RailGameState, world: Pick<World, 'network'>)
   const rates: Rates = {};
   for (const [id, c] of Object.entries(state.companies)) rates[id] = c.rateIndex;
   const others: Partial<Record<WorksKind, number>> = {};
-  for (const w of worksOf(state)) if (w.building <= 0) others[w.kind] = (others[w.kind] ?? 0) + SIZES[w.size]!.scale;
+  for (const w of worksOf(state)) if (w.building <= 0) others[w.kind] = (others[w.kind] ?? 0) + SIZES[w.size]!.scale * addedPart(w, state.scenarioId);
   // Other men's works crowd the same markets, though they sell through their own agents.
-  for (const w of state.rivalWorks ?? []) if (w.building <= 0) others[w.kind] = (others[w.kind] ?? 0) + SIZES[w.size]!.scale * RIVAL_GLUT;
+  for (const w of state.rivalWorks ?? []) if (w.building <= 0 && !w.local) others[w.kind] = (others[w.kind] ?? 0) + SIZES[w.size]!.scale * RIVAL_GLUT * addedPart(w, state.scenarioId);
   const ctx: PlanContext = {
     network: world.network, rates, economy: state.economy, costLevel: state.costLevel, year: state.year, month: state.month, scenarioId: state.scenarioId, water: openShare(state),
     mine: (id) => state.companies[id]?.controller === PLAYER, others,
@@ -1576,7 +1597,7 @@ export function industryShipments(state: RailGameState, world: Pick<World, 'netw
   const list = worksOf(state);
   if (!list.length) return [];
   const ctx = planContext(state, world);
-  return list.flatMap((w) => planWorks(ctx, w).shipments);
+  return list.flatMap((w) => addedShipments(planWorks(ctx, w).shipments, addedPart(w, state.scenarioId)));
 }
 
 /** What a road gets for contract tons it has no use for, against the going price. */

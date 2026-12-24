@@ -5,8 +5,9 @@ import { borrowerShort, loansOut, RECEIVER_SETTLES } from './lending';
 import { isDirectorLoan } from './directorLoans';
 import { brokerWorth } from './broker';
 import { shellWorth } from './shell';
-import { companyWorth, monthIndex, worksOf, worksValue } from './industry';
-import { companiesOf, companyOf, yourPart } from './worksCompany';
+import { companyWorth, monthIndex, stakeWorth, worksOf, worksValue } from './industry';
+import { firmAt, firmEntries, firmShortEquity, stakeIn } from './firmMarket';
+import { companiesOf, companyOf } from './worksCompany';
 import { linesOf, lineWorth } from './shipping';
 import { bondQuote } from './wrecking';
 import { ITEMS, saleLots, type ItemId } from './personal';
@@ -24,10 +25,10 @@ import { SCHEMES } from './schemes';
 
 /** The lines of your own account, in the order the report prints them. */
 export type PartId =
-  | 'cash' | 'shares' | 'exchange' | 'railShorts' | 'bonds' | 'lent' | 'broker' | 'shell' | 'works' | 'shipping' | 'light' | 'abroad' | 'lots' | 'pools' | 'possessions'
+  | 'cash' | 'shares' | 'industrials' | 'exchange' | 'railShorts' | 'bonds' | 'lent' | 'broker' | 'shell' | 'works' | 'shipping' | 'light' | 'abroad' | 'lots' | 'pools' | 'possessions'
   | 'marginLoan' | 'personalLoan' | 'backers';
 
-export const PART_ORDER: PartId[] = ['cash', 'shares', 'exchange', 'railShorts', 'bonds', 'lent', 'broker', 'shell', 'works', 'shipping', 'light', 'abroad', 'lots', 'pools', 'possessions', 'marginLoan', 'personalLoan', 'backers'];
+export const PART_ORDER: PartId[] = ['cash', 'shares', 'industrials', 'exchange', 'railShorts', 'bonds', 'lent', 'broker', 'shell', 'works', 'shipping', 'light', 'abroad', 'lots', 'pools', 'possessions', 'marginLoan', 'personalLoan', 'backers'];
 
 /** One thing held: its worth, and for paper the count and the price. */
 export interface WorthItem {
@@ -80,6 +81,14 @@ export function worthSnap(state: RailGameState, names: (railroad: string) => str
   }
   put('shares', total(shares), shares);
 
+  // Firms other men run, and shorts in any of them. The ones you run are under the works and the lines.
+  const firms: Record<string, WorthItem> = {};
+  for (const { key, f, yours } of firmEntries(state)) {
+    if (!yours && (f.mine ?? 0) > 0) add(firms, key, { n: f.name, v: stakeIn(state, f), q: f.mine!, p: f.quote?.price ?? 0 });
+  }
+  for (const [key, s] of Object.entries(state.firmShorts ?? {})) add(firms, `short:${key}`, { n: `${firmAt(state, key)?.f.name ?? key}, sold short`, v: firmShortEquity(state, key), q: s.shares, p: firmAt(state, key)?.f.quote?.price ?? 0 });
+  put('industrials', total(firms), firms);
+
   const x = state.exchange ? exchangeOf(state) : undefined;
   const exchange: Record<string, WorthItem> = {};
   for (const [id, lots] of Object.entries(x?.held ?? {})) {
@@ -113,12 +122,12 @@ export function worthSnap(state: RailGameState, names: (railroad: string) => str
 
   const works: Record<string, WorthItem> = {};
   for (const w of worksOf(state)) if (!companyOf(state, w)) add(works, String(w.id), { n: w.name, v: worksValue(w) });
-  for (const c of companiesOf(state)) add(works, `co:${c.id}`, { n: c.name, v: companyWorth(state, c) * yourPart(c) });
+  for (const c of companiesOf(state)) add(works, `co:${c.id}`, { n: c.name, v: stakeWorth(c, companyWorth(state, c)) });
   put('works', total(works), works);
 
   const lines: Record<string, WorthItem> = {};
   const nowIdx = monthIndex(state.year, state.month);
-  for (const l of linesOf(state)) add(lines, String(l.id), { n: l.name, v: lineWorth(l, nowIdx) * yourPart(l) });
+  for (const l of linesOf(state)) add(lines, String(l.id), { n: l.name, v: stakeWorth(l, lineWorth(l, nowIdx)) });
   put('shipping', total(lines), lines);
 
   const light: Record<string, WorthItem> = {};
@@ -216,7 +225,8 @@ export function actionCashLabel(a: RailAction, names: (railroad: string) => stri
     case 'foundWorks': case 'expandWorks': case 'improveWorks': case 'sellWorks': case 'worksLevers': case 'buyRivalWorks': case 'buyLocalWorks': case 'survey': case 'companyPayIn': case 'companyPayout': case 'combineCompanies': return 'Your works';
     case 'buildLight': case 'sellLight': case 'tradeAbroad': case 'concession': return 'Light railways and shares abroad';
     case 'foundLine': case 'linePayIn': case 'sellLine': case 'orderVessel': case 'sellVessel': case 'lineCalls': case 'lineLevers': case 'lineBonds': case 'retireLineBonds': return 'Your shipping lines';
-    case 'firmShares': case 'firmDividend': return a.firm === 'line' ? 'Your shipping lines' : 'Your works';
+    case 'firmShares': case 'firmShort': case 'firmCover': case 'firmMove': return 'Shares in industry';
+    case 'firmDividend': return a.firm === 'line' ? 'Your shipping lines' : 'Your works';
     case 'buyLots': case 'buyLot': case 'buildHouses': case 'sellLots': return 'Town lots';
     case 'charter': case 'charterSpur': case 'charterRoute': case 'startProject': case 'upgrade': case 'orderWork': case 'shareStation': case 'regauge': case 'fundWork': case 'buildCrossing': return 'Building and charters';
     case 'charity': return 'Gifts to charity';
@@ -247,6 +257,7 @@ export function actionCashLabel(a: RailAction, names: (railroad: string) => stri
 export const PART_LABEL: Record<PartId, string> = {
   cash: 'Cash',
   shares: 'Shares at the market',
+  industrials: 'Shares in industry',
   exchange: 'On the Exchange',
   railShorts: 'Short sales, with your broker',
   bonds: 'Railroad bonds',
@@ -302,6 +313,7 @@ export interface WorthLine {
 /** How each kind of thing comes and goes, in words. */
 const VERBS: Partial<Record<PartId, { came: string; went: string; moved: string }>> = {
   shares: { came: 'came into your hands', went: 'went out of your hands', moved: 'at the market' },
+  industrials: { came: 'came into your hands', went: 'went out of your hands', moved: 'at the market' },
   exchange: { came: 'taken up', went: 'closed out', moved: 'at the market' },
   railShorts: { came: 'sold short', went: 'bought back', moved: 'at the market' },
   bonds: { came: 'bought', went: 'sold or paid off', moved: 'at the market' },
@@ -364,7 +376,7 @@ function changesOf(id: PartId, then: WorthSnap, now: WorthSnap, deals: NonNullab
   }
   const a = then.items[id] ?? {};
   const b = now.items[id] ?? {};
-  const unit = id === 'shares' || id === 'railShorts' ? 'shares' : 'lots';
+  const unit = id === 'shares' || id === 'industrials' || id === 'railShorts' ? 'shares' : 'lots';
   for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) {
     const x0 = a[key];
     const x1 = b[key];
@@ -372,7 +384,7 @@ function changesOf(id: PartId, then: WorthSnap, now: WorthSnap, deals: NonNullab
     const w0 = x0?.v ?? 0;
     const w1 = x1?.v ?? 0;
     // Trades on the ledger split what you paid or got from what the market did.
-    const mine = deals.filter((d) => !d.pool && d.id === key && !d.short && (id === 'shares' ? !d.exchange : id === 'exchange' && !!d.exchange));
+    const mine = deals.filter((d) => !d.pool && d.id === key && !d.short && (id === 'shares' ? !d.exchange : id === 'industrials' ? !!d.firm : id === 'exchange' && !!d.exchange));
     let traded = 0;
     let q = x0?.q ?? 0;
     let paid: number | undefined;
@@ -395,7 +407,7 @@ function changesOf(id: PartId, then: WorthSnap, now: WorthSnap, deals: NonNullab
       // Bought fresh this period: the market's doing runs from the price you paid.
       const p0 = x0?.p ?? (paid !== undefined ? Math.round(paid * 8) / 8 : undefined);
       const p1 = x1?.p;
-      const recount = x1?.q !== undefined && Math.abs(x1.q - q) >= 0.5 && (id === 'shares' || id === 'exchange');
+      const recount = x1?.q !== undefined && Math.abs(x1.q - q) >= 0.5 && (id === 'shares' || id === 'industrials' || id === 'exchange');
       const move = p0 !== undefined && p1 !== undefined ? (Math.abs(p0 - p1) < 1e-9 ? `steady at ${price(p1)}` : `${x0 ? '' : 'bought at '}${price(p0)} to ${price(p1)}`) : '';
       const extra = recount ? `${Math.round(x1!.q! - q).toLocaleString('en-US')} ${unit} by a split, scrip or merger` : '';
       const detail = [move, extra].filter(Boolean).join(', and ');

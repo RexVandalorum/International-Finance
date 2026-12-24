@@ -4,14 +4,15 @@ import { isGermany, isMania, isPacific } from './era';
 import { coin } from './money';
 import { findRoute, type Network } from './network';
 import { RIVERS } from './rivers';
-import { cityNow, monthIndex, type WorksBond } from './industry';
+import { cityNow, monthIndex, stakeWorth, type WorksBond } from './industry';
+import { firmKey, payDividend, settleShort } from './firmMarket';
 import { crossingsOf } from './bridges';
 import { corpAccidentFactor, corpBondDiscount, corpClaimFactor, corpCostFactor, corpMoraleShift, corpOfficeCost, corpSalesFactor, corpStaffSaving, type CorpPost } from './corpOfficers';
 import type { Executive } from './executives';
 import type { RailGameState, RailNews, World } from './railGame';
 import type { City } from './types';
 import { onMapCities } from './edgeTowns';
-import { hasCompanies, parShares, yourPart } from './worksCompany';
+import { hasCompanies, parShares, yourPart, type Shareholding } from './worksCompany';
 
 // Shipping lines of your own: steamboats on the rivers, propellers and
 // schooners on the lakes, steamers and packets on the ocean, and the ferries
@@ -272,7 +273,7 @@ export interface LineMonth {
   load: number;
 }
 
-export interface ShippingLine {
+export interface ShippingLine extends Shareholding {
   id: number;
   kind: LineKind;
   name: string;
@@ -756,6 +757,11 @@ export function linesOf(state: Pick<RailGameState, 'shippingLines'>): ShippingLi
   return state.shippingLines ?? [];
 }
 
+/** Lines other men run: ones you have lost the chair of. */
+export function otherLinesOf(state: Pick<RailGameState, 'otherLines'>): ShippingLine[] {
+  return state.otherLines ?? [];
+}
+
 export function lineOf(state: Pick<RailGameState, 'shippingLines'>, id: number): ShippingLine | undefined {
   return linesOf(state).find((l) => l.id === id);
 }
@@ -806,7 +812,7 @@ export function foundLine(state: RailGameState, network: Network, a: { kind: Lin
     id, kind: a.kind, home: a.home, calls: [...new Set(a.calls)],
     name: (a.name?.trim() || defaultLineName(a.kind, homeName)).slice(0, 48),
     founded: [state.year, state.month], capital, treasury: capital, fleet: [], nextVessel: 1,
-    rates: 'usual', pace: 'usual', pay: 'fair', care: 'ordinary', insured: true, payout: 'half', books: [], paid: 0, ...(hasCompanies(state.scenarioId) ? { shares, mine } : {}),
+    rates: 'usual', pace: 'usual', pay: 'fair', care: 'ordinary', insured: true, payout: 'half', books: [], paid: 0, ...(hasCompanies(state.scenarioId) ? { shares, mine, cost: Math.round((capital * mine) / shares) } : {}),
   };
   (state.shippingLines ??= []).push(line);
   logLine(line, state, `Founded at ${homeName} with ${money(capital)} of capital.`);
@@ -962,7 +968,7 @@ export function lineWorth(l: ShippingLine, now: number): number {
 
 export function shippingWorth(state: Pick<RailGameState, 'shippingLines' | 'year' | 'month'>): number {
   const now = monthIndex(state.year, state.month);
-  return linesOf(state).reduce((s, l) => s + lineWorth(l, now) * yourPart(l), 0);
+  return linesOf(state).reduce((s, l) => s + stakeWorth(l, lineWorth(l, now)), 0);
 }
 
 export function lineSalePrice(l: ShippingLine, now: number): number {
@@ -1011,18 +1017,21 @@ function lossNews(l: ShippingLine, v: Vessel, rng: Rng, insured: boolean, paid: 
 
 /** Each of your lines' month: boats launched, the work done, losses, coupons, dividends and creditors. Mutates the state. */
 export function shippingMonth(state: RailGameState, world: Pick<World, 'network'>, rng: Rng, news: RailNews[]): void {
-  const lines = linesOf(state);
+  const lines = [...linesOf(state), ...otherLinesOf(state)];
   if (!lines.length) return;
   const network = world.network;
   const now = monthIndex(state.year, state.month);
-  for (const l of [...lines]) {
+  for (const l of lines) {
+    // A line other men run has its own month, and you hear only of its dividends and its end.
+    const yours = linesOf(state).includes(l);
+    const say: RailNews[] = yours ? news : [];
     for (const v of l.fleet) {
       if (!v.building) continue;
       v.building -= 1;
       if (v.building <= 0) {
         delete v.building;
         v.built = now;
-        news.push({ kind: 'personal', tab: 'industry', text: `The ${v.name} is launched and joins the ${l.name}.` });
+        say.push({ kind: 'personal', tab: 'industry', text: `The ${v.name} is launched and joins the ${l.name}.` });
         logLine(l, state, `The ${v.name} goes into service.`);
       }
     }
@@ -1087,8 +1096,8 @@ export function shippingMonth(state: RailGameState, world: Pick<World, 'network'
       l.treasury -= damages;
       l.fleet = l.fleet.filter((x) => x.id !== v.id);
       l.lost = (l.lost ?? 0) + 1;
-      if (skimped) state.notoriety = Math.min(100, state.notoriety + 4);
-      news.push({ kind: skimped ? 'scandal' : 'personal', tab: 'industry', text: n.text });
+      if (skimped && yours) state.notoriety = Math.min(100, state.notoriety + 4);
+      say.push({ kind: skimped ? 'scandal' : 'personal', tab: 'industry', text: n.text });
       logLine(l, state, n.text);
     }
     // The working: the book's net, before the written-off hull, moves the treasury.
@@ -1100,11 +1109,11 @@ export function shippingMonth(state: RailGameState, world: Pick<World, 'network'
       if (l.treasury >= b.amount) {
         l.treasury -= b.amount;
         l.bonds = l.bonds!.filter((x) => x.id !== b.id);
-        news.push({ kind: 'finance', tab: 'industry', text: `The ${l.name}'s ${money(b.amount)} of bonds fall due and are paid off.` });
+        say.push({ kind: 'finance', tab: 'industry', text: `The ${l.name}'s ${money(b.amount)} of bonds fall due and are paid off.` });
       } else {
         b.due = now + 60;
         b.rate = Math.round((b.rate + 0.02) * 10000) / 10000;
-        news.push({ kind: 'finance', tab: 'industry', text: `The ${l.name} cannot meet its ${money(b.amount)} of bonds as they fall due. The holders renew them for five years at ${(b.rate * 100).toFixed(1)}%.` });
+        say.push({ kind: 'finance', tab: 'industry', text: `The ${l.name} cannot meet its ${money(b.amount)} of bonds as they fall due. The holders renew them for five years at ${(b.rate * 100).toFixed(1)}%.` });
       }
     }
 
@@ -1115,13 +1124,10 @@ export function shippingMonth(state: RailGameState, world: Pick<World, 'network'
       const reserve = RESERVE_MONTHS * Math.max(0, monthly);
       const div = Math.round(Math.max(0, Math.min(half * PAYOUTS[l.payout].share, l.treasury - reserve)) / 100) * 100;
       if (div > 0) {
-        const mine = Math.round(div * yourPart(l));
-        l.treasury -= div;
-        state.cash += mine;
-        l.paid += mine;
+        const { mine, others } = payDividend(state, 'line', l, div);
         book.dividend = mine;
-        if (mine < div) book.others = div - mine;
-        news.push({ kind: 'dividend', tab: 'industry', text: mine < div ? `The ${l.name} pays a dividend of ${coin(div / l.shares!, 2)} a share, ${money(mine)} of it to you.` : `The ${l.name} pays you a dividend of ${money(div)}.` });
+        if (others) book.others = others;
+        (mine > 0 ? news : say).push({ kind: 'dividend', tab: 'industry', text: mine < div ? `The ${l.name} pays a dividend of ${coin(div / l.shares!, 2)} a share, ${money(mine)} of it to you.` : `The ${l.name} pays you a dividend of ${money(div)}.` });
         logLine(l, state, `Pays a dividend of ${money(div)} (${((div / Math.max(1, l.capital)) * 100).toFixed(1)}% on the capital).`);
       }
     }
@@ -1136,12 +1142,14 @@ export function shippingMonth(state: RailGameState, world: Pick<World, 'network'
         const fleet = Math.round(fleetValue(l, now) * 0.6);
         const left = Math.round(Math.max(0, fleet + l.treasury - lineDebt(l)) * yourPart(l));
         state.cash += left;
-        state.shippingLines = linesOf(state).filter((x) => x.id !== l.id);
-        news.push({ kind: 'finance', tab: 'industry', text: `The ${l.name}'s creditors go to the admiralty court, seize the fleet and sell it at auction. ${left > 0 ? `${money(left)} is left over for you.` : 'Nothing is left over for you.'}` });
+        if (yours) state.shippingLines = linesOf(state).filter((x) => x !== l);
+        else state.otherLines = otherLinesOf(state).filter((x) => x !== l);
+        settleShort(state, firmKey('line', l.id), `the ${l.name}`, news);
+        ((l.mine ?? 1) > 0 ? news : say).push({ kind: 'finance', tab: 'industry', text: `The ${l.name}'s creditors go to the admiralty court, seize the fleet and sell it at auction. ${left > 0 ? `${money(left)} is left over for you.` : 'Nothing is left over for you.'}` });
         continue;
       }
       if (-l.treasury > limit * 0.6 && state.month % 3 === 1) {
-        news.push({ kind: 'finance', tab: 'industry', text: `The ${l.name} owes ${money(-l.treasury)} on its notes. Past ${money(limit)} its creditors will seize the fleet, so pay in capital, sell bonds or sell boats.` });
+        say.push({ kind: 'finance', tab: 'industry', text: `The ${l.name} owes ${money(-l.treasury)} on its notes. Past ${money(limit)} its creditors will seize the fleet, so pay in capital, sell bonds or sell boats.` });
       }
     }
   }

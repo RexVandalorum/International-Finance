@@ -105,7 +105,10 @@ import { promotePlaces } from './promotion';
 import { complicityMonth } from './complicity';
 import { corpOfficersMonth } from './corpOfficers';
 import { industryMonth } from './industry';
-import { companiesMonth } from './companyShares';
+import { companiesMonth, otherCompaniesMonth } from './companyShares';
+import { firmsClose, firmShortsMonth, listingsMonth } from './firmMarket';
+import { firmMeetings, siegesMonth } from './firmControl';
+import { incorporations } from './otherFirms';
 import { managersMonth } from './worksAdvice';
 import { shippingMonth } from './shipping';
 import { lineOfficersMonth } from './lineOfficers';
@@ -234,7 +237,7 @@ export const MONTH_STAGES: readonly MonthStage[] = [
   { name: 'rivalTricks', run: ({ next, rng, news }) => rivalTricks(next, rng, news) },
   { name: 'defendLines', run: ({ next, news }) => { if (!next.strategicLedger) defendLines(next, worldOf(next).scenario, news, baronBuys(next)); }, book: 'Mergers and foreclosures' },
   { name: 'prospects', run: ({ next, news }) => prospectsMonth(next, news) },
-  { name: 'prices', run: ({ next, rng }) => movePrices(next, rng) },
+  { name: 'prices', run: ({ next, rng }) => { movePrices(next, rng); firmsClose(next); } },
   { name: 'splits', run: ({ next, news }) => autoSplits(next, news), book: 'Other business' },
   { name: 'exchange', run: ({ next, news }) => exchangeMonth(next, news), book: 'Coupons and dividends on the Exchange' },
   { name: 'cotton', run: ({ next, news }) => cottonMonth(next, news) },
@@ -243,7 +246,7 @@ export const MONTH_STAGES: readonly MonthStage[] = [
   { name: 'speculators', run: ({ next, news }) => speculatorsMonth(next, news) },
   { name: 'bondMarket', run: ({ next, news }) => bondMarketMonth(next, news), book: 'Plungers\' pools' },
   { name: 'claims', run: from('attorney', ({ next, news }) => claimsMonth(next, news)), book: 'Lawyers, judges and claims' },
-  { name: 'railShorts', run: ({ next, news }) => railShortMonth(next, news), book: 'Short sales' },
+  { name: 'railShorts', run: ({ next, news }) => { railShortMonth(next, news); firmShortsMonth(next, news); }, book: 'Short sales' },
   {
     name: 'lending',
     run: ({ next, news }) => {
@@ -314,6 +317,9 @@ export const MONTH_STAGES: readonly MonthStage[] = [
       capitalistsMonth(next, side, news);
     },
   },
+  // Other men's companies, once their works have had their month, and then the Exchange's list and the shareholders' meetings.
+  { name: 'otherFirms', run: ({ next, news }) => { otherCompaniesMonth(next, news); incorporations(next); }, book: 'Dividends on shares in industry' },
+  { name: 'firmControl', run: ({ next, news }) => { firmMeetings(next, news); siegesMonth(next, news); listingsMonth(next, news); }, book: 'Shares in industry' },
   // The regions' ledgers of grain, coal and iron. The next month's freight and the commodity pits read them.
   { name: 'regionMarkets', run: ({ next }) => regionMarketsMonth(next) },
   { name: 'wages', run: ({ next }) => wagesMonth(next) },

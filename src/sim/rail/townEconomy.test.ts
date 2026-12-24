@@ -4,7 +4,7 @@ import { newRailGame, railNetWorth, railStep, worldOf, type RailGameState, type 
 import { accessNow, growCities, growthParts, tradeMix } from './growth';
 import { handsOf, PEOPLE_PER_HAND, planContext, planWorks, siteProblemFor } from './industry';
 import { depositAt, resourcesMonth } from './resources';
-import { buyOutPrice, capitalistsMonth, rivalShipments } from './capitalists';
+import { buyOutPrice, capitalistsMonth, newcomers, rivalShipments } from './capitalists';
 import { landIndex, lotsMonth, lotsWorth, LOT_FEE } from './townLots';
 import { worthSnap } from './worthBook';
 import { railroadsAt } from './network';
@@ -134,9 +134,9 @@ describe('other men\'s works', () => {
   it('founds works where the railroad meets something worth working, ships their freight, and sells them to you', () => {
     const g = newRailGame(TRUNK, 3);
     g.economy = 1.1;
-    for (let i = 0; i < 80 && !(g.rivalWorks?.length ?? 0); i++) capitalistsMonth(g, new Rng(1000 + i), []);
-    expect(g.rivalWorks?.length).toBeGreaterThan(0);
-    const r = g.rivalWorks![0]!;
+    for (let i = 0; i < 80 && !newcomers(g).length; i++) capitalistsMonth(g, new Rng(1000 + i), []);
+    expect(newcomers(g).length).toBeGreaterThan(0);
+    const r = newcomers(g)[0]!;
     const town = worldOf(g).network.cities.get(r.city)!;
     expect(railroadsAt(worldOf(g).network, r.city).length).toBeGreaterThan(0);
     expect(!!town.industry || !!town.hilly || !!town.west).toBe(true);

@@ -7,6 +7,7 @@ import { marginDownTrait } from './traits';
 import { sellProceeds, printTrade, worldOf, type RailGameState, type RailNews } from './railGame';
 import { coin } from './money';
 import { barredReason } from './street';
+import { firmHoldings, listedFirms, tradeFirm } from './firmMarket';
 
 // Buying on margin, as on Broad Street in the sixties and seventies. You put
 // up a fifth of the price and your broker lends the rest on call, against
@@ -54,9 +55,14 @@ export function holdingsValue(state: RailGameState): number {
   return Object.entries(state.holdings).reduce((s, [id, n]) => s + n * (state.companies[id]?.price ?? 0), 0);
 }
 
+/** Everything your broker counts against the loan: your railroad shares, and the industrial shares the Exchange lists. */
+export function pledged(state: RailGameState): number {
+  return holdingsValue(state) + firmHoldings(state);
+}
+
 /** Your own stake in your shares, as a share of their value: 1 with no loan. */
 export function marginEquity(state: RailGameState): number {
-  const v = holdingsValue(state);
+  const v = pledged(state);
   return v > 0 ? (v - marginLoan(state)) / v : 1;
 }
 
@@ -67,15 +73,18 @@ export function callRate(state: RailGameState): number {
 
 /** Cash and loan for a margin purchase of this many shares at this cost, or a reason it can't be done. */
 export function marginBuy(state: RailGameState, railroad: string, cost: number): { cash: number; loan: number } | string {
-  const c = state.companies[railroad];
-  if (!c) return 'No such road.';
+  return state.companies[railroad] ? marginTerms(state, cost) : 'No such road.';
+}
+
+/** Cash and loan for any listed shares at this cost, or a reason it can't be done. */
+export function marginTerms(state: RailGameState, cost: number): { cash: number; loan: number } | string {
   const barred = barredReason(state);
   if (barred) return `${barred} No broker will carry you on margin.`;
   const cash = cost * marginDown(state);
   const loan = cost - cash;
   if (cash > state.cash) return `You need ${Math.round(marginDown(state) * 100)}% of the price in cash.`;
   // The new shares count at what they cost, so a first purchase is exactly a fifth down.
-  const value = holdingsValue(state) + cost;
+  const value = pledged(state) + cost;
   if (marginLoan(state) + loan > value * (1 - marginDown(state)) + 1) return 'Your broker will lend no more until your account has more equity.';
   return { cash, loan };
 }
@@ -109,7 +118,7 @@ export function marginMonth(state: RailGameState, news: RailNews[]): void {
 
   // The call: back to a fifth of the value in equity.
   const restored = MARGIN_DOWN + marginDown(state) - marginDownTrait(state);
-  const owed = () => marginLoan(state) - holdingsValue(state) * (1 - restored);
+  const owed = () => marginLoan(state) - pledged(state) * (1 - restored);
   const fromCash = Math.min(Math.max(0, state.cash), Math.max(0, owed()));
   repayMargin(state, fromCash);
   if (owed() <= 1) {
@@ -126,7 +135,16 @@ export function marginMonth(state: RailGameState, news: RailNews[]): void {
   const sold: string[] = [];
   for (let guard = 0; guard < 200 && owed() > 1 && marginLoan(state) > 0; guard++) {
     const entries = Object.entries(state.holdings).filter(([, n]) => n > 0);
-    if (!entries.length) break;
+    const firm = listedFirms(state).filter((e) => (e.f.mine ?? 0) > 0).sort((a, b) => b.f.mine! * b.f.quote!.price - a.f.mine! * a.f.quote!.price)[0];
+    if (!entries.length && !firm) break;
+    const topRoad = Math.max(0, ...entries.map(([id, n]) => n * state.companies[id]!.price));
+    if (firm && firm.f.mine! * firm.f.quote!.price > topRoad) {
+      const { f, key } = firm;
+      const lot = Math.min(f.mine!, Math.max(20, Math.ceil(owed() / Math.max(1, f.quote!.price) / 50) * 10));
+      tradeFirm(state, key, 'sell', lot);
+      if (!sold.includes(f.name)) sold.push(f.name);
+      continue;
+    }
     const [id, held] = entries.sort((a, b) => b[1] * state.companies[b[0]]!.price - a[1] * state.companies[a[0]]!.price)[0]!;
     const c = state.companies[id]!;
     const lot = Math.min(held, Math.max(100, Math.ceil(owed() / Math.max(1, c.price) / 50) * 10));
@@ -139,7 +157,7 @@ export function marginMonth(state: RailGameState, news: RailNews[]): void {
     if (!sold.includes(name)) sold.push(name);
   }
   // Shares gone and still owing: the rest comes out of your cash, or stays a debt.
-  if (!Object.keys(state.holdings).length && marginLoan(state) > 0) repayMargin(state, marginLoan(state));
+  if (!Object.keys(state.holdings).length && firmHoldings(state) <= 0 && marginLoan(state) > 0) repayMargin(state, marginLoan(state));
   news.push({
     pop: 'margin',
     kind: 'finance',

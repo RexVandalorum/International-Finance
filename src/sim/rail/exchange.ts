@@ -8,6 +8,7 @@ import { closelyHeld, fairPrice, recordDeal, type RailGameState, type RailNews }
 import { coin } from './money';
 import { holdFloor, noiseScale } from './prospects';
 import { marketOf } from './era';
+import { firmsWeek } from './firmMarket';
 
 // The wider market: what a man on Wall Street could buy besides railroad
 // shares. Government bonds, the stocks of the telegraph, express, steamship,
@@ -206,7 +207,7 @@ export function trueValue(state: RailGameState, i: Instrument): number {
 }
 
 /** A number near a standard normal, fixed for this game, month and instrument, so the railroads' own dice are not disturbed. */
-function chance(state: RailGameState, id: string, week = 0, ym = state.year * 12 + state.month): number {
+export function chance(state: RailGameState, id: string, week = 0, ym = state.year * 12 + state.month): number {
   let h = (state.seed ^ (ym * 2654435761) ^ (week * 40503)) >>> 0;
   for (let k = 0; k < id.length; k++) h = Math.imul(h ^ id.charCodeAt(k), 16777619) >>> 0;
   let sum = 0;
@@ -421,6 +422,7 @@ export function exchangeWeek(state: RailGameState, week: number): void {
       const p = closelyHeld(state, id) ? fairPrice(c, state.market) : c.price + RAIL_WEEK_PULL * (fairPrice(c, state.market) - c.price) + c.price * 0.0125 * Math.min(1, noiseScale(state, id)) * (state.sandbox?.volatility ?? 1) * chance(state, `rr-${id}`, w + 1);
       c.price = Math.max(2, Math.round(Math.max(p, holdFloor(state, id)) * 8) / 8);
     }
+    firmsWeek(state, w + 1);
   }
   x.week = Math.min(week, WEEKS - 1);
 }
