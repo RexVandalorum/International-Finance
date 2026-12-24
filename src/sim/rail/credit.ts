@@ -80,7 +80,8 @@ export function creditOf(state: RailGameState, id: string): RoadCredit | null {
     floating: Math.min(1, floatingDebt(c) / Math.max(1, receivershipLimit(c))),
     tight: tightness(state),
     crunch: state.creditCrunch > 0,
-    failing: c.results.length >= 12 && c.bondInterest > 0 && income < c.bondInterest * 0.9,
+    // A road still building its first line, or in its first year of trains, is not judged yet.
+    failing: (c.results.at(-12)?.gross ?? 0) > 0 && c.bondInterest > 0 && income < c.bondInterest * 0.9,
   };
 }
 

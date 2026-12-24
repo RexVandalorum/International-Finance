@@ -93,6 +93,13 @@ describe('credit on the pilot map', () => {
     for (const [i, t] of tight.entries()) if (t.offer && easy[i]!.offer) expect(t.offer.rate).toBeGreaterThan(easy[i]!.offer!.rate);
   });
 
+  it('does not hold a first line\'s slow start against a new road', () => {
+    const s = books(copy(), 'harlem', 0.2);
+    expect(creditOf(s, 'harlem')!.failing).toBe(true);
+    s.companies['harlem']!.results = s.companies['harlem']!.results.map((r, i, all) => (i < all.length - 6 ? { ...r, gross: 0 } : r));
+    expect(creditOf(s, 'harlem')!.failing).toBe(false);
+  });
+
   it('weighs new bonds on the old ones', () => {
     expect(creditWorth(opened, 'hudson-river', { interest: 400_000, debt: 5_000_000 })!).toBeLessThan(creditWorth(opened, 'hudson-river')!);
   });
