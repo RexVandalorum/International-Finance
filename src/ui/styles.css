@@ -1996,6 +1996,11 @@ kbd { padding: 1px 6px; border: 1px solid var(--ink-soft); border-bottom-width: 
 .claim-choice h3 { margin: 0; }
 .claim-choice p { margin: 0; }
 .claim-choice button { margin-top: auto; align-self: flex-start; }
+.claims-waiting { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.claim-counsel { display: flex; flex-direction: column; gap: 4px; }
+.claim-choice .claim-counsel button { margin-top: 0; align-self: stretch; text-align: left; }
+.modal.claim .claim-last { margin: 6px 0 0; }
+.modal.claim .modal-actions { align-items: center; gap: 10px; }
 .claim-odds li + li { margin-top: 2px; }
 .agent-suits li + li { margin-top: 4px; }
 

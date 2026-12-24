@@ -42,6 +42,16 @@ describe('claims: sue, arbitrate or forgive', () => {
     expect(openClaims(g)).toHaveLength(0);
   });
 
+  it('can be put off once, then must be decided', () => {
+    let g = withClaim(fresh());
+    const id = openClaims(g)[0]!.id;
+    expect(claimProblem(g, id, 'later')).toBeNull();
+    g = railStep(g, { type: 'decideClaim', id, choice: 'later' });
+    expect(openClaims(g)[0]!.later).toBe(true);
+    expect(claimProblem(g, id, 'later')).toMatch(/once/);
+    expect(claimProblem(g, id, 'arbitrate')).toBeNull();
+  });
+
   it('forgiving raises your standing', () => {
     let g = withClaim(fresh());
     const before = g.personal?.standing ?? 0;

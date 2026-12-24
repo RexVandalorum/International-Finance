@@ -183,8 +183,8 @@ const pct = (x: number) => `${Math.round(Math.abs(1 - x) * 100)}%`;
  * The row of agent tiles. `posts` shows only those posts (the Politics drawer
  * shows the lobbyist, newspaper man, attorney and bodyguards); `title` names the row.
  */
-export function AgentsPanel({ game, act, onPolitics, posts, title = 'Your Agents' }: {
-  game: RailGameState; act: (a: RailAction) => void; onPolitics?: () => void; posts?: TileId[]; title?: string;
+export function AgentsPanel({ game, act, onPolitics, onClaims, posts, title = 'Your Agents' }: {
+  game: RailGameState; act: (a: RailAction) => void; onPolitics?: () => void; onClaims?: () => void; posts?: TileId[]; title?: string;
 }) {
   const [open, setOpen] = useState<TileId | null>(null);
   const tier = guardTier(game);
@@ -202,6 +202,7 @@ export function AgentsPanel({ game, act, onPolitics, posts, title = 'Your Agents
     return a ? { who: agentName(game, a), cost: agentSalary(game, a), portrait: id ? agentRosterPortrait(game,kind,id) : undefined } : { who: null, cost: 0 };
   };
   const suits = (game.claims ?? []).filter((c) => c.suit).length;
+  const waiting = (game.claims ?? []).length - suits;
   const lobbyOrders = game.lobbyOrders?.length ?? 0;
   const account = game.broker;
   const loan = personalLoan(game);
@@ -255,7 +256,7 @@ export function AgentsPanel({ game, act, onPolitics, posts, title = 'Your Agents
     },
     {
       tile: { id: 'attorney', icon: 'law', title: 'Attorney', ...man('attorney'), busy: busy('attorney'),
-        flag: suits ? `${suits} suit${suits === 1 ? '' : 's'} before the courts` : null },
+        flag: waiting ? `${waiting} unpaid debt${waiting === 1 ? '' : 's'} to decide` : suits ? `${suits} suit${suits === 1 ? '' : 's'} before the courts` : null },
       body: () => (
         <>
           <AgentChoice game={game} act={act} kind="attorney" ids={ATTORNEY_ORDER} specs={ATTORNEYS} title="Personal Attorney"
@@ -263,7 +264,7 @@ export function AgentsPanel({ game, act, onPolitics, posts, title = 'Your Agents
               const a = ATTORNEYS[id as keyof typeof ATTORNEYS];
               return `On standing work, he sues those who default on you or swindle you, pressing at ${Math.round(a.power * 100)} in 100, and wins suits against you ${Math.round(a.defence * 100)} in 100 more often. A road's counsel beside him adds to both.`;
             }} />
-          <SuitsPending game={game} />
+          <SuitsPending game={game} onClaims={onClaims} />
           <Jobs game={game} act={act} post="attorney" />
         </>
       ),
@@ -354,7 +355,7 @@ export function AgentsPanel({ game, act, onPolitics, posts, title = 'Your Agents
 }
 
 /** Suits your attorney has before the courts. */
-function SuitsPending({ game }: { game: RailGameState }) {
+function SuitsPending({ game, onClaims }: { game: RailGameState; onClaims?: () => void }) {
   const suits = (game.claims ?? []).filter((c) => c.suit);
   const open = (game.claims ?? []).length - suits.length;
   const counsel = 1 - counselFactor(game);
@@ -369,7 +370,12 @@ function SuitsPending({ game }: { game: RailGameState }) {
           ))}
         </ul>
       )}
-      {open > 0 && <p className="small">{open} claim{open === 1 ? '' : 's'} wait{open === 1 ? 's' : ''} on your word.</p>}
+      {open > 0 && (
+        <div className="claims-waiting">
+          <span className="small">{open} unpaid debt{open === 1 ? '' : 's'} wait{open === 1 ? 's' : ''} on your word.</span>
+          {onClaims && <button type="button" className="primary small" onClick={onClaims}>Decide Now</button>}
+        </div>
+      )}
     </div>
   );
 }
