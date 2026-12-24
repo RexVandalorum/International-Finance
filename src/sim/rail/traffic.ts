@@ -1,6 +1,7 @@
 import { cityNumber, findRoute, roadIn, routeFinderForOrigin, GAUGE_BREAK_PENALTY, INTERCHANGE_PENALTY, milesFrom, type Network } from './network';
 import type { City, Freight, Route } from './types';
 import { isSouth, onEra } from './era';
+import { worldMap } from './worldMaps';
 
 // How freight and passengers move across the network.
 //
@@ -23,7 +24,7 @@ export const FREIGHT_LABEL: Record<Freight, string> = {
   passengers: 'Passengers',
 };
 // In the South the grain cars carry cotton: the bale moves at the grain rate.
-onEra((id) => { FREIGHT_LABEL.grain = isSouth(id) ? 'Cotton and grain' : 'Grain and flour'; });
+onEra((id) => { FREIGHT_LABEL.grain = worldMap(id)?.freight ?? (isSouth(id) ? 'Cotton and grain' : 'Grain and flour'); });
 
 /** Standard charges in cents per ton-mile (passengers: per passenger-mile). */
 export const BASE_RATE: Record<Freight, number> = {
@@ -139,7 +140,7 @@ export function draw(city: City, freight: Freight): number {
 /** Both ends can be reached by boat: the lakes, the Erie Canal and the Hudson form one system, the Ohio another. */
 function waterLinked(a: City, b: City): boolean {
   if (!a.water || !b.water) return false;
-  return (a.water === 'ohio') === (b.water === 'ohio');
+  return (a.water === 'ohio') === (b.water === 'ohio') && a.waterway === b.waterway;
 }
 
 export function routeCost(network: Network, route: Route, freight: Freight, rates: Rates): number {

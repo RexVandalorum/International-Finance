@@ -6,7 +6,10 @@ import type { Project } from './building';
 import { PLAYER } from './control';
 import { charterOddsPenalty } from './darkArts';
 import { effectiveMood, LEGISLATURES } from './politics';
-import { isGateway, isMania, isPacific, isSouth, onEra, refill, inNation, isGermany } from './era';
+import { isGateway, isMania, isPacific, isSouth, onEra, refill, inNation, isGermany, isWorldMap } from './era';
+import { worldMap } from './worldMaps';
+import { officialName } from './worldMaps/officials';
+import { hash } from './executives';
 import { SOUTH_OFFICIALS } from './south';
 import { WEST_OFFICIALS } from './west';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
@@ -97,9 +100,26 @@ const BRITISH_TITLES: Record<Office, string> = {
   chairman: 'Committee chairman',
 };
 
+const WORLD_TITLES: Record<Office, string> = { governor: 'Governor', speaker: 'President of the Chamber', chairman: 'Chairman, Railroad Committee' };
+const TEMPERS: Temper[] = ['ambitious', 'venal', 'principled', 'venal'];
+/** Three men for every state of a world map, the same in every game. */
+function worldOfficials(id: string): Official[] {
+  const draw = (key: string) => hash(`${id}|official|${key}`);
+  return officialsFrom(Object.keys(worldMap(id)!.states).map((state) => {
+    const taken = new Set<string>();
+    const man = (post: string): [string, Temper] => {
+      let name = '';
+      for (let i = 0; !name || taken.has(name); i++) name = officialName(id, state, draw(`${state}|${post}|${i}`));
+      taken.add(name);
+      return [name, TEMPERS[Math.floor(draw(`${state}|${post}|temper`) * TEMPERS.length)]!];
+    };
+    return [state, man('governor'), man('speaker'), man('chairman')];
+  }));
+}
+
 onEra((id) => {
-  refill(OFFICIALS, isMania(id) ? BRITISH_OFFICIALS : isGermany(id) ? COURTLY_OFFICIALS : isPacific(id) ? WESTERN_OFFICIALS : isGateway(id) ? GATEWAY_OFFICIALS : isSouth(id) ? SOUTH_OFFICERS : AMERICAN_OFFICIALS);
-  refill(OFFICE_TITLE, inNation(id, AMERICAN_TITLES, BRITISH_TITLES, GERMAN_TITLES));
+  refill(OFFICIALS, worldMap(id) ? worldOfficials(id) : isMania(id) ? BRITISH_OFFICIALS : isGermany(id) ? COURTLY_OFFICIALS : isPacific(id) ? WESTERN_OFFICIALS : isGateway(id) ? GATEWAY_OFFICIALS : isSouth(id) ? SOUTH_OFFICERS : AMERICAN_OFFICIALS);
+  refill(OFFICE_TITLE, isWorldMap(id) ? WORLD_TITLES : inNation(id, AMERICAN_TITLES, BRITISH_TITLES, GERMAN_TITLES));
 });
 
 /** The officials now in office in a state, after any elections. */

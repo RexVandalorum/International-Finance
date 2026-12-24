@@ -2,7 +2,7 @@ import { buildingCredit, coverOf, coverWanted, creditParts, quoted, yieldWanted,
 import { defaultStops, normalizeStops, pointMiles, STOP_RULES, stopsSurveyBetween, type StopLevel, type StopsSurvey } from './towns';
 import { eraOf, isIndiana, onEra, inNation } from './era';
 import type { Network } from './network';
-import { bridgeBarred, bridgeFactor, bridgeOpens, isMajorRiver, RIVERS, riversCrossed, type River } from './rivers';
+import { seaBetween, bridgeBarred, bridgeFactor, bridgeOpens, isMajorRiver, RIVERS, riversCrossed, type River } from './rivers';
 import type { City, Railroad } from './types';
 import { offMapReason } from './edgeTowns';
 import { BRIDGE_TYPES, bridgeTypeOpen, chosenType, crossingCost, crossingMonths, type BridgeType, type CrossingSurvey } from './bridgeTypes';
@@ -436,7 +436,7 @@ export function surveyRoute(network: Network, stops: string[], spec: BuildSpec =
 export function survey(network: Network, from: string, to: string, spec: BuildSpec = DEFAULT_SPEC, year = 1865, price = 1): Survey | null {
   const a = network.cities.get(from);
   const b = network.cities.get(to);
-  if (!a || !b || a.id === b.id) return null;
+  if (!a || !b || a.id === b.id || seaBetween(a, b)) return null;
   return surveyBetween(network, a, b, spec, year, price);
 }
 
@@ -543,6 +543,7 @@ export function surveySpur(network: Network, railroad: Railroad, target: string,
   const b = network.cities.get(target);
   if (!j || !b) return null;
   const [p, q] = j.junction.on.map((id) => network.cities.get(id)!);
+  if (seaBetween({ id: '', lon: j.junction.at[0], lat: j.junction.at[1] }, b)) return null;
   const at: City = { ...network.cities.get(j.from)!, id: `${j.from}~junction`, lon: j.junction.at[0], lat: j.junction.at[1], hilly: !!(p?.hilly && q?.hilly), farBank: undefined };
   return { ...surveyBetween(network, at, b, spec, year, price), junction: j.junction, from: j.from };
 }
@@ -557,6 +558,8 @@ export function spurProblem(network: Network, railroad: Railroad, projects: Proj
   if (far?.edge) return offMap(network, far);
   const j = spurJunction(network, railroad, target);
   if (!j) return 'Unknown city.';
+  const water = seaBetween({ id: '', lon: j.junction.at[0], lat: j.junction.at[1] }, far!);
+  if (water) return `${water} lies in the way, and no track can cross it.`;
   const name = (id: string) => network.cities.get(id)?.name ?? id;
   if (Math.min(...j.junction.along) < 4) return `The line comes nearest at ${name(j.from)} itself, so build an ordinary line from there.`;
   if (j.miles > MAX_SPUR_MILES) return `It lies ${j.miles} miles from the nearest of the road's track, and a spur runs to ${MAX_SPUR_MILES} at most.`;
@@ -575,6 +578,10 @@ export function surveyProblem(network: Network, railroad: Railroad, projects: Pr
   if (from === to) return 'Choose two different cities.';
   const far = [from, to].map((id) => network.cities.get(id)).find((c) => c?.edge);
   if (far) return offMap(network, far);
+  const [a, b] = [network.cities.get(from), network.cities.get(to)];
+  if (!a || !b) return 'Unknown city.';
+  const water = seaBetween(a, b);
+  if (water) return `${water} lies in the way, and no track can cross it.`;
   const s = survey(network, from, to, DEFAULT_SPEC, year);
   if (!s) return 'Unknown city.';
   if (s.miles > MAX_SURVEY_MILES) return `That is ${s.miles} miles, and charters run to ${MAX_SURVEY_MILES} at most.`;

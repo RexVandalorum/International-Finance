@@ -262,7 +262,7 @@ function carriage(state: RailGameState, network: Network, plan: RegionPlan, map:
 
 /** Both on the lakes, the Erie Canal and the Hudson, or both on the Ohio and the Mississippi. */
 function waterLinked(a: City, b: City): boolean {
-  return !!a.water && !!b.water && (a.water === 'ohio') === (b.water === 'ohio');
+  return !!a.water && !!b.water && (a.water === 'ohio') === (b.water === 'ohio') && a.waterway === b.waterway;
 }
 
 /** What each region makes and wants in a year, at ordinary prices and in ordinary times. */

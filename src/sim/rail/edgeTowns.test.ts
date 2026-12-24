@@ -19,7 +19,8 @@ const SIDES: Record<string, Record<string, string>> = {
   'germany-1844': { amsterdam: 'west', antwerp: 'west', paris: 'west', basel: 'south', prague: 'south', vienna: 'south', warsaw: 'east' },
 };
 
-describe.each(RAIL_SCENARIOS.map((s) => s.id))('the edge towns of %s', (id) => {
+// The sandbox's own maps have no edge towns.
+describe.each(RAIL_SCENARIOS.filter((s) => !s.sandboxOnly).map((s) => s.id))('the edge towns of %s', (id) => {
   const s = getRailScenario(id);
   const edges = s.cities.filter((c) => c.edge);
   const ids = new Set(s.cities.map((c) => c.id));

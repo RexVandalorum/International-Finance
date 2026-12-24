@@ -1,3 +1,4 @@
+import { WORLD_MAPS } from './worldMaps';
 import { purchaseLean } from './theSale';
 import { canalLean } from './canalBill';
 import { HOUSE_SIZE, PARTY_RECORD, CONGRESS_BLACK } from './partyRecord';
@@ -133,6 +134,17 @@ export function registerPartyRecord(scenarioId: string, record: Record<string, s
   SCENARIO_RECORDS[scenarioId] = { ...(SCENARIO_RECORDS[scenarioId] ?? {}), ...record };
   SCENARIO_SIZES[scenarioId] = { ...(SCENARIO_SIZES[scenarioId] ?? {}), ...sizes };
   for (const k of [...parsed.keys()]) if (k.startsWith(`${scenarioId}|`)) parsed.delete(k);
+}
+
+// The world maps' governments, with the crown's own men where nobody was elected.
+addParties({
+  wGV: { name: 'Government', plural: 'the government\'s men', color: '#6b6f7d', rail: 0.15, aid: 0, reg: 0, corp: 0, tip: 'Named from above and not elected. They do as the ministers wish' },
+});
+for (const m of WORLD_MAPS) {
+  registerPartyRecord(m.id, {
+    ...Object.fromEntries(Object.entries(m.states).map(([name, s]) => [name, s.parties])),
+    Congress: '1830 wGV60 T25 L15; 1890 wGV50 T28 L22; 1906 wGV40 L32 T28',
+  });
 }
 
 /** Whether a house has a record of who sat in it, its scenario's own or the common one. */

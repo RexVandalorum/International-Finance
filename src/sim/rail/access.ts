@@ -33,7 +33,7 @@ export const WINDING = 1.2;
 /** Both ends can be reached by boat on the same waters. */
 export function waterLinked(a: City, b: City): boolean {
   if (!a.water || !b.water) return false;
-  return (a.water === 'ohio') === (b.water === 'ohio');
+  return (a.water === 'ohio') === (b.water === 'ohio') && a.waterway === b.waterway;
 }
 
 /** What a ton costs to send from one city to every other by rail, at each road's charges: Infinity where no track goes. */

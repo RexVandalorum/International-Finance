@@ -4,6 +4,8 @@ import { GATEWAY_CENSUS } from './scenarios/gatewayTowns';
 import { SOUTH_CENSUS } from './scenarios/southTowns';
 import { GERMAN_CENSUS, GERMAN_CENSUS_YEARS } from './scenarios/germanTowns';
 import { EDGE_CENSUS } from './scenarios/edgeTowns';
+import { WORLD_MAPS } from './worldMaps';
+import { WORLD_CENSUS_YEARS } from './worldMaps/build';
 
 // The census figures that city growth follows in a historic game, and the
 // tides of people that drive it: immigrants landing at the seaports, and
@@ -26,6 +28,7 @@ export const CENSUS_YEARS: Record<string, number[]> = {
   'ny-central-1853': [1850, 1860, 1870, 1880],
   'pacific-race-1864': [1860, 1870, 1880, 1890],
   'south-1865': [1860, 1870, 1880, 1890],
+  ...Object.fromEntries(WORLD_MAPS.map((m) => [m.id, WORLD_CENSUS_YEARS])),
 };
 
 export const CENSUS: Record<string, Record<string, number[]>> = {
@@ -653,5 +656,6 @@ export const LANDING_PLACE: Record<string, Record<string, string>> = {
   'south-1865': { baltimore: 'Locust Point', 'new-orleans': 'the New Orleans levee', galveston: 'the Galveston wharves', charleston: 'the Charleston wharves', savannah: 'the Savannah bluff' },
   'pacific-race-1864': { chicago: 'the emigrant trains at Chicago', 'st-louis': 'the St. Louis levee', milwaukee: 'the Milwaukee docks', 'san-francisco': 'the Pacific Mail wharf' },
 };
+for (const m of WORLD_MAPS) CENSUS[m.id] = Object.fromEntries(m.cities.map(([id, , , , , people]) => [`${m.prefix}-${id}`, people]));
 // The edge towns off each map grow by their own censuses.
 for (const [id, rows] of Object.entries(EDGE_CENSUS)) CENSUS[id] = { ...(CENSUS[id] ?? {}), ...rows };

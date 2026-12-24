@@ -1,4 +1,5 @@
 import type { Bank } from './mapShapes';
+import { WORLD_GEOGRAPHY } from './worldGeo';
 
 // The bank each river town stands on, where the map would otherwise leave it
 // ambiguous: drawn on the line of its river, or close enough that the river's
@@ -183,3 +184,4 @@ export const RIVER_BANKS: Record<string, Record<string, Bank>> = {
   'columbus-oh': { Scioto: 'E' },
   'marion-in': { Mississinewa: 'S' },
 };
+for (const g of Object.values(WORLD_GEOGRAPHY)) Object.assign(RIVER_BANKS, g.banks);
