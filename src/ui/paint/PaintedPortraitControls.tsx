@@ -31,15 +31,18 @@ export function PaintedPortraitControls({value,onChange,name,age,years,filters,o
       <label><span>Gender</span><select aria-label="Gender" value={filters.gender??'male'} onChange={e=>onFiltersChange({...filters,gender:e.target.value as 'male'|'female',facialHair:undefined,hairStyle:undefined})}>
         <option value="male">Male</option><option value="female">Female</option>
       </select></label>
-    </div>
-    <div className="catalog-toolbar" role="group" aria-label="Portrait controls">
-      <button type="button" className="secondary small catalog-arrow" aria-label="Previous portraits" title="Previous portraits" disabled={page===0} onClick={()=>setPageNumber(page-1)}>←</button>
-      <span role="status" className="catalog-count" aria-label={matches.length+' matching portraits'}>{matches.length ? (offset+1)+'–'+Math.min(offset+CATALOG_PAGE_SIZE,matches.length)+' of '+matches.length : '0 matches'}</span>
-      <button type="button" className="secondary small catalog-arrow" aria-label="Next portraits" title="Next portraits" disabled={offset+CATALOG_PAGE_SIZE>=matches.length} onClick={()=>setPageNumber(page+1)}>→</button>
-      <button type="button" className="secondary small" aria-label="Random portrait" title="Choose a random matching portrait" disabled={!matches.length} onClick={()=>{const i=Math.floor(Math.random()*matches.length);setDesign({sitter:matches[i]!.id});setPageNumber(Math.floor(i/CATALOG_PAGE_SIZE));}}>Random</button>
+      <button type="button" className="link catalog-more-toggle" aria-expanded={more} aria-controls="catalog-more" data-tip="Narrow the faces by ancestry and hair, and set the backdrop, cloth and framing" onClick={()=>setMore(!more)}>{more?'▾':'▸'} More{narrowed ? ` (${narrowed} filter${narrowed>1?'s':''})` : ''}</button>
     </div>
     <div className="catalog-choice-layout">
-      <div className="studio-easel">{value && design?<Likeness p={value} size={180} label={name?('Portrait of '+name):'Your portrait'}/>:<div className="catalog-no-preview">No portrait selected</div>}</div>
+      <div className="studio-easel">
+        {value && design?<Likeness p={value} size={180} label={name?('Portrait of '+name):'Your portrait'}/>:<div className="catalog-no-preview">No portrait selected</div>}
+        <div className="catalog-toolbar" role="group" aria-label="Portrait controls">
+          <button type="button" className="secondary small catalog-arrow" aria-label="Previous portraits" title="Previous portraits" disabled={page===0} onClick={()=>setPageNumber(page-1)}>←</button>
+          <span role="status" className="catalog-count" aria-label={matches.length+' matching portraits'}>{matches.length ? (offset+1)+'–'+Math.min(offset+CATALOG_PAGE_SIZE,matches.length)+' of '+matches.length : '0 matches'}</span>
+          <button type="button" className="secondary small catalog-arrow" aria-label="Next portraits" title="Next portraits" disabled={offset+CATALOG_PAGE_SIZE>=matches.length} onClick={()=>setPageNumber(page+1)}>→</button>
+          <button type="button" className="secondary small" aria-label="Random portrait" title="Choose a random matching portrait" disabled={!matches.length} onClick={()=>{const i=Math.floor(Math.random()*matches.length);setDesign({sitter:matches[i]!.id});setPageNumber(Math.floor(i/CATALOG_PAGE_SIZE));}}>Random</button>
+        </div>
+      </div>
       <div className="catalog-gallery">
         {!matches.length ? <p className="catalog-empty">No portraits match. Clear the filters under More.</p> : <>
           <div className="catalog-grid" role="radiogroup" aria-label="Painted likeness">
@@ -51,8 +54,7 @@ export function PaintedPortraitControls({value,onChange,name,age,years,filters,o
         </>}
       </div>
     </div>
-    <details className="catalog-more" open={more} onToggle={e=>setMore(e.currentTarget.open)}>
-      <summary data-tip="Narrow the faces by ancestry and hair, and set the backdrop, cloth and framing">More{narrowed ? ` (${narrowed} filter${narrowed>1?'s':''})` : ''}</summary>
+    {more && <div className="catalog-more" id="catalog-more">
       <div className="catalog-filters">
         {filter('ancestry','Ancestry',ANCESTRIES)}
         {filter('hairColor','Hair color',HAIR_COLORS)}
@@ -71,6 +73,6 @@ export function PaintedPortraitControls({value,onChange,name,age,years,filters,o
           <div className="catalog-more-action">{reset}</div>
         </div>
       </fieldset>
-    </details>
+    </div>}
   </section>;
 }
