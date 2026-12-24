@@ -107,6 +107,8 @@ export interface Facility {
   railroad: string;
   city: string;
   kind: WorkKind;
+  /** A union station shared between roads: what each road has paid in, the builder too. Missing when one road owns it all. */
+  members?: Record<string, number>;
 }
 
 export interface WorkOrder extends Facility {
@@ -127,6 +129,10 @@ export interface WorkOrder extends Facility {
   owner?: string;
   /** Let by your officer on his own budget. */
   auto?: boolean;
+  /** Other roads building a union station with this one, each paying an equal part of the bills. */
+  partners?: string[];
+  /** What each partner has paid in so far. The builder's part is the rest of what is spent. */
+  paid?: Record<string, number>;
 }
 
 /** Why a kind of work can't go in a city at all, whoever builds it. */
@@ -149,9 +155,140 @@ export function cityWeight(network: Network, rr: Railroad, cityId: string): numb
   return total > 0 ? size(cityId) / total : 0;
 }
 
-/** Facilities a road has, finished. */
+/** Whether a road uses this work: it built it or has a share in it. */
+export function memberOf(f: Facility, railroad: string): boolean {
+  return f.railroad === railroad || (!!f.members && Object.hasOwn(f.members, railroad));
+}
+
+/** A road's share of a work, by what it paid in. */
+export function stakeIn(f: Facility, railroad: string): number {
+  if (!f.members) return f.railroad === railroad ? 1 : 0;
+  const total = Object.values(f.members).reduce((s, v) => s + v, 0);
+  if (total <= 0) return memberOf(f, railroad) ? 1 / Object.keys(f.members).length : 0;
+  return (f.members[railroad] ?? 0) / total;
+}
+
+/** Facilities a road has, finished, the union stations it shares included. */
 export function facilitiesOf(state: RailGameState, railroad: string): Facility[] {
-  return (state.facilities ?? []).filter((f) => f.railroad === railroad);
+  return (state.facilities ?? []).filter((f) => memberOf(f, railroad));
+}
+
+/** The roads that share a work, the builder first. */
+export function membersOf(f: Facility): string[] {
+  return f.members ? [f.railroad, ...Object.keys(f.members).filter((r) => r !== f.railroad)] : [f.railroad];
+}
+
+/** The city's union station, if one stands. A town has only one, though old games may have more. */
+export function unionStationAt(state: RailGameState, city: string): Facility | undefined {
+  return (state.facilities ?? []).find((f) => f.city === city && f.kind === 'station');
+}
+
+/** A union station going up in the city, if one is. */
+export function stationOrderAt(state: RailGameState, city: string): WorkOrder | undefined {
+  return (state.works ?? []).find((w) => w.city === city && w.kind === 'station');
+}
+
+/** Whether a road is building this work, alone or as a partner. */
+function buildingIt(w: WorkOrder, railroad: string): boolean {
+  return w.railroad === railroad || !!w.partners?.includes(railroad) || (!!w.paid && Object.hasOwn(w.paid, railroad));
+}
+
+/** What a road gives to buy an equal share of the city's union station, or to join the building of one. */
+export function stationSharePrice(state: RailGameState, city: string): number {
+  const hall = unionStationAt(state, city);
+  if (hall) {
+    const total = hall.members ? Object.values(hall.members).reduce((s, v) => s + v, 0) : workCost(state, hall.railroad, city, 'station');
+    return Math.round(total / (membersOf(hall).length + 1) / 1000) * 1000;
+  }
+  const w = stationOrderAt(state, city);
+  if (!w) return 0;
+  return Math.round(w.spent / (2 + (w.partners?.length ?? 0)) / 1000) * 1000;
+}
+
+/** Why a road can't take a share in the city's union station, or null when it can. */
+export function stationShareProblem(state: RailGameState, railroad: string, city: string): string | null {
+  const { network } = worldOf(state);
+  const rr = network.railroads.get(railroad);
+  const c = state.companies[railroad];
+  if (!rr || !c) return 'No such road.';
+  if (c.receivership > 0) return 'The road is in the hands of a receiver.';
+  if (!citiesServed(rr).includes(city)) return 'The road does not reach that city.';
+  const hall = unionStationAt(state, city);
+  const w = hall ? undefined : stationOrderAt(state, city);
+  if (!hall && !w) return 'No union station here to share.';
+  if (hall ? memberOf(hall, railroad) : buildingIt(w!, railroad)) return 'The road has its share already.';
+  if (facilitiesOf(state, railroad).some((f) => f.city === city && f.kind === 'station')) return 'The road has a station of its own here.';
+  if (w && (state.companies[w.railroad]?.receivership ?? 0) > 0) return 'The work stands still under a receiver.';
+  const price = stationSharePrice(state, city);
+  if (price > 0 && c.treasury < price) return `The treasury cannot meet ${coin(price)}.`;
+  return null;
+}
+
+/** Take a share in the city's union station, or join the roads building it. Mutates the state; the caller checks first. */
+export function shareStation(state: RailGameState, railroad: string, city: string, news: RailNews[]): void {
+  const { network } = worldOf(state);
+  const price = stationSharePrice(state, city);
+  const pay = (to: string, amount: number) => {
+    const c = state.companies[to];
+    if (!c || amount <= 0) return;
+    c.treasury += amount;
+    c.invested -= amount;
+  };
+  const buyer = state.companies[railroad]!;
+  buyer.treasury -= price;
+  buyer.invested += price;
+  const short = (id: string) => network.railroads.get(id)?.short ?? id;
+  const where = network.cities.get(city)?.name ?? city;
+  const hall = unionStationAt(state, city);
+  if (hall) {
+    const owners = membersOf(hall);
+    if (!hall.members) hall.members = { [hall.railroad]: workCost(state, hall.railroad, city, 'station') };
+    const total = Object.values(hall.members).reduce((s, v) => s + v, 0);
+    for (const m of owners) {
+      const part = total > 0 ? (price * (hall.members[m] ?? 0)) / total : price / owners.length;
+      hall.members[m] = (hall.members[m] ?? 0) - part;
+      pay(m, part);
+    }
+    hall.members[railroad] = price;
+    news.push({ kind: 'building', railroad, text: `The ${short(railroad)} buys a share of the union station at ${where} for ${coin(price)}, paid to the ${owners.map(short).join(' and the ')}.` });
+    return;
+  }
+  const w = stationOrderAt(state, city)!;
+  const paid = (w.paid ??= {});
+  const partnerPaid = Object.values(paid).reduce((s, v) => s + v, 0);
+  const builderPaid = Math.max(0, w.spent - partnerPaid);
+  const sum = builderPaid + partnerPaid;
+  if (price > 0) {
+    for (const [m, v] of Object.entries(paid)) {
+      const part = sum > 0 ? (price * v) / sum : 0;
+      paid[m] = v - part;
+      pay(m, part);
+    }
+    pay(w.railroad, sum > 0 ? (price * builderPaid) / sum : price);
+  }
+  paid[railroad] = price;
+  (w.partners ??= []).push(railroad);
+  news.push({ kind: 'building', railroad, text: `The ${short(railroad)} joins the ${short(w.railroad)} in building the union station at ${where}${price > 0 ? `, paying ${coin(price)} for its part of the work done` : ''}. The bills are split between the roads from now on.` });
+}
+
+/** When one road is merged into another, its shares in union stations pass to the buyer. Mutates the state. */
+export function moveStationShares(state: RailGameState, from: string, to: string): void {
+  for (const f of state.facilities ?? []) {
+    if (!f.members || !Object.hasOwn(f.members, from)) continue;
+    f.members[to] = (f.members[to] ?? 0) + f.members[from]!;
+    delete f.members[from];
+    if (Object.keys(f.members).length === 1) delete f.members;
+  }
+  for (const w of state.works ?? []) {
+    if (w.paid && Object.hasOwn(w.paid, from)) {
+      const v = w.paid[from]!;
+      delete w.paid[from];
+      if (w.railroad !== to) w.paid[to] = (w.paid[to] ?? 0) + v;
+    }
+    if (w.partners?.includes(from)) w.partners = [...new Set(w.partners.map((p) => (p === from ? to : p)))].filter((p) => p !== w.railroad);
+    if (w.paid && Object.hasOwn(w.paid, w.railroad)) delete w.paid[w.railroad];
+    if (w.partners && !w.partners.length) delete w.partners;
+  }
 }
 
 const CAP = 0.3;
@@ -199,7 +336,7 @@ export function worksUpkeep(state: RailGameState, network: Network, railroad: st
   let s = 0;
   for (const f of facilitiesOf(state, railroad)) {
     const c = network.cities.get(f.city);
-    if (c && WORKS[f.kind]) s += workUpkeep(state, f.kind, populationNow(state, c));
+    if (c && WORKS[f.kind]) s += workUpkeep(state, f.kind, populationNow(state, c)) * stakeIn(f, railroad);
   }
   return s / 12;
 }
@@ -235,8 +372,12 @@ export function workProblem(state: RailGameState, railroad: string, city: string
   if (!citiesServed(rr).includes(city)) return 'The road does not reach that city.';
   const site = siteProblem(c, kind, populationNow(state, c));
   if (site) return site;
-  const all = [...facilitiesOf(state, railroad), ...(state.works ?? []).filter((w) => w.railroad === railroad)];
-  if (all.some((f) => f.city === city && f.kind === kind)) return (state.works ?? []).some((w) => w.railroad === railroad && w.city === city && w.kind === kind) ? 'Already under way.' : 'Already built.';
+  const mine = (state.works ?? []).filter((w) => buildingIt(w, railroad));
+  const all = [...facilitiesOf(state, railroad), ...mine];
+  if (all.some((f) => f.city === city && f.kind === kind)) return mine.some((w) => w.city === city && w.kind === kind) ? 'Already under way.' : 'Already built.';
+  // One union station to a city. The other roads buy a share of it, or join the building.
+  if (kind === 'station' && unionStationAt(state, city)) return 'The city has its union station. Buy a share instead.';
+  if (kind === 'station' && stationOrderAt(state, city)) return 'Another road is building the union station here. Join it instead.';
   const max = WORKS[kind].max;
   if (max && all.filter((f) => f.kind === kind).length >= max) return `A road needs no more than ${max} of these.`;
   return null;
@@ -295,7 +436,18 @@ export function worksMonth(state: RailGameState, news: RailNews[], billing: Bill
     const terms = workTerms(w);
     const paper = !w.owner && (w.mix || (w.contractor && w.contractor !== 'local'));
     const { spend, carry } = billDue(w, Math.ceil(w.cost / workMonths(w.kind, w.contractor)), billing);
-    const cash = paper ? cashDue(terms, spend, state, w.railroad) : spend;
+    // Partners in a union station pay an equal part of each bill in cash. One that can't drops out and keeps the share it paid for.
+    for (const p of w.partners ?? []) {
+      const pc = state.companies[p];
+      const due = Math.floor(spend / (1 + w.partners!.length));
+      if (pc && pc.receivership === 0 && pc.treasury >= due) continue;
+      w.partners = w.partners!.filter((x) => x !== p);
+      news.push({ kind: 'building', railroad: p, text: `The ${network.railroads.get(p)?.short ?? p} can no longer pay its part of the union station at ${where} and leaves the rest to the ${rr.short}.` });
+    }
+    if (w.partners && !w.partners.length) delete w.partners;
+    const part = w.partners ? Math.floor(spend / (1 + w.partners.length)) : 0;
+    const own = spend - part * (w.partners?.length ?? 0);
+    const cash = paper ? cashDue(terms, own, state, w.railroad) : own;
     if (cash > 0 && cash - c.treasury > receivershipLimit(c) * CONTRACTOR_CREDIT) {
       if (!w.stalled) news.push({ kind: 'building', text: `Work stops on the ${rr.short}'s ${label} at ${where}. The builders want paying.` });
       w.stalled = true;
@@ -306,15 +458,23 @@ export function worksMonth(state: RailGameState, news: RailNews[], billing: Bill
       w.stalled = false;
       w.spent += spend;
       w.workCarry = carry;
-      if (paper) payContract(state, w.railroad, terms, spend, true, billing === 'month' ? undefined : w);
-      else {
-        c.treasury -= spend;
-        if (w.markup) takeMarginOn(state, w.railroad, w.markup, spend);
+      for (const p of w.partners ?? []) {
+        const pc = state.companies[p]!;
+        pc.treasury -= part;
+        pc.invested += part;
+        (w.paid ??= {})[p] = (w.paid[p] ?? 0) + part;
       }
-      c.invested += spend;
+      if (paper) payContract(state, w.railroad, terms, own, true, billing === 'month' ? undefined : w);
+      else {
+        c.treasury -= own;
+        if (w.markup) takeMarginOn(state, w.railroad, w.markup, own);
+      }
+      c.invested += own;
     }
     if (w.spent >= w.cost && opensNow(billing)) {
-      (state.facilities ??= []).push({ railroad: w.railroad, city: w.city, kind: w.kind });
+      const paid = Object.entries(w.paid ?? {});
+      const members = paid.length ? { [w.railroad]: Math.max(0, w.spent - paid.reduce((s, [, v]) => s + v, 0)), ...Object.fromEntries(paid) } : undefined;
+      (state.facilities ??= []).push({ railroad: w.railroad, city: w.city, kind: w.kind, ...(members ? { members } : {}) });
       news.push({ kind: 'building', text: `The ${rr.short} opens its ${label} at ${where}.` });
     } else keep.push(w);
   }
@@ -324,11 +484,34 @@ export function worksMonth(state: RailGameState, news: RailNews[], billing: Bill
 /** How often a rival management with money to spare orders a work, a month. */
 const RIVAL_WORK_CHANCE = 0.03;
 
-/** Rival managements put up stations, yards and elevators of their own. Mutates the state. */
+/** How often a rival management looks to share a union station in a city it reaches, a month. */
+const RIVAL_SHARE_CHANCE = 0.08;
+
+/** A rival road takes a share of a union station that would pay it back in time. Mutates the state. */
+function rivalShares(state: RailGameState, rng: Rng, news: RailNews[], id: string, rr: Railroad): void {
+  if (rng.next() > RIVAL_SHARE_CHANCE) return;
+  const c = state.companies[id]!;
+  for (const city of citiesServed(rr)) {
+    if (!unionStationAt(state, city) && !stationOrderAt(state, city)) continue;
+    if (stationShareProblem(state, id, city)) continue;
+    const price = stationSharePrice(state, city);
+    const w = unionStationAt(state, city) ? undefined : stationOrderAt(state, city);
+    // What it will pay in all, the bills still to come included, against what the station brings it.
+    const left = w ? (w.cost - w.spent) / (2 + (w.partners?.length ?? 0)) : 0;
+    const gain = worksGain(state, id, city, 'station');
+    if (gain <= 0 || (price + left) > gain * WORKS.station.payback * 1.2 || c.treasury < (price + left) * 1.5) continue;
+    shareStation(state, id, city, news);
+    return;
+  }
+}
+
+/** Rival managements put up stations, yards and elevators of their own, and take shares in union stations. Mutates the state. */
 export function rivalWorks(state: RailGameState, rng: Rng, news: RailNews[]): void {
   const { network } = worldOf(state);
   for (const [id, c] of Object.entries(state.companies)) {
     if (c.controller === 'player' || c.receivership > 0) continue;
+    const road = network.railroads.get(id);
+    if (road && (state.facilities?.some((f) => f.kind === 'station') || state.works?.some((w) => w.kind === 'station'))) rivalShares(state, rng, news, id, road);
     if ((state.works ?? []).some((w) => w.railroad === id)) continue;
     if (rng.next() > RIVAL_WORK_CHANCE) continue;
     const rr = network.railroads.get(id);
@@ -340,5 +523,8 @@ export function rivalWorks(state: RailGameState, rng: Rng, news: RailNews[]): vo
     if (c.treasury < workCost(state, id, city, kind) * 2) continue;
     orderWork(state, id, city, kind, news);
     state.works!.at(-1)!.owner = c.controller;
+    if (kind === 'station' && [...network.railroads.values()].some((r) => state.companies[r.id]?.controller === PLAYER && citiesServed(r).includes(city))) {
+      news.push({ kind: 'building', text: `The ${rr.short} asks the other roads at ${network.cities.get(city)!.name} to share the cost of its union station.` });
+    }
   }
 }

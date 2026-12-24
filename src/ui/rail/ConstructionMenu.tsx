@@ -6,7 +6,7 @@ import { citiesServed, routeMiles, type Network } from '../../sim/rail/network';
 import { controlledBy, PLAYER } from '../../sim/rail/control';
 import { isSouth } from '../../sim/rail/era';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
-import { facilitiesOf, siteProblem, WORK_KINDS, WORKS, workCost, worksGain, workProblem } from '../../sim/rail/works';
+import { facilitiesOf, membersOf, siteProblem, stakeIn, stationOrderAt, stationSharePrice, stationShareProblem, unionStationAt, WORK_KINDS, WORKS, workCost, worksGain, workProblem } from '../../sim/rail/works';
 import { formatDollars, formatDollarsCompact } from '../format';
 import { SHELL_MARKUPS, type ContractTerms } from '../../sim/rail/building';
 import { shellActive } from '../../sim/rail/shell';
@@ -244,14 +244,34 @@ function WorksDesk({ network, game, railroad, act, markup, city, setCity }: { ne
         <ul className="plain work-list">
           {WORK_KINDS.filter((k) => !siteProblem(network.cities.get(here)!, k, populationNow(game, network.cities.get(here)!))).map((k) => {
             const problem = workProblem(game, railroad, here, k);
-            const done = built.some((f) => f.city === here && f.kind === k);
-            const going = under.find((w) => w.city === here && w.kind === k);
+            const doneAt = built.find((f) => f.city === here && f.kind === k);
+            const done = !!doneAt;
+            const going = under.find((w) => w.city === here && w.kind === k) ?? (game.works ?? []).find((w) => w.city === here && w.kind === k && w.partners?.includes(railroad));
             const gain = worksGain(game, railroad, here, k);
+            const others = (ids: string[]) => ids.filter((r) => r !== railroad).map((r) => `the ${network.railroads.get(r)?.short ?? r}`).join(' and ');
+            const sharedWith = doneAt?.members ? others(membersOf(doneAt)) : going?.partners?.length || (going && going.railroad !== railroad) ? others([going.railroad, ...(going.partners ?? [])]) : '';
+            // A union station another road built or is building, that this road can share.
+            const hall = k === 'station' && !done && !going ? unionStationAt(game, here) : undefined;
+            const order = k === 'station' && !done && !going && !hall ? stationOrderAt(game, here) : undefined;
+            const shareProblem = hall || order ? stationShareProblem(game, railroad, here) : null;
+            const price = hall || order ? stationSharePrice(game, here) : 0;
+            const builder = hall ?? order;
+            const owners = hall ? others(membersOf(hall)) : order ? others([order.railroad, ...(order.partners ?? [])]) : '';
             return (
               <li key={k}>
-                <div><strong>{WORKS[k].label}</strong>{done && <span className="quiet small"> · built</span>}{going && <span className="quiet small"> · under way</span>}</div>
+                <div><strong>{WORKS[k].label}</strong>{done && <span className="quiet small"> · built{doneAt?.members ? `, a ${Math.round(stakeIn(doneAt, railroad) * 100)}% share` : ''}</span>}{going && <span className="quiet small"> · under way</span>}{sharedWith && <span className="quiet small"> · shared with {sharedWith}</span>}</div>
                 <p className="quiet small">{WORKS[k].blurb}</p>
-                {!done && !going && (
+                {builder && (
+                  <div className="pool-actions">
+                    <IconButton icon="shovel" disabled={!!shareProblem} label={hall ? 'Buy a share of the union station' : 'Join the building of the union station'} text={hall ? `Buy In, ${formatDollars(price)}` : `Join, ${formatDollars(price)}`}
+                      tip={shareProblem ?? (hall
+                        ? `Pay ${formatDollars(price)} to ${owners} for an equal share. Your road then uses the station and pays its part of the upkeep`
+                        : `Pay ${formatDollars(price)} for your part of the work done so far, then an equal part of every bill until it opens`)}
+                      onClick={() => act({ type: 'shareStation', railroad, city: here })} />
+                    <span className="quiet small">{shareProblem ?? `${hall ? 'built' : 'being built'} by ${owners}${gain > 0 ? `, worth about ${formatDollars(Math.round(gain / 1000) * 1000)} a year` : ''}`}</span>
+                  </div>
+                )}
+                {!done && !going && !builder && (
                   <div className="pool-actions">
                     <IconButton icon="shovel" disabled={!!problem} label={`Build the ${WORKS[k].label.toLowerCase()}`} text={formatDollars(Math.round(workCost(game, railroad, here, k) * factor))}
                       tip={problem ?? `Build it for ${formatDollars(Math.round(workCost(game, railroad, here, k) * factor))}, ${WORKS[k].months} months, paid from the treasury`}

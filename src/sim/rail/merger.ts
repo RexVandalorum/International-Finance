@@ -5,6 +5,7 @@ import { BOND_COMMISSION } from './building';
 import { bondTerms, canManage, moveBasis, plantOf, worldOf, type RailGameState, type RailNews } from './railGame';
 import { payOut } from './shell';
 import { coin } from './money';
+import { moveStationShares } from './works';
 import type { TechPart } from './technology';
 
 // One of your roads buys another of yours outright. The buyer pays the
@@ -275,6 +276,7 @@ export function absorb(state: RailGameState, buyer: string, target: string, paym
   move(state.upgrades);
   move(state.works);
   move(state.facilities);
+  moveStationShares(state, target, buyer);
   move(state.projects);
   move(state.regauges);
   if (state.charters?.[target]) {

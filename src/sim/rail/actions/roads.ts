@@ -22,7 +22,7 @@ import {
 
   ,
 } from '../shell';
-import { orderWork, workProblem } from '../works';
+import { orderWork, shareStation, stationShareProblem, workProblem } from '../works';
 import { askFor, deferAsk, fundAsk } from '../worksOfficer';
 import { orderRegauge, regaugeProblem } from '../gauge';
 import { coalRateProblem, haulsAtPfennig, setCoalRate } from '../coalRate';
@@ -188,6 +188,12 @@ export function roadsStep(state: RailGameState, action: RailAction): RailGameSta
       if (action.markup !== undefined && (!shellActive(state) || !(action.markup in SHELL_MARKUPS))) return state;
       const next = structuredClone(state);
       orderWork(next, action.railroad, action.city, action.kind, next.news, action.markup);
+      return next;
+    }
+    case 'shareStation': {
+      if (!canManage(state, action.railroad) || stationShareProblem(state, action.railroad, action.city)) return state;
+      const next = structuredClone(state);
+      shareStation(next, action.railroad, action.city, next.news);
       return next;
     }
     case 'regauge': {

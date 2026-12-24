@@ -113,8 +113,10 @@ export function validAction(action: RailAction): boolean {
     case 'shellHire': return count(action.pick);
     case 'sellVessel': return count(action.id) && count(action.vessel);
     case 'backRace': case 'payJudgment': case 'refuseJudgment': return count(action.index);
-    case 'endRebate': case 'endScheme': case 'decideClaim': case 'favour': case 'fireCorpOfficer': case 'corpBoardHire': case 'worksLevers': case 'expandWorks': case 'sellWorks': case 'orderVessel': case 'lineCalls': case 'lineLevers': case 'sellLine': case 'buyRivalWorks': case 'cancelWork': case 'cancelCrossing': case 'answerMergerOffer':
+    case 'endRebate': case 'endScheme': case 'decideClaim': case 'favour': case 'fireCorpOfficer': case 'corpBoardHire': case 'worksLevers': case 'expandWorks': case 'sellWorks': case 'orderVessel': case 'lineCalls': case 'lineLevers': case 'sellLine': case 'buyRivalWorks': case 'answerMergerOffer':
       return count(action.id);
+    // Works and crossings under way carry string ids.
+    case 'cancelWork': case 'cancelCrossing': return typeof action.id === 'string';
     default: return true;
   }
 }
