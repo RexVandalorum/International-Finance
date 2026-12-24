@@ -1,5 +1,4 @@
 import { routeMiles } from './network';
-import { CONGRESS } from './politics';
 import { isGateway, isMania, isPacific, isSouth, onEra, refill, isGermany, stageOf } from './era';
 import { SOUTH_FACTS } from './south';
 import { WEST_FACTS } from './west';
@@ -53,7 +52,7 @@ export const STATE_FACTS: Record<string, StateFacts> = {
   Kentucky: { people: [1156, 1321, 1649], foreign: 5, towns: 15, trades: 'Tobacco, hemp, whiskey, horses and hogs', lean: -0.4 },
   Wisconsin: { people: [776, 1055, 1315], foreign: 35, towns: 20, trades: 'Wheat, lumber, lead and dairying', lean: 0.15 },
   Canada: { people: [2508, 2813, 3286], foreign: 17, towns: 19, trades: 'Timber, wheat, shipping on the St. Lawrence and the lakes', lean: 0 },
-  [CONGRESS]: { people: [31443, 38558, 50156], foreign: 14, towns: 26, trades: 'The whole country', lean: 0.1 },
+  Congress: { people: [31443, 38558, 50156], foreign: 14, towns: 26, trades: 'The whole country', lean: 0.1 },
 };
 
 const AMERICA = { ...STATE_FACTS };
@@ -67,7 +66,7 @@ const BRITAIN: Record<string, StateFacts> = {
 };
 
 /** The West: the western states and territories, the three old states on the river, and the country at large. */
-const WEST: Record<string, StateFacts> = { Illinois: AMERICA.Illinois!, Wisconsin: AMERICA.Wisconsin!, Missouri: AMERICA.Missouri!, ...WEST_FACTS, [CONGRESS]: AMERICA[CONGRESS]! };
+const WEST: Record<string, StateFacts> = { Illinois: AMERICA.Illinois!, Wisconsin: AMERICA.Wisconsin!, Missouri: AMERICA.Missouri!, ...WEST_FACTS, Congress: AMERICA.Congress! };
 
 const GATEWAY: Record<string, StateFacts> = { ...AMERICA, Iowa: WEST_FACTS.Iowa! };
 
