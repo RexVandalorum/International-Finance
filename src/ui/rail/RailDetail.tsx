@@ -68,7 +68,7 @@ interface Props {
 }
 
 const SOURCE_LABEL: Record<RevenueSource, string> = { ...FREIGHT_LABEL, local: 'Local traffic' };
-const SOURCES: RevenueSource[] = ['passengers', 'grain', 'livestock', 'coal', 'merchandise', 'local'];
+const SOURCES: RevenueSource[] = ['passengers', 'grain', 'livestock', 'coal', 'iron', 'merchandise', 'local'];
 
 /** The side panel for whatever is picked on the map. */
 export function RailDetail({ network, game, selection, onSelect, act, onBuild, requestedTab }: Props) {
@@ -379,7 +379,7 @@ function PropertyTiles({ game, network, railroad }: { game: RailGameState; netwo
 
 /** Where the year's money came from, by kind of traffic. */
 function MoneyMix({ company: c }: { company: CompanyState }) {
-  const mix = SOURCES.map((k) => ({ k, v: c.results.slice(-12).reduce((s, r) => s + r.revenue[k], 0) }));
+  const mix = SOURCES.map((k) => ({ k, v: c.results.slice(-12).reduce((s, r) => s + (r.revenue[k] ?? 0), 0) }));
   const mixTotal = mix.reduce((s, m) => s + m.v, 0) || 1;
   return (
     <>
@@ -397,14 +397,14 @@ function MoneyMix({ company: c }: { company: CompanyState }) {
   );
 }
 
-/** On maps with regional markets: the grain and coal shippers offered the road last month, and what it could carry. */
+/** On maps with regional markets: the grain, coal and iron shippers offered the road last month, and what it could carry. */
 function CarsWanted({ company: c }: { company: CompanyState }) {
-  const rows = (['grain', 'coal'] as const).flatMap((f) => (c.bulk?.[f] && c.bulk[f]!.some((t) => t > 0) ? [{ f, tons: c.bulk[f]! }] : []));
+  const rows = (['grain', 'coal', 'iron'] as const).flatMap((f) => (c.bulk?.[f] && c.bulk[f]!.some((t) => t > 0) ? [{ f, tons: c.bulk[f]! }] : []));
   if (!rows.length) return null;
   const n = (t: number) => (t > 0 ? Math.round(t).toLocaleString('en-US') : '—');
   return (
     <>
-      <h3>Grain and Coal, Last Month<Help topic="carsWanted" /></h3>
+      <h3>Grain, Coal and Iron, Last Month<Help topic="carsWanted" /></h3>
       <table className="sheet cars-wanted">
         <thead>
           <tr>

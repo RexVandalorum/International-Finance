@@ -1,4 +1,4 @@
-import { buildPrice } from './prices';
+import { trackPrice } from './railPrice';
 import { bondOffer, CHARTER_COST, CHARTER_MONTHS, MAX_SURVEY_MILES, survey, surveyProblem } from './building';
 import { chartersNeeded } from './charters';
 import { BOARD, PLAYER } from './control';
@@ -518,7 +518,7 @@ export function foundForBill(state: RailGameState, baron: Baron, from: string, t
   const b = network.cities.get(to);
   if (!a || !b) return null;
   const route = routeBetween([...network.cities.values()].filter((c) => !c.edge), a, b);
-  const legs = route.slice(1).map((c, i) => survey(network, route[i]!, c, undefined, state.year, buildPrice(state)));
+  const legs = route.slice(1).map((c, i) => survey(network, route[i]!, c, undefined, state.year, trackPrice(state)));
   if (legs.some((s) => !s || s.barred || s.miles > MAX_SURVEY_MILES)) return null;
   const total = legs.reduce((sum, s) => sum + s!.cost, 0);
   const capital = Math.max(300_000, Math.round((total * 0.5) / 100_000) * 100_000);
@@ -601,7 +601,7 @@ function promote(state: RailGameState, pack: FeverPack, news: RailNews[]): void 
   const name = forms[Math.floor(luck(state, 'name') * forms.length)] ?? `${from.name} and ${to.name} Railroad No. ${state.nextId}`;
 
   // The whole line, in round figures: what it says it will raise, and what it actually has.
-  const legs = route.slice(1).map((c, i) => survey(network, route[i]!, c, undefined, state.year, buildPrice(state))?.cost ?? 0);
+  const legs = route.slice(1).map((c, i) => survey(network, route[i]!, c, undefined, state.year, trackPrice(state))?.cost ?? 0);
   const total = legs.reduce((s, x) => s + x, 0);
   const capital = Math.max(200_000, Math.round((total * (0.35 + 0.4 * luck(state, 'capital'))) / 50_000) * 50_000);
   const paid = Math.round((capital * (0.1 + 0.2 * luck(state, 'paid'))) / 1000) * 1000;

@@ -13,7 +13,7 @@ import { applyBillMove, billMoveProblem, type BillTrack, type FederalMove } from
 import type { Rng } from '../rng';
 import { hired, reachIn } from './lobbyist';
 import { coin } from './money';
-import { buildPrice } from './prices';
+import { trackPrice } from './railPrice';
 import { canManage, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
 
 // Railroad Fever's route bonus bills. The Indiana legislature has passed five
@@ -132,7 +132,7 @@ export function routeBillTitle(state: RailGameState, bill: RouteBill): string {
 
 /** What the state would lend on this bill now: 60% of a direct line's cost, to the thousand. */
 export function routeBonus(state: RailGameState, bill: RouteBill): number {
-  const s = survey(worldOf(state).network, bill.from, bill.to, { ...DEFAULT_SPEC, stops: 'direct' }, state.year, buildPrice(state));
+  const s = survey(worldOf(state).network, bill.from, bill.to, { ...DEFAULT_SPEC, stops: 'direct' }, state.year, trackPrice(state));
   return s ? Math.round((s.cost * ROUTE_BONUS_SHARE) / 1000) * 1000 : 0;
 }
 

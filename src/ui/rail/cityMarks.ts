@@ -75,7 +75,7 @@ const RAW_WORKS = new Set(['oil', 'lumber', 'salt', 'resort']);
 
 function freight(c: City): number {
   const s = c.ships ?? {};
-  return (s.merchandise ?? 0) + (s.coal ?? 0) + (s.grain ?? 0) + (s.livestock ?? 0);
+  return (s.merchandise ?? 0) + (s.coal ?? 0) + (s.iron ?? 0) + (s.grain ?? 0) + (s.livestock ?? 0);
 }
 
 export function isManufacturing(c: City, scale: number): boolean {

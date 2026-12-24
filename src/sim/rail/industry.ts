@@ -13,6 +13,8 @@ import { PLAYER } from './control';
 import type { RailGameState, RailNews, World } from './railGame';
 import type { Find } from './resources';
 import { siteCost, type SiteCost } from './worksSite';
+import { ironFreight, worksMarkets, type Good, type WorksMarkets } from './regionMarkets';
+import { railIndex } from './railPrice';
 import { corpAccidentFactor, corpClaimFactor, corpCostFactor, corpMoraleShift, corpOfficeCost, corpSalesFactor, corpStaffSaving, type CorpPost } from './corpOfficers';
 import type { Executive } from './executives';
 
@@ -25,7 +27,10 @@ import type { Executive } from './executives';
 // reaches sells only what the wagons and, in open season, the boats can take.
 // Mills and refineries buy their stuff from the nearest town that has it, at
 // its price there and the freight on top. Prices follow the times, iron most
-// of all, flour hardly at all.
+// of all, flour hardly at all. On maps with regional markets grain, coal and
+// pig iron fetch what they fetch in the town they are sold in, and a mill pays
+// what they cost where it buys them. Flour and whiskey follow the grain of the
+// town they are sold in, and rails the country's iron.
 //
 // The owner has a few levers: how hard to run it, what to pay the hands, and
 // whether its freight goes the cheapest way or over his own roads first.
@@ -866,8 +871,8 @@ export interface WorksPlan {
   byRail: number;
   byWater: number;
   local: number;
-  /** Where its product goes, by town, with the average charge a ton. */
-  markets: { to: string; share: number; charge: number }[];
+  /** Where its product goes, by town, with the average charge a ton and what a ton fetches there. */
+  markets: { to: string; share: number; charge: number; price: number }[];
   /** Where its stuff comes from: a town's market, or a works of yours. */
   suppliers: { label: string; city: string; charge: number; works?: number; tons?: number; price?: number }[];
   /** Sold to your own works this month. */
@@ -911,9 +916,25 @@ export interface PlanContext {
   captiveOut?: Map<number, { works: number; label: string; tons: number; revenue: number }[]>;
   /** A town's people now, when the game keeps its growth; its people at the opening when missing. */
   people?: (city: string) => number;
+  /** On maps with regional markets, what grain, coal and iron fetch in each town, and what they usually do for an estimate. */
+  goods?: WorksMarkets;
+  usualGoods?: WorksMarkets;
+  /** What rails cost against the usual, where they follow the price of iron. */
+  rails?: number;
   /** The share of the month the boats run, 0 to 1. By the fixed season when missing. */
   water?: number;
 }
+
+/** What each works makes that the regional markets trade, and how much of its stuff's price shows in the price of the rest. */
+const GOOD_OF: Partial<Record<WorksKind, Good>> = { farm: 'grain', colliery: 'coal', furnace: 'iron' };
+const GRAIN_IN: Partial<Record<WorksKind, number>> = { flourmill: 0.7, distillery: 0.4 };
+const INPUT_GOOD: Record<string, Good> = { Grain: 'grain', Coal: 'coal', 'Pig iron': 'iron' };
+
+/** The freight a works' product goes by: iron as itself where the map trades it. */
+export function worksFreight(kind: WorksKind, scenarioId: string): Freight {
+  return kind === 'furnace' || kind === 'rollingmill' ? ironFreight(scenarioId) : WORKS_SPECS[kind].freight;
+}
+const inputFreight = (input: InputSpec, scenarioId: string): Freight => (input.label === 'Pig iron' ? ironFreight(scenarioId) : input.freight);
 
 /** The month counted from the year nought, for terms and due dates. */
 export const monthIndex = (year: number, month: number) => year * 12 + month - 1;
@@ -933,15 +954,29 @@ export function planContext(state: RailGameState, world: Pick<World, 'network'>)
       return c ? c.population * (state.cityGrowth?.index[id] ?? 1) : 0;
     },
   };
+  const goods = worksMarkets(state, world.network);
+  if (goods) Object.assign(ctx, { goods, usualGoods: worksMarkets(state, world.network, true), rails: railIndex(state) });
   integrate(ctx, worksOf(state));
   return ctx;
 }
 
-/** The price a ton of a works' product fetches now. */
-export function marketPrice(ctx: Pick<PlanContext, 'economy' | 'costLevel' | 'year' | 'scenarioId' | 'others'>, kind: WorksKind, scale = 0): number {
+/** What sets a works' prices. */
+type PriceContext = Pick<PlanContext, 'economy' | 'costLevel' | 'year' | 'scenarioId' | 'goods' | 'rails'>;
+
+/**
+ * The price a ton of a works' product fetches now, in a town where one is
+ * given. Grain, coal and pig iron fetch the regional market's price there,
+ * which has the works' own output in it already, so there is no glut besides.
+ */
+export function marketPrice(ctx: PriceContext & Pick<PlanContext, 'others'>, kind: WorksKind, scale = 0, city?: string): number {
   const s = WORKS_SPECS[kind];
+  const good = GOOD_OF[kind];
+  if (ctx.goods && good && city) return ctx.goods.price(good, city);
   const glut = Math.max(0, (ctx.others[kind] ?? 0) - scale);
-  return s.price * ctx.costLevel * priceFactor(kind, ctx.year, ctx.scenarioId) * Math.max(0.2, 1 + s.swing * (ctx.economy - 1)) * Math.max(0.7, 1 - GLUT * glut);
+  // Rails follow the iron market, which has the times in it.
+  const times = kind === 'rollingmill' && ctx.rails !== undefined ? ctx.rails : Math.max(0.2, 1 + s.swing * (ctx.economy - 1));
+  const grain = ctx.goods && city && GRAIN_IN[kind] ? 1 + GRAIN_IN[kind] * (ctx.goods.against('grain', city) - 1) : 1;
+  return s.price * ctx.costLevel * priceFactor(kind, ctx.year, ctx.scenarioId) * times * grain * Math.max(0.7, 1 - GLUT * glut);
 }
 
 /**
@@ -952,12 +987,17 @@ export function marketPrice(ctx: Pick<PlanContext, 'economy' | 'costLevel' | 'ye
  */
 export const CONTRACT_BASIS: Partial<Record<WorksKind, number>> = { colliery: 0.8, quarry: 0.8, sawmill: 0.85, rollingmill: 0.95 };
 
-export function contractMarket(ctx: Pick<PlanContext, 'economy' | 'costLevel' | 'year' | 'scenarioId'>, kind: WorksKind): number {
+export function contractMarket(ctx: PriceContext, kind: WorksKind): number {
   return marketPrice({ ...ctx, others: {} }, kind) * (CONTRACT_BASIS[kind] ?? 1);
 }
 
-/** What a ton of a works' stuff costs in the market now. */
-function inputPrice(ctx: Pick<PlanContext, 'economy' | 'costLevel'>, input: InputSpec): number {
+/** What a ton of rails fetches at the mills now. */
+export const railsPrice = (state: RailGameState): number => marketPrice({ economy: state.economy, costLevel: state.costLevel, year: state.year, scenarioId: state.scenarioId, others: {}, rails: railIndex(state) }, 'rollingmill');
+
+/** What a ton of a works' stuff costs now in the town it is bought in. A mill buys at the pit, the furnace or the farm, for less than the city price. */
+function inputPrice(ctx: Pick<PlanContext, 'economy' | 'costLevel' | 'goods'>, input: InputSpec, city: string): number {
+  const good = INPUT_GOOD[input.label];
+  if (ctx.goods && good) return input.price * ctx.costLevel * ctx.goods.against(good, city);
   return input.price * ctx.costLevel * Math.max(0.5, 1 + 0.5 * (ctx.economy - 1));
 }
 
@@ -1045,17 +1085,18 @@ function integrate(ctx: PlanContext, list: Works[]): void {
     for (const input of WORKS_SPECS[w.kind].inputs ?? []) {
       if (!input.own?.length) continue;
       let need = made * input.per;
-      const price = inputPrice(ctx, input);
-      const landed = (routes: Route[]) => price + (routes.length ? routeShares(ctx.network, routes, input.freight, ctx.rates, w.shipping, ctx.mine).reduce((t, o) => t + o.share * chargePerTon(ctx.network, o.route, input.freight, ctx.rates), 0) : 0);
+      const f = inputFreight(input, ctx.scenarioId);
+      const landed = (from: string, routes: Route[]) => inputPrice(ctx, input, from) + (routes.length ? routeShares(ctx.network, routes, f, ctx.rates, w.shipping, ctx.mine).reduce((t, o) => t + o.share * chargePerTon(ctx.network, o.route, f, ctx.rates), 0) : 0);
       const seller = supplierFor(ctx.network, w.city, input);
-      const marketFreight = seller ? landed(seller.routes) - price : Infinity;
+      const price = seller ? inputPrice(ctx, input, seller.city) : 0;
+      const marketFreight = seller ? landed(seller.city, seller.routes) - price : Infinity;
       const market = seller && marketFreight <= input.price * ctx.costLevel * INPUT_CEILING ? price + marketFreight : Infinity;
       const limit = market * SUPPLY_MARGIN[w.supply ?? 'cheapest'];
       const sources = list
         .filter((x) => x.id !== w.id && input.own!.includes(x.kind) && (spare.get(x.id) ?? 0) > 0)
         .map((x) => ({ x, link: linkBetween(ctx.network, x.city, w.city) }))
         .filter((c): c is { x: Works; link: { miles: number; routes: Route[] } } => !!c.link)
-        .map((c) => ({ ...c, cost: landed(c.link.routes) }))
+        .map((c) => ({ ...c, cost: landed(c.x.city, c.link.routes) }))
         .filter((c) => c.cost <= limit + 1e-9)
         .sort((a, b) => a.cost - b.cost);
       for (const { x, link } of sources) {
@@ -1064,6 +1105,7 @@ function integrate(ctx: PlanContext, list: Works[]): void {
         spare.set(x.id, spare.get(x.id)! - tons);
         need -= tons;
         const into = ctx.captiveIn.get(w.id) ?? [];
+        const price = inputPrice(ctx, input, x.city);
         into.push({ from: x.id, city: x.city, label: input.label, tons, price, routes: link.routes });
         ctx.captiveIn.set(w.id, into);
         const out = ctx.captiveOut.get(x.id) ?? [];
@@ -1107,7 +1149,8 @@ export function planWorks(ctx: PlanContext, w: PlanWorks): WorksPlan {
   const scale = SIZES[w.size]!.scale;
   const lever = OUTPUT_LEVELS[w.output];
   const pay = WAGE_LEVELS[w.wages];
-  const price = marketPrice(ctx, w.kind, scale);
+  const price = marketPrice(ctx, w.kind, scale, w.city);
+  const freight = worksFreight(w.kind, ctx.scenarioId);
   const now = monthIndex(ctx.year, ctx.month);
   const plan: WorksPlan = {
     capacity: 0, tons: 0, revenue: 0, freight: 0, inputs: 0, wages: 0, upkeep: (w.invested * UPKEEP * SAFETY_RULES[w.safety ?? 'ordinary'].upkeep) / 12,
@@ -1166,8 +1209,9 @@ export function planWorks(ctx: PlanContext, w: PlanWorks): WorksPlan {
   for (const input of s.inputs ?? []) {
     const own = captiveIn.filter((c) => c.label === input.label);
     const supplier = supplierFor(network, w.city, input);
-    const options = supplier?.routes.length ? routeShares(network, supplier.routes, input.freight, ctx.rates, w.shipping, ctx.mine) : [];
-    const charge = options.reduce((t, o) => t + o.share * chargePerTon(network, o.route, input.freight, ctx.rates), 0);
+    const by = inputFreight(input, ctx.scenarioId);
+    const options = supplier?.routes.length ? routeShares(network, supplier.routes, by, ctx.rates, w.shipping, ctx.mine) : [];
+    const charge = options.reduce((t, o) => t + o.share * chargePerTon(network, o.route, by, ctx.rates), 0);
     const tooDear = !!supplier && charge > input.price * ctx.costLevel * INPUT_CEILING;
     if (!supplier || tooDear) {
       if (own.length) {
@@ -1190,8 +1234,8 @@ export function planWorks(ctx: PlanContext, w: PlanWorks): WorksPlan {
     const tons = Math.min(want, left);
     left -= tons;
     const link = roadLink(network, w.city, c.railroad);
-    const options = link?.routes.length ? routeShares(network, link.routes, s.freight, ctx.rates, w.shipping, ctx.mine) : [];
-    const charge = options.reduce((t, o) => t + o.share * chargePerTon(network, o.route, s.freight, ctx.rates), 0);
+    const options = link?.routes.length ? routeShares(network, link.routes, freight, ctx.rates, w.shipping, ctx.mine) : [];
+    const charge = options.reduce((t, o) => t + o.share * chargePerTon(network, o.route, freight, ctx.rates), 0);
     const short = want - tons;
     const forfeit = short * forfeitPerTon(c.price, coverPrice);
     plan.forfeits += forfeit;
@@ -1199,8 +1243,8 @@ export function planWorks(ctx: PlanContext, w: PlanWorks): WorksPlan {
     plan.freight += tons * charge;
     plan.tons += tons;
     if (options.length && tons > 0) {
-      payCarriers(plan, ctx, options, tons, s.freight);
-      plan.shipments.push({ from: w.city, to: link!.to, freight: s.freight, volume: tons, options });
+      payCarriers(plan, ctx, options, tons, freight);
+      plan.shipments.push({ from: w.city, to: link!.to, freight: freight, volume: tons, options });
     }
     plan.contracts.push({ id: c.id, railroad: c.railroad, tons, short, revenue: tons * c.price, charge, forfeit });
   }
@@ -1219,20 +1263,21 @@ export function planWorks(ctx: PlanContext, w: PlanWorks): WorksPlan {
   // A ranch with no railroad drives its herds to the nearest railhead within reach.
   const head = railhead(network, w.city, s.drive);
   const driveCost = head && head.miles > 0 ? head.miles * DRIVE_COST * ctx.costLevel : 0;
-  const markets: { m: Market; options: RouteOption[]; charge: number; weight: number }[] = [];
+  const markets: { m: Market; options: RouteOption[]; charge: number; weight: number; at: number }[] = [];
   if (head) {
-    for (const m of marketsFor(network, head.city, s.freight)) {
-      const options = routeShares(network, m.routes, s.freight, ctx.rates, w.shipping, ctx.mine);
-      const charge = options.reduce((t, o) => t + o.share * chargePerTon(network, o.route, s.freight, ctx.rates), 0) + driveCost;
+    for (const m of marketsFor(network, head.city, freight)) {
+      const options = routeShares(network, m.routes, freight, ctx.rates, w.shipping, ctx.mine);
+      const charge = options.reduce((t, o) => t + o.share * chargePerTon(network, o.route, freight, ctx.rates), 0) + driveCost;
       // Freight that eats most of the price is not worth sending: the works sells nearer home.
-      const netback = price - charge;
-      if (netback < price * (1 - FREIGHT_CEILING)) continue;
-      markets.push({ m, options, charge, weight: m.weight * netback });
+      const at = ctx.goods ? marketPrice(ctx, w.kind, scale, m.to) : price;
+      const netback = at - charge;
+      if (netback < at * (1 - FREIGHT_CEILING)) continue;
+      markets.push({ m, options, charge, weight: m.weight * netback, at });
     }
     const total = markets.reduce((t, x) => t + x.weight, 0);
     for (const x of markets) x.weight /= total;
   }
-  const water = (!!city.water || !!city.port) && open ? WATER_SHARE[s.freight] : 0;
+  const water = (!!city.water || !!city.port) && open ? WATER_SHARE[freight] : 0;
   const localShare = Math.min(LOCAL_MAX, LOCAL_SALES + (LOCAL_PER_100K * people) / 100_000);
   const railShare = markets.length ? (1 - localShare) * (1 - water) : 0;
   const waterShare = (1 - localShare) * water;
@@ -1247,42 +1292,46 @@ export function planWorks(ctx: PlanContext, w: PlanWorks): WorksPlan {
     plan.idle = s.wagon ? `${why}, so the stage and the wagons carry it, at a price.` : water ? `${why}, so it sells what the town and the boats can take.` : `${why}, so it sells only what the town and the wagons can take.`;
   }
 
-  plan.revenue += free * localShare * price * LOCAL_PRICE + free * wagonShare * price * (1 - WAGON_COST) + (plan.byWater + plan.byRail) * price;
+  // The boats go to the same cities as the cars.
+  const away = ctx.goods && markets.length ? markets.reduce((t, x) => t + x.weight * x.at, 0) : price;
+  plan.revenue += free * localShare * price * LOCAL_PRICE + free * wagonShare * price * (1 - WAGON_COST) + (plan.byWater + plan.byRail) * away;
+  if (away !== price && sold > 0) plan.price = (plan.local * price + (plan.byWater + plan.byRail) * away) / sold;
   // Water carriage, charged on a notional haul.
-  const waterCharge = (WATER_HAUL * BASE_RATE[s.freight] * WATER_RATE) / 100;
+  const waterCharge = (WATER_HAUL * BASE_RATE[freight] * WATER_RATE) / 100;
   plan.freight += plan.byWater * waterCharge;
-  for (const { m, options, charge, weight } of markets) {
+  for (const { m, options, charge, weight, at } of markets) {
     const v = plan.byRail * weight;
-    payCarriers(plan, ctx, options, v, s.freight);
+    payCarriers(plan, ctx, options, v, freight);
     plan.freight += v * charge;
-    plan.markets.push({ to: m.to, share: weight, charge });
-    if (v > 0) plan.shipments.push({ from: head!.city, to: m.to, freight: s.freight, volume: v, options });
+    plan.markets.push({ to: m.to, share: weight, charge, price: at });
+    if (v > 0) plan.shipments.push({ from: head!.city, to: m.to, freight: freight, volume: v, options });
   }
   if (head && head.city !== w.city) plan.drive = { to: head.city, miles: Math.round(head.miles) };
   const tons = plan.tons;
   plan.inputs += tons * s.supplies * ctx.costLevel;
   for (const sp of supplies) {
+    const by = inputFreight(sp.input, ctx.scenarioId);
     const need = tons * sp.input.per;
     let ownTons = 0;
     for (const o of sp.own) {
       // What a works of yours sends is paid for at the market price, so each keeps honest books; the money stays yours.
-      const options = o.routes.length ? routeShares(network, o.routes, sp.input.freight, ctx.rates, w.shipping, ctx.mine) : [];
-      const charge = options.reduce((t, x) => t + x.share * chargePerTon(network, x.route, sp.input.freight, ctx.rates), 0);
+      const options = o.routes.length ? routeShares(network, o.routes, by, ctx.rates, w.shipping, ctx.mine) : [];
+      const charge = options.reduce((t, x) => t + x.share * chargePerTon(network, x.route, by, ctx.rates), 0);
       ownTons += o.tons;
       plan.inputs += o.tons * o.price;
       plan.freight += o.tons * charge;
-      payCarriers(plan, ctx, options, o.tons, sp.input.freight);
-      if (options.length && o.tons > 0) plan.shipments.push({ from: o.city, to: w.city, freight: sp.input.freight, volume: o.tons, options });
+      payCarriers(plan, ctx, options, o.tons, by);
+      if (options.length && o.tons > 0) plan.shipments.push({ from: o.city, to: w.city, freight: by, volume: o.tons, options });
       plan.suppliers.push({ label: sp.input.label, city: o.city, charge, works: o.from, tons: o.tons, price: o.price });
     }
     if (!sp.supplier) continue;
     const bought = Math.max(0, need - ownTons);
     if (bought <= 0 && sp.own.length) continue;
-    plan.inputs += bought * inputPrice(ctx, sp.input);
+    plan.inputs += bought * inputPrice(ctx, sp.input, sp.supplier.city);
     plan.freight += bought * sp.charge;
-    payCarriers(plan, ctx, sp.options, bought, sp.input.freight);
-    if (sp.options.length && bought > 0) plan.shipments.push({ from: sp.supplier.city, to: w.city, freight: sp.input.freight, volume: bought, options: sp.options });
-    plan.suppliers.push({ label: sp.input.label, city: sp.supplier.city, charge: sp.charge });
+    payCarriers(plan, ctx, sp.options, bought, by);
+    if (sp.options.length && bought > 0) plan.shipments.push({ from: sp.supplier.city, to: w.city, freight: by, volume: bought, options: sp.options });
+    plan.suppliers.push({ label: sp.input.label, city: sp.supplier.city, charge: sp.charge, price: inputPrice(ctx, sp.input, sp.supplier.city) });
   }
   const used = capacity > 0 ? Math.min(1, tons / capacity) : 0;
   plan.wages = fullWages * lever.wages * (w.output === 'shut' ? 1 : IDLE_WAGES + (1 - IDLE_WAGES) * used);
@@ -1308,8 +1357,8 @@ export interface WorksEstimate {
   byRail: number;
   byWater: number;
   local: number;
-  /** Where the product goes, by share of what goes by rail, with the charge a ton: the biggest first. */
-  markets: { to: string; share: number; charge: number }[];
+  /** Where the product goes, by share of what goes by rail, with the charge a ton and what a ton fetches there: the biggest first. */
+  markets: { to: string; share: number; charge: number; price: number }[];
   /** Where its stuff comes from, with the charge a ton. */
   suppliers: { label: string; city: string; charge: number }[];
   drive?: { to: string; miles: number };
@@ -1318,7 +1367,9 @@ export interface WorksEstimate {
 
 /** What a new small works here would earn in a year as things stand, at full work and the going wage, with the working. */
 export function estimateYear(state: RailGameState, world: Pick<World, 'network'>, kind: WorksKind, cityId: string, ctx0?: PlanContext): WorksEstimate {
-  const ctx = ctx0 ?? planContext(state, world);
+  const now = ctx0 ?? planContext(state, world);
+  // A strike or a short crop this month is no guide to a year, so an estimate goes by the usual prices.
+  const ctx = now.usualGoods ? { ...now, goods: now.usualGoods, rails: 1 } : now;
   const site = siteCostOf(state, world.network, kind, cityId);
   const cost = site.total;
   const s = WORKS_SPECS[kind];
@@ -1326,7 +1377,7 @@ export function estimateYear(state: RailGameState, world: Pick<World, 'network'>
   const e: WorksEstimate = {
     net: 0, revenue: 0, railShare: 0, cost, site, tons: 0, price: 0, freight: 0, inputs: 0, wages: 0, upkeep: 0, byRail: 0, byWater: 0, local: 0, markets: [], suppliers: [],
   };
-  const markets = new Map<string, { share: number; charge: number }>();
+  const markets = new Map<string, { share: number; charge: number; price: number }>();
   // A spring month and a winter one, for the boats.
   for (const month of [3, 7]) {
     const p = planWorks({ ...ctx, month }, { kind, city: cityId, size: 0, output: 'full', wages: 'fair', shipping: 'cheapest', yield: mid, invested: cost, building: 0 });
@@ -1342,8 +1393,8 @@ export function estimateYear(state: RailGameState, world: Pick<World, 'network'>
     e.local += p.local * 6;
     e.price += p.price / 2;
     for (const m of p.markets) {
-      const was = markets.get(m.to) ?? { share: 0, charge: 0 };
-      markets.set(m.to, { share: was.share + m.share / 2, charge: was.charge + m.charge / 2 });
+      const was = markets.get(m.to) ?? { share: 0, charge: 0, price: m.price };
+      markets.set(m.to, { share: was.share + m.share / 2, charge: was.charge + m.charge / 2, price: m.price });
     }
     if (month === 7) {
       e.suppliers = p.suppliers.map(({ label, city, charge }) => ({ label, city, charge }));

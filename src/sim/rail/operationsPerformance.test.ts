@@ -3,7 +3,7 @@ import { largestCarriedFlows, type CarriedFlow } from './operations';
 import type { Freight } from './types';
 
 const categories: Freight[] = ['grain', 'livestock', 'coal', 'merchandise', 'passengers'];
-const factor = (f: Freight) => ({ grain: 0.8, livestock: 1, coal: 1.35, merchandise: 0, passengers: 0.9 })[f];
+const factor = (f: Freight) => ({ grain: 0.8, livestock: 1, coal: 1.35, iron: 1, merchandise: 0, passengers: 0.9 })[f];
 const original = (rows: CarriedFlow[], adjust: (f: Freight) => number) =>
   rows.filter(r => r.volume > 0).map(r => ({ ...r, revenue: r.revenue * adjust(r.freight) }))
     .sort((a,b) => b.revenue-a.revenue).slice(0,6);

@@ -132,6 +132,8 @@ export function FoundWorks({ network, game, act, kind, setKind, city, setCity, o
 function SiteReckoning({ e, network, unit }: { e: WorksEstimate; network: Network; unit?: string }) {
   const town = (id: string) => network.cities.get(id)?.name ?? id;
   const ret = e.cost > 0 ? e.net / e.cost : 0;
+  // Where every market pays alike the price is on the sales line already.
+  const local = new Set(e.markets.map((m) => Math.round(m.price * 100))).size > 1;
   return (
     <details className="report-doings site-reckoning">
       <summary>How this is reckoned</summary>
@@ -162,7 +164,7 @@ function SiteReckoning({ e, network, unit }: { e: WorksEstimate; network: Networ
         </tbody>
       </table>
       {e.markets.length > 0 && (
-        <p className="quiet small">Sold by rail chiefly at {e.markets.slice(0, 4).map((m) => `${town(m.to)} (${pct(m.share)}, ${perTon(m.charge)} a ton freight)`).join(', ')}.</p>
+        <p className="quiet small">Sold by rail chiefly at {e.markets.slice(0, 4).map((m) => `${town(m.to)} (${pct(m.share)}${local ? `, ${perTon(m.price)} a ton` : ''}, ${perTon(m.charge)} a ton freight)`).join(', ')}.</p>
       )}
       {e.idle && <p className="small down">{e.idle}</p>}
     </details>
@@ -297,16 +299,17 @@ export function IndustryWorksDesk({ network, game, act, works }: { network: Netw
           {plan.drive && <p className="small">Driven {plan.drive.miles} miles to {cityName(plan.drive.to)}.</p>}
           {!spec.trade && w.building <= 0 && (plan.markets.length > 0 || plan.suppliers.length > 0 || plan.captive.length > 0 || plan.contracts.length > 0) && (
             <table className="accounts report-table works-routes">
-              <thead><tr><th>This month</th><th className="num">Share</th><th className="num" data-tip="Freight a ton">A ton</th></tr></thead>
+              <thead><tr><th>This month</th><th className="num">Share</th><th className="num" data-tip="What a ton fetches or costs there">Price</th><th className="num" data-tip="What the railroads charge a ton">Freight</th></tr></thead>
               <tbody>
-                {plan.contracts.map((c) => <tr key={`k${c.id}`}><td>To the {roadName(c.railroad)}{mine(c.railroad) ? ' (yours)' : ''}, contract{c.short > 0.5 ? <span className="down"> {kilo(c.short)} t short</span> : null}</td><td className="num">{kilo(c.tons)} t</td><td className="num">{c.charge > 0 ? perTon(c.charge) : '—'}</td></tr>)}
-                {plan.captive.map((c) => <tr key={`c${c.works}${c.label}`}><td>To {worksName(c.works)} (yours)</td><td className="num">{kilo(c.tons)} t</td><td className="num">—</td></tr>)}
-                {plan.markets.map((m) => <tr key={m.to}><td>To {cityName(m.to)}</td><td className="num">{pct(m.share)}</td><td className="num">{perTon(m.charge)}</td></tr>)}
-                {plan.byWater > 0 && <tr><td>By boat</td><td className="num">{kilo(plan.byWater)} t</td><td className="num">—</td></tr>}
+                {plan.contracts.map((c) => <tr key={`k${c.id}`}><td>To the {roadName(c.railroad)}{mine(c.railroad) ? ' (yours)' : ''}, contract{c.short > 0.5 ? <span className="down"> {kilo(c.short)} t short</span> : null}</td><td className="num">{kilo(c.tons)} t</td><td className="num">{c.tons > 0 ? perTon(c.revenue / c.tons) : '—'}</td><td className="num">{c.charge > 0 ? perTon(c.charge) : '—'}</td></tr>)}
+                {plan.captive.map((c) => <tr key={`c${c.works}${c.label}`}><td>To {worksName(c.works)} (yours)</td><td className="num">{kilo(c.tons)} t</td><td className="num">{c.tons > 0 ? perTon(c.revenue / c.tons) : '—'}</td><td className="num">—</td></tr>)}
+                {plan.markets.map((m) => <tr key={m.to}><td>To {cityName(m.to)}</td><td className="num">{pct(m.share)}</td><td className="num">{perTon(m.price)}</td><td className="num">{perTon(m.charge)}</td></tr>)}
+                {plan.byWater > 0 && <tr><td>By boat</td><td className="num">{kilo(plan.byWater)} t</td><td className="num">—</td><td className="num">—</td></tr>}
                 {plan.suppliers.map((s) => (
                   <tr key={`${s.label}${s.works ?? s.city}`}>
                     <td>{s.label} from {s.works !== undefined ? `${worksName(s.works)} (yours)` : s.city === w.city ? 'the town' : cityName(s.city)}</td>
                     <td className="num">{s.works !== undefined && s.tons !== undefined ? `${kilo(s.tons)} t` : '—'}</td>
+                    <td className="num">{s.price !== undefined ? perTon(s.price) : '—'}</td>
                     <td className="num">{s.city === w.city ? '—' : perTon(s.charge)}</td>
                   </tr>
                 ))}

@@ -11,12 +11,14 @@ import { isSouth, onEra } from './era';
 // season the lakes, the Erie Canal and the Hudson take part of the traffic
 // that water can reach.
 
-export const FREIGHTS: Freight[] = ['grain', 'livestock', 'coal', 'merchandise', 'passengers'];
+/** Iron goes as its own freight only on maps with regional markets. Elsewhere no town ships any, and it is part of the merchandise. */
+export const FREIGHTS: Freight[] = ['grain', 'livestock', 'coal', 'iron', 'merchandise', 'passengers'];
 
 export const FREIGHT_LABEL: Record<Freight, string> = {
   grain: 'Grain and flour',
   livestock: 'Livestock',
   coal: 'Coal',
+  iron: 'Ore and iron',
   merchandise: 'Merchandise',
   passengers: 'Passengers',
 };
@@ -28,6 +30,7 @@ export const BASE_RATE: Record<Freight, number> = {
   grain: 2.4,
   livestock: 2.8,
   coal: 1.6,
+  iron: 2.4,
   merchandise: 3.6,
   passengers: 2.4,
 };
@@ -37,6 +40,7 @@ export const BASE_COST: Record<Freight, number> = {
   grain: 1.5,
   livestock: 1.8,
   coal: 1.1,
+  iron: 1.5,
   merchandise: 1.9,
   passengers: 1.7,
 };
@@ -52,13 +56,14 @@ const ROUTE_CUTOFF = 1.3;
 /** How quickly the pull of a destination falls with distance. */
 const DISTANCE_DECAY = 0.6;
 /** Scales the cities' shipping figures to the share that goes by rail between the cities on the map. */
-export const VOLUME_SCALE: Record<Freight, number> = { grain: 0.65, livestock: 0.65, coal: 0.65, merchandise: 0.6, passengers: 0.35 };
+export const VOLUME_SCALE: Record<Freight, number> = { grain: 0.65, livestock: 0.65, coal: 0.65, iron: 0.65, merchandise: 0.6, passengers: 0.35 };
 
 /** Share of traffic that goes by water between water-connected cities in open season. */
 export const WATER_SHARE: Record<Freight, number> = {
   grain: 0.65,
   livestock: 0.15,
   coal: 0.45,
+  iron: 0.45,
   merchandise: 0.35,
   passengers: 0.25,
 };
@@ -78,6 +83,8 @@ export const SEASON: Record<Freight, number[]> = {
   grain: [0.75, 0.65, 0.65, 0.7, 0.8, 0.8, 0.9, 1.1, 1.3, 1.5, 1.6, 1.25],
   livestock: [0.9, 0.85, 0.9, 0.95, 1, 1, 1, 1.05, 1.1, 1.15, 1.1, 1],
   coal: [1.15, 1.1, 1, 0.9, 0.9, 0.9, 0.9, 0.95, 1, 1.05, 1.1, 1.15],
+  // The ore comes down the lakes while they are open.
+  iron: [0.85, 0.85, 0.95, 1.05, 1.1, 1.1, 1.05, 1.05, 1.05, 1.05, 1, 0.9],
   merchandise: [0.9, 0.9, 1, 1.05, 1.05, 1, 0.95, 0.95, 1.05, 1.1, 1.05, 1],
   passengers: [0.8, 0.8, 0.9, 1, 1.05, 1.15, 1.2, 1.2, 1.05, 1, 0.9, 0.95],
 };
@@ -118,6 +125,9 @@ export function draw(city: City, freight: Freight): number {
       return special + (city.west ? 0.05 : 0.3) * size;
     case 'coal':
       return special + 0.5 * size;
+    case 'iron':
+      // Ore goes to the furnaces, and pig, bar and rails to the shops and the railroads.
+      return special + (city.west ? 0.6 : 0.4) * size;
     case 'merchandise':
       // Manufactured goods go west and to the interior.
       return special + (city.west ? 1.2 : 0.4) * size;

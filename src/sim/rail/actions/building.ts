@@ -1,4 +1,4 @@
-import { buildPrice } from '../prices';
+import { trackPrice } from '../railPrice';
 import { terminalProblem, withTerminal } from '../terminals';
 import { MAX_RESERVE, reservedShares } from '../treasuryStock';
 import { answerOffer, offerProblem } from '../baronMergers';
@@ -49,7 +49,7 @@ export function buildingStep(state: RailGameState, action: RailAction): RailGame
       if (spec.contractor === 'shell' && !shellActive(state)) return state;
       if (generalProblem(state, action.railroad, spec)) return state;
       if (payMix(spec).stock > 0 && state.companies[action.railroad]!.shares === 0) return state;
-      const s0 = survey(network, action.from, action.to, spec, state.year, buildPrice(state))!;
+      const s0 = survey(network, action.from, action.to, spec, state.year, trackPrice(state))!;
       const ends = [action.from, action.to].map((c) => network.cities.get(c)?.state ?? '');
       const s = { ...s0, cost: Math.round((s0.cost * constructionFactor(state.companies[action.railroad]!) * buildCostTrait(state) * rightOfWayFactor(state, ends) * TARIFF_FACTOR[state.tariff ?? 'war']) / 1000) * 1000 };
       const next = structuredClone(state);
@@ -72,7 +72,7 @@ export function buildingStep(state: RailGameState, action: RailAction): RailGame
       if (spec.contractor === 'shell' && !shellActive(state)) return state;
       if (generalProblem(state, action.railroad, spec)) return state;
       if (payMix(spec).stock > 0 && state.companies[action.railroad]!.shares === 0) return state;
-      const s0 = surveySpur(network, rr, action.to, spec, state.year, buildPrice(state))!;
+      const s0 = surveySpur(network, rr, action.to, spec, state.year, trackPrice(state))!;
       const ends = [s0.from, action.to].map((c) => network.cities.get(c)?.state ?? '');
       const s = { ...s0, cost: Math.round((s0.cost * constructionFactor(state.companies[action.railroad]!) * buildCostTrait(state) * rightOfWayFactor(state, ends) * TARIFF_FACTOR[state.tariff ?? 'war']) / 1000) * 1000 };
       const next = structuredClone(state);

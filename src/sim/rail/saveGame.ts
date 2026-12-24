@@ -68,8 +68,8 @@ const newsDate: Check = (v, p) => {
   if (d.day > daysIn(d.year, d.month)) fail(p + '.day');
 };
 const news = shape({ kind: str, text: str, id: optional(str), occurred: optional(newsDate), arrival: optional(newsDate) });
-const freight = oneOf('grain', 'livestock', 'coal', 'merchandise', 'passengers');
-const revenues = shape({ grain: num, livestock: num, coal: num, merchandise: num, passengers: num, local: num });
+const freight = oneOf('grain', 'livestock', 'coal', 'iron', 'merchandise', 'passengers');
+const revenues = shape({ grain: num, livestock: num, coal: num, iron: optional(num), merchandise: num, passengers: num, local: num });
 const result = shape({ ...date, revenue: revenues, gross: num, runningCost: num, upkeep: num, expenses: num, interest: num, net: num, tonMiles: nonneg, passengerMiles: nonneg, renewal: optional(num), renewalWorks: optional(num) });
 const half = shape({ year: integer, half: oneOf(1, 2), gross: num, expenses: num, interest: num, net: num, earningsPerShare: num, dividend: num });
 const flow = shape({ from: str, to: str, freight, volume: nonneg, revenue: num });
@@ -143,7 +143,20 @@ const goodsBook = shape({ scale: positive,
   trades: array((v, p) => { if (!Array.isArray(v) || v.length !== 3) fail(p); str(v[0], p + '[0]'); str(v[1], p + '[1]'); nonneg(v[2], p + '[2]'); }),
   history: record(array(positive)),
   usual: optional(record(shape({ send: array(positive), take: array(positive) }))), charge: optional(record(nonneg)), waiting: optional(record(nonneg)), late: optional(record(nonneg)), norm: optional(record(array(positive))) });
+const laneRow: Check = (v, p) => {
+  if (!Array.isArray(v) || v.length !== 2) fail(p);
+  nonneg(v[0], p + '[0]'); num(v[1], p + '[1]');
+};
+const carriageShape = shape({ months: array(datePair), lanes: record(shape({ v: array(nonneg), r: array(num) })),
+  years: array(shape({ year: integer, months: count, revenue: revenues, gross: num, runningCost: num, upkeep: num, interest: num, net: num, lanes: record(laneRow) })) });
+/** Every lane has a figure for every month kept. */
+const carriage: Check = (v, p) => {
+  carriageShape(v, p);
+  const b = v as { months: unknown[]; lanes: Record<string, { v: unknown[]; r: unknown[] }> };
+  for (const [k, l] of Object.entries(b.lanes)) if (l.v.length !== b.months.length || l.r.length !== b.months.length) fail(p + '.lanes.' + k);
+};
 const stateShape = shape({
+  carriage: optional(record(carriage)),
   regionMarkets: optional(shape({ ...date, goods: shape({ grain: goodsBook, coal: goodsBook, iron: goodsBook }) })),
   monthClose: optional(closeShape),
   strategicLedger: optional(shape({ ...date, reviews: shareCount, accounts: record(shape({

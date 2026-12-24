@@ -43,10 +43,13 @@ export function settled(seg: Segment, now: number): number {
 
 export type RevenueSource = Freight | 'local';
 
+/** A month's receipts by source. Iron is there only where it goes as its own freight. */
+export type Revenue = Record<Exclude<RevenueSource, 'iron'>, number> & { iron?: number };
+
 export interface MonthResult {
   year: number;
   month: number;
-  revenue: Record<RevenueSource, number>;
+  revenue: Revenue;
   gross: number;
   runningCost: number;
   upkeep: number;
@@ -129,13 +132,15 @@ export interface MonthTraffic {
   rebates?: RebateMonth[];
   /** The largest flows each railroad carried, for its detail panel. */
   topFlows: Record<string, CarriedFlow[]>;
+  /** Every shipment carried by each road asked for in `detail`. */
+  flows?: Record<string, CarriedFlow[]>;
   /** Tons (and passengers) over each segment this month, keyed railroad|from~to. */
   density: Record<string, number>;
   /** On maps with far ends off the edge: what each road earned on traffic to and from them, by the road that carries it over the edge. */
   through?: Record<string, Record<string, number>>;
   /** And what the road that carried it over the edge earned on the same traffic, by the road that handed it on. */
   handed?: Record<string, Record<string, number>>;
-  /** On maps with regional markets: the grain and coal wanted, carried and left waiting. */
+  /** On maps with regional markets: the grain, coal and iron wanted, carried and left waiting. */
   bulk?: BulkMonth;
 }
 
@@ -256,7 +261,7 @@ export function densityKey(railroad: string, a: string, b: string): string {
   return `${railroad}|${pairKey(a, b)}`;
 }
 
-function emptyRevenue(): Record<RevenueSource, number> {
+function emptyRevenue(): Revenue {
   return { grain: 0, livestock: 0, coal: 0, merchandise: 0, passengers: 0, local: 0 };
 }
 
@@ -266,6 +271,9 @@ export function localRevenuePerMile(network: Network, rr: Railroad): number {
   const served = citiesServed(rr).reduce((s, id) => s + Math.min(network.cities.get(id)!.population, 250_000), 0);
   return (LOCAL_BASE + LOCAL_PER_ROOT_POP * Math.sqrt(served)) * (rr.localFactor ?? 1);
 }
+
+/** Each freight's wobble. Iron shares the merchandise's unless it has its own. */
+export type FreightNoise = Record<Exclude<Freight, 'iron'>, number> & { iron?: number };
 
 export interface OperateInput {
   network: Network;
@@ -278,7 +286,7 @@ export interface OperateInput {
   /** Business conditions: 1 is normal, 0.8 is a slump. */
   economy: number;
   /** Month-to-month wobble in each freight, around 1. */
-  noise: Record<Freight, number>;
+  noise: FreightNoise;
   /** Wages, coal and iron against 1865 prices. */
   costLevel: number;
   /** The general level of tariffs against 1865, for local business. 1 when missing. */
@@ -317,7 +325,9 @@ export interface OperateInput {
   rebates?: RebateDeal[];
   /** The share of the month the boats run on the lakes and canals, 0 to 1. By the fixed season when missing. */
   water?: number;
-  /** On maps with regional markets, how grain and coal answer to them and to the room on the track. */
+  /** Roads whose every shipment is wanted, not only the largest. */
+  detail?: ReadonlySet<string>;
+  /** On maps with regional markets, how grain, coal and iron answer to them and to the room on the track. */
   bulk?: BulkInput;
 }
 
@@ -448,7 +458,7 @@ export function operateMonth(input: OperateInput): MonthTraffic {
           revenue *= 1 - sl.cut;
           if (sl.kept) rawKept[sl.idx]! += revenue;
         }
-        res.revenue[f] += revenue;
+        res.revenue[f] = (res.revenue[f] ?? 0) + revenue;
         if (over && over !== rr.id) (through[rr.id] ??= {})[over] = (through[rr.id]![over] ?? 0) + revenue * revenueFactor(rr.id, f);
         else if (over) overRevenue += revenue * revenueFactor(rr.id, f);
         const steady = slices?.some((sl) => sl.steady && deals[sl.idx]!.railroad === rr.id) ? STEADY_COST : 1;
@@ -485,7 +495,7 @@ export function operateMonth(input: OperateInput): MonthTraffic {
   const lots: BulkLot<Slice[]>[] = [];
   for (const flow of flows) {
     const f = flow.freight;
-    let volume = (flow.volume * 1000 * scale * SEASON[f][month - 1]! * economy * noise[f] * Math.sqrt(growth(flow.from) * growth(flow.to)) * (input.mix?.[flow.from]?.[f] ?? 1)) / 12;
+    let volume = (flow.volume * 1000 * scale * SEASON[f][month - 1]! * economy * (noise[f] ?? noise.merchandise) * Math.sqrt(growth(flow.from) * growth(flow.to)) * (input.mix?.[flow.from]?.[f] ?? 1)) / 12;
     if (flow.water && open > 0) volume *= 1 - WATER_SHARE[f] * open;
     const held = bulk && isBulk(f);
     if (held) volume *= bulk.pull(flow.from, flow.to, f);
@@ -516,11 +526,12 @@ export function operateMonth(input: OperateInput): MonthTraffic {
     carry(s.from, s.to, s.freight, s.options, s.volume, slices.length ? slices : undefined);
   }
 
-  // Grain and coal take the room the rest has left.
+  // Grain, coal and iron take the room the rest has left.
   const loads = bulk && loadBulk(network, bulk, lots, density, routeRates, (id) => roadWork.get(id)?.disruption ?? 1, keysOf,
     (lot, route, tons) => carry(lot.from, lot.to, lot.freight, [{ route, share: 1 }], tons, lot.slices, true));
 
   const topFlows: Record<string, CarriedFlow[]> = {};
+  const all: Record<string, CarriedFlow[]> = {};
   for (const rr of network.scenario.railroads) {
     const res = results[rr.id]!;
     const local = localBasis(input, rr, growth);
@@ -534,13 +545,13 @@ export function operateMonth(input: OperateInput): MonthTraffic {
     if (input.renewal?.[rr.id]) res.renewal = input.renewal[rr.id];
     const d = input.disruption?.[rr.id] ?? 1;
     if (d !== 1) {
-      for (const k of Object.keys(res.revenue) as RevenueSource[]) res.revenue[k] *= d;
+      for (const k of Object.keys(res.revenue) as RevenueSource[]) res.revenue[k]! *= d;
       res.runningCost *= d;
     }
     const sv = input.service?.[rr.id] ?? 1;
-    if (sv !== 1) for (const k of Object.keys(res.revenue) as RevenueSource[]) res.revenue[k] *= sv;
-    for (const [k, b] of Object.entries(input.boost?.[rr.id] ?? {}) as [RevenueSource, number][]) res.revenue[k] *= b;
-    res.gross = FREIGHTS.reduce((s, f) => s + res.revenue[f], 0) + res.revenue.local;
+    if (sv !== 1) for (const k of Object.keys(res.revenue) as RevenueSource[]) res.revenue[k]! *= sv;
+    for (const [k, b] of Object.entries(input.boost?.[rr.id] ?? {}) as [RevenueSource, number][]) if (res.revenue[k] !== undefined) res.revenue[k]! *= b;
+    res.gross = FREIGHTS.reduce((s, f) => s + (res.revenue[f] ?? 0), 0) + res.revenue.local;
     const wear = res.runningCost * TRACK_WEAR;
     res.runningCost -= wear;
     res.upkeep += wear;
@@ -548,6 +559,7 @@ export function operateMonth(input: OperateInput): MonthTraffic {
     res.interest = input.interest?.[rr.id] ?? (rr.bonds * BOND_INTEREST) / 12;
     res.net = res.gross - res.expenses - res.interest;
     topFlows[rr.id] = largestCarriedFlows(carried[rr.id]!.values(), f => revenueFactor(rr.id, f));
+    if (input.detail?.has(rr.id)) all[rr.id] = [...carried[rr.id]!.values()].map((c) => ({ ...c, revenue: c.revenue * revenueFactor(rr.id, c.freight) }));
   }
   // What the deals came to, after the same strikes, service and boosts as the rest of the road's freight.
   const rebates = deals.length
@@ -556,5 +568,5 @@ export function operateMonth(input: OperateInput): MonthTraffic {
       return { paid: rawPaid[i]! * k, kept: rawKept[i]! * k };
     })
     : undefined;
-  return { results, topFlows, density, ...(rebates ? { rebates } : {}), ...(edges ? { through, handed } : {}), ...(loads ? { bulk: loads } : {}) };
+  return { results, topFlows, density, ...(input.detail ? { flows: all } : {}), ...(rebates ? { rebates } : {}), ...(edges ? { through, handed } : {}), ...(loads ? { bulk: loads } : {}) };
 }

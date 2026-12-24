@@ -447,7 +447,7 @@ function placeOf(state: Book, network: Network, id: string): Place | null {
   const c = cityNow(state, c0);
   const grown = c.population / Math.max(1, c0.population);
   const ships = c0.ships ?? {};
-  const freight = ((ships.grain ?? 0) + (ships.livestock ?? 0) * 0.5 + (ships.coal ?? 0) + (ships.merchandise ?? 0)) * grown + c.population / 2_000;
+  const freight = ((ships.grain ?? 0) + (ships.livestock ?? 0) * 0.5 + (ships.coal ?? 0) + (ships.iron ?? 0) + (ships.merchandise ?? 0)) * grown + c.population / 2_000;
   const passengers = (ships.passengers ?? 0) * grown + c.population / 2_000;
   return { id, name: c.name, lat: c.lat, lon: c.lon, freight, passengers };
 }
