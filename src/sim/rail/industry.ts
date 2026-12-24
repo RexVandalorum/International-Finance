@@ -486,6 +486,8 @@ export interface Works {
   officers?: Partial<Record<CorpPost, Executive>>;
   /** Set once its officers' pay is on the company's scale (old saves paid them 40% of a railroad's). */
   officerPay?: number;
+  /** Bought from the town's own men: the hands who already lived in the town when it changed hands. */
+  localHands?: number;
 }
 
 const BOOK_MONTHS = 24;

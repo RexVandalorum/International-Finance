@@ -1387,6 +1387,9 @@ export type RailAction =
   | { type: 'buyRivalWorks'; id: number }
   | { type: 'buyLots'; city: string; amount: number }
   | { type: 'sellLots'; city: string }
+  | { type: 'buyLot'; city: string }
+  | { type: 'buildHouses'; city: string }
+  | { type: 'buyLocalWorks'; city: string; kind: WorksKind }
   | { type: 'askCrown'; railroad: string; ask: CrownAsk }
   | { type: 'lasker'; answer: InquiryAnswer }
   | { type: 'answerSale'; railroad: string; answer: SaleAnswer }
