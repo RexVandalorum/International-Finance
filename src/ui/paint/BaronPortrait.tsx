@@ -5,7 +5,7 @@ import { HISTORICAL_PHOTOS } from './photos';
 import { madeBaronPhoto } from './strangers';
 
 // Approved historical paintings are named by exact baron ID; never infer an identity from a generic face.
-const paintings = import.meta.glob<string>('../../assets/portraits/historical-painted/*.webp', { eager:true, query:'?inline', import:'default' });
+const paintings = import.meta.glob<string>('../../assets/portraits/historical-painted/*.webp', { eager:true, import:'default' });
 export function historicalBaronPainting(id: string) { return paintings[`../../assets/portraits/historical-painted/${id}.webp`]; }
 
 /** A baron of history: his photograph when we have one, or else the drawn face nearest his look. */

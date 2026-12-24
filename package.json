@@ -12,6 +12,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:single": "vite build --mode single --outDir dist-single && python3 scripts/step3j/inline.py dist-single iron-barons.html",
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "test": "vitest run",

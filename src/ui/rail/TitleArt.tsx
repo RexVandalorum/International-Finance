@@ -1,9 +1,9 @@
 // The frontispiece: Currier & Ives, "American Railroad Scene: Lightning
 // Express Trains Leaving the Junction" (1874), a hand-coloured lithograph in
 // the Library of Congress (LC-DIG-pga-00600), in the public domain. It is
-// inlined like the portraits, so the single-file build carries it.
+// a file beside the game, like the portraits (docs/game-pictures.md).
 
-import print from '../../assets/title/lightning-express.jpg?inline';
+import print from '../../assets/title/lightning-express.jpg';
 
 export function TitleArt() {
   return (

@@ -3,3 +3,5 @@ dist/
 *.tsbuildinfo
 .DS_Store
 release/
+dist-single/
+iron-barons.html
