@@ -187,11 +187,14 @@ export function FirmRows({ game, act, cols, lot, firms, sort, onCity, onCompany,
 const votes = (x: number) => `${(x * 100).toFixed(Math.abs(x - 0.5) < 0.02 ? 1 : 0)}%`;
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
-/** A firm's name as the list has room for it: Cambria Iron, but Canton Co. */
+/** A firm's name as the list has room for it: Cambria Iron, but Tredegar Co. */
 function shortFirmName(f: Firm): string {
   const s = f.name.replace(/^The /, '').replace(/ Company$/, '');
   return s.includes(' ') || s === f.name ? s : `${s} Co.`;
 }
+
+/** A works' name in a list of them: Iron furnace, rolling mill. */
+const within = (label: string, i: number) => (i > 0 && !label.startsWith('Bessemer') ? label.charAt(0).toLowerCase() + label.slice(1) : label);
 
 /** A hat before the name of a company you run, red while other men are after it, and a gavel where your directors stand for one. */
 function Chair({ e: { f, yours } }: { e: FirmEntry }) {
@@ -273,7 +276,7 @@ function FirmDesk({ game, act, e, onCity, onCompany }: { game: RailGameState; ac
       <strong>{page && onCompany ? <button type="button" className="link" onClick={() => onCompany(page)}>{f.name}</button> : f.name}</strong>
       <div className="small">
         {isLine(f) ? <>{KIND_SPECS[f.kind].label}, {f.fleet.length} {f.fleet.length === 1 ? 'vessel' : 'vessels'}, from <Town game={game} id={f.home} onCity={onCity} /></>
-          : works.map((w, i) => <Fragment key={`${w.kind}-${w.id}`}>{i > 0 && ', '}{worksLabel(w.kind, game.year, game.scenarioId, w.plant)} at <Town game={game} id={w.city} onCity={onCity} /> <span className="quiet">({w.building > 0 ? 'building' : SIZES[w.size]!.label.toLowerCase()})</span></Fragment>)}
+          : works.map((w, i) => <Fragment key={`${w.kind}-${w.id}`}>{i > 0 && ', '}{within(worksLabel(w.kind, game.year, game.scenarioId, w.plant), i)} at <Town game={game} id={w.city} onCity={onCity} /> <span className="quiet">({w.building > 0 ? 'building' : SIZES[w.size]!.label.toLowerCase()})</span></Fragment>)}
       </div>
       <dl className="desk-facts small">
         <div data-tip="Cleared over the last 12 months, after coupons"><dt>Earnings</dt><dd>{formatDollarsCompact(earns)} a year</dd></div>
