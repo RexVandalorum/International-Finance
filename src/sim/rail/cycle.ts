@@ -1,4 +1,5 @@
 import { PLAYER } from './control';
+import { cautionMonth } from './credit';
 import { hash } from './executives';
 import type { RailGameState, RailNews } from './railGame';
 import { founders } from './boom';
@@ -29,6 +30,10 @@ export interface Cycle {
   crop?: number;
   /** What foreign buyers want of the country's grain this year, against the usual. */
   abroad?: number;
+  /** How careful the men who lend to railroads have grown, 0 to 1, where credit follows earnings (credit.ts). */
+  caution?: number;
+  /** The papers have said that bankers are careful with railroads. */
+  careful?: boolean;
   /** Shocks that have already struck, so none comes twice. */
   shocks?: string[];
 }
@@ -354,6 +359,9 @@ export function cycleMonth(state: RailGameState, news: RailNews[]): void {
   const building = Math.min(0.012, state.projects.length * 0.003);
   const slack = state.creditCrunch > 0 ? -0.05 : 0;
   c.strain = clamp(c.strain + 0.3 * (state.economy - 0.99) + 0.12 * (state.market - 1) + building - 0.008 + slack, 0, 1);
+  // And while the railroads earn less than they did, money does not get as easy as it might.
+  const least = cautionMonth(state, news);
+  if (c.strain < least) c.strain = Math.min(least, c.strain + 0.03);
 
   if (state.creditCrunch > 0 || (state.trend && state.trend.economy < 0.95)) {
     c.warned = -1;

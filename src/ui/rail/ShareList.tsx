@@ -19,8 +19,7 @@ import type { Railroad } from '../../sim/rail/types';
 import { formatDollars, formatDollarsCompact, formatPct } from '../format';
 import { Sparkline } from '../Sparkline';
 import { Swatch } from './RailDetail';
-import { marginDownTrait } from '../../sim/rail/traits';
-import { callRate, MARGIN_MAINT, marginBuy, marginEquity, marginLoan } from '../../sim/rail/margin';
+import { callRate, marginBuy, marginDown, marginEquity, marginLoan, marginMaint } from '../../sim/rail/margin';
 import { baronColor, INDEPENDENT_COLOR, playerColor, type Selection } from './selection';
 import { assignKey, hotkeysNow, keyOf, useHotkeys } from './hotkeys';
 import { KeyPicker } from './KeyPicker';
@@ -303,11 +302,11 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, on
         {!flat && <TradeSizeBar unit="Shares" />}
       </div>
       {loan > 0 && (
-        <p className={`small broker${marginEquity(game) < MARGIN_MAINT * 1.5 ? ' down' : ''}`}>
+        <p className={`small broker${marginEquity(game) < marginMaint(game) * 1.5 ? ' down' : ''}`}>
           {loan > 0
-            ? <>You owe your broker <strong>{formatDollars(loan)}</strong> at {Math.round(callRate(game) * 100)}% call money. Your equity is {Math.round(marginEquity(game) * 100)}% of your shares' value. Below {Math.round(MARGIN_MAINT * 100)}% he calls for more, and sells you out if you can't pay. Sales go to him first.{' '}
+            ? <>You owe your broker <strong>{formatDollars(loan)}</strong> at {Math.round(callRate(game) * 100)}% call money. Your equity is {Math.round(marginEquity(game) * 100)}% of your shares' value. Below {Math.round(marginMaint(game) * 100)}% he calls for more, and sells you out if you can't pay. Sales go to him first.{' '}
                 <button className="link small" disabled={game.cash <= 0} data-tip={game.cash <= 0 ? 'You have no cash to pay with' : `Leaves ${formatDollars(Math.max(0, loan - game.cash))} owing`} onClick={() => act({ type: 'repayMargin', amount: loan })}>Pay {formatDollars(Math.min(loan, Math.max(0, game.cash)))} down</button></>
-            : <>On margin you put up {Math.round(marginDownTrait(game) * 100)}% and your broker lends the rest at {Math.round(callRate(game) * 100)}% a year, against all your shares. If prices fall until your equity is under {Math.round(MARGIN_MAINT * 100)}%, he calls for more money or sells you out.</>}
+            : <>On margin you put up {Math.round(marginDown(game) * 100)}% and your broker lends the rest at {Math.round(callRate(game) * 100)}% a year, against all your shares. If prices fall until your equity is under {Math.round(marginMaint(game) * 100)}%, he calls for more money or sells you out.</>}
         </p>
       )}
       <div className="table-bar">
@@ -445,7 +444,7 @@ function RailExtras({ game, act, id, n, marginWhy, ordering, setOrdering, schemi
   return (
     <>
       <IconButton icon="margin" className="buy" disabled={!!marginWhy} label={`Buy ${fmt(n)} on margin`}
-        tip={marginWhy ?? `Buy ${fmt(n)} shares for about ${formatDollars(n * c.price)}, putting up ${Math.round(marginDownTrait(game) * 100)}% and borrowing the rest from your broker. Interest about ${formatDollars(n * c.price * (1 - marginDownTrait(game)) * callRate(game) / 12)} a month at today's call rate of ${Math.round(callRate(game) * 100)}%, which moves with the money market`}
+        tip={marginWhy ?? `Buy ${fmt(n)} shares for about ${formatDollars(n * c.price)}, putting up ${Math.round(marginDown(game) * 100)}% and borrowing the rest from your broker. Interest about ${formatDollars(n * c.price * (1 - marginDown(game)) * callRate(game) / 12)} a month at today's call rate of ${Math.round(callRate(game) * 100)}%, which moves with the money market`}
         onClick={() => act({ type: 'buy', railroad: id, shares: n, margin: true })} />
       <IconButton icon="short" className="sell" disabled={!!shortWhy} label={`Sell ${fmt(n)} short`}
         tip={shortWhy ?? `Sell ${fmt(n)} borrowed shares, putting up ${formatDollars(railShortDeposit(game, id, n))}. Buy them back cheaper later to profit`}

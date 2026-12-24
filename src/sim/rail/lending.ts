@@ -1,3 +1,4 @@
+import { creditReport } from './credit';
 import { priced } from './prices';
 import { PLAYER } from './control';
 import { isMania, inNation, isGermany } from './era';
@@ -96,7 +97,7 @@ export function borrowers(state: RailGameState): Borrower[] {
     if (!c || c.controller === PLAYER || c.receivership > 0) return [];
     const floating = floatingDebt(c);
     const strain = floating / Math.max(1, receivershipLimit(c));
-    const bondRate = c.bonds > 0 ? c.bondInterest / c.bonds : 0.07;
+    const bondRate = creditReport(state, rr.id)?.rate ?? (c.bonds > 0 ? c.bondInterest / c.bonds : 0.07);
     // A road with floating debt pays near the floating rate; a sound one only what its bonds cost.
     const ceiling = Math.min(FLOATING_RATE - 0.005, floating > 0 ? 0.075 + strain * 0.02 : bondRate + 0.005) + (crunch ? 0.01 : 0);
     const room = round(Math.max(floating * 1.1, (c.shares * PAR) / (c.split ?? 1) * 0.08) - owedBy(state, 'road', rr.id));

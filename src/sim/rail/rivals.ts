@@ -1,3 +1,4 @@
+import { buildingMood, creditFollowsEarnings, rivalTerms, tightness, TOO_DEAR } from './credit';
 import { firstLineToCome, germanNow, willOpen } from './germany';
 import { GENERAL_TO, generalRefuses } from './boom';
 import { reviewChance, strategicBuy, type StrategicReview } from './strategicTrades';
@@ -508,6 +509,7 @@ function build(state: RailGameState, scenario: RailScenario, rng: Rng, news: Rai
 export function startPlan(state: RailGameState, b: Baron, news: RailNews[]): boolean {
   if (!b.aims?.plans || state.projects.some((p) => p.owner === b.id)) return false;
   const { network } = worldOf(state);
+  let putOff = false;
   for (const [rid, from, to] of b.aims.plans) {
     const c = state.companies[rid];
     const rr = network.railroads.get(rid);
@@ -526,9 +528,17 @@ export function startPlan(state: RailGameState, b: Baron, news: RailNews[]): boo
     if (s.barred) continue;
     // Only when the bankers would carry most of it.
     const t = trailing(c.results);
-    const offer = bondOffer({ operatingIncome: t.gross - t.expenses, bondInterest: c.bondInterest, amount: s.cost * CONSTRUCTION_BOND_SHARE, market: state.market, buildingLeft: s.cost, constructionBonds: 0, crunch: state.creditCrunch > 0 });
+    const offer = bondOffer({ operatingIncome: t.gross - t.expenses, bondInterest: c.bondInterest, amount: s.cost * CONSTRUCTION_BOND_SHARE, market: state.market, buildingLeft: s.cost, constructionBonds: 0, crunch: state.creditCrunch > 0, ...rivalTerms(state, rid) });
+    // In tight money he needs more of it in the till, and he does not borrow at ten percent to begin a line.
+    const lends = offer && !(creditFollowsEarnings(state) && offer.rate >= TOO_DEAR);
+    const inHand = 1 - 0.5 * buildingMood(state);
     // The bankers, the road's own till, or a state that has endorsed its bonds by the mile.
-    if (!inShares && !offer && c.treasury < s.cost * 0.5 && promised(state, rid, from, to, s.miles) < s.cost * 0.1) continue;
+    if (!inShares && !lends && c.treasury < s.cost * inHand && promised(state, rid, from, to, s.miles) < s.cost * 0.1) {
+      // Where credit follows earnings, the Street hears of a line put off for want of money.
+      if (creditFollowsEarnings(state) && !putOff) news.push({ kind: 'building', railroad: rid, text: `The ${rr.short} puts off its line from ${network.cities.get(from)!.name} to ${network.cities.get(to)!.name}. The bankers will not take its bonds ${tightness(state) >= 0.3 ? 'while money is so tight' : 'on its present earnings'}.` });
+      putOff = true;
+      continue;
+    }
     c.treasury -= CHARTER_COST;
     const states = chartersNeeded(state, rid, from, to);
     state.projects.push({ id: `p${state.nextId++}`, railroad: rid, owner: b.id, from, to, miles: s.miles, cost: s.cost, spent: 0, stage: states.length ? 'charter' : 'building', monthsLeft: states.length ? CHARTER_MONTHS : 0, ...(states.length ? { states } : {}), ...(spec.terminal || inShares ? { spec } : {}) });
@@ -548,7 +558,7 @@ function finance(state: RailGameState, news: RailNews[]): void {
     const t = trailing(c.results);
     let amount = Math.ceil((-c.treasury + Math.min(left, 1_000_000)) / 100_000) * 100_000;
     while (amount >= 100_000) {
-      const offer = bondOffer({ operatingIncome: t.gross - t.expenses, bondInterest: c.bondInterest, amount, market: state.market, buildingLeft: left, constructionBonds: c.constructionBonds, crunch: state.creditCrunch > 0, room: bondRoom(c) });
+      const offer = bondOffer({ operatingIncome: t.gross - t.expenses, bondInterest: c.bondInterest, amount, market: state.market, buildingLeft: left, constructionBonds: c.constructionBonds, crunch: state.creditCrunch > 0, room: bondRoom(c), ...rivalTerms(state, id) });
       if (offer) {
         c.treasury += amount * (1 - BOND_COMMISSION);
         c.bonds += amount;

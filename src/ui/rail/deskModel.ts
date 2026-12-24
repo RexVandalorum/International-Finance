@@ -1,6 +1,6 @@
 import { blocks } from '../../sim/rail/theSale';
 import { PLAYER } from '../../sim/rail/control';
-import { MARGIN_MAINT, callRate, marginEquity, marginLoan } from '../../sim/rail/margin';
+import { marginMaint, callRate, marginEquity, marginLoan } from '../../sim/rail/margin';
 import { loanProblem, loanRoom, personalLoan } from '../../sim/rail/loans';
 import { railNetWorth, operatingRatio, type RailGameState, type RailNews } from '../../sim/rail/railGame';
 import { wageForecast } from '../../sim/rail/wagesWatch';
@@ -74,7 +74,7 @@ export function buildDeskModel(game: RailGameState, network: Network, worth = ra
   if (!game.finished) {
     if (game.cash < -0.5) notices.push({id:'overdrawn',priority:0,context:'Personal account',title:'Your account is overdrawn',detail:`The banker requires ${money(-game.cash)} to bring the account square.`,action:'Review personal accounts',target:{drawer:'personal',section:'banker'}});
     if (game.shortfall) notices.push({id:'household',priority:0,context:'Personal account',title:'Unpaid household bills',detail:`${money(game.shortfall.due)} remains due. Settle it in the bills notice.`,action:'Review household spending',target:{drawer:'personal',section:'spending'}});
-    if (marginLoan(game)>0 && marginEquity(game)<MARGIN_MAINT) notices.push({id:'margin',priority:0,context:'Personal account',title:'Margin equity below maintenance',detail:`Equity is ${formatPct(marginEquity(game))}, and the broker's least is ${formatPct(MARGIN_MAINT)}.`,action:'Review markets',target:{drawer:'markets'}});
+    if (marginLoan(game)>0 && marginEquity(game)<marginMaint(game)) notices.push({id:'margin',priority:0,context:'Personal account',title:'Margin equity below maintenance',detail:`Equity is ${formatPct(marginEquity(game))}, and the broker's least is ${formatPct(marginMaint(game))}.`,action:'Review markets',target:{drawer:'markets'}});
     if (wages.gap>0) notices.push({id:'wages',priority:0,context:'Personal account · Month end',title:'Staff wage shortfall',detail:`Your banker reckons ${money(wages.gap)} more is needed for wages.`,action:'Review your agents',target:{drawer:'agents'}});
     else if (outlook.months.at(-1)!.low<0 && game.cash>=commitments) notices.push({id:'outlook',priority:1,context:'Personal account · Coming months',title:'Cash may run short',detail:`At the present rate of income and outgoings your cash could fall to ${money(outlook.months.at(-1)!.low)} within ${outlook.months.length} months.`,action:'Review personal accounts',target:{drawer:'personal',section:'banker'}});
     else if (commitments>0 && game.cash<commitments) notices.push({id:'cash',priority:1,context:'Personal account · Month end',title:'Limited cash cushion',detail:`Current cash falls short of estimated staff wages and household upkeep by ${money(commitments-game.cash)}. Other income and expenses are not projected.`,action:'Review personal accounts',target:{drawer:'personal',section:'banker'}});

@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { isMania, isGermany } from '../../sim/rail/era';
-import { callRate } from '../../sim/rail/margin';
+import { creditFollowsEarnings, railroadHealth, tightness, tightWord } from '../../sim/rail/credit';
+import { callRate, marginDown, marginMaint } from '../../sim/rail/margin';
+import { formatPct } from '../format';
 import { grainWord, moneyWord, strain } from '../../sim/rail/cycle';
 import { agricultureNow, CROPS, cropMonth, cropOf } from '../../sim/rail/economy';
 import { exchangeOf, INSTRUMENTS, listed, quote, volumeAt, type Instrument } from '../../sim/rail/exchange';
@@ -211,12 +213,16 @@ export function MarketDetail({ game, topic }: { game: RailGameState; topic: Mark
     );
   }
   if (topic === 'money') {
+    const health = creditFollowsEarnings(game) ? railroadHealth(game) : null;
     return (
       <div className="market-detail">
         <dl className="facts">
           <div><dt>Call money</dt><dd>{Math.round(callRate(game) * 100)}% a year</dd></div>
           <div><dt>The money market</dt><dd>{moneyWord(game)}, strain {Math.round(strain(game) * 100)} of 100</dd></div>
           <div><dt>Credit</dt><dd>{game.creditCrunch > 0 ? `Shut for about ${game.creditCrunch} more months` : 'To be had'}</dd></div>
+          {health && <div data-tip="Earnings before interest of all the railroads, this year against last. When they fall, lenders grow careful with every road"><dt>Railroad earnings</dt><dd>{health.growth === null ? 'Too soon to say' : `${health.growth >= 0 ? 'Up' : 'Down'} ${formatPct(Math.abs(health.growth))} on the year`}</dd></div>}
+          {health && <div data-tip="How freely bankers lend to railroads. It moves every road’s borrowing rate and the price of its bonds"><dt>Lenders to railroads</dt><dd>{tightWord(tightness(game))}</dd></div>}
+          {health && <div data-tip="What your broker wants down on shares bought on margin, and the equity below which he calls for more. Both rise as lenders draw in"><dt>Margin</dt><dd>{formatPct(marginDown(game))} down, called at {formatPct(marginMaint(game))}</dd></div>}
         </dl>
         <p className="small">When money tightens, gold goes out to London and the safe bonds are sold to raise cash. Watch them together.</p>
         <MarketChart game={game} items={of((i) => i.id === 'gold' || i.kind === 'government')} />

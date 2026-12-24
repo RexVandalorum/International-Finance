@@ -1,3 +1,5 @@
+import { creditOf, creditWorth } from '../../sim/rail/credit';
+import { coverOf, coverWanted } from '../../sim/rail/creditRule';
 import { roadBondRoom } from '../../sim/rail/charterCredit';
 import { darkArtCash } from '../../sim/rail/darkArts';
 import { terminalProblem, withTerminal } from '../../sim/rail/terminals';
@@ -41,10 +43,10 @@ import { BUY_IN_PREMIUM, buyInCost, buyInProblem, MAX_BUY_IN, RESALE_DISCOUNT, r
 
 export { MARKUP_RISK } from './ContractTerms';
 
-export function bankClosedReason(id: string, year: number, month: number): string {
+export function bankClosedReason(id: string, year: number, month: number, why?: string): string {
   if (id === 'kuhn' && (year < 1867 || (year === 1867 && month < 2))) return 'Not yet in business. Opens in New York in 1867.';
   if (id === 'cooke' && (year > 1873 || (year === 1873 && month > 8))) return 'Failed in the panic of 1873.';
-  return 'Will not take this issue on the road\'s present earnings.';
+  return why ?? 'Will not take this issue on the road\'s present earnings.';
 }
 
 interface Props {
@@ -63,6 +65,14 @@ export function BondSale({ game, railroad, act }: { game: RailGameState; railroa
   const bondSize = sizes.includes(bondPick) ? bondPick : sizes.filter((n) => n <= bondPick).at(-1) ?? sizes[0] ?? 0;
   const offers = bankOffers(game, railroad, bondSize);
   const anyOffer = offers.some((o) => o.offer);
+  // On maps where credit follows earnings, the cover each house wants moves with the times, and new bonds weigh on the old.
+  const credit = creditOf(game, railroad);
+  const refusal = (strict: number): string | undefined => {
+    if (!credit || bondSize <= 0) return undefined;
+    const left = coverOf(credit, bondSize * 0.07);
+    const wants = coverWanted(credit) * strict;
+    return left < wants ? `Will not take this issue. It would leave the interest covered ${left.toFixed(1)} times, and this house wants ${wants.toFixed(1)}.` : undefined;
+  };
   // Last year's earnings before interest, to say how well they would cover the new interest too.
   const t = company ? trailing(company.results) : undefined;
   const coverWith = (extra: number) => {
@@ -87,7 +97,7 @@ export function BondSale({ game, railroad, act }: { game: RailGameState; railroa
           name: bank.name,
           rate: offer?.rate ?? 0,
           due,
-          off: offer ? null : bankClosedReason(bank.id, game.year, game.month),
+          off: offer ? null : bankClosedReason(bank.id, game.year, game.month, refusal(bank.cover)),
           tip: offer ? `${bank.city}. You get ${formatDollars(bondSize * (1 - offer.commission))}` : undefined,
           more: (
             <>
@@ -99,6 +109,7 @@ export function BondSale({ game, railroad, act }: { game: RailGameState; railroa
                 ['Interest a year', formatDollars(bondSize * offer.rate)],
                 ['Treasury after', `${formatDollars(company!.treasury)} → ${formatDollars(company!.treasury + bondSize * (1 - offer.commission))}`],
                 ['Interest cover', <span key="c" data-tip="Last 12 months’ earnings before interest, against the interest now and with these bonds. Under 1.5× is thin">{coverWith(0)} → {coverWith(bondSize * offer.rate)}</span>],
+                credit && company!.bonds > 0 && ['Old bonds worth', <span key="w" data-tip="What the road’s earnings say its bonds out now are worth on the Street, for 100 of face, before and after this issue">{Math.round(creditWorth(game, railroad)! * 100)} → {Math.round(creditWorth(game, railroad, { interest: bondSize * offer.rate, debt: bondSize })! * 100)}</span>],
                 ['Term', `${offer.term} years, due ${dueWord(due)}`],
                 ['Sinking fund', offer.sinking > 0 ? `${formatPct(offer.sinking, 1)} retired each year` : 'None'],
                 ['Security', offer.security === 'construction' ? 'Construction bonds, on the line building' : 'The road\'s earnings'],

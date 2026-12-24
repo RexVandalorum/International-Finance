@@ -1,5 +1,6 @@
 import { trackPrice } from './railPrice';
-import { CHARTER_COST, CHARTER_MONTHS, MAX_SURVEY_MILES, survey, surveyProblem } from './building';
+import { buildingMood, rivalTerms } from './credit';
+import { bondOffer, CHARTER_COST, CHARTER_MONTHS, MAX_SURVEY_MILES, survey, surveyProblem } from './building';
 import { isMania, isGermany } from './era';
 import { newRoadGauge } from './gaugeDay';
 import { chartersNeeded } from './charters';
@@ -82,7 +83,8 @@ export function promotersMonth(state: RailGameState, scenario: RailScenario, new
   const promoted = state.founded.filter((r) => r.control !== 'Founded by you').length;
   if (promoted >= MAX_PROMOTED) return;
   const roads = Object.keys(state.companies).length;
-  if (luck(state, 'found') >= foundingChance(roads)) return;
+  // Where credit follows earnings, fewer men come forward with a new road while money is tight.
+  if (luck(state, 'found') >= foundingChance(roads) * buildingMood(state)) return;
   // A baron with the money puts it up; otherwise the towns raise it among themselves.
   const backers = scenario.barons.filter((b) => !b.firm && baronActive(state, b));
   foundRoad(state, news, luck(state, 'baron') < 0.65 ? backers : []);
@@ -139,7 +141,7 @@ export function foundRoad(state: RailGameState, news: RailNews[], offered: Baron
   return true;
 }
 
-function startLine(state: RailGameState, id: string, owner: string, from: string, to: string, line: { miles: number; cost: number }, borrow: number): void {
+function startLine(state: RailGameState, id: string, owner: string, from: string, to: string, line: { miles: number; cost: number }, borrow: number, rate = BOND_INTEREST): void {
   const states = chartersNeeded(state, id, from, to);
   const c = state.companies[id]!;
   c.treasury -= CHARTER_COST * states.length;
@@ -148,7 +150,7 @@ function startLine(state: RailGameState, id: string, owner: string, from: string
   if (bonds > 0) {
     c.treasury += bonds;
     c.bonds += bonds;
-    c.bondInterest += bonds * BOND_INTEREST;
+    c.bondInterest += bonds * rate;
     c.constructionBonds += bonds;
   }
   state.projects.push({
@@ -175,7 +177,11 @@ function extendFounded(state: RailGameState, news: RailNews[]): void {
     // Only a road that earns its interest goes on building.
     const t = trailing(c.results);
     if (!line || t.net <= 0 || c.treasury < line.cost * 0.2) continue;
-    startLine(state, r.id, c.controller, from.id, line.to, line, line.cost * 0.95);
+    // Where credit follows earnings, the bankers judge the extension as they would yours.
+    const terms = rivalTerms(state, r.id);
+    const offer = terms.credit ? bondOffer({ operatingIncome: t.gross - t.expenses, bondInterest: c.bondInterest, amount: Math.min(line.cost * 0.6, bondRoom(c)), market: state.market, buildingLeft: line.cost, constructionBonds: c.constructionBonds, ...terms }) : null;
+    if (terms.credit && !offer && c.treasury < line.cost) continue;
+    startLine(state, r.id, c.controller, from.id, line.to, line, terms.credit ? (offer ? line.cost * 0.6 : 0) : line.cost * 0.95, offer?.rate);
     news.push({ kind: 'building', railroad: r.id, text: `The ${rr.short} applies to carry its line on from ${from.name} to ${network.cities.get(line.to)!.name}, ${line.miles} miles.` });
   }
 }
