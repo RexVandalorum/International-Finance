@@ -5,7 +5,6 @@ import { CRAFTS, WORKDAYS } from './labor';
 import type { Network } from './network';
 import { worldOf, type RailGameState } from './railGame';
 import { hasRegionMarkets, ordinaryPrice, regionOf, type Good } from './regionMarkets';
-import { peopleIn, STATE_FACTS } from './states';
 import type { WageParts, WageRow } from './wageBook';
 
 // What a day's work fetches in each part of the country. Pay climbs where the
@@ -64,8 +63,10 @@ const DRAWN_RANGE: [number, number] = [0.6, 1.5];
 const SPENDING = 0.4;
 
 const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
-const round = (x: number, places: number) => Math.round(x * 10 ** places) / 10 ** places;
-const people = (state: RailGameState, id: string, network: Network) => (network.cities.get(id)?.population ?? 0) * (state.cityGrowth?.index[id] ?? 1);
+/** Rounded, and never the minus nought a save would lose. */
+const round = (x: number, places: number) => Math.round(x * 10 ** places) / 10 ** places + 0;
+/** A town's people now. */
+export const people = (state: RailGameState, id: string, network: Network) => (network.cities.get(id)?.population ?? 0) * (state.cityGrowth?.index[id] ?? 1);
 
 /** What a laborer earns a day at the country's usual wage: the track gangs' pay. */
 export const usualDay = (state: Pick<RailGameState, 'costLevel'>): number => CRAFTS.find((c) => c.id === 'trackmen')!.pay * state.costLevel;
@@ -132,7 +133,7 @@ export function wageParts(state: RailGameState, network: Network = worldOf(state
 /** Where a region's wage is heading. */
 export const wageTarget = (p: WageParts): number => clamp(1 + p.works + p.building + p.mines + p.times + p.settled, ...WAGE_RANGE);
 
-/** A month in what a day's work fetches. In January the states' tax rolls are made up. Mutates the state. */
+/** A month in what a day's work fetches. Mutates the state. */
 export function wagesMonth(state: RailGameState): void {
   if (!hasRegionMarkets(state) || !state.regionMarkets) return;
   const { network } = worldOf(state);
@@ -172,7 +173,6 @@ export function wagesMonth(state: RailGameState): void {
     if (miles > 0) roads[rr.id] = round(sum / miles, 4);
   }
   state.wages = { year: state.year, month: state.month, rows, history, mean: round(mean, 5), roads };
-  if (state.month === 12 || !state.taxRolls) keepTaxRoll(state, network);
 }
 
 /** What a town pays over its region, for the works that fill it. */
@@ -205,38 +205,3 @@ export function wageDraw(state: RailGameState, city: string, network: Network): 
 
 /** What each person of a region buys against the usual, by what they earn. */
 export const spending = (state: Pick<RailGameState, 'wages'>, region: string): number => 1 + SPENDING * ((state.wages?.rows[region]?.level ?? 1) - 1);
-
-// What each state could tax, for the politics to come: its people's property,
-// town and country, its railroads and its works. The figures a head are set so
-// the larger states come near what the assessors found in 1870.
-
-/** Assessed property for each person in the towns of the map, and for each in the rest of the state. */
-const TOWN_PROPERTY = 600;
-const COUNTRY_PROPERTY = 300;
-/** A mile of railroad on the rolls, and works against what was put into them. */
-const TRACK_PROPERTY = 10_000;
-const WORKS_PROPERTY = 0.5;
-const ROLLS = 20;
-
-/** What the assessors of each state could find to tax this year. */
-export function taxable(state: RailGameState, network: Network = worldOf(state).network): Record<string, number> {
-  const out: Record<string, number> = {};
-  const town: Record<string, number> = {};
-  const add = (city: string, dollars: number) => {
-    const s = network.cities.get(city)?.state;
-    if (s && s in STATE_FACTS) out[s] = (out[s] ?? 0) + dollars;
-  };
-  for (const [id, c] of network.cities) {
-    const n = people(state, id, network);
-    town[c.state] = (town[c.state] ?? 0) + n;
-    add(id, n * TOWN_PROPERTY * wageAt(state, id, network) * state.costLevel);
-  }
-  for (const s of Object.keys(out)) out[s]! += Math.max(0, peopleIn(s, state.year) - town[s]!) * COUNTRY_PROPERTY * state.costLevel;
-  for (const rr of network.railroads.values()) for (const s of rr.segments) for (const end of [s.from, s.to]) add(end, (s.miles / 2) * TRACK_PROPERTY * state.costLevel);
-  for (const w of [...(state.industries ?? []), ...(state.rivalWorks ?? [])]) add(w.city, w.invested * WORKS_PROPERTY);
-  return Object.fromEntries(Object.entries(out).map(([s, v]) => [s, Math.round(v / 1e5) * 1e5]));
-}
-
-function keepTaxRoll(state: RailGameState, network: Network): void {
-  state.taxRolls = [...(state.taxRolls ?? []).filter((r) => r.year !== state.year), { year: state.year, states: taxable(state, network) }].slice(-ROLLS);
-}

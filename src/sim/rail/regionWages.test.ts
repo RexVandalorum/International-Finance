@@ -7,8 +7,9 @@ import { dayRate, CRAFTS, totalPayroll, workforce, WORKDAYS } from './labor';
 import { estimateYear } from './industry';
 import { trackPrice } from './railPrice';
 import { regionOf } from './regionMarkets';
-import { lineWage, spending, taxable, wageAt, wageDraw, wageParts, wagesMonth, wageTarget, WAGE_RANGE } from './regionWages';
+import { lineWage, spending, wageAt, wageDraw, wageParts, wagesMonth, wageTarget, WAGE_RANGE } from './regionWages';
 import { parseSave, stringifySave } from './saveGame';
+import { taxable } from './taxRolls';
 import { roadWage } from './wageBook';
 
 const MAP = 'trunk-lines-1865';
