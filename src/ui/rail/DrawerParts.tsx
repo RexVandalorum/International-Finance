@@ -29,12 +29,12 @@ export function AlertMenu({ drawer, prefs, setAlert }: { drawer: Drawer; prefs: 
   );
 }
 
-export function PoliticsDrawer({ network, game, act, onSelect }: {
-  network: ReturnType<typeof worldOf>['network']; game: RailGameState; act: (a: RailAction) => void; onSelect: (s: Selection) => void;
+export function PoliticsDrawer({ network, game, act, onSelect, onClaims }: {
+  network: ReturnType<typeof worldOf>['network']; game: RailGameState; act: (a: RailAction) => void; onSelect: (s: Selection) => void; onClaims?: () => void;
 }) {
   return (
     <>
-      <AgentsPanel game={game} act={act} posts={['lobby', 'attorney', 'press', 'guards']} />
+      <AgentsPanel game={game} act={act} posts={['lobby', 'attorney', 'press', 'guards']} onClaims={onClaims} />
       <PoliticsTiles network={network} game={game} act={act} />
       <LobbyPanel network={network} game={game} act={act} onSelect={onSelect} />
       <PoolsPanel network={network} game={game} act={act} onSelect={onSelect} />

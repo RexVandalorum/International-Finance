@@ -446,7 +446,13 @@ export function RailApp() {
   const workAsk = !game.finished ? game.worksAsks?.find(a => !deferredThisTurn(worksId(a)) && here(workAskDay(game, a))) : undefined;
   const bridgeAsk = !game.finished ? game.bridgeAsks?.find(a => !deferredThisTurn(bridgeId(a)) && here(bridgeAskDay(game, a))) : undefined;
   const mergerOffer = !game.finished ? game.mergerOffers?.find(o => !deferredThisTurn(`offer:${o.id}`) && here(offerDay(game, o))) : undefined;
-  const claimNow = !game.finished ? openClaims(game).find(c => !deferredThisTurn(`claim:${c.id}`) && here(claimDay(game, c))) : undefined;
+  const claimDue = !game.finished ? openClaims(game).find(c => !deferredThisTurn(`claim:${c.id}`) && here(claimDay(game, c))) : undefined;
+  // A claim you opened yourself from the Attorney tile.
+  const [claimAsked, setClaimAsked] = useState(false);
+  const claimPicked = !claimDue && claimAsked && !game.finished ? openClaims(game)[0] : undefined;
+  const claimNow = claimDue ?? claimPicked;
+  const askClaims = () => setClaimAsked(true);
+  useEffect(() => { if (claimAsked && !claimNow) setClaimAsked(false); }, [claimAsked, claimNow]);
   const [warnsDone, setWarnsDone] = useState<{ turn: number; ids: string[] }>({ turn: -1, ids: [] });
   const receiverWarn = !game.finished ? liveWarnings(game).find(w => here(warningDay(game, w)) && !(warnsDone.turn === turn && warnsDone.ids.includes(w.railroad))) : undefined;
   const doneWarn = (id: string) => setWarnsDone(d => ({ turn, ids: d.turn === turn ? [...d.ids, id] : [id] }));
@@ -656,14 +662,14 @@ export function RailApp() {
     railroads: () => <ShareList network={network} game={game} act={act} selection={selection} onSelect={select} onCover={onCover} expand={shareOpen} />,
     industry: () => <IndustryDrawer network={network} game={game} act={act} pick={industryPick} setPick={setIndustryPick} />,
     construction: () => <ConstructionDrawer network={network} game={game} act={act} onSelect={select} pick={pick} setPick={setPick} />,
-    politics: () => <PoliticsDrawer network={network} game={game} act={act} onSelect={select} />,
+    politics: () => <PoliticsDrawer network={network} game={game} act={act} onSelect={select} onClaims={askClaims} />,
     markets: () => (
       <MarketsDrawer network={network} selection={selection} onSelect={select} game={game} act={act} onCover={onCover} onWide={setWideMarkets} onPrices={() => setMapMode(mapMode === 'prices' ? 'control' : 'prices')} pricesOn={mapMode === 'prices'} top={<>
         <AlertMenu drawer="markets" prefs={alertPrefs} setAlert={setAlert} />
         <MarketConditions game={game} topic={marketTopic} onTopic={(t) => { setMarketTopic(marketTopic === t ? null : t); setMarketWake((w) => w + 1); }} />
       </>} />
     ),
-    agents: () => <AgentsPanel game={game} act={act} onPolitics={() => follow('politics')} />,
+    agents: () => <AgentsPanel game={game} act={act} onPolitics={() => follow('politics')} onClaims={askClaims} />,
     personal: () => <PersonalPanel network={network} game={game} act={act} requestedTab={personalRequest} />,
     report: () => showDesk(true),
     gazette: () => <Gazette game={game} network={network} day={clock.day} prefs={gazettePrefs} setPrefs={setGazettePrefs} onSelect={select} />,
@@ -808,7 +814,8 @@ export function RailApp() {
         <ReceiverWarningModal key={warnKey} game={game} warning={receiverWarn} act={act} onBuild={() => { doneWarn(receiverWarn.railroad); goTo('construction', receiverWarn.railroad); }} onLater={() => doneWarn(receiverWarn.railroad)} />
       )}
       {primaryPause === 'wages' && wageWarn && <WageWarningModal key={wagesKey} network={network} game={game} act={act} onLater={() => setWagesLater(turn)} />}
-      {primaryPause === 'claim' && claimNow && <ClaimModal key={claimNow.id} game={game} claim={claimNow} act={act} onLater={() => defer(`claim:${claimNow.id}`)} />}
+      {primaryPause === 'claim' && claimNow && <ClaimModal key={claimNow.id} game={game} claim={claimNow} act={act} asked={!claimDue}
+        onLater={() => { if (claimDue) defer(`claim:${claimNow.id}`); setClaimAsked(false); }} />}
       {primaryPause === 'shortcuts' && <Shortcuts onClose={() => setKeys(false)} name={(t) => (t.kind === 'railroad' ? network.railroads.get(t.id)?.name : shareViewName(t.id))} />}
       {primaryPause === 'staffing' && staffing && (
         <HirePrompt key={staffing} game={game} railroad={staffing} name={network.railroads.get(staffing)!.name} act={act} onDone={() => setToStaff((q) => q.filter((s) => s.id !== staffing))} />

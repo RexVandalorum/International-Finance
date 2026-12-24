@@ -30,9 +30,12 @@ export interface Claim {
   since: { year: number; month: number };
   /** Before the court: months until the verdict, and the fee paid. */
   suit?: { months: number; fee: number };
+  /** You put it off once. When it comes back you must sue, settle or forgive. */
+  later?: boolean;
 }
 
-export type ClaimChoice = 'sue' | 'arbitrate' | 'forgive';
+/** `later` puts the claim off for a month, once. */
+export type ClaimChoice = 'sue' | 'arbitrate' | 'forgive' | 'later';
 
 /** The least a claim is worth troubling over. */
 export const MIN_CLAIM = 1_000;
@@ -92,6 +95,7 @@ export function claimProblem(state: RailGameState, id: number, choice: ClaimChoi
   if (state.finished) return 'The game is over.';
   const c = openClaims(state).find((x) => x.id === id);
   if (!c) return 'That claim is settled.';
+  if (choice === 'later' && c.later) return 'You put it off once already. Decide it now.';
   if (choice === 'sue') {
     if (c.kind === 'government') return 'A state cannot be sued without its own consent.';
     if (!attorneyOf(state)) return 'Retain an attorney in the Agents drawer first.';
@@ -103,6 +107,10 @@ export function claimProblem(state: RailGameState, id: number, choice: ClaimChoi
 /** Your word on a claim. Mutates the state; the caller checks claimProblem first. */
 export function decideClaim(state: RailGameState, id: number, choice: ClaimChoice, news: RailNews[]): void {
   const c = openClaims(state).find((x) => x.id === id)!;
+  if (choice === 'later') {
+    c.later = true;
+    return;
+  }
   if (choice === 'sue') {
     const fee = suitFee(state, c);
     state.cash -= fee;
