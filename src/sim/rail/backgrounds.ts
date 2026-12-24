@@ -6,6 +6,8 @@ import { eraOf, inNation, isGermany, isMania, isSouth, nationOf, onEra, refill }
 import { landIndex, lotRoom } from './townLots';
 import { worldOf } from './railGame';
 import { fortuneScale, roundFortune } from './fortune';
+import { BACKGROUND_FX, baronFlag, baronFx } from './baronFx';
+import { PLAYER } from './control';
 
 // Where your money came from. A baron of your own making is an heir, an
 // agent for other men's capital, a war contractor, a railroad contractor, an
@@ -345,35 +347,27 @@ export function backersCapital(state: RailGameState): number {
 /** What the backers are owed each quarter. */
 export function backersDue(state: RailGameState): number {
   const b = state.backers;
-  return b ? (b.capital * b.rate) / 4 : 0;
+  return b ? (b.capital * Math.max(0, b.rate + baronFx(state, 'backersRate'))) / 4 : 0;
 }
 
-/** Multiplier on running costs for your roads. */
-export const runningBackground = (s: RailGameState) => (is(s, 'clerk') ? 0.97 : 1);
 /** Multiplier on what your household costs. */
-export const householdBackground = (s: RailGameState) => (is(s, 'clerk') ? 0.5 : 1);
-/** Change in your roads' bond rate. */
-export const bondBackground = (s: RailGameState) => (is(s, 'foreign') ? -0.0075 : is(s, 'northerner') || is(s, 'rhinelander') ? -0.005 : 0);
-/** Multiplier on your lobbyist's effect. */
-export const lobbyBackground = (s: RailGameState) => (is(s, 'profiteer') || is(s, 'junker') ? 1.25 : is(s, 'foreign') || is(s, 'northerner') || is(s, 'rhinelander') ? 0.8 : is(s, 'planter') ? 1.2 : 1);
+export const householdBackground = (s: RailGameState) => baronFx(s, 'household');
+/** Multiplier on your lobbyist's effect from your background alone. */
+export const lobbyBackground = (s: RailGameState) => (s.player?.background ? BACKGROUND_FX[s.player.background]?.lobby ?? 1 : 1);
 /** Change in the rate on your own note. */
-export const loanRateBackground = (s: RailGameState) => (is(s, 'heir') || is(s, 'berlinBanker') ? -0.01 : is(s, 'speculator') ? 0.02 : is(s, 'broker') || is(s, 'planter') || is(s, 'junker') ? 0.01 : 0);
+export const loanRateBackground = (s: RailGameState) => baronFx(s, 'loanRate');
 /** Multiplier on what a banker will lend on your note. */
-export const loanLimitBackground = (s: RailGameState) => (is(s, 'berlinBanker') ? 1.5 : is(s, 'heir') ? 1.2 : is(s, 'speculator') ? 0.7 : is(s, 'broker') ? 0.8 : is(s, 'inventor') || is(s, 'planter') || is(s, 'junker') ? 0.5 : 1);
+export const loanLimitBackground = (s: RailGameState) => baronFx(s, 'loanLimit');
 /** Whether your own letters bring great events a month early, with no man hired to send them. */
-export const earlyWordBackground = (s: Pick<RailGameState, 'player'>) => s.player?.background === 'berlinBanker';
+export const earlyWordBackground = (s: Pick<RailGameState, 'player'>) => baronFlag(s, 'earlyWord');
 /** How much better than the tape your own trades go, as a share of the price. */
-export const tradeEdge = (s: RailGameState) => (is(s, 'speculator') ? 0.005 : is(s, 'broker') ? 0.0025 : 0) - (s.player?.traits.includes('railroader') ? 0.0025 : 0);
-/** Share of the price your broker wants down on margin, if your background sets it. */
-export const marginDownBackground = (s: RailGameState) => (is(s, 'broker') ? 0.15 : 1);
-/** Multiplier on the cost of new track and upgrades. */
-export const buildBackground = (s: RailGameState) => (is(s, 'contractor') ? 0.9 : 1);
-/** Added to shareholder loyalty at meetings. */
-export const loyaltyBackground = (s: RailGameState) => (is(s, 'contractor') ? -0.03 : 0);
+export const tradeEdge = (s: RailGameState) => baronFx(s, 'tradeEdge');
 /** What an inventor's patent pays a month, in the money of the year he began. */
 export const royalty = (state: RailGameState) => roundFortune(ROYALTY * scaleOf(state));
 /** The lowest your notoriety can fade to. */
-export const notorietyFloor = (s: RailGameState) => (is(s, 'profiteer') ? PROFITEER_FLOOR : 0);
+export const notorietyFloor = (s: RailGameState) => (is(s, 'profiteer') ? PROFITEER_FLOOR : 0) + baronFx(s, 'notorietyFloor') + (s.shortFloor ?? 0);
+/** The most a bear raid in hard times can leave on your name for good. */
+export const SHORT_FLOOR_MAX = 10;
 
 /** What you owe that no banker will call: the clerk's debt to his old employer. */
 export const uncalledDebt = (s: RailGameState) => (is(s, 'clerk') ? clerkDebt(s) : 0);
@@ -465,6 +459,19 @@ function recall(state: RailGameState, news: RailNews[], why: string): void {
   news.push({ kind: 'personal', text: `${why} ${who[0]!.toUpperCase()}${who.slice(1)} call${who.startsWith('the London') || who.startsWith('the Paris') || who === 'the syndicate' ? 's' : ''} in the capital. ${sold.length ? `You sell ${sold.join(', ')} and pay` : 'You pay'} ${money(paid)}${left > 1 ? `, and ${money(left)} stands against you as a debt` : ''}. The Street knows by noon.` });
 }
 
+/** Whether a road of yours has track going down. */
+export function buildingNow(state: RailGameState): boolean {
+  return state.projects.some((p) => p.stage === 'building' && state.companies[p.railroad]?.controller === PLAYER);
+}
+
+/** A payment to the backers missed, and their capital called on the second. Mutates the state. */
+export function missPayment(state: RailGameState, news: RailNews[], why: string): void {
+  const b = state.backers;
+  if (!b) return;
+  b.missed += 1;
+  if (b.missed >= MISSED_LIMIT) recall(state, news, why);
+}
+
 /** One month of answering to your family or your backers. Mutates the state. */
 export function backgroundMonth(state: RailGameState, news: RailNews[]): void {
   const bg = backgroundOf(state);
@@ -499,18 +506,24 @@ export function backgroundMonth(state: RailGameState, news: RailNews[]): void {
     }
   }
 
+  if (state.creditCrunch > 0 && baronFlag(state, 'panicShortFloor') && Object.keys(state.railShorts ?? {}).length && (state.shortFloor ?? 0) < SHORT_FLOOR_MAX) {
+    state.shortFloor = (state.shortFloor ?? 0) + 1;
+    if (state.shortFloor === 1) news.push({ kind: 'personal', text: 'The papers say a man who made his money off the army is now making it off the panic. They will be saying it for years.' });
+  }
+
   const b = state.backers;
   if (!b) return;
   const who = bg.backers ?? 'your backers';
   if (bg.id === 'foreign' || bg.id === 'berlinBanker') {
-    if (state.notoriety >= RECALL) {
+    const bear = baronFx(state, 'recall');
+    if (state.notoriety >= RECALL + bear) {
       recall(state, news, bg.id === 'berlinBanker' ? 'Frankfurt reads the Berlin papers a day late and believes all of them.' : 'The London house has had the New York papers by the mail steamer, and has read enough.');
       return;
     }
-    if (state.notoriety >= SCANDAL && !flags.uneasy) {
+    if (state.notoriety >= SCANDAL + bear && !flags.uneasy) {
       flags.uneasy = true;
       news.push({ kind: 'personal', text: bg.id === 'berlinBanker' ? 'The senior partner comes up from Frankfurt, dines with you, and over the port reads you what the Vossische Zeitung has printed. The partners are uneasy at what they hear, and trust they will hear no more.' : isMania(state.scenarioId) ? 'The London partner of the Paris house asks you to dine, and over the port reads you a letter from Paris. The house is uneasy at what it hears, and trusts it will hear no more.' : 'The New York partner of the London house asks you to dine, and over the port reads you a cable. The house is uneasy at what it hears, and trusts it will hear no more.' });
-    } else if (state.notoriety < SCANDAL - 10) flags.uneasy = false;
+    } else if (state.notoriety < SCANDAL + bear - 10) flags.uneasy = false;
   }
   if (state.month % 3 !== 0) return;
   const due = backersDue(state);
@@ -520,11 +533,14 @@ export function backgroundMonth(state: RailGameState, news: RailNews[]): void {
     b.missed = 0;
     return;
   }
-  b.missed += 1;
-  if (b.missed >= MISSED_LIMIT) {
-    recall(state, news, `A second quarter passes with nothing for ${who}.`);
+  if (baronFlag(state, 'backersWaitBuilding') && buildingNow(state)) {
+    if (!flags.waited) news.push({ kind: 'personal', text: `You have not the ${money(due)} due to ${who} this quarter. They have seen the track going down and say they will wait until it is finished.` });
+    flags.waited = true;
     return;
   }
+  flags.waited = false;
+  missPayment(state, news, `A second quarter passes with nothing for ${who}.`);
+  if (!state.backers) return;
   const plotter = ['Mr. Aspinwall', 'Mr. Phelps', 'Mr. Dodge', 'Mr. Tracy'][Math.floor(hash(`${state.seed}|plotter`) * 4)]!;
   news.push({ kind: 'personal', text: bg.id === 'consortium'
     ? `You have not the ${money(due)} the syndicate is owed this quarter. Three of the backers will wait. ${plotter} is telling the others that another man could do your work, and one more missed payment will prove him right.`

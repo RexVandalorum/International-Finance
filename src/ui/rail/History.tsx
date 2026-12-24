@@ -1,3 +1,4 @@
+import { BARON_UPBRINGING } from '../../sim/rail/upbringing';
 import { useMemo, useState } from 'react';
 import { buildNetwork, type Network } from '../../sim/rail/network';
 import { BARON_PORTRAITS } from '../../sim/rail/player';
@@ -5,7 +6,7 @@ import { BARON_TRAITS } from '../../sim/rail/traits';
 import type { RailScenario, Segment } from '../../sim/rail/types';
 import { BIOGRAPHIES, type Biography } from './biographies';
 import { EPISODES, FIGURES, ofScenario, RAIL_HISTORIES, type Episode, type RailHistory } from './history';
-import { TraitChips } from './NewGame';
+import { TraitChips, UpbringingChips } from './NewGame';
 import { BaronPortrait } from '../paint/BaronPortrait';
 import { HISTORICAL_PHOTOS } from '../paint/photos';
 import { RailMap } from './RailMap';
@@ -52,6 +53,7 @@ export function BiographyPages({ network }: { network: Network }) {
             <h3>{bio.name}</h3>
             {bio.role && <p className="small quiet">{bio.role}</p>}
             {BARON_TRAITS[pick] && <TraitChips traits={BARON_TRAITS[pick]!} />}
+            <UpbringingChips upbringing={BARON_UPBRINGING[pick]} />
             <p className="small"><strong>Born</strong> {bio.born}</p>
             <p className="small"><strong>Died</strong> {bio.died}</p>
             {bio.roads.length > 0 && <p className="small"><strong>Railroads</strong> {bio.roads.join(', ')}</p>}
