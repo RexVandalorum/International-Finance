@@ -8,6 +8,7 @@ import {
   otherFirmsWorth, payDividend, type FirmEntry,
 } from './firmMarket';
 import { addedPart, saleProceeds, worksOf } from './industry';
+import { localWorksAt } from './localWorks';
 import { marginMonth, pledged } from './margin';
 import { withOtherFirms } from './otherFirms';
 import { parseSave, stringifySave, validateGame } from './saveGame';
@@ -32,8 +33,8 @@ const hold = (s: RailGameState, name: string, part: number) => {
 describe('companies other men run', () => {
   it('are there from the opening of the Trunk Line Wars, with their real names where the map has such works', () => {
     const cos = otherCosOf(OPENING);
-    expect(cos).toHaveLength(5);
-    for (const name of ['Pittsburgh Furnace Company', 'Canton Company', 'Atlantic Dock Company', 'Boston Wharf Company']) expect(cos.map((c) => c.name)).toContain(name);
+    expect(cos).toHaveLength(6);
+    for (const name of ['Cambria Iron Company', 'Pittsburgh Furnace Company', 'Baltimore Wharf Company', 'Atlantic Dock Company', 'Boston Wharf Company']) expect(cos.map((c) => c.name)).toContain(name);
     for (const c of cos) {
       expect(firmWorth(OPENING, c)).toBeGreaterThanOrEqual(500_000);
       expect(c.mine).toBe(0);
@@ -41,7 +42,7 @@ describe('companies other men run', () => {
       expect(c.block! / c.shares).toBeLessThan(0.43);
       expect(c.quote!.price).toBeGreaterThan(20);
       expect(c.books).toHaveLength(12);
-      expect(worksIn(OPENING, c.id)).toHaveLength(1);
+      expect(worksIn(OPENING, c.id)).toHaveLength(c.name.startsWith('Cambria') ? 2 : 1);
     }
     expect(otherFirmsWorth(OPENING)).toBe(0);
     validateGame(OPENING);
@@ -53,7 +54,7 @@ describe('companies other men run', () => {
 
   it('count a town\'s own works once, whoever owns it', () => {
     const s = start();
-    const e = named(s, 'Canton');
+    const e = named(s, 'Baltimore Wharf');
     const before = worksIn(s, e.f.id)[0]!;
     expect(rivalWorksOf(s).find((r) => r.co === e.f.id)!.local).toBe(true);
     // Its hands and its tons were in the town already, so taking it over adds nothing to them.
@@ -64,14 +65,39 @@ describe('companies other men run', () => {
     expect(addedPart({ ...mine, size: mine.size + 1 }, TRUNK)).toBeGreaterThan(0);
   });
 
+  it('have Cambria Iron as the largest, with a furnace and a rail mill that go together to whoever takes the chair', () => {
+    const s = start();
+    const e = named(s, 'Cambria');
+    const worth = otherCosOf(s).map((c) => firmWorth(s, c));
+    expect(firmWorth(s, e.f)).toBe(Math.max(...worth));
+    const works = worksIn(s, e.f.id);
+    expect(works.map((w) => [w.kind, w.size])).toEqual([['furnace', 2], ['rollingmill', 2]]);
+    // Its books are those of both.
+    const last = e.f.books.at(-1)!;
+    expect(last.net).toBe(works.reduce((t, w) => t + w.books.at(-1)!.net, 0));
+    const g = go(s, move(e, 'block'));
+    expect(worksOf(g).map((w) => w.co)).toEqual([e.f.id, e.f.id]);
+    expect(rivalWorksOf(g).some((x) => x.co === e.f.id)).toBe(false);
+    validateGame(g);
+  });
+
+  it('do not have Tredegar, which is small and run down until northern money comes in 1867', () => {
+    const at = (year: number, month: number) => localWorksAt({ ...start(), year, month }, 'richmond-va').find((w) => w.kind === 'furnace')!;
+    expect(otherCosOf(OPENING).some((c) => c.name.startsWith('Tredegar'))).toBe(false);
+    expect(at(1867, 1).size).toBe(0);
+    expect(at(1867, 1).value).toBeLessThan(LISTING_SIZE / 2);
+    expect(at(1867, 2).size).toBeGreaterThan(0);
+    expect(at(1867, 2).value).toBeGreaterThan(at(1867, 1).value * 1.5);
+  });
+
   it('come into a save from before there were any, and through a save as they are', () => {
     const old = structuredClone(OPENING);
     delete old.otherCos;
     old.rivalWorks = [];
-    expect(otherCosOf(withOtherFirms(old))).toHaveLength(5);
-    const s = go(start(), buy(named(OPENING, 'Canton'), 100));
+    expect(otherCosOf(withOtherFirms(old))).toHaveLength(6);
+    const s = go(start(), buy(named(OPENING, 'Baltimore Wharf'), 100));
     const back = parseSave(stringifySave(s));
-    expect(named(back, 'Canton').f).toEqual(named(s, 'Canton').f);
+    expect(named(back, 'Baltimore Wharf').f).toEqual(named(s, 'Baltimore Wharf').f);
   });
 
   it('are bought through their shares, not their works', () => {
@@ -83,7 +109,7 @@ describe('companies other men run', () => {
 describe('industrial shares', () => {
   it('are worth the treasury, the plant and some years of earnings, less the bonds', () => {
     const s = start();
-    const e = named(s, 'Canton');
+    const e = named(s, 'Baltimore Wharf');
     const fair = fairShare(s, e);
     e.f.treasury += 100_000;
     expect(fairShare(s, e)).toBeCloseTo(fair + 100_000 / e.f.shares!, 1);
@@ -109,10 +135,10 @@ describe('industrial shares', () => {
 
   it('are bought and sold for cash, and move with your dealing', () => {
     const s = start();
-    const e = named(s, 'Canton');
+    const e = named(s, 'Baltimore Wharf');
     const cost = firmCost(s, e.f, 500);
     const g = go(s, buy(e, 500));
-    const after = named(g, 'Canton');
+    const after = named(g, 'Baltimore Wharf');
     expect(s.cash - g.cash).toBeCloseTo(cost, 0);
     expect(after.f.mine).toBe(500);
     expect(after.f.cost).toBeCloseTo(cost, 0);
@@ -122,7 +148,7 @@ describe('industrial shares', () => {
     const back = go(g, sell(after, 500));
     expect(back.cash).toBeLessThan(s.cash);
     expect(back.cash).toBeGreaterThan(s.cash - cost * 0.05);
-    expect(named(back, 'Canton').f.quote!.price).toBeCloseTo(e.f.quote!.price, 0);
+    expect(named(back, 'Baltimore Wharf').f.quote!.price).toBeCloseTo(e.f.quote!.price, 0);
     const { bid, ask } = firmBidAsk(e.f);
     expect(bid).toBeLessThan(ask);
     // No more than the public has, and no more than you can pay for.
@@ -133,9 +159,9 @@ describe('industrial shares', () => {
 
   it('are bought on margin, and sold when the broker calls', () => {
     const s = start(60_000);
-    const e = named(s, 'Canton');
+    const e = named(s, 'Baltimore Wharf');
     const g = go(s, buy(e, 1_000, true));
-    const { f } = named(g, 'Canton');
+    const { f } = named(g, 'Baltimore Wharf');
     expect(g.marginLoan).toBeGreaterThan(0);
     expect(s.cash - g.cash + g.marginLoan!).toBeCloseTo(f.cost!, 0);
     expect(pledged(g)).toBeCloseTo(firmHoldings(g), 0);
@@ -176,17 +202,17 @@ describe('industrial shares', () => {
 
   it('wait on orders like any other', () => {
     const s = start();
-    const e = named(s, 'Canton');
+    const e = named(s, 'Baltimore Wharf');
     const order = { market: 'firm' as const, asset: e.key, side: 'buy' as const, qty: 100, type: 'limit' as const, good: 'gtc' as const };
     const near = go(s, { type: 'placeOrder', order: { ...order, limit: e.f.quote!.price - 1 } });
     expect(near.orders).toHaveLength(1);
     // The price comes down to it, and the broker buys.
-    const f = named(near, 'Canton').f;
+    const f = named(near, 'Baltimore Wharf').f;
     f.quote!.price *= 0.8;
     f.quote!.fair *= 0.8;
-    expect(named(endTurn(near), 'Canton').f.mine).toBe(100);
+    expect(named(endTurn(near), 'Baltimore Wharf').f.mine).toBe(100);
     const far = go(s, { type: 'placeOrder', order: { ...order, limit: 5 } });
-    expect(named(endTurn(far), 'Canton').f.mine).toBe(0);
+    expect(named(endTurn(far), 'Baltimore Wharf').f.mine).toBe(0);
   });
 
   it('come onto the Exchange with size, accounts and holders', () => {
@@ -238,27 +264,27 @@ describe('who runs a company', () => {
 
   it('goes to whoever carries the votes at the yearly meeting', () => {
     const s = start();
-    hold(s, 'Canton', 0.4);
-    named(s, 'Canton').f.block = Math.round(named(s, 'Canton').f.shares! * 0.3);
-    const e = named(s, 'Canton');
+    hold(s, 'Baltimore Wharf', 0.4);
+    named(s, 'Baltimore Wharf').f.block = Math.round(named(s, 'Baltimore Wharf').f.shares! * 0.3);
+    const e = named(s, 'Baltimore Wharf');
     // Nobody of yours stands, so there is nobody to vote for.
     const idle = structuredClone(s);
     idle.month = firmMeeting(e.f);
     firmMeetings(idle, idle.news);
-    expect(named(idle, 'Canton').yours).toBe(false);
+    expect(named(idle, 'Baltimore Wharf').yours).toBe(false);
     const g = go(s, move(e, 'stand'), move(e, 'canvass'));
-    expect(firmVotes(g, named(g, 'Canton')).chair).toBe(true);
+    expect(firmVotes(g, named(g, 'Baltimore Wharf')).chair).toBe(true);
     g.month = firmMeeting(e.f);
     firmMeetings(g, g.news);
-    expect(named(g, 'Canton').yours).toBe(true);
+    expect(named(g, 'Baltimore Wharf').yours).toBe(true);
     // Too few shares, and the men in charge keep it.
     const few = start();
-    hold(few, 'Canton', 0.06);
-    const lost = go(few, move(named(few, 'Canton'), 'stand'));
+    hold(few, 'Baltimore Wharf', 0.06);
+    const lost = go(few, move(named(few, 'Baltimore Wharf'), 'stand'));
     lost.month = firmMeeting(e.f);
     firmMeetings(lost, lost.news);
-    expect(named(lost, 'Canton').yours).toBe(false);
-    expect(named(lost, 'Canton').f.stand).toBeUndefined();
+    expect(named(lost, 'Baltimore Wharf').yours).toBe(false);
+    expect(named(lost, 'Baltimore Wharf').f.stand).toBeUndefined();
   });
 
   it('can be lost by a man who holds less than half, and never by one who holds more', () => {
@@ -298,13 +324,13 @@ describe('who runs a company', () => {
 describe('money', () => {
   it('is not called short while there are shares or works to sell', () => {
     const s = start(0);
-    hold(s, 'Canton', 0.1);
+    hold(s, 'Baltimore Wharf', 0.1);
     s.cash = -5_000;
     expect(anyAssets(s)).toBe(true);
     checkRuin(s, s.news);
     expect(s.finished).toBe(false);
     s.shortfall = { due: 1_000, year: 12_000 };
-    coverShortfall(s, { shares: { [named(s, 'Canton').key]: 100 } }, s.news);
+    coverShortfall(s, { shares: { [named(s, 'Baltimore Wharf').key]: 100 } }, s.news);
     expect(s.cash).toBeGreaterThan(0);
     // All that is left is a private company: its works can be sold with it.
     const g = structuredClone(go(start(), { type: 'foundWorks', kind: 'furnace', city: 'harrisburg' }));
@@ -315,7 +341,7 @@ describe('money', () => {
 
   it('runs five years with every share, every dollar of the books and the save in order', () => {
     let s = start();
-    for (const name of ['Canton', 'Boston']) s = go(s, buy(named(s, name), 400));
+    for (const name of ['Baltimore Wharf', 'Boston']) s = go(s, buy(named(s, name), 400));
     for (let k = 0; k < 60; k++) s = endTurn(s);
     for (const { f } of firmEntries(s)) {
       expect(f.shares! - (f.mine ?? 0) - (f.block ?? 0)).toBeGreaterThanOrEqual(0);
