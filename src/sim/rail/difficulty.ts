@@ -3,6 +3,7 @@ import { detectiveLegal } from './agents';
 // a Clerk is given an easier time of it, and a Baron a harder one.
 
 import { OFFICE_SCRUTINY } from './office';
+import { baronFx } from './baronFx';
 import type { RailGameState } from './railGame';
 
 export type Difficulty = 'clerk' | 'executive' | 'baron';
@@ -54,5 +55,5 @@ export const LITIGIOUS = 2 / 3;
 
 /** A chance scaled by the legal risk of the level, kept below certainty. */
 export function legalChance(state: Pick<RailGameState, 'difficulty' | 'agents'> & Partial<Pick<RailGameState, 'office' | 'player'>>, p: number): number {
-  return Math.min(0.95, p * difficultyOf(state).legal * detectiveLegal(state) * (state.office ? OFFICE_SCRUTINY : 1) * (state.player?.traits.includes('litigious') ? LITIGIOUS : 1));
+  return Math.min(0.95, p * difficultyOf(state).legal * detectiveLegal(state) * (state.office ? OFFICE_SCRUTINY : 1) * baronFx(state, 'legal'));
 }

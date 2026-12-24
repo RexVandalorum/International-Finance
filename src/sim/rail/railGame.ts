@@ -48,6 +48,7 @@ import { applyPlayer, type NewGameOptions, type PlayerProfile } from './player';
 import { creditOf, refundWarnings } from './credit';
 import { charterBondLimit } from './charterCredit';
 import { bondTrait, buildCostTrait, premiumTrait, revenueTrait, runningTrait } from './traits';
+import { baronFx } from './baronFx';
 import { Rng } from '../rng';
 import {
   BOARD, conditionCost, CROWN,
@@ -1208,6 +1209,8 @@ export interface RailGameState {
   backgroundScale?: number;
   /** What your family or backers have already said to you. */
   backgroundFlags?: Record<string, boolean>;
+  /** Notoriety a bear raid in hard times has left on your name for good. */
+  shortFloor?: number;
   /** The year an inventor's patent runs out, and its royalties with it. */
   patentEnds?: number;
   /** Who you are. */
@@ -2479,7 +2482,8 @@ function townAid(state: RailGameState, rng: Rng, news: RailNews[], towns: Town[]
   if (!boosters.length) return;
   const paid: Town[] = [];
   const reneged: Town[] = [];
-  for (const t of boosters) (rng.chance(state.economy < 0.95 ? AID_PAID - 0.2 : AID_PAID) ? paid : reneged).push(t);
+  const pull = mine ? baronFx(state, 'aid') : 1;
+  for (const t of boosters) (rng.chance(Math.min(0.98, (state.economy < 0.95 ? AID_PAID - 0.2 : AID_PAID) * pull)) ? paid : reneged).push(t);
   const c = state.companies[railroad ?? state.built[state.built.length - 1]!.railroad]!;
   const amount = Math.round(paid.reduce((s, t) => s + t.population * AID_PER_PERSON, 0) / 1000) * 1000;
   c.treasury += amount;

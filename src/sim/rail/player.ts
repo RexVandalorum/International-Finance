@@ -8,6 +8,8 @@ import type { Baron } from './types';
 import type { SandboxOptions } from './sandbox';
 import { applyBackground, BACKGROUND_IDS, type BackgroundId } from './backgrounds';
 import { onMapCities } from './edgeTowns';
+import { BARON_UPBRINGING, cleanUpbringing, type Upbringing } from './upbringing';
+import { baronFx } from './baronFx';
 
 // Who you are: one of the barons of history, taking over his roads, his
 // shares and his fortune, or a man of your own making with the traits you
@@ -208,6 +210,8 @@ export interface PlayerProfile {
   portrait: Portrait;
   /** Where your money came from, for a baron of your own making. */
   background?: BackgroundId;
+  /** How you were raised. */
+  upbringing?: Upbringing;
 }
 
 export interface NewGameOptions {
@@ -219,6 +223,8 @@ export interface NewGameOptions {
   portrait?: Portrait;
   /** Where your money came from. */
   background?: BackgroundId;
+  /** How you were raised. */
+  upbringing?: Upbringing;
   /** City you live in. */
   home?: string;
   /** How hard the game plays. */
@@ -256,18 +262,30 @@ export function applyPlayer(state: RailGameState, barons: Baron[], opts: NewGame
     // His own fortune, as his profile shows it: not that plus the newcomer's purse.
     state.cash = state.baronCash[b.id] ?? 0;
     state.baronCash[b.id] = 0;
-    state.player = { name: b.name, born: b.born, baron: b.id, traits: BARON_TRAITS[b.id] ?? [], portrait: BARON_PORTRAITS[b.id] ?? DEFAULT_PORTRAIT };
+    state.player = { name: b.name, born: b.born, baron: b.id, traits: BARON_TRAITS[b.id] ?? [], portrait: BARON_PORTRAITS[b.id] ?? DEFAULT_PORTRAIT, ...(BARON_UPBRINGING[b.id] ? { upbringing: { ...BARON_UPBRINGING[b.id] } } : {}) };
     const fam = BARON_FAMILIES[b.id];
     // The shares he starts with count as bought at today's price.
     state.shareBasis = Object.fromEntries(Object.entries(state.holdings).filter(([, n]) => n > 0).map(([id, n]) => [id, { shares: n, cost: n * (state.companies[id]?.price ?? 0) }]));
     const home = HOMES_BY_SCENARIO[state.scenarioId]?.[b.id] ?? BARON_HOMES[b.id];
     state.personal = { home: home && worldOf(state).network.cities.has(home) ? home : biggestCity(state), standing: 30, base: 25, owned: { [startingHome(state.cash)]: true }, children: fam?.children ?? [], ...(fam?.spouse ? { spouse: { name: fam.spouse, match: 'love' as const } } : {}) };
+    raisedStanding(state);
     return;
   }
   const traits = [...new Set(opts.traits ?? [])].filter((t) => TRAIT_IDS.includes(t)).slice(0, MAX_TRAITS);
-  state.player = { name: opts.name?.trim().slice(0, 40) || 'You', born: opts.born ?? 1830, traits, portrait: opts.portrait ?? DEFAULT_PORTRAIT };
+  const upbringing = cleanUpbringing(opts.upbringing);
+  state.player = { name: opts.name?.trim().slice(0, 40) || 'You', born: opts.born ?? 1830, traits, portrait: opts.portrait ?? DEFAULT_PORTRAIT, ...(upbringing ? { upbringing } : {}) };
   state.personal = { home: opts.home && worldOf(state).network.cities.has(opts.home) ? opts.home : biggestCity(state), standing: 0, owned: {}, children: [] };
   if (opts.background && BACKGROUND_IDS.includes(opts.background)) applyBackground(state, opts.background, year);
   // A home you can keep up on what you start with.
   state.personal.owned = { [startingHome(state.cash)]: true };
+  raisedStanding(state);
+}
+
+/** The standing in society a good upbringing starts you with. Mutates the state. */
+function raisedStanding(state: RailGameState): void {
+  const up = baronFx(state, 'standing');
+  const p = state.personal;
+  if (!up || !p) return;
+  p.standing = Math.min(100, p.standing + up);
+  p.base = Math.min(100, (p.base ?? 0) + up);
 }
