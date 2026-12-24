@@ -4,6 +4,7 @@ import { hash, POST_LABEL, type Executive, type Post } from './executives';
 import { corruptible, informFactor, upright } from './officerTraits';
 import type { CompanyState, RailGameState, RailNews } from './railGame';
 import { coin } from './money';
+import { officersOf } from './corpOfficers';
 
 // Officers and the back-room work. The men who keep a road's books and sign
 // its contracts know when the books are cooked, when a shipper is getting a
@@ -108,8 +109,9 @@ export function knowers(state: RailGameState, id: string, scheme: Scheme): Knowe
     for (const d of state.rebates?.deals ?? []) {
       if (d.railroad !== id || d.works === undefined) continue;
       const w = state.industries?.find((x) => x.id === d.works);
+      const men = w ? officersOf(state, 'works', w.id) : undefined;
       for (const post of ['president', 'treasurer', 'counsel'] as const) {
-        const e = w?.officers?.[post];
+        const e = men?.[post];
         if (e && !out.some((k) => k.e === e)) out.push({ e, where: w!.name, post });
       }
     }
@@ -229,7 +231,7 @@ export function complicityMonth(state: RailGameState, rng: Rng, news: RailNews[]
       const title = talker.where === id ? `${POST_LABEL[talker.post].toLowerCase()} of your ${short(id)}` : `${POST_LABEL[talker.post].toLowerCase()} of ${talker.where}`;
       news.push({ pop: 'exposed', kind: 'scandal', railroad: id, text: `${talker.e.name}, ${title}, ${why}. He resigns and takes what he knows of ${SCHEME_LABEL[scheme]} to the papers.` });
       if (talker.where === id) delete c.execs![talker.post];
-      else for (const w of state.industries ?? []) for (const p of ['president', 'treasurer', 'counsel'] as const) if (w.officers?.[p] === talker.e) delete w.officers[p];
+      else for (const w of [...(state.industries ?? []), ...(state.industryCos ?? [])]) for (const p of ['president', 'treasurer', 'counsel'] as const) if (w.officers?.[p] === talker.e) delete w.officers[p];
       whistles[scheme](state, id, rng, news);
       break;
     }

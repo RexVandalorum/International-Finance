@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { improveProblem, type Works } from '../../sim/rail/industry';
 import type { Network } from '../../sim/rail/network';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
@@ -7,6 +7,8 @@ import { behindTrade, effectWords, improvementOf, improvementsFor, isOut } from 
 import { formatDollars, formatDollarsCompact } from '../format';
 import { ActionTiles, bullets, type ActionTile } from './ActionTiles';
 import { Tile } from './FinanceTab';
+import { companyOf } from '../../sim/rail/worksCompany';
+import { PutUp } from './CompanyPage';
 
 const never = (years: number | null): years is null => years === null || years > 40;
 const paysIn = (years: number | null) => (never(years) ? 'never' : years < 1.5 ? '1 yr' : `${Math.round(years)} yrs`);
@@ -30,7 +32,7 @@ export function WorksPlant({ network, game, act, works: w }: { network: Network;
         id: c.item.id, icon: 'works', title: c.item.label, sub: <>{formatDollarsCompact(c.cost)} · {paysIn(c.years)}</>,
         tip: bullets(c.item.blurb, ...effectWords(c.item), never(c.years) ? 'It would not pay for itself here.' : `Pays for itself in ${yearsWord(c.years)}.`),
         off: !!problem, flag: pick?.item.id === c.item.id ? `${w.officers!.manager!.name}, your general manager, would buy this first.` : null,
-        body: <Offer choice={c} problem={problem} buy={() => act({ type: 'improveWorks', id: w.id, item: c.item.id })} />,
+        body: <Offer choice={c} problem={problem} buy={() => act({ type: 'improveWorks', id: w.id, item: c.item.id })} short={w.fitting || w.expanding ? null : <PutUp game={game} act={act} co={companyOf(game, w)} need={c.cost} />} />,
       };
     }),
     ...fitted.map((i): ActionTile => ({ id: i.id, icon: 'works', title: i.label, sub: 'Fitted', tip: bullets(i.blurb, ...effectWords(i)), body: null, done: true })),
@@ -47,7 +49,7 @@ export function WorksPlant({ network, game, act, works: w }: { network: Network;
   );
 }
 
-function Offer({ choice: c, problem, buy }: { choice: ImprovementChoice; problem: string | null; buy: () => void }) {
+function Offer({ choice: c, problem, buy, short }: { choice: ImprovementChoice; problem: string | null; buy: () => void; short: ReactNode }) {
   return (
     <>
       <table className="kv report-sheet">
@@ -57,7 +59,7 @@ function Offer({ choice: c, problem, buy }: { choice: ImprovementChoice; problem
           <tr><th scope="row">Takes</th><td className="num">{months(c.item.months)}</td></tr>
         </tbody>
       </table>
-      <button type="button" className="secondary" disabled={!!problem} data-tip={problem ?? 'It keeps working while the new plant goes in.'} onClick={buy}>Fit it for {formatDollars(c.cost)}</button>
+      <button type="button" className="secondary" disabled={!!problem} data-tip={problem ?? 'It keeps working while the new plant goes in.'} onClick={buy}>Fit it for {formatDollars(c.cost)}</button> {short}
     </>
   );
 }

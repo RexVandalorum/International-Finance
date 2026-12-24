@@ -126,6 +126,8 @@ describe('industrial works', () => {
   it('is enlarged, counted in your worth and sold', () => {
     let g = newRailGame(TRUNK, 7);
     g = railStep(g, { type: 'foundWorks', kind: 'quarry', city: 'altoona' });
+    // Held by you with no company between, as on the maps without them.
+    g = { ...g, industries: g.industries!.map(({ co: _co, ...w }) => w), industryCos: undefined };
     const id = g.industries![0]!.id;
     expect(railStep(g, { type: 'expandWorks', id })).toBe(g);
     g = run(g, WORKS_SPECS.quarry.months);

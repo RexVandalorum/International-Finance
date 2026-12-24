@@ -145,8 +145,10 @@ import { lotsWorth, type LotHolding } from './townLots';
 import { promotedCities, type PromotedTown } from './promotion';
 import { eraOf, isFever, isGateway, isMania, isSouth, marketOf, setEra, nationOf, inNation, isGermany } from './era';
 import { type CorpKind, type CorpPost } from './corpOfficers';
-import { industriesWorth, industryShipments, type HoursRule, type OutputLevel, type SafetyRule, type ShippingRule, type SupplyRule, type UnionStance, type WageLevel, type Works, type WorksKind } from './industry';
-import { shippingWorth, type LineKind, type LineLevers, type ShippingLine, type VesselClass } from './shipping';
+import type { FirmKind, ShareDeal } from './companyShares';
+import type { IndustryCo } from './worksCompany';
+import { industriesWorth, industryShipments, type HoursRule, type Ownership, type OutputLevel, type SafetyRule, type ShippingRule, type SupplyRule, type UnionStance, type WageLevel, type Works, type WorksKind } from './industry';
+import { shippingWorth, type LineKind, type LineLevers, type Payout, type ShippingLine, type VesselClass } from './shipping';
 import {
   appealFactor, asBudget, behind, budgetCost, capacityFactor, dilapidation, engineRange, EQUIPMENT_PARTS, FACILITIES_PARTS, fuelFactor, newTech, newThisYear, PART_LABEL,
   railFrontier, railRating, startingTech, stepPart, TECH_PARTS, type Budget, type Tech,
@@ -1003,6 +1005,8 @@ export interface RailGameState {
   shell?: Shell;
   /** Mines, mills, ranches and the other works you own. */
   industries?: Works[];
+  /** The companies they belong to, on maps where works are companies: see worksCompany.ts. */
+  industryCos?: IndustryCo[];
   /** Your shipping lines: see shipping.ts. */
   shippingLines?: ShippingLine[];
   nextLine?: number;
@@ -1369,7 +1373,7 @@ export type RailAction =
   | { type: 'charterSpur'; railroad: string; to: string; spec?: BuildSpec; hold?: boolean }
   | { type: 'startProject'; project: string }
   | { type: 'organizeShell'; name: string; plan?: FoundingPlan }
-  | { type: 'foundWorks'; kind: WorksKind; city: string; name?: string }
+  | ({ type: 'foundWorks'; kind: WorksKind; city: string; name?: string } & Ownership)
   | { type: 'setOfficerCut'; railroad: string; on: boolean }
   | { type: 'hireCorpOfficer'; kind: CorpKind; id: number; post: CorpPost; candidate: number }
   | { type: 'fireCorpOfficer'; kind: CorpKind; id: number; post: CorpPost }
@@ -1383,7 +1387,7 @@ export type RailAction =
   | { type: 'expandWorks'; id: number }
   | { type: 'improveWorks'; id: number; item: string }
   | { type: 'sellWorks'; id: number }
-  | { type: 'foundLine'; kind: LineKind; home: string; calls: string[]; cls: VesselClass; capital: number; name?: string }
+  | { type: 'foundLine'; kind: LineKind; home: string; calls: string[]; cls: VesselClass; capital: number; name?: string; stake?: number }
   | { type: 'orderVessel'; id: number; cls: VesselClass }
   | { type: 'sellVessel'; id: number; vessel: number }
   | { type: 'lineCalls'; id: number; calls: string[] }
@@ -1393,12 +1397,17 @@ export type RailAction =
   | { type: 'retireLineBonds'; id: number; bond: number }
   | { type: 'sellLine'; id: number }
   | { type: 'survey'; city: string }
-  | { type: 'buyRivalWorks'; id: number }
+  | { type: 'buyRivalWorks'; id: number; co?: number }
+  | { type: 'firmShares'; firm: FirmKind; id: number; deal: ShareDeal; shares: number }
+  | { type: 'firmDividend'; firm: FirmKind; id: number; amount: number }
+  | { type: 'companyPayIn'; id: number; amount: number }
+  | { type: 'companyPayout'; id: number; payout: Payout }
+  | { type: 'combineCompanies'; id: number; into: number; name?: string }
   | { type: 'buyLots'; city: string; amount: number }
   | { type: 'sellLots'; city: string }
   | { type: 'buyLot'; city: string }
   | { type: 'buildHouses'; city: string }
-  | { type: 'buyLocalWorks'; city: string; kind: WorksKind }
+  | { type: 'buyLocalWorks'; city: string; kind: WorksKind; co?: number }
   | { type: 'askCrown'; railroad: string; ask: CrownAsk }
   | { type: 'lasker'; answer: InquiryAnswer }
   | { type: 'answerSale'; railroad: string; answer: SaleAnswer }

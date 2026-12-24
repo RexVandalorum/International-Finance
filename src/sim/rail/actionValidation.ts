@@ -11,6 +11,8 @@ const integer = (v: unknown): v is number => typeof v === 'number' && Number.isS
 const count = (v: unknown) => integer(v) && v >= 0;
 const shares = (v: unknown) => integer(v) && v > 0;
 const fraction = (v: unknown) => n(v) && v >= 0 && v <= 1;
+/** Your part of a new company: over a half, and up to all of it. */
+const majorityStake = (v: unknown) => n(v) && v > 0.5 && v <= 1;
 const optional = (v: unknown, test: (v: unknown) => boolean) => v === undefined || test(v);
 const record = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v) && (Object.getPrototypeOf(v) === Object.prototype || Object.getPrototypeOf(v) === null);
 const cleanKey = (k: string) => k !== '__proto__' && k !== 'constructor' && k !== 'prototype';
@@ -62,7 +64,14 @@ export function validAction(action: RailAction): boolean {
     case 'takeLoan': case 'repayLoan': case 'repayMargin': case 'brokerDeposit': case 'brokerWithdraw': case 'issueBonds': case 'buyLots':
       return positive(action.amount);
     case 'lend': return count(action.request) && positive(action.amount);
-    case 'linePayIn': return count(action.id) && positive(action.amount);
+    case 'foundWorks': return optional(action.co, count) && optional(action.stake, majorityStake);
+    case 'buyLocalWorks': return optional(action.co, count);
+    case 'buyRivalWorks': return count(action.id) && optional(action.co, count);
+    case 'firmShares': return count(action.id) && shares(action.shares);
+    case 'firmDividend': return count(action.id) && positive(action.amount);
+    case 'companyPayout': return count(action.id);
+    case 'combineCompanies': return count(action.id) && count(action.into);
+    case 'linePayIn': case 'companyPayIn': return count(action.id) && positive(action.amount);
     case 'foreclosureBid': case 'lobbySpend': return nonnegative(action.amount);
     case 'shellCapital': return n(action.amount) && action.amount !== 0;
     case 'hireBroker': return positive(action.amount) && shares(action.risk) && nonnegative(action.monthly);
@@ -78,7 +87,7 @@ export function validAction(action: RailAction): boolean {
     case 'amendWorksContract': return count(action.id) && count(action.contract) && positive(action.tons) && positive(action.price) && shares(action.years);
     case 'breakWorksContract': return count(action.id) && count(action.contract);
     case 'retireWorksBonds': case 'retireLineBonds': return count(action.id) && count(action.bond);
-    case 'foundLine': return positive(action.capital);
+    case 'foundLine': return positive(action.capital) && optional(action.stake, majorityStake);
     case 'found':
       return positive(action.capital) && optional(action.publicShares, count) && optional(action.reserve, fraction) &&
         optional(action.bonds, v => record(v) && positive(v.amount) && typeof v.bank === 'string' && cleanKey(v.bank)) &&
@@ -114,7 +123,7 @@ export function validAction(action: RailAction): boolean {
     case 'shellHire': return count(action.pick);
     case 'sellVessel': return count(action.id) && count(action.vessel);
     case 'backRace': case 'payJudgment': case 'refuseJudgment': return count(action.index);
-    case 'endRebate': case 'endScheme': case 'decideClaim': case 'favour': case 'fireCorpOfficer': case 'corpBoardHire': case 'worksLevers': case 'expandWorks': case 'sellWorks': case 'orderVessel': case 'lineCalls': case 'lineLevers': case 'sellLine': case 'buyRivalWorks': case 'answerMergerOffer':
+    case 'endRebate': case 'endScheme': case 'decideClaim': case 'favour': case 'fireCorpOfficer': case 'corpBoardHire': case 'worksLevers': case 'expandWorks': case 'sellWorks': case 'orderVessel': case 'lineCalls': case 'lineLevers': case 'sellLine': case 'answerMergerOffer':
       return count(action.id);
     // Works and crossings under way carry string ids.
     case 'cancelWork': case 'cancelCrossing': return typeof action.id === 'string';

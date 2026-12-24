@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Rng } from '../rng';
 import { PLAYER } from './control';
 import { approached, complicityMonth, cover, cutDue, informOdds, INFORM_REFUSED, knowers, misreadOdds, readsLikely, refusers, roadSchemes, talkFactor } from './complicity';
-import { corpAccidentFactor, corpCostFactor, corpSalesFactor, corpBondDiscount, corpCandidates, corpClaimFactor, corpOfficeCost, corpOfficersMonth, corpPayroll, corpPostPay, corpStaffSaving, CORP_MIN_PAY, CORP_POSTS, CORP_VACANT_CLAIMS, hireCorp, RAIL_AVG_SALARY } from './corpOfficers';
+import { corpAccidentFactor, corpCostFactor, corpSalesFactor, corpBondDiscount, corpCandidates, corpClaimFactor, corpOfficeCost, corpOfficersMonth, corpPayroll, corpPostPay, corpStaffSaving, CORP_MIN_PAY, CORP_POSTS, CORP_VACANT_CLAIMS, hireCorp, officersOf, RAIL_AVG_SALARY } from './corpOfficers';
 import { candidates, constructionFactor, PATIENCE, POSTS, runningCostFactor, serviceFactor, treasurerDiscount, wreckFactor, type Executive } from './executives';
 import { drawBackground, drawTraits, OFFICER_TRAITS, corruptible, upright } from './officerTraits';
 import { officerBullets } from './officerBullets';
@@ -253,12 +253,12 @@ describe('treasurer and counsel for works and lines', () => {
     expect(k).toHaveLength(3);
     expect(k[0]!.salary).toBeLessThan(candidates(g, 'harlem', 'treasurer')[0]!.salary + 1);
     g = railStep(g, { type: 'hireCorpOfficer', kind: 'works', id, post: 'treasurer', candidate: 0 });
-    expect(g.industries![0]!.officers?.treasurer?.name).toBe(k[0]!.name);
+    expect(officersOf(g, 'works', id)?.treasurer?.name).toBe(k[0]!.name);
     expect(railStep(g, { type: 'hireCorpOfficer', kind: 'works', id, post: 'treasurer', candidate: 1 })).toBe(g);
-    const cash = g.cash;
+    const treasury = g.industryCos![0]!.treasury;
     g = railStep(g, { type: 'fireCorpOfficer', kind: 'works', id, post: 'treasurer' });
-    expect(g.industries![0]!.officers?.treasurer).toBeUndefined();
-    expect(g.cash).toBeLessThan(cash);
+    expect(officersOf(g, 'works', id)?.treasurer).toBeUndefined();
+    expect(g.industryCos![0]!.treasury).toBeLessThan(treasury);
   });
 
   it('pays officers on the company\'s scale and takes it off the wage bill', () => {

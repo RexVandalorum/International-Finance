@@ -1,4 +1,4 @@
-import { corpBondDiscount } from './corpOfficers';
+import { corpBondDiscount, staffed } from './corpOfficers';
 import { COAL_YEAR, costBreakdown } from './costs';
 import { inNation, nationOf } from './era';
 import { disaffection, MAX_DISAFFECTION, SELF_DEALING_LOYALTY, SELF_DEALING_LOYALTY_A_POINT, SELF_DEALING_NOTORIETY, SELF_DEALING_NOTORIETY_A_POINT } from './directorLoans';
@@ -8,6 +8,7 @@ import {
 } from './industry';
 import { coin } from './money';
 import { canManage, worldOf, type RailGameState, type RailNews } from './railGame';
+import { companyOf, fundsFor, spendFor } from './worksCompany';
 
 // The money side of a works run like a railroad: mortgage bonds on its plant,
 // and contracts to supply the railroads with what they burn and wear out.
@@ -15,7 +16,7 @@ import { canManage, worldOf, type RailGameState, type RailNews } from './railGam
 // A works sells bonds through a banking house as a road does. The house looks
 // at what it earns against the coupons it already pays; a works with no record
 // yet can mortgage its plant for part of what it cost, at a stiffer rate. What
-// the bonds bring comes to you; the coupons come out of the works each month
+// the bonds bring comes to you, or to its company's treasury where it has one; the coupons come out of the works each month
 // before you see a cent, and the principal falls due at the end of the term.
 //
 // A colliery can sell a railroad coal for its engines, a rolling mill its
@@ -61,7 +62,7 @@ export function worksBondOffer(state: RailGameState, w: Works, amount: number): 
   if (state.finished) return 'The game is over.';
   if (!(amount >= 1000)) return `Name a sum of at least ${money(1000)}.`;
   if (amount > worksBondRoom(w) + 0.5) return worksBondRoom(w) > 0 ? `The houses will take no more than ${money(worksBondRoom(w))} more on a works that cost ${money(w.invested)}.` : 'The works is mortgaged as deep as any house will go.';
-  const premium = (state.notoriety / 100) * 0.03 + inNation(state.scenarioId, 0, -0.015, -0.0125) + (state.economy < 0.95 ? 0.01 : 0) - corpBondDiscount(w);
+  const premium = (state.notoriety / 100) * 0.03 + inNation(state.scenarioId, 0, -0.015, -0.0125) + (state.economy < 0.95 ? 0.01 : 0) - corpBondDiscount(staffed(state, w));
   const tighten = state.creditCrunch > 0 ? 1.5 : 1;
   const existing = (w.bonds ?? []).reduce((s, b) => s + b.amount * b.rate, 0);
   const earnings = earningsBeforeInterest(w);
@@ -90,8 +91,8 @@ export function issueWorksBonds(state: RailGameState, id: number, amount: number
   const bondId = (state.nextWorks ?? 1);
   state.nextWorks = bondId + 1;
   (w.bonds ??= []).push({ id: bondId, amount, rate: offer.rate, due: monthIndex(state.year, state.month) + years * 12, issued: [state.year, state.month] });
-  state.cash += offer.proceeds;
-  news.push({ kind: 'finance', tab: 'industry', text: `${w.name} sells ${money(amount)} of ${offer.security === 'plant' ? 'first-mortgage bonds on its plant' : 'bonds'} at ${pct(offer.rate)}, due in ${years} years. ${money(offer.proceeds)} comes to you after the house's commission.` });
+  spendFor(state, w, -offer.proceeds);
+  news.push({ kind: 'finance', tab: 'industry', text: `${w.name} sells ${money(amount)} of ${offer.security === 'plant' ? 'first-mortgage bonds on its plant' : 'bonds'} at ${pct(offer.rate)}, due in ${years} years. ${money(offer.proceeds)} ${companyOf(state, w) ? 'goes to its treasury' : 'comes to you'} after the house's commission.` });
   return true;
 }
 
@@ -100,7 +101,7 @@ export function retireProblem(state: RailGameState, id: number, bond: number): s
   const b = w?.bonds?.find((x) => x.id === bond);
   if (!w || !b) return 'No such bonds.';
   const cost = Math.round(b.amount * (1 + CALL_PREMIUM));
-  if (cost > state.cash) return `Calling them in takes ${money(cost)}, with the premium.`;
+  if (cost > fundsFor(state, w)) return `Calling them in takes ${money(cost)}, with the premium${companyOf(state, w) ? ', and the treasury has not so much' : ''}.`;
   return null;
 }
 
@@ -109,7 +110,7 @@ export function retireWorksBonds(state: RailGameState, id: number, bond: number)
   if (retireProblem(state, id, bond)) return false;
   const w = worksOf(state).find((x) => x.id === id)!;
   const b = w.bonds!.find((x) => x.id === bond)!;
-  state.cash -= Math.round(b.amount * (1 + CALL_PREMIUM));
+  spendFor(state, w, Math.round(b.amount * (1 + CALL_PREMIUM)));
   w.bonds = w.bonds!.filter((x) => x.id !== bond);
   return true;
 }
@@ -329,12 +330,12 @@ export function amendQuote(state: RailGameState, id: number, contract: number, t
 /** Amend a live contract: new tons, price and a fresh term from this month. Mutates the state; returns false if it cannot be done. */
 export function amendContract(state: RailGameState, id: number, contract: number, t: Omit<ContractTermsInput, 'railroad'>, news: RailNews[]): boolean {
   const q = amendQuote(state, id, contract, t);
-  if (typeof q === 'string' || q.damages > state.cash) return false;
   const w = worksOf(state).find((x) => x.id === id)!;
+  if (typeof q === 'string' || q.damages > fundsFor(state, w)) return false;
   const c = w.contracts!.find((x) => x.id === contract)!;
   const short = worldOf(state).network.railroads.get(c.railroad)?.short ?? c.railroad;
   if (q.damages > 0) {
-    state.cash -= q.damages;
+    spendFor(state, w, q.damages);
     const road = state.companies[c.railroad];
     if (road) road.treasury += q.damages;
   }
@@ -361,10 +362,10 @@ export function breakCost(state: RailGameState, id: number, contract: number): n
 /** Break a supply contract, paying the road its damages. */
 export function breakContract(state: RailGameState, id: number, contract: number, news: RailNews[]): boolean {
   const cost = breakCost(state, id, contract);
-  if (cost === null || cost > state.cash) return false;
   const w = worksOf(state).find((x) => x.id === id)!;
+  if (cost === null || cost > fundsFor(state, w)) return false;
   const c = w.contracts!.find((x) => x.id === contract)!;
-  state.cash -= cost;
+  spendFor(state, w, cost);
   const road = state.companies[c.railroad];
   if (road) road.treasury += cost;
   w.contracts = w.contracts!.filter((x) => x.id !== contract);

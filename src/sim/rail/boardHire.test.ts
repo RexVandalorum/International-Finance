@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PLAYER } from './control';
 import { boardFit, corpBoardPlan, planIdle, railBoardPlan } from './boardHire';
+import { officersOf } from './corpOfficers';
 import { candidates, PATIENCE, POSTS, type Executive } from './executives';
 import { officerBullets } from './officerBullets';
 import { newRailGame, railStep, type RailGameState } from './railGame';
@@ -61,7 +62,7 @@ describe('the board hires a team', () => {
     const id = g.industries![0]!.id;
     expect(corpBoardPlan(g, 'works', id, 'cut').every((m) => m.hire)).toBe(true);
     g = railStep(g, { type: 'corpBoardHire', kind: 'works', id, brief: 'cut' });
-    expect(Object.keys(g.industries![0]!.officers ?? {})).toHaveLength(4);
+    expect(Object.keys(officersOf(g, 'works', id) ?? {})).toHaveLength(4);
   });
 
   it('gives every candidate two to four lines', () => {
