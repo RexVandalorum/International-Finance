@@ -301,11 +301,6 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, on
         {!flat && <h2 id="roads-title">The Share List<Help topic="shares" /></h2>}
         {!flat && !game.finished && <IconButton icon="charter" text={british ? 'Promote a new railway' : 'Charter a new railroad'} label={british ? 'Promote a new railway' : 'Charter a new railroad'} tip="Found a company of your own, with shares, bonds and its first line" onClick={() => setChartering(true)} />}
         {!flat && <TradeSizeBar unit="Shares" />}
-        {groupStats.size > 0 && (
-          <button className="link small" onClick={() => setFolded(allFolded ? new Set() : new Set(groupStats.keys()))}>
-            {allFolded ? 'Expand Ownership View' : 'Collapse Ownership View'}
-          </button>
-        )}
       </div>
       {loan > 0 && (
         <p className={`small broker${marginEquity(game) < MARGIN_MAINT * 1.5 ? ' down' : ''}`}>
@@ -316,6 +311,13 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, on
         </p>
       )}
       <div className="table-bar">
+        {groupStats.size > 0 && (
+          <button type="button" className="icon-button owner-fold" aria-expanded={!allFolded}
+            data-tip={allFolded ? 'Open every owner’s group of roads' : 'Fold every owner’s group to one line'}
+            onClick={() => setFolded(allFolded ? new Set() : new Set(groupStats.keys()))}>
+            <span className="caret">{allFolded ? '▸' : '▾'}</span>{allFolded ? 'Expand Ownership View' : 'Collapse Ownership View'}
+          </button>
+        )}
         <ViewMenu views={[STANDARD, ...shareViews.views].map((v) => ({ id: v.id, name: v.name, key: keyOf(hotkeys, { kind: 'view', id: v.id }) || undefined }))} current={view.id} pick={pickView}
           onNew={shareViews.views.length < MAX_VIEWS ? () => { shareViews.add(); setExpanded(false); setEditing(true); } : undefined}
           onEdit={view.id !== STANDARD.id ? () => setEditing(!editing) : undefined} editing={editing} />
