@@ -2,6 +2,7 @@ import { PLAYER } from './control';
 import { isMania, inNation, nationOf, isGermany } from './era';
 import type { CompanyState, RailGameState } from './railGame';
 import { TRACK_WEAR } from './operations';
+import { roadWage } from './wageBook';
 
 // The men who work the road. Each trade has its own pay, its own grievances
 // and, as the century goes on, its own brotherhood. The road's payroll is
@@ -86,6 +87,9 @@ export const LABOR_COST_SHARE = 0.58;
 export const TRACK_LABOR_SHARE = 0.45;
 /** Share of the running costs, after track wear is booked to upkeep, that is the operating trades' pay at the going rate. */
 export const OPERATING_LABOR_SHARE = (LABOR_COST_SHARE - TRACK_WEAR * TRACK_LABOR_SHARE) / (1 - TRACK_WEAR);
+/** What the going wage along a road's line does to its running costs, and to the keep of its track. */
+export const regionalPay = (wage: number): number => 1 + LABOR_COST_SHARE * (wage - 1);
+export const regionalUpkeep = (wage: number): number => 1 + TRACK_LABOR_SHARE * (wage - 1);
 /** Days a man works in a month. */
 export const WORKDAYS = 26;
 
@@ -395,10 +399,10 @@ export const MANIA_PAY_SCALE = 4;
 /** A German day's pay, in thalers, against an American one of 1865 in dollars. */
 export const GERMAN_PAY = 0.6;
 
-/** A trade's day rate, at the road's scale and the year's prices. */
-export function dayRate(state: Pick<RailGameState, 'costLevel' | 'scenarioId'>, c: CompanyState, k: Craft): number {
+/** A trade's day rate, at the road's scale, the year's prices and the going wage along its line. */
+export function dayRate(state: Pick<RailGameState, 'costLevel' | 'scenarioId'>, c: CompanyState, k: Craft, wage = 1): number {
   const base = isMania(state.scenarioId) ? k.payGB * MANIA_PAY_SCALE : k.pay * (isGermany(state.scenarioId) ? GERMAN_PAY : 1);
-  return base * (state.costLevel ?? 1) * (1 + groupPay(c, k.group));
+  return base * (state.costLevel ?? 1) * (1 + groupPay(c, k.group)) * wage;
 }
 
 /** The trades the road has this year: no telegraph operators before the train order. */
@@ -406,14 +410,14 @@ export function craftsAt(state: Pick<RailGameState, 'year'>): Craft[] {
   return CRAFTS.filter((k) => !k.from || state.year >= k.from);
 }
 
-/** The payroll last month, split into what the operating trades and the section gangs were paid. */
-export function payrollOf(c: CompanyState): { operating: number; track: number } {
+/** The payroll last month, split into what the operating trades and the section gangs were paid. `wage` is the going wage along the line. */
+export function payrollOf(c: CompanyState, wage = 1): { operating: number; track: number } {
   const r = c.results.at(-1) as (CompanyState['results'][number] & { renewal?: number }) | undefined;
   if (!r) return { operating: 0, track: 0 };
   // Running costs already carry the pay scale: wages are 40% of them at the going rate, and their share grows as pay rises.
-  const L = generalLevel(c) + differentialCost(c);
+  const L = (1 + generalLevel(c) + differentialCost(c)) * wage - 1;
   const share = (OPERATING_LABOR_SHARE * (1 + L)) / (1 + OPERATING_LABOR_SHARE * L);
-  return { operating: share * r.runningCost, track: TRACK_LABOR_SHARE * Math.max(0, r.upkeep - (r.renewal ?? 0)) };
+  return { operating: share * r.runningCost, track: ((TRACK_LABOR_SHARE * wage) / regionalUpkeep(wage)) * Math.max(0, r.upkeep - (r.renewal ?? 0)) };
 }
 
 /**
@@ -423,14 +427,15 @@ export function payrollOf(c: CompanyState): { operating: number; track: number }
 export function workforce(state: RailGameState, railroad: string): CraftLine[] {
   const c = state.companies[railroad];
   if (!c) return [];
-  const pay = payrollOf(c);
+  const wage = roadWage(state, railroad);
+  const pay = payrollOf(c, wage);
   const crafts = craftsAt(state);
   const label = (k: Craft) => inNation(state.scenarioId, undefined, k.british, k.german) ?? k.label;
-  const weight = (track: boolean) => crafts.filter((k) => (k.department === 'way') === track).reduce((s, k) => s + k.share * dayRate(state, c, k), 0);
+  const weight = (track: boolean) => crafts.filter((k) => (k.department === 'way') === track).reduce((s, k) => s + k.share * dayRate(state, c, k, wage), 0);
   const wOp = weight(false);
   const wTrack = weight(true);
   return crafts.map((k) => {
-    const rate = dayRate(state, c, k);
+    const rate = dayRate(state, c, k, wage);
     const track = k.department === 'way';
     const pool = track ? pay.track : pay.operating;
     const w = track ? wTrack : wOp;
@@ -448,7 +453,7 @@ export function departmentPayroll(state: RailGameState, railroad: string): Recor
 
 /** Last month's payroll in all. */
 export function totalPayroll(state: RailGameState, railroad: string): number {
-  const p = payrollOf(state.companies[railroad]!);
+  const p = payrollOf(state.companies[railroad]!, roadWage(state, railroad));
   return p.operating + p.track;
 }
 

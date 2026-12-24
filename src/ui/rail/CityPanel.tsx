@@ -227,6 +227,7 @@ function CityGrowth({ game, city }: { game: RailGameState; city: string }) {
     [p.immigrants < 0 ? 'Emigrants to America' : words[0]!, p.immigrants],
     [p.settlers < 0 ? 'People moving away' : words[1]!, p.settlers],
     [p.railroads >= 0 ? 'Drawn by its railroads and their reach to markets' : 'Lost for want of railroads, or by costly ones', p.railroads],
+    [p.pay >= 0 ? 'Drawn by good wages in this part of the country' : 'Lost to better wages elsewhere', p.pay],
     [p.works >= 0 ? 'Hands coming to its works, with their families' : 'Hands leaving works that have closed', p.works],
     ['Fortune seekers after the strike', p.rush],
   ];

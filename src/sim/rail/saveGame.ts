@@ -143,6 +143,7 @@ const goodsBook = shape({ scale: positive,
   trades: array((v, p) => { if (!Array.isArray(v) || v.length !== 3) fail(p); str(v[0], p + '[0]'); str(v[1], p + '[1]'); nonneg(v[2], p + '[2]'); }),
   history: record(array(positive)),
   usual: optional(record(shape({ send: array(positive), take: array(positive) }))), charge: optional(record(nonneg)), waiting: optional(record(nonneg)), late: optional(record(nonneg)), norm: optional(record(array(positive))) });
+const wageRow = shape({ works: num, building: num, mines: num, times: num, settled: num, level: positive, came: num });
 const laneRow: Check = (v, p) => {
   if (!Array.isArray(v) || v.length !== 2) fail(p);
   nonneg(v[0], p + '[0]'); num(v[1], p + '[1]');
@@ -158,6 +159,8 @@ const carriage: Check = (v, p) => {
 const stateShape = shape({
   carriage: optional(record(carriage)),
   regionMarkets: optional(shape({ ...date, goods: shape({ grain: goodsBook, coal: goodsBook, iron: goodsBook }) })),
+  wages: optional(shape({ ...date, rows: record(wageRow), history: record(array(positive)), mean: positive, roads: record(positive) })),
+  taxRolls: optional(array(shape({ year: integer, states: record(nonneg) }))),
   monthClose: optional(closeShape),
   strategicLedger: optional(shape({ ...date, reviews: shareCount, accounts: record(shape({
     budget: nonneg, spent: nonneg, raid: nonneg, defense: record(nonneg), aged: optional(oneOf(true)),
@@ -211,7 +214,7 @@ const stateShape = shape({
   personal: optional(shape({ home: str, standing: num, owned: record(bool), children: array(shape({ name: str, born: integer })) })),
   player: optional(shape({ name: str, born: integer, traits: strings, portrait: obj })),
   difficulty: optional(oneOf('clerk', 'executive', 'baron')), sandbox: optional(sandbox),
-  cityGrowth: optional(shape({ index: numbers, rate: numbers, lines0: numbers })),
+  cityGrowth: optional(shape({ index: numbers, rate: numbers, lines0: numbers, drawn: optional(numbers) })),
   shell: optional(shell), pastShells: optional(array(shell)), industries: optional(array(works)), shippingLines: optional(array(shipping)),
 });
 

@@ -402,12 +402,13 @@ function haversineMiles(a: City, b: City): number {
  * A line through several cities in order, surveyed leg by leg and let as one contract: the bill is
  * the legs' together, and as gangs work every leg at once, it takes as long as the longest.
  */
-/** `price` is the game's price level (state.costLevel): what labour and iron cost against the map's opening year. */
-export function surveyRoute(network: Network, stops: string[], spec: BuildSpec = DEFAULT_SPEC, year = 1865, price = 1): { legs: Survey[]; total: Survey } | null {
+/** `price` is the game's price level (state.costLevel): what labour and iron cost against the map's opening year, or what they cost on each leg. */
+export function surveyRoute(network: Network, stops: string[], spec: BuildSpec = DEFAULT_SPEC, year = 1865, price: number | ((towns: string[]) => number) = 1): { legs: Survey[]; total: Survey } | null {
   if (stops.length < 2) return null;
   const legs: Survey[] = [];
   for (let k = 1; k < stops.length; k++) {
-    const leg = survey(network, stops[k - 1]!, stops[k]!, spec, year, price);
+    const ends = [stops[k - 1]!, stops[k]!] as const;
+    const leg = survey(network, ...ends, spec, year, typeof price === 'number' ? price : price([...ends]));
     if (!leg) return null;
     legs.push(leg);
   }

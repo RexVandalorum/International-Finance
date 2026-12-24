@@ -7,6 +7,7 @@ import { haulTaper, type Shipment } from './operations';
 import { pointMiles } from './towns';
 import { coin } from './money';
 import { BASE_RATE, candidateRoutes, draw, GAUGE_BREAK_COST, INTERCHANGE_COST, shareRoutes, WATER_SHARE, riversOpen, waterOpen, type Rates, type RouteOption } from './traffic';
+import { wageAt } from './regionWages';
 import { openShare } from './winter';
 import type { City, Freight, Route } from './types';
 import { PLAYER } from './control';
@@ -923,6 +924,8 @@ export interface PlanContext {
   usualGoods?: WorksMarkets;
   /** What rails cost against the usual, where they follow the price of iron. */
   rails?: number;
+  /** The going wage in a town against the country's usual, where the map keeps one. */
+  wage?: (city: string) => number;
   /** The share of the month the boats run, 0 to 1. By the fixed season when missing. */
   water?: number;
 }
@@ -958,6 +961,7 @@ export function planContext(state: RailGameState, world: Pick<World, 'network'>)
   };
   const goods = worksMarkets(state, world.network);
   if (goods) Object.assign(ctx, { goods, usualGoods: worksMarkets(state, world.network, true), rails: railIndex(state) });
+  if (state.wages) ctx.wage = (city) => wageAt(state, city, world.network);
   integrate(ctx, worksOf(state));
   return ctx;
 }
@@ -1160,7 +1164,7 @@ export function planWorks(ctx: PlanContext, w: PlanWorks): WorksPlan {
   };
   const wageBill = pay.cost * STORE_RULES[w.store ? 'yes' : 'no'].wages * (w.lodge && w.union === 'recognize' ? UNION_WAGES : 1);
   const hands = s.labor * (w.kind === 'textile' && city.industry === 'mills' && isSouth(eraOf()) ? MILL_HANDS : 1);
-  const fullWages = (hands * scale * ctx.costLevel * wageBill) / 12;
+  const fullWages = (hands * scale * ctx.costLevel * wageBill * (ctx.wage?.(w.city) ?? 1)) / 12;
   const contracts = liveContracts(w, now);
   const coverPrice = contracts.length ? contractMarket(ctx, w.kind) : 0;
   const captiveOut = w.id !== undefined ? ctx.captiveOut?.get(w.id) ?? [] : [];

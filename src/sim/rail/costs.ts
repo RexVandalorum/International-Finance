@@ -1,5 +1,6 @@
 import { isMania } from './era';
 import { wageLevel } from './executives';
+import { roadWage } from './wageBook';
 import { benefitsCost, OPERATING_LABOR_SHARE, payrollOf, TRACK_LABOR_SHARE, workforce, type CraftLine, type Department } from './labor';
 import { fuelFactor } from './technology';
 import { facilitiesOf, WORKS, type WorkKind } from './works';
@@ -177,7 +178,7 @@ export function costBreakdown(state: RailGameState, railroad: string, months = 1
   // The labor model knows the trades and their pay; its last month sets the wage share and how the running wages split.
   const crafts = workforce(state, railroad);
   const last = recent.at(-1);
-  const pay = payrollOf(c);
+  const pay = payrollOf(c, roadWage(state, railroad));
   const share = last && last.runningCost > 0 && pay.operating > 0 ? pay.operating / last.runningCost : runningWageShare(level);
   const byDept = (d: Department) => crafts.filter((k) => k.department === d).reduce((s, k) => s + k.monthlyPayroll, 0);
   const opPay = crafts.filter((k) => k.department !== 'way').reduce((s, k) => s + k.monthlyPayroll, 0);

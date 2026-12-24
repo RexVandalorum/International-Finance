@@ -10,6 +10,7 @@ import { BASE_RATE, SEASON, candidateRoutes, draw, routeCost, waterOpen, type Ra
 import type { City, Freight, Route } from './types';
 import { coalStrikes, cutAt, floodsNow, listed, regionCrops } from './marketShocks';
 import { openShare } from './winter';
+import { spending } from './regionWages';
 
 // The regional markets. Each region of the map trades grain, coal and iron at
 // its center, and keeps a ledger of each: what its farms, mines and furnaces
@@ -326,6 +327,8 @@ function yearly(state: RailGameState, network: Network, plan: RegionPlan, map: M
       y.fixed[r]! += ((left * IRON_PER_MILE) / 1000) * (12 / Math.max(1, p.monthsLeft));
     }
   }
+  // People in good pay buy more, and burn more coal.
+  if (good !== 'iron') for (const id of plan.ids) y.wants[id]! *= spending(state, id);
   addWorks(state, plan, good, y);
   return y;
 }

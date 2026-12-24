@@ -5,7 +5,10 @@ import {
   type CraftGroup, type Discipline, type Hours, type LaborPolicy, type UnionPolicy,
 } from '../../sim/rail/labor';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
+import { regionalPay } from '../../sim/rail/labor';
 import { coin, cur } from '../../sim/rail/money';
+import { usualDay } from '../../sim/rail/regionWages';
+import { roadWage } from '../../sim/rail/wageBook';
 import { formatDollars } from '../format';
 import { Help } from './Icons';
 import { MenAndScale, moraleWord } from './Officers';
@@ -20,6 +23,18 @@ type Act = (a: RailAction) => void;
 
 const signed = (x: number) => (Math.abs(x) < 0.001 ? 'the scale' : `${x > 0 ? '+' : '−'}${Math.round(Math.abs(x) * 100)}%`);
 const dayPay = (x: number) => (cur() === '£' ? `${Math.round(x * 20)}s` : `${coin(x, 2)}`);
+
+/** What the going wage along the line is, where the map keeps one. */
+function GoingWage({ game, railroad }: { game: RailGameState; railroad: string }) {
+  if (!game.wages) return null;
+  const wage = roadWage(game, railroad);
+  const off = Math.round((wage - 1) * 100);
+  return (
+    <p className="small" data-tip={`A laborer's day in the country the line runs through. The road pays its men by it, so its running costs are ${off ? `about ${Math.abs(Math.round((regionalPay(wage) - 1) * 1000) / 10)}% ${off > 0 ? 'higher' : 'lower'} than` : 'near'} the usual for it`}>
+      <span className="label">Going wage along the line</span> <strong>{dayPay(usualDay(game) * wage)}</strong> a day{off ? <span className={off > 0 ? 'down' : 'up'}> {signed(wage - 1)} on the country's usual</span> : null}
+    </p>
+  );
+}
 
 export function LaborRelations({ game, railroad, act }: { game: RailGameState; railroad: string; act: Act }) {
   const c = game.companies[railroad]!;
@@ -42,6 +57,7 @@ export function LaborRelations({ game, railroad, act }: { game: RailGameState; r
           {' '}<span className={leaving > USUAL_TURNOVER + 0.08 ? 'down' : 'quiet'}>About {Math.round(leaving * 100)}% of them leave in a year{leaving > USUAL_TURNOVER + 0.08 ? ', and green hands are slow and wreck trains' : ''}.</span>
         </p>
       )}
+      <GoingWage game={game} railroad={railroad} />
       <MenAndScale game={game} railroad={railroad} act={act} />
       <h4>The men by trade</h4>
       {lines.length && men > 0 ? (
