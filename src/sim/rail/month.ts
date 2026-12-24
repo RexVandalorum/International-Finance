@@ -107,6 +107,7 @@ import { industryMonth } from './industry';
 import { shippingMonth } from './shipping';
 import { lineOfficersMonth } from './lineOfficers';
 import { harvestNews, regionMarketsMonth } from './regionMarkets';
+import { earningsNews, priceNews } from './marketWord';
 import { wagesMonth } from './regionWages';
 import { taxRollsMonth } from './taxRolls';
 import { roadUse } from './worksFinance';
@@ -376,7 +377,7 @@ export function endTurn(state: RailGameState): RailGameState {
     growCities(next, news);
     if (next.month === 1) promotePlaces(next, news);
     { const at = news.length; const portrait=reporterPortrait(next,'wire'); newsEdgeMonth(next, news); sentBy(news, at, 'wire',portrait); }
-    news.unshift(...seasonNews(next.month, next), ...harvestNews(next), ...shockNews(next));
+    news.unshift(...seasonNews(next.month, next), ...harvestNews(next), ...shockNews(next), ...priceNews(next), ...earningsNews(next));
     openMeetings(next, news);
     callBoards(next, news);
     watchTills(next, tills, state.month, news);

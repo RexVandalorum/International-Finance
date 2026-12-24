@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { isMania } from '../../sim/rail/era';
 import type { Network } from '../../sim/rail/network';
 import { Help, Icon, type IconName } from './Icons';
@@ -51,12 +51,23 @@ export function MarketConditions({ game, onTopic, topic }: { game: RailGameState
 type MarketTab = 'portfolio' | 'stocks' | 'companies' | 'bonds' | 'commodities' | 'goods' | 'street' | 'broker';
 export const MARKET_TAB_KEY = 'international-finance:rail:market-tab';
 
+/** Have the drawer open at the Goods page next time. */
+export function keepGoodsPage(): void {
+  try {
+    localStorage.setItem(MARKET_TAB_KEY, 'goods');
+  } catch {
+    // It opens where it was.
+  }
+}
+
 /** Markets in pages: what you hold, then each kind of market, then your broker. */
-export function MarketsDrawer({ network, selection, onSelect, game, act, top, onCover, onWide, onPrices, pricesOn }: {
+export function MarketsDrawer({ network, selection, onSelect, game, act, top, onCover, onWide, onPrices, pricesOn, goodsAsked = 0 }: {
   network: Network; selection: Selection; onSelect: (s: Selection) => void; game: RailGameState; act: (a: RailAction) => void; top: ReactNode;
   onCover: (cover: boolean, pause: boolean) => void; onWide: (wide: boolean) => void;
   /** Show or hide the regions' prices on the map. */
   onPrices: () => void; pricesOn: boolean;
+  /** Changes each time the Goods page is asked for from elsewhere. */
+  goodsAsked?: number;
 }) {
   const mania = isMania(game.scenarioId);
   const tabs: { id: MarketTab; label: string; icon: IconName; tip: string }[] = [
@@ -85,6 +96,13 @@ export function MarketsDrawer({ network, selection, onSelect, game, act, top, on
       // Lasts for this visit.
     }
   };
+  // Asked for while the drawer is open. When it opens afresh it reads the page kept above.
+  const asked = useRef(goodsAsked);
+  useEffect(() => {
+    if (goodsAsked === asked.current) return;
+    asked.current = goodsAsked;
+    setTabState('goods');
+  }, [goodsAsked]);
   return (
     <>
       {/* Held at the top while the lists scroll under it. */}

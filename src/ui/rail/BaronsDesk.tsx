@@ -8,6 +8,7 @@ import { formatDollars as money, formatDollarsCompact as formatCompact, formatPc
 import { buildDeskModel, when, type DeskTarget } from './deskModel';
 import { deskHistory, deskCompanies, monthName, inRange, type Range } from './deskHistory';
 import { DeskTiles } from './DeskTiles';
+import { bullets } from './ActionTiles';
 import { RoadText } from './RoadText';
 import { CompanyAccounts } from './CompanyAccounts';
 import { Holdings } from './Holdings';
@@ -152,9 +153,14 @@ export function BaronsDesk(p:Props){
         spending:<><strong className="tile-figure">{money(model.commitments)}</strong><small>Estimated per month now</small>
           {line('Staff',money(model.wages))}{line('Home',money(model.household))}
           {model.outlook.interest>=1&&line('Interest',money(model.outlook.interest))}
-          {!snapshot&&<div className="desk-outlook" data-tip={`Your cash ahead, from your dividends and coupons (about ${money(model.outlook.income)} a month lately, taken half either way) less staff, home and interest. Trades, purchases and windfalls are left out`}>
+          {Math.abs(model.outlook.works+model.outlook.rents)>=1&&line('Works and rents',`${model.outlook.works+model.outlook.rents<0?'−':'+'}${money(Math.abs(model.outlook.works+model.outlook.rents))}`)}
+          {!snapshot&&<div className="desk-outlook" data-tip={bullets('Your cash ahead, after staff, home and interest',
+            model.outlook.income>=1&&`Dividends and coupons, about ${money(model.outlook.income)} a month lately, taken half either way`,
+            model.outlook.works!==0&&`Your works, about ${money(model.outlook.works)} a month, and ${money(model.outlook.worksSwing)} either way as prices move`,
+            model.outlook.rents!==0&&`Town rents, ${money(model.outlook.rents)} a month`,
+            'Trades, purchases and windfalls are left out')}>
             {model.outlook.months.map((m,i)=>(i===0||i===model.outlook.months.length-1)&&line(i===0?'Cash in 1 month':`Cash in ${i+1} months`,
-              <span className={m.low<0?'down':''}>{formatCompact(m.low)}{Math.abs(m.high-m.low)>=1000?` to ${formatCompact(m.high)}`:''}</span>))}
+              <span className={m.low<0?'down':''}>{formatCompact(m.low)}{formatCompact(m.high)!==formatCompact(m.low)?` to ${formatCompact(m.high)}`:''}</span>))}
           </div>}
           {booked&&line('Household in range',money(totals.get('The household')??0))}
           {nav('Review spending',{drawer:'personal',section:'spending'})}</>,

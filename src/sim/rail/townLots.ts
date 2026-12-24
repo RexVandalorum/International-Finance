@@ -218,13 +218,18 @@ export function sellLots(state: RailGameState, cityId: string): number {
   return got;
 }
 
+/** What a holding of lots and the houses on it bring in a month. */
+export function lotRent(state: RailGameState, h: LotHolding): number {
+  const land = h.units * landIndex(state, h.city) * state.costLevel;
+  return Math.round((land * (1 - LOT_FEE) * RENT) / 12) + houseRent(state, h);
+}
+
 /** The month's ground rent, and the railroad coming to towns where you hold land. Mutates the state. */
 export function lotsMonth(state: RailGameState, news: RailNews[]): void {
   const { network } = worldOf(state);
   for (const h of lotsOf(state)) {
     const value = lotValue(state, h);
-    const land = h.units * landIndex(state, h.city) * state.costLevel;
-    const rent = Math.round((land * (1 - LOT_FEE) * RENT) / 12) + houseRent(state, h);
+    const rent = lotRent(state, h);
     state.cash += rent;
     h.rent += rent;
     const roads = railroadsAt(network, h.city);
