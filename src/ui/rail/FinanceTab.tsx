@@ -14,6 +14,7 @@ import { isDirectorLoan } from '../../sim/rail/directorLoans';
 import { notePrice, noteSaleProblem, noteSaleProceeds, noteSaleSizes } from '../../sim/rail/noteSale';
 import { coin } from '../../sim/rail/money';
 import { pledgedTo } from '../../sim/rail/pledges';
+import { creditView } from './creditView';
 import { WorkingExpenses } from './WorkingExpenses';
 
 // A road's finance tab: its money in a few tiles, and for a road you run,
@@ -53,6 +54,7 @@ export function FinanceTab({ network, game, railroad, mine, act }: {
   const ledger = bondLedger(c);
   const t = trailing(c.results);
   const open = mine ? desk : null;
+  const credit = creditView(game, railroad);
   const noBonds = ledger.length === 0;
   const local = game.operatingAccrual?.roads[railroad];
   const close = game.monthClose?.roads[railroad];
@@ -78,7 +80,7 @@ export function FinanceTab({ network, game, railroad, mine, act }: {
           {open === 'stock' && <StockIssue game={game} railroad={railroad} act={act} />}
           {open === 'buyin' && <BuyIn game={game} railroad={railroad} act={act} />}
           {open === 'bonds' && <BondSale game={game} railroad={railroad} act={act} />}
-          {open === 'repay' && <BondLedger railroad={railroad} company={c} year={game.year} month={game.month} mine act={act} />}
+          {open === 'repay' && <BondLedger game={game} railroad={railroad} company={c} year={game.year} month={game.month} mine act={act} />}
         </div>
       )}
 
@@ -86,6 +88,7 @@ export function FinanceTab({ network, game, railroad, mine, act }: {
       <dl className="fin-tiles">
         <Tile label={floating > 0 ? 'Floating Debt' : 'Cash in Hand'} value={formatDollarsCompact(floating > 0 ? floating : c.treasury)} tone={floating > 0 ? 'down' : undefined} />
         <Tile label="Bonded Debt" value={formatDollarsCompact(c.bonds)} sub={c.bonds > 0 ? `${formatDollarsCompact(c.bondInterest)} a year, ${formatPct(c.bondInterest / c.bonds, 1)}` : 'None'} />
+        {credit && <Tile label="Credit" value={credit.word} tone={credit.weak ? 'down' : undefined} sub={c.receivership > 0 ? 'With a receiver' : `Borrows at about ${credit.rate}`} tip={credit.tip} />}
         <Tile label="Capital Stock" value={formatDollarsCompact(c.shares * PAR)} sub={`${c.shares.toLocaleString('en-US')} shares${treasuryShares(c) > 0 ? `, ${treasuryShares(c).toLocaleString('en-US')} more in the treasury` : ''}`} />
         <Tile label="Market Value" value={formatDollarsCompact(c.shares * c.price)} sub={`${coin(c.price, 2)} a share`} />
         <Tile label="Capital a Mile" value={miles > 0 ? formatDollarsCompact((c.shares * PAR + c.bonds) / miles) : '—'} sub={miles > 0 ? `${miles.toLocaleString('en-US')} miles` : 'No track yet'} />

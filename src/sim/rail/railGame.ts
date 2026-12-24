@@ -45,6 +45,7 @@ import { fortuneScale, roundFortune } from './fortune';
 import { type MergerOffer } from './baronMergers';
 import { directorLoansOwed, isDirectorLoan } from './directorLoans';
 import { applyPlayer, type NewGameOptions, type PlayerProfile } from './player';
+import { creditOf, refundWarnings } from './credit';
 import { charterBondLimit } from './charterCredit';
 import { bondTrait, buildCostTrait, premiumTrait, revenueTrait, runningTrait } from './traits';
 import { Rng } from '../rng';
@@ -1640,6 +1641,7 @@ export function bondInputs(state: RailGameState, railroad: string, amount: numbe
   const t = trailing(c.results);
   // In the month it is chartered, a road of yours borrows on your name and its first line.
   const charter = charterBondLimit(state, railroad);
+  const credit = creditOf(state, railroad);
   return ({
     operatingIncome: t.gross - t.expenses,
     bondInterest: c.bondInterest,
@@ -1653,6 +1655,7 @@ export function bondInputs(state: RailGameState, railroad: string, amount: numbe
     capital: c.shares * parOf(c),
     debt: c.bonds,
     ...(charter === null ? {} : { charter }),
+    ...(credit ? { credit } : {}),
   });
 }
 
@@ -1662,12 +1665,15 @@ export function refundOffer(state: RailGameState, railroad: string, issue: BondI
   const bank = bankById(issue.bank);
   const inputs = bondInputs(state, railroad, 0);
   if (!c || !bank || !inputs) return null;
-  return bankOffer(bank, { ...inputs, amount: due, bondInterest: c.bondInterest - due * issue.rate, debt: c.bonds - due }, state.year, state.month);
+  // The old bonds are paid off with the new, so they are not counted twice.
+  const credit = inputs.credit ? { credit: { ...inputs.credit, debt: inputs.credit.debt - due } } : {};
+  return bankOffer(bank, { ...inputs, ...credit, amount: due, bondInterest: c.bondInterest - due * issue.rate, debt: c.bonds - due }, state.year, state.month);
 }
 
 /** Sinking-fund payments each month, and principal repaid or refunded when an issue falls due. */
 export function bondsMonth(state: RailGameState, news: RailNews[]): void {
   const world = worldOf(state);
+  refundWarnings(state, news);
   for (const [id, c] of Object.entries(state.companies)) {
     if (!c.issues?.length) continue;
     const short = world.network.railroads.get(id)?.short ?? id;

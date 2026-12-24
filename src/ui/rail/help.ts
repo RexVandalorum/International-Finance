@@ -17,7 +17,7 @@ export const HELP = {
   },
   margin: {
     title: 'Buying on margin',
-    game: 'You put up part of the price and your broker lends the rest against the shares. It multiplies gains and losses alike. If the price falls far enough the broker calls the loan and sells you out.',
+    game: 'You put up part of the price and your broker lends the rest against the shares. It multiplies gains and losses alike. If the price falls far enough the broker calls the loan and sells you out. Where the map has regional markets, brokers want more down and call sooner as money tightens, or when the railroads of the country are earning less.',
     history: 'Margin buying through call loans made the panics of 1869 and 1873 far worse, since falling prices forced sales, which pushed prices lower still.',
   },
   notoriety: {
@@ -37,6 +37,12 @@ export const HELP = {
   bonds: {
     title: 'Bonds',
     game: 'A railroad borrows by selling bonds that pay a fixed interest each half-year. Bonds raise money for building without selling control, but missed interest puts the road into the hands of a receiver. A note you lent a road yourself can be sold to the Street from the Bonds table on its Finance tab, whether or not you still run the road. The buyers take it on the same terms, at what the road\'s bonds fetch, adjusted for the note\'s own rate.',
+    points: [
+      'Where the map has regional markets, one rule sets what every road pays to borrow and what its bonds fetch, the barons\' roads too. The Credit tile on a road\'s Finance tab shows it.',
+      'Lenders look at how many times the earnings cover the interest, whether they are rising or falling, the debt against what the road is worth, and floating debt.',
+      'When the railroads of the country earn less than last year, lenders grow careful with all of them. Rates rise, less is lent on lines still building, and rivals put off new ones.',
+      'A road that has weakened may find its bankers will not refund bonds that fall due. The treasurer warns you a year ahead, and again at six months.',
+    ],
     history: 'Most American railroads were built on bonds sold in London, Amsterdam and Frankfurt. When European buyers lost faith in 1873, construction across the country stopped almost overnight.',
   },
   newTrack: {

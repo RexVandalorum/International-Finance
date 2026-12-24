@@ -1,5 +1,6 @@
 import { strainPremium } from './cycle';
 import { inNation } from './era';
+import { creditFollowsEarnings, tightness } from './credit';
 import { marginDownTrait } from './traits';
 import { sellProceeds, printTrade, worldOf, type RailGameState, type RailNews } from './railGame';
 import { coin } from './money';
@@ -19,6 +20,28 @@ export const MARGIN_MAINT = 0.1;
 export const CALL_RATE = 0.07;
 /** Call money when credit is tight. */
 export const CRUNCH_RATE = 0.18;
+
+/** What brokers add to the share of the price they want down when money is tightest. */
+const TIGHT_DOWN = 0.15;
+/** What they add to the equity below which they call. */
+const TIGHT_MAINT = 0.05;
+
+/** How far brokers have drawn in, 0 to 1, where credit follows railroad earnings. 0 elsewhere. */
+function drawnIn(state: RailGameState): number {
+  return creditFollowsEarnings(state) ? Math.max(0, Math.min(1, (tightness(state) - 0.25) / 0.55)) : 0;
+}
+
+const percent = (x: number) => Math.round(x * 100) / 100;
+
+/** Share of the price you put up yourself when buying on margin today. */
+export function marginDown(state: RailGameState): number {
+  return marginDownTrait(state) + percent(TIGHT_DOWN * drawnIn(state));
+}
+
+/** The equity, as a share of your holdings, below which your broker calls for more today. */
+export function marginMaint(state: RailGameState): number {
+  return MARGIN_MAINT + percent(TIGHT_MAINT * drawnIn(state));
+}
 
 export function marginLoan(state: RailGameState): number {
   return state.marginLoan ?? 0;
@@ -46,12 +69,12 @@ export function marginBuy(state: RailGameState, railroad: string, cost: number):
   if (!c) return 'No such road.';
   const barred = barredReason(state);
   if (barred) return `${barred} No broker will carry you on margin.`;
-  const cash = cost * marginDownTrait(state);
+  const cash = cost * marginDown(state);
   const loan = cost - cash;
-  if (cash > state.cash) return `You need ${Math.round(marginDownTrait(state) * 100)}% of the price in cash.`;
+  if (cash > state.cash) return `You need ${Math.round(marginDown(state) * 100)}% of the price in cash.`;
   // The new shares count at what they cost, so a first purchase is exactly a fifth down.
   const value = holdingsValue(state) + cost;
-  if (marginLoan(state) + loan > value * (1 - marginDownTrait(state)) + 1) return 'Your broker will lend no more until your account has more equity.';
+  if (marginLoan(state) + loan > value * (1 - marginDown(state)) + 1) return 'Your broker will lend no more until your account has more equity.';
   return { cash, loan };
 }
 
@@ -80,10 +103,11 @@ export function marginMonth(state: RailGameState, news: RailNews[]): void {
   const interest = (loan * callRate(state)) / 12;
   if (state.cash >= interest) state.cash -= interest;
   else state.marginLoan = loan + interest;
-  if (marginEquity(state) >= MARGIN_MAINT) return;
+  if (marginEquity(state) >= marginMaint(state)) return;
 
   // The call: back to a fifth of the value in equity.
-  const owed = () => marginLoan(state) - holdingsValue(state) * (1 - MARGIN_DOWN);
+  const restored = MARGIN_DOWN + marginDown(state) - marginDownTrait(state);
+  const owed = () => marginLoan(state) - holdingsValue(state) * (1 - restored);
   const fromCash = Math.min(Math.max(0, state.cash), Math.max(0, owed()));
   repayMargin(state, fromCash);
   if (owed() <= 1) {
