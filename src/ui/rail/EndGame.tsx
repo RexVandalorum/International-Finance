@@ -1,4 +1,5 @@
 import { exploits, playerRank, standings, verdict } from '../../sim/rail/ending';
+import { saleVerdict } from '../../sim/rail/theSale';
 import { getRailScenario, MONTH_NAMES, type RailGameState } from '../../sim/rail/railGame';
 import type { Network } from '../../sim/rail/network';
 import { formatDollars } from '../format';
@@ -55,7 +56,7 @@ export function EndGame({ network, game, onPlayOn, onNew, onClose }: { network: 
           <button className="secondary" onClick={onNew}>Start a new game</button>
           <button className="link" onClick={onClose}>Look over the board</button>
         </div>
-        {!game.shot && !game.fled && !game.ruined && <p className="quiet small">{game.year < getRailScenario(game.scenarioId).endYear && !game.sandbox ? `History goes on to ${MONTH_NAMES[(getRailScenario(game.scenarioId).endMonth ?? 12) - 1]} ${getRailScenario(game.scenarioId).endYear}, and you may play on with what the state has left you.` : 'Playing on keeps the same game going past the end of the scenario. History has run out by then, so events are of your own making.'}</p>}
+        {!game.shot && !game.fled && !game.ruined && <p className="quiet small">{game.year < getRailScenario(game.scenarioId).endYear && !game.sandbox ? `History goes on to ${MONTH_NAMES[(getRailScenario(game.scenarioId).endMonth ?? 12) - 1]} ${getRailScenario(game.scenarioId).endYear}, and you may play on${saleVerdict(game)?.lasts ? '' : ' with what the state has left you'}.` : 'Playing on keeps the same game going past the end of the scenario. History has run out by then, so events are of your own making.'}</p>}
       </div>
     </div>
   );

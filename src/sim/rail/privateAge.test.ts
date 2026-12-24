@@ -11,10 +11,12 @@ import { FIRST_CLAIM, LIGHT_AT_ONCE, lightAid, lightLines, lightProblem, lightQu
 import { houseOf, partiesMonth } from './parties';
 import { inPrivateAge, lastMonth, privateAgeMonth, ventureWorth, yearbook, yearbookLine } from './privateAge';
 import { newRailGame, railNetWorth, railStep, worldOf, type RailGameState, type RailNews } from './railGame';
+import { rivalsMonth } from './rivals';
 import { readSave, stringifySave } from './saveGame';
 import { callNow, cartelTerms, CARTELS, FIRST_QUOTA, LATE_QUOTA, leavesAt, membership, moreQuotaOdds, quotaOffered, yearly } from './syndicate';
 import { SETTLED } from './theSale';
 import { worthSnap } from './worthBook';
+import { Rng } from '../rng';
 
 const month = (g: RailGameState, year: number, m: number): RailNews[] => {
   Object.assign(g, { year, month: m });
@@ -93,6 +95,17 @@ describe('The two endings', () => {
     expect(exploits(g).some((e) => /Yearbook/.test(e.label))).toBe(true);
     g.cash += 1_000_000 - railNetWorth(g);
     expect(yearbookLine(g)).toMatch(/^Listed/);
+  });
+
+  it('finds money for a baron that an older saved game has never heard of', () => {
+    const g = start();
+    Object.assign(g, { year: 1890, month: 1 });
+    delete g.baronCash.thyssen;
+    delete g.baronCash.stinnes;
+    rivalsMonth(g, new Rng(1), [], () => 0);
+    expect(g.baronCash.thyssen).toBeGreaterThan(1_000_000);
+    // Stinnes is still at school.
+    expect(g.baronCash.stinnes).toBeUndefined();
   });
 
   it('seats the chamber and the Reichstag by the elections of the time', () => {
