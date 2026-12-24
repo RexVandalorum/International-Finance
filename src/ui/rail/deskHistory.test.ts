@@ -45,6 +45,6 @@ describe('Desk history',()=>{
     entries=recordOrder(entries,g,g=railStep(g,{type:'buyItem',item:'opera',variant:'academy'}),{type:'buyItem',item:'opera',variant:'academy'},householdDetail);
     entries=recordOrder(entries,g,railStep(g,{type:'sellItem',item:'yacht'}),{type:'sellItem',item:'yacht'},householdDetail);
     expect(entries.map(e=>e.title+' · '+e.detail)).toEqual([
-      'Bought a possession · A Steam Launch','Bought a possession · A Box at Academy of Music, New York','Sold a possession · A Steam Launch']);
+      'Bought a Steam Launch · ','Bought a Box at Academy of Music, New York · ','Sold a Steam Launch · ']);
   });
 });

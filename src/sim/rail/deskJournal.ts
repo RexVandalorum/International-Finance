@@ -43,8 +43,10 @@ export function recordOrder(entries:DeskEntry[], before:RailGameState, after:Rai
     return [(['name','item','job','kind','motion','policy'].includes(k)?'':words(k)+' ')+info];
   });
   const household=describe?.(before,after,action);
-  const title=labels[action.type]??words(action.type).replace(/^./,s=>s.toUpperCase());
+  // A possession reads as one line, "Bought a Steam Launch".
+  const owned=household&&(action.type==='buyItem'||action.type==='sellItem');
+  const title=owned?(action.type==='buyItem'?'Bought ':'Sold ')+household.replace(/^(A|An) /,a=>a.toLowerCase()):labels[action.type]??words(action.type).replace(/^./,s=>s.toUpperCase());
   return entries.concat({year:before.year,month:before.month,day:before.clock.day,title,
-    detail:(household ? [household] : [firm?.name,...details]).filter(Boolean).join(' · ').slice(0,240),cash:after.cash-before.cash,company,
+    detail:(owned ? [] : household ? [household] : [firm?.name,...details]).filter(Boolean).join(' · ').slice(0,240),cash:after.cash-before.cash,company,
     agent:/agent|lobbyist|broker|guards|story/i.test(action.type)}).slice(-1200);
 }
