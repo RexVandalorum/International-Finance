@@ -244,7 +244,7 @@ export function ExchangePanel({ game, act, mineOnly = false, groups, title = 'Th
               return (
                 <Fragment key="industrial">
                   <tr className="kind"><th scope="colgroup" colSpan={span}>
-                    <button className="group-toggle" aria-expanded={!shut} data-tip={bullets(`${rows.length} companies that make and carry things${mine ? `, and you hold shares in ${mine}` : ''}.`, 'A company worth $250,000 or more is listed once it has half a year of accounts and a tenth of its shares in other hands.')} onClick={() => fold('industrial', !shut)}>{shut ? '▸' : '▾'} <Icon name="works" /> Industrial companies <span className="quiet small">{rows.length}{mine && !mineOnly ? `, ${mine} held` : ''}</span></button>
+                    <button className="group-toggle" aria-expanded={!shut} data-tip={bullets(`${rows.length} companies that make and carry things${mine ? `, and you hold shares in ${mine}` : ''}.`, 'A company worth $500,000 or more is listed once it has half a year of accounts and a tenth of its shares in other hands.')} onClick={() => fold('industrial', !shut)}>{shut ? '▸' : '▾'} <Icon name="works" /> Industrial companies <span className="quiet small">{rows.length}{mine && !mineOnly ? `, ${mine} held` : ''}</span></button>
                   </th></tr>
                   {!shut && <FirmRows game={game} act={act} cols={view.cols} lot={lot} firms={rows} sort={sort} onCity={onCity} onCompany={onCompany} asked={firmAsked} />}
                 </Fragment>

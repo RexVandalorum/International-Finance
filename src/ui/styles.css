@@ -2292,6 +2292,19 @@ ul.plain.owners-key { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 0 0
 .firm-mark.down { color: var(--alert); }
 .exchange tr.firm-desk td { padding: 0; }
 .firm-desk .offering-fit { padding: 8px 10px; }
+/* The Industry drawer's list has the share list's table, with a mark for what each company does. */
+.company-list .inst-label { width: 158px; }
+.company-list .inst-label.alone { width: 256px; }
+.company-list .inst-label .inst-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.company-list .inst-label .inst-name.down { color: var(--down); }
+.company-list .company-mark { display: inline-flex; flex: none; margin-right: 3px; color: var(--ink-soft); }
+.company-list .firm-mark { flex: none; }
+.company-list .icon-row.trade.extras { padding-left: 78px; }
+/* What a row opens to stays in view when a wide table scrolls sideways. */
+.company-list .table-scroll { container-type: inline-size; }
+.company-list .row-detail > td { padding: 0; }
+.company-list .row-fit { position: sticky; left: 0; width: 100cqw; box-sizing: border-box; padding: 10px 14px; white-space: normal; }
+.company-list .row-fit > * + * { margin-top: 3px; }
 .line-calls .chip { font-size: 0.8rem; min-height: 24px; min-width: 0; }
 .line-calls .chip[aria-disabled] { opacity: 0.6; cursor: default; }
 .line-classes { margin: 6px 0; }
