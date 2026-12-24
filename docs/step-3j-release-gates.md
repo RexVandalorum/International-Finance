@@ -20,7 +20,8 @@ npm test -- src/sim/rail/step3Regression.test.ts
 mkdir -p playtest
 npx vite-node scripts/step3j/benchmark.ts playtest/engine-metrics.json
 npm run build
-python scripts/step3j/inline.py dist 'playtest/The Iron Barons - Step 3J.html'
+npx vite build --mode single --outDir dist-single
+python scripts/step3j/inline.py dist-single 'playtest/The Iron Barons - Step 3J.html'
 npx vite-node scripts/step3j/fixture.ts
 npm install --no-save playwright
 npx playwright install chromium

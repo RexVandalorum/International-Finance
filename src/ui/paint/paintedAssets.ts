@@ -1,6 +1,6 @@
 import { readPaintedPortrait } from '../../sim/rail/portraitDesign';
 
-const files = import.meta.glob<string>('../../assets/portraits/painted/*.webp', { eager: true, query: '?inline', import: 'default' });
+const files = import.meta.glob<string>('../../assets/portraits/painted/*.webp', { eager: true, import: 'default' });
 const assets = Object.fromEntries(Object.entries(files).map(([path, src]) => [path.slice(path.lastIndexOf('/') + 1, -5), src]));
 
 /** Do not construct a URL from unchecked save fields. Fall back if an asset is missing. */

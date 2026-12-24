@@ -40,7 +40,7 @@ describe('saved portraits and the barons\' photographs', () => {
   });
 
   it('shows barons from their photographs where there are any, and the rest drawn', () => {
-    for (const id of ['gould', 'vanderbilt', 'drew', 'fisk', 'forbes', 'scott', 'wh-vanderbilt', 'huntington', 'holliday', 'cooke']) expect(baronSitter(id).photo?.src).toMatch(/^data:image\/jpeg;base64,/);
+    for (const id of ['gould', 'vanderbilt', 'drew', 'fisk', 'forbes', 'scott', 'wh-vanderbilt', 'huntington', 'holliday', 'cooke']) expect(baronSitter(id).photo?.src).toMatch(/^(?!https?:)[^"]*\.jpg$/);
     expect(baronSitter('thomson').photo).toBeUndefined();
     expect(Object.keys(HISTORICAL_PHOTOS)).toHaveLength(28);
   });

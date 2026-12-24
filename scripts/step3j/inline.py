@@ -14,6 +14,8 @@ def css(m):
     text=p.read_text()
     def font(m):
         v=m.group(1).strip("'\"")
+        if v.startswith('data:'):
+            return m.group(0)
         f=(p.parent/v).resolve()
         if f.is_file() and f.suffix=='.woff2':
             return 'url(data:font/woff2;base64,'+base64.b64encode(f.read_bytes()).decode()+')'

@@ -1,7 +1,7 @@
-// Painted spending illustrations and gallery reproductions, inlined so the
-// single-file build carries them and works offline.
+// Painted spending illustrations and gallery reproductions. Each is a file
+// beside the game, fetched when shown (see docs/game-pictures.md).
 
-const files = import.meta.glob<string>('../../assets/spending/*.webp', { eager: true, query: '?inline', import: 'default' });
+const files = import.meta.glob<string>('../../assets/spending/*.webp', { eager: true, import: 'default' });
 const ART: Record<string, string> = Object.fromEntries(
   Object.entries(files).map(([path, src]) => [path.slice(path.lastIndexOf('/') + 1, -5), src]),
 );

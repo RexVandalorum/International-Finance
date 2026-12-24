@@ -10,19 +10,23 @@ import { GeneratedCharacterPortrait } from './GeneratedCharacterPortrait';
 import { Likeness } from './Likeness';
 import { portraitCode, readCode } from './PortraitStudio';
 
+// The game's own picture files, never another site's.
+const OWN_WEBP = /^(?!https?:)[^"]*\.webp$/;
+const OWN_WEBP_SRC = /src="(?!https?:)[^"]*\.webp"/g;
+
 describe('versioned painted portrait system', () => {
-  it('resolves every face and setting to actual embedded WebP artwork', () => {
+  it('resolves every face and setting to the game\'s own WebP artwork', () => {
     const images = new Set<string>();
     for (const sitter of PAINTED_SITTERS) for (const backdrop of PAINTED_BACKDROPS) {
       const layers = paintedLayers({ ...DEFAULT_P2_PAINTED_PORTRAIT, sitter: sitter.id, backdrop: backdrop.id })!;
-      expect(layers.sitter).toMatch(/^data:image\/webp;base64,/);
-      expect(layers.backdrop).toMatch(/^data:image\/webp;base64,/);
+      expect(layers.sitter).toMatch(OWN_WEBP);
+      expect(layers.backdrop).toMatch(OWN_WEBP);
       images.add(layers.sitter); images.add(layers.backdrop);
     }
     expect(images.size).toBe(66);
     for (const o of PAINTED_ORNAMENTS) {
       const asset=paintedLayers({...DEFAULT_P2_PAINTED_PORTRAIT, ornament:o.id})?.ornament;
-      if(o.id==='none') expect(asset).toBeUndefined(); else expect(asset).toMatch(/^data:image\/webp;base64,/);
+      if(o.id==='none') expect(asset).toBeUndefined(); else expect(asset).toMatch(OWN_WEBP);
     }
   });
 
@@ -52,10 +56,10 @@ describe('versioned painted portrait system', () => {
     expect(paintedLayers({ ...p.painted, backdrop: 'missing' })).toBeUndefined();
   });
 
-  it('renders generated characters and legacy portraits without network requests', () => {
+  it('renders generated characters and legacy portraits from the game\'s own files', () => {
     const output = renderToStaticMarkup(createElement(GeneratedCharacterPortrait, { seed: 1, characterId: 'agent:x', role: 'agent', label: 'Agent' }));
     expect(output).toContain('painted-portrait-sitter');
-    expect(output.match(/data:image\/webp;base64,/g)).toHaveLength(2);
+    expect(output.match(OWN_WEBP_SRC)).toHaveLength(2);
     expect(renderToStaticMarkup(createElement(Likeness, { p: DEFAULT_PORTRAIT }))).not.toContain('painted-portrait-sitter');
   });
 
@@ -112,7 +116,7 @@ describe('P2 expanded and versioned character library', () => {
     const output=renderToStaticMarkup(createElement(Likeness,{p}));
     expect(output).toContain('painted-portrait-ornament');
     expect(output).toContain('fabric-charcoal');
-    expect(output.match(/data:image\/webp;base64,/g)).toHaveLength(4);
+    expect(output.match(OWN_WEBP_SRC)).toHaveLength(4);
     expect(readCode(portraitCode(p),DEFAULT_PORTRAIT)?.painted).toEqual(painted);
     const game=newRailGame('trunk-lines-1865',271,{name:'P2 review',portrait:p});
     expect(parseSave(stringifySave(game)).player?.portrait.painted).toEqual(painted);

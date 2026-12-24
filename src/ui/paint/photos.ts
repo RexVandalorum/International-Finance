@@ -3,7 +3,7 @@
 // travel inside the game. Each file is named by the figure's id, so a baron
 // with a photograph here is shown from it.
 
-const files = import.meta.glob<string>('../../assets/portraits/*.jpg', { eager: true, query: '?inline', import: 'default' });
+const files = import.meta.glob<string>('../../assets/portraits/*.jpg', { eager: true, import: 'default' });
 
 export const HISTORICAL_PHOTOS: Record<string, string> = Object.fromEntries(
   Object.entries(files).map(([path, src]) => [path.slice(path.lastIndexOf('/') + 1, -4), src]),

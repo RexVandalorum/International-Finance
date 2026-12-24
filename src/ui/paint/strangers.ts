@@ -1,7 +1,7 @@
 // The photographs of men no history names: the plungers on the Street wear
 // them, and so do the barons a sandbox makes up, from the far end of the list.
 
-const files = import.meta.glob<string>('../../assets/portraits/plungers/*.jpg', { eager: true, query: '?inline', import: 'default' });
+const files = import.meta.glob<string>('../../assets/portraits/plungers/*.jpg', { eager: true, import: 'default' });
 /** Every plunger photograph by its file name. */
 export const PLUNGER_FILES: Record<string, string> = Object.fromEntries(Object.entries(files).map(([path, src]) => [path.slice(path.lastIndexOf('/') + 1, -4), src]));
 
