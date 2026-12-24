@@ -9,6 +9,7 @@ import { ARRIVALS, CENSUS, CENSUS_YEARS, LANDING_PLACE, LANDINGS, SETTLERS } fro
 import { isSouth, nationOf, isGermany } from './era';
 import { cottonDraw, cottonMix } from './cotton';
 import { growthFactor } from './operations';
+import { wageDraw } from './regionWages';
 import type { City, Freight } from './types';
 import { onMapCities } from './edgeTowns';
 
@@ -40,6 +41,8 @@ export interface GrowthParts {
   settlers: number;
   /** More or fewer drawn by the railroads that serve the place, by its access to markets against what it had at the start. */
   railroads: number;
+  /** More or fewer for the going wage there against the rest of the country's. */
+  pay: number;
   /** The hands and families coming to its works this year, or leaving closed ones. */
   works: number;
   /** Fortune seekers after a strike of coal, oil or ore. */
@@ -60,6 +63,8 @@ export interface CityGrowthState {
   access0?: Record<string, number>;
   /** People in each city who came for its works: the hands and their families. */
   hands?: Record<string, number>;
+  /** The part of each city's yearly rate that is newcomers after good pay, or kept away by poor. Only on maps with regional wages. */
+  drawn?: Record<string, number>;
   /** Months left of a rush after a strike of coal, oil or ore, by city. */
   rush?: Record<string, number>;
 }
@@ -275,7 +280,7 @@ export function growthParts(state: RailGameState, cityId: string, lines?: number
   const rush = months > 0 ? Math.pow(1 + rushRate(city), Math.min(12, months)) - 1 : 0;
   if (newcomers <= 0) {
     // A place people are leaving: no tide brings them back.
-    return { natural, immigrants: 0, settlers: newcomers, railroads: 0, works, rush, total: natural + newcomers + works + rush };
+    return { natural, immigrants: 0, settlers: newcomers, railroads: 0, pay: 0, works, rush, total: natural + newcomers + works + rush };
   }
   // Hard times keep people at home; good times bring them.
   newcomers *= Math.min(1.3, Math.max(0.6, 1 + (state.economy - 1)));
@@ -292,8 +297,9 @@ export function growthParts(state: RailGameState, cityId: string, lines?: number
   const access = n > 0 && access0 ? accessNow(state, cityId, network) : undefined;
   const draw = railDraw(n, lines0, access, access0);
   const railroads = (immigrants + settlers) * (draw - 1);
+  const pay = (immigrants + settlers + railroads) * (wageDraw(state, cityId, network) - 1);
   return {
-    natural, immigrants, settlers, railroads, works, rush, total: natural + immigrants + settlers + railroads + works + rush,
+    natural, immigrants, settlers, railroads, pay, works, rush, total: natural + immigrants + settlers + railroads + pay + works + rush,
     ...(access !== undefined && access0 ? { access: access / access0 } : {}),
   };
 }
@@ -313,6 +319,7 @@ function setRates(state: RailGameState): void {
     const p = growthParts(state, id, railroadsAt(network, id).length);
     // The works' hands and a rush come month by month on their own, not in the year's rate.
     g.rate[id] = round(p.total - p.works - p.rush, 5);
+    if (state.wages) (g.drawn ??= {})[id] = round(p.pay, 5);
   }
 }
 

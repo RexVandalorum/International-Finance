@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { GOODS, GOOD_LABEL, marketsNow, ordinaryPrice, regionNotes, type Good, type GoodsRow } from '../../sim/rail/regionMarkets';
+import { useState, type ReactNode } from 'react';
+import { GOOD_LABEL, marketsNow, ordinaryPrice, regionNotes, type Good, type GoodsRow } from '../../sim/rail/regionMarkets';
 import { coin } from '../../sim/rail/money';
 import { railsPrice } from '../../sim/rail/industry';
 import { railIndex, trackPrice } from '../../sim/rail/railPrice';
@@ -8,7 +8,8 @@ import { worldOf, type RailGameState } from '../../sim/rail/railGame';
 import { formatDate } from '../format';
 import { Sparkline } from '../Sparkline';
 import { Help, Icon } from './Icons';
-import { pickGood, useGood } from './goodPick';
+import { pickGood, REGION_PICKS, useGood } from './goodPick';
+import { WagesTable } from './WagesTable';
 import { ariaSort, nextSort, sortMark, sortRows, useTableSort } from './tableSort';
 
 // The Goods page of the Markets drawer: what grain, coal and iron fetch in
@@ -23,12 +24,12 @@ const tonsOf = (k: number) => {
 };
 const signedPct = (x: number) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.abs(x)}%`;
 
-/** The buttons that pick a good, for this page and for the map. */
+/** The buttons that pick a good or the wages, for this page and for the map. */
 export function GoodPicker() {
   const good = useGood();
   return (
     <div className="segmented" role="group" aria-label="Good">
-      {GOODS.map((g) => <button key={g} type="button" className={g === good ? 'active' : ''} aria-pressed={g === good} onClick={() => pickGood(g)}>{GOOD_LABEL[g]}</button>)}
+      {REGION_PICKS.map((g) => <button key={g} type="button" className={g === good ? 'active' : ''} aria-pressed={g === good} onClick={() => pickGood(g)}>{g === 'wages' ? 'Wages' : GOOD_LABEL[g]}</button>)}
     </div>
   );
 }
@@ -39,8 +40,21 @@ const value = (l: Line, key: string): number | string => (
   key === 'name' ? l.name : key === 'price' ? l.row.price : key === 'move' ? l.move : key === 'store' ? l.row.stock : l.row.inward - l.row.outward
 );
 
+/** The Goods page: one good's markets, or what a day's work fetches in each region. */
 export function GoodsPanel({ game, onMap, mapOn }: { game: RailGameState; onMap: () => void; mapOn: boolean }) {
   const good = useGood();
+  const bar = (tip: string) => (
+    <div className="goods-bar">
+      <GoodPicker />
+      <button type="button" className={`secondary small-button${mapOn ? ' active' : ''}`} aria-pressed={mapOn} data-tip={tip} onClick={onMap}><Icon name="map" /> On the map</button>
+    </div>
+  );
+  return good === 'wages'
+    ? <WagesTable game={game} bar={bar('Mark each region\'s wages on the map')} />
+    : <GoodTable game={game} good={good} bar={bar('Mark each region\'s price on the map')} />;
+}
+
+function GoodTable({ game, good, bar }: { game: RailGameState; good: Good; bar: ReactNode }) {
   const [sort, setSort] = useTableSort('international-finance:rail:goods-sort');
   const [open, setOpen] = useState<string | null>(null);
   const markets = marketsNow(game);
@@ -62,10 +76,7 @@ export function GoodsPanel({ game, onMap, mapOn }: { game: RailGameState; onMap:
   return (
     <section className="panel goods">
       <h2 data-tip={`Prices a ton at the end of ${formatDate(markets.year, markets.month)}`}>Goods by Region<Help topic="goods" /></h2>
-      <div className="goods-bar">
-        <GoodPicker />
-        <button type="button" className={`secondary small-button${mapOn ? ' active' : ''}`} aria-pressed={mapOn} data-tip="Mark each region's price on the map" onClick={onMap}><Icon name="map" /> On the map</button>
-      </div>
+      {bar}
       {good === 'iron' && <RailsLine game={game} />}
       <table className="accounts goods-table">
         <thead>

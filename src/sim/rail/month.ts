@@ -107,6 +107,8 @@ import { industryMonth } from './industry';
 import { shippingMonth } from './shipping';
 import { lineOfficersMonth } from './lineOfficers';
 import { harvestNews, regionMarketsMonth } from './regionMarkets';
+import { wagesMonth } from './regionWages';
+import { taxRollsMonth } from './taxRolls';
 import { roadUse } from './worksFinance';
 import { yearlyPriceChange } from './prices';
 import { nationOf } from './era';
@@ -308,6 +310,8 @@ export const MONTH_STAGES: readonly MonthStage[] = [
   },
   // The regions' ledgers of grain, coal and iron. The next month's freight and the commodity pits read them.
   { name: 'regionMarkets', run: ({ next }) => regionMarketsMonth(next) },
+  { name: 'wages', run: ({ next }) => wagesMonth(next) },
+  { name: 'taxRolls', run: ({ next }) => taxRollsMonth(next) },
   { name: 'lots', run: ({ next, news }) => lotsMonth(next, news), book: 'Town lots' },
   // What you owe the banker and your backers is reckoned once the month's money is in: dividends, coupons, salaries, the shell's profits.
   { name: 'loan', run: ({ next, news }) => loanMonth(next, news), book: 'Interest to your banker' },

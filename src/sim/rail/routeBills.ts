@@ -132,7 +132,7 @@ export function routeBillTitle(state: RailGameState, bill: RouteBill): string {
 
 /** What the state would lend on this bill now: 60% of a direct line's cost, to the thousand. */
 export function routeBonus(state: RailGameState, bill: RouteBill): number {
-  const s = survey(worldOf(state).network, bill.from, bill.to, { ...DEFAULT_SPEC, stops: 'direct' }, state.year, trackPrice(state));
+  const s = survey(worldOf(state).network, bill.from, bill.to, { ...DEFAULT_SPEC, stops: 'direct' }, state.year, trackPrice(state, 'line', [bill.from, bill.to]));
   return s ? Math.round((s.cost * ROUTE_BONUS_SHARE) / 1000) * 1000 : 0;
 }
 

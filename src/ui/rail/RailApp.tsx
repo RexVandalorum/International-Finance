@@ -737,7 +737,7 @@ export function RailApp() {
             <MapTool icon="traffic" on={mapMode === 'traffic'} label="Traffic" tip="Draw each road as wide as its traffic" onClick={() => setMapMode('traffic')} />
             <MapTool icon="industry" on={mapMode === 'production'} label="Production" tip="Circle each city by the freight it sends out, farms, mines and works together" onClick={() => setMapMode('production')} />
             <MapTool icon="depot" on={mapMode === 'demand'} label="Demand" tip="Circle each city by the freight it takes in" onClick={() => setMapMode('demand')} />
-            {hasRegionMarkets(game) && <MapTool icon="ingot" on={mapMode === 'prices'} label="Prices" tip="Mark what grain, coal or iron fetches in each region" onClick={() => setMapMode('prices')} />}
+            {hasRegionMarkets(game) && <MapTool icon="ingot" on={mapMode === 'prices'} label="Prices" tip="Mark what grain, coal, iron or a day's work fetches in each region" onClick={() => setMapMode('prices')} />}
           </div>
           <div className="tool-group" role="group" aria-label="Roads shown">
             <MapTool icon="allRoads" on={mapRoads === 'all'} label="All roads" tip="Show every road" onClick={() => setMapRoads('all')} />
@@ -889,7 +889,7 @@ export function RailApp() {
           <div className="map-chrome bottom">
             {mapMode === 'traffic' ? <p className="quiet small map-note">Line width is last month's tons and passengers.</p>
               : tradeSide ? <p className="quiet small map-note">Circles are each city's yearly freight {tradeSide === 'production' ? 'sent out' : 'taken in'}.</p>
-              : mapMode === 'prices' ? <div className="quiet small map-note goods-note"><GoodPicker /> {GOOD_LABEL[good]} a ton. Red is the most costly, green the cheapest.</div>
+              : mapMode === 'prices' ? <div className="quiet small map-note goods-note"><GoodPicker /> {good === 'wages' ? (game.wages ? 'A laborer\'s day.' : 'Wages are counted at the end of the month.') : `${GOOD_LABEL[good]} a ton.`} Red is the most costly, green the cheapest.</div>
               : legend && <MapKey game={game} />}
           </div>
         </main>

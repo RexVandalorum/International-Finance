@@ -15,7 +15,7 @@ import type { Network } from '../../sim/rail/network';
 import { BUY_NOTORIETY, CONGRESS, effectiveMood, GRANGER_CAP, LEGISLATURES, moodWord, politicsProblem } from '../../sim/rail/politics';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { milesInAll, partyControl, peopleIn, roadsIn, STATE_FACTS } from '../../sim/rail/states';
-import { formatDollars } from '../format';
+import { formatDollars, formatDollarsCompact } from '../format';
 import { ENDORSERS, hasEndorsements } from '../../sim/rail/endorsements';
 import { leasesConvicts } from '../../sim/rail/convicts';
 import { ConvictLeaseDesk, StateAid } from './StateAid';
@@ -66,11 +66,13 @@ export function StateDetail({ network, game, name, act, onSelect, controllers }:
     ['Your influence', <span className="influence-row"><span className="influence"><span style={{ width: `${Math.min(100, inf * 50)}%` }} /></span> {influenceWord(inf)}</span>],
     ...(isGermany(game.scenarioId) ? (house || name === 'Prussia' ? [['Next election', String(next.year)] as [string, ReactNode]] : []) : [['Next election', isMania(game.scenarioId) ? String(next.year) : `November ${next.year}`] as [string, ReactNode]]),
   ];
+  const roll = game.taxRolls?.findLast((r) => r.states[name] !== undefined);
   const people: [string, ReactNode][] = facts ? [
     [`People, about ${game.year}`, peopleIn(name, game.year).toLocaleString('en-US')],
     ['Born abroad', `about ${facts.foreign} in 100`],
     ['Living in towns', `about ${facts.towns} in 100`],
     ['Lives by', facts.trades],
+    ...(roll ? [['Taxable property', <span data-tip={`What the assessors could find to tax at the end of ${roll.year}, in farms, town property, railroads and works`}>about {formatDollarsCompact(roll.states[name]!)}</span>] as [string, ReactNode]] : []),
     ['Railroad', federal ? `${milesInAll(game).toLocaleString('en-US')} miles in the game` : `${roads.reduce((s, r) => s + r.miles, 0).toLocaleString('en-US')} miles on ${roads.length} road${roads.length === 1 ? '' : 's'}`],
     ...(info.aid ? [['Town aid for new track', mood >= 0 ? `${formatDollars(info.aid)} a mile` : `${formatDollars(info.aid)} a mile, withheld while the ${isGermany(game.scenarioId) ? 'government' : 'legislature'} is against you`] as [string, ReactNode]] : []),
   ] : [];

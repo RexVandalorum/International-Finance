@@ -60,7 +60,7 @@ import {
 } from './building';
 import { buildNetwork, doubleTrackMiles, routeMiles, type Network } from './network';
 import { type Pool, type Raid } from './rivals';
-import { type BenefitId, type CraftGroup, type Discipline, type Hours, type LaborPolicy, type UnionPolicy } from './labor';
+import { regionalPay, regionalUpkeep, type BenefitId, type CraftGroup, type Discipline, type Hours, type LaborPolicy, type UnionPolicy } from './labor';
 import { type BondBlock } from './bondBlocks';
 import { beyondSaving, bondsWorth, foreclosureSale, frozenWorks, resumeWorks, windUp, writeDownBonds, type BondHolding, type ForeclosureSale } from './wrecking';
 import { COOK_FACTOR, notorietyPremium, type DarkArt } from './darkArts';
@@ -134,6 +134,7 @@ import { exchangeWorth, RAIL_WEEK_PULL, type Exchange } from './exchange';
 import { coin, setCurrency } from './money';
 import { FLOOD_PASS, floodsNow } from './marketShocks';
 import { keepCarriage, type CarriageBook } from './carriage';
+import { roadWage, type TaxRoll, type WageBook } from './wageBook';
 import { GOODS, hasRegionMarkets, keepLate, lanePulls, readyMarkets, regionOf, type RegionMarkets } from './regionMarkets';
 import { HIRED_BOATS, segmentKeys, trackLimits, type BulkInput, type BulkTally } from './bulkFreight';
 import { initGrowth, sizesTraffic, startingSizes, tradeMix, trafficGrowth, type CityGrowthState } from './growth';
@@ -1271,6 +1272,10 @@ export interface RailGameState {
   cotton?: CottonSeason;
   /** The regions' ledgers of grain, coal and iron, where the map has them. */
   regionMarkets?: RegionMarkets;
+  /** What a day's work fetches in each region, where the map has regional markets. */
+  wages?: WageBook;
+  /** What each state could tax at the end of each year, oldest first. */
+  taxRolls?: TaxRoll[];
   /** What the roads you run carried, lane by lane, for the statistician. */
   carriage?: Record<string, CarriageBook>;
   /** Roads of the South that have ever been in receivership. */
@@ -1946,7 +1951,7 @@ function localInputs(state: RailGameState, world: World, plants: Record<string, 
     costLevel: state.costLevel,
     scale: state.eraScale ?? 1,
     rateLevel: rateDrift(state, state.year - scenario.startYear),
-    costMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, conditionCost(c.condition) * wageCostFactor(c) * doubleTrackSaving(network.railroads.get(id)!) * runningCostFactor(c) * worksCostFactor(state, id) * federalCostFactor(state) * stateLawCostFactor(state, id) * (c.controller === PLAYER ? runningTrait(state) : 1) * (1 + DELAY_COST * (delay[id] ?? 0)) * fuelFactor(plants[id]!.tech, plants[id]!.rails, scenario.startYear) * ruinService(state, id)])),
+    costMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, conditionCost(c.condition) * wageCostFactor(c) * regionalPay(roadWage(state, id)) * doubleTrackSaving(network.railroads.get(id)!) * runningCostFactor(c) * worksCostFactor(state, id) * federalCostFactor(state) * stateLawCostFactor(state, id) * (c.controller === PLAYER ? runningTrait(state) : 1) * (1 + DELAY_COST * (delay[id] ?? 0)) * fuelFactor(plants[id]!.tech, plants[id]!.rails, scenario.startYear) * ruinService(state, id)])),
     delay,
     disruption: (() => {
       const riot = new Set(riotRoads(state, world.network));
@@ -2031,7 +2036,7 @@ export function monthInput(state: RailGameState, world: World, plants: Record<st
     range: Object.fromEntries(Object.keys(state.companies).map((id) => [id, plants[id]!.range])),
     renewal: Object.fromEntries(Object.keys(state.companies).map((id) => [id, budgets[id]!.cost])),
     worksUpkeep: state.facilities?.length ? Object.fromEntries(Object.keys(state.companies).map((id) => [id, worksUpkeep(state, network, id)])) : undefined,
-    upkeepMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, upkeepFactor(c) * safetyUpkeep(c) * ruinService(state, id) * rails])),
+    upkeepMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, upkeepFactor(c) * safetyUpkeep(c) * ruinService(state, id) * rails * regionalUpkeep(roadWage(state, id))])),
     // Floating debt and bonds stand as they did before this month's earnings and building.
     interest: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, (Math.max(0, c.bondInterest - postedPaper(state, id).interest) + Math.max(0, -(c.treasury - postedLocal(state, id) - postedConstruction(state, id))) * FLOATING_RATE) / 12])),
     shipments: state.industries?.length || state.rivalWorks?.length ? [...(state.industries?.length ? industryShipments(state, world) : []), ...rivalShipments(state, world)] : undefined,
@@ -2275,7 +2280,7 @@ export function upgradeQuote(state: RailGameState, railroad: string, from: strin
   if (!seg) return 0;
   const hilly = !!(network.cities.get(seg.from)?.hilly && network.cities.get(seg.to)?.hilly);
   const c = state.companies[railroad]!;
-  return Math.round((upgradeCost(seg.miles, kind, state.year, hilly) * trackPrice(state, kind) * constructionFactor(c) * (c.controller === PLAYER ? buildCostTrait(state) : 1) * TARIFF_FACTOR[state.tariff ?? 'war']) / 1000) * 1000;
+  return Math.round((upgradeCost(seg.miles, kind, state.year, hilly) * trackPrice(state, kind, [seg.from, seg.to]) * constructionFactor(c) * (c.controller === PLAYER ? buildCostTrait(state) : 1) * TARIFF_FACTOR[state.tariff ?? 'war']) / 1000) * 1000;
 }
 
 /** Why this stretch can't be upgraded this way, or null. */

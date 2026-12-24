@@ -3,6 +3,7 @@ import { cityNumber, railroadsAt, type Network } from './network';
 import { pointMiles } from './towns';
 import { coin } from './money';
 import { landIndex, RAILROAD_LAND } from './townLots';
+import { wageAt } from './regionWages';
 import type { RailGameState } from './railGame';
 import type { City } from './types';
 import type { WorksKind } from './industry';
@@ -228,11 +229,13 @@ export function siteCost(state: RailGameState, network: Network, kind: WorksKind
   const hamlet = HAMLET * Math.max(0, Math.min(1, 1 - people / HAMLET_UNTIL));
   const frontier = here.west && people < FRONTIER_TOWN ? FRONTIER : 0;
   const cut = served ? 0 : NO_RAILROAD;
-  const hands = 1 + hamlet + frontier + cut;
+  const pay = wageAt(state, cityId, network);
+  const hands = (1 + hamlet + frontier + cut) * pay;
   const handsWhy: string[] = [];
   if (hamlet > 0.005) handsWhy.push(`A small place, so masons and carpenters must be brought in and housed (${pctWord(1 + hamlet)}).`);
   if (frontier) handsWhy.push(`On the frontier, where hands are scarce and costly (${pctWord(1 + frontier)}).`);
   if (cut) handsWhy.push(`No railroad to bring the gangs and their keep (${pctWord(1 + cut)}).`);
+  if (Math.abs(pay - 1) >= 0.01) handsWhy.push(`The going wage here is ${pay > 1 ? 'above' : 'below'} the country's usual (${pctWord(pay)}).`);
   if (!handsWhy.length) handsWhy.push('Hands enough in the town at the going wage.');
 
   const factors: CostShares = { land, plant, hands };

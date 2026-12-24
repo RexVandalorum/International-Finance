@@ -65,7 +65,7 @@ export function MarketsDrawer({ network, selection, onSelect, game, act, top, on
     { id: 'companies', label: 'Companies', icon: 'works', tip: 'Other companies on the Exchange, such as telegraph, steamships, mines and the like' },
     { id: 'bonds', label: 'Bonds and Loans', icon: 'bonds', tip: 'Government and corporate bonds, with the banking houses\' offerings of railroad bonds, and lending your own money' },
     { id: 'commodities', label: 'Commodities', icon: 'wheat', tip: 'Grain, metals and fuel, priced every week' },
-    ...(hasRegionMarkets(game) ? [{ id: 'goods' as const, label: 'Goods', icon: 'depot' as const, tip: 'What grain, coal and iron fetch in each part of the country, and what is in store there' }] : []),
+    ...(hasRegionMarkets(game) ? [{ id: 'goods' as const, label: 'Goods', icon: 'depot' as const, tip: 'What grain, coal, iron and a day\'s work fetch in each part of the country' }] : []),
     { id: 'street', label: 'The Street', icon: 'mask', tip: 'The plungers who trade beside you, the pools they ask you into, and the companies floated on nothing' },
     { id: 'broker', label: 'Broker', icon: 'ledger', tip: 'A house to manage money for you' },
   ];
