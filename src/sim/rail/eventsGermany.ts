@@ -1,13 +1,15 @@
 import { PLAYER } from './control';
 import { prussianShare } from './crownStock';
 import { GERMANY } from './era';
-import type { RailGameState, RailNews } from './railGame';
+import { coin } from './money';
+import { railNetWorth, type RailGameState, type RailNews } from './railGame';
+import { saleVerdict } from './theSale';
 
 // The history of Germany before there was one, from the ban on dealing in
 // railroad receipts to the long slump after 1873. The hungry years, the
 // revolution that emptied the exchanges, von der Heydt's twenty years at the
 // ministry of trade, the founding boom of the fifties and the Hamburg crisis
-// that ended it, and Bismarck. Railroads open on their own calendar
+// that ended it, Bismarck, and the Emperor who sent him home. Railroads open on their own calendar
 // (scenarios/germanCalendar.ts); this is the world around them.
 
 interface GermanEvent {
@@ -21,6 +23,17 @@ interface GermanEvent {
 function trend(state: RailGameState, economy: number, market: number, months: number): void {
   state.trend = { economy, market, months };
 }
+
+/** What a piece of news does to the shares of the roads it is about, where private men hold them. */
+function hit(state: RailGameState, by: number, ...roads: string[]): void {
+  for (const id of roads) {
+    const c = state.companies[id];
+    if (c && !c.crown) c.price = Math.round(c.price * by * 8) / 8;
+  }
+}
+
+/** The first of three installments of the army levy of 1913, on a great fortune. */
+const ARMY_TAX = 0.005;
 
 const at = (id: string, year: number, month: number, run: GermanEvent['run']): GermanEvent => ({ scenario: GERMANY, id, year, month, run });
 
@@ -180,7 +193,7 @@ export const GERMAN_TIMELINE: GermanEvent[] = [
     s.market *= 0.78;
     s.creditCrunch = Math.max(s.creditCrunch, 5);
     trend(s, 0.93, 0.95, 4);
-    news.push({ pop: 'panic', kind: 'market', text: 'A great bank in London has failed, and Prussia is calling up its reserves. The Berlin Exchange has not been so low since 1848, and the Bank of Prussia asks nine per cent. The government opens loan offices that lend on goods and shares in notes of their own printing. The chamber was not asked.' });
+    news.push({ pop: 'panic', kind: 'market', text: 'A great bank in London has failed, and Prussia is calling up its reserves. The Berlin Exchange has not been so low since 1848, and the Bank of Prussia asks nine percent. The government opens loan offices that lend on goods and shares in notes of their own printing. The chamber was not asked.' });
   }),
   at('de-koniggratz', 1866, 7, (s, news) => {
     s.market *= 1.22;
@@ -204,7 +217,7 @@ export const GERMAN_TIMELINE: GermanEvent[] = [
   }),
   at('de-strousberg', 1868, 9, (s, news) => {
     s.market *= 1.03;
-    news.push({ kind: 'market', text: 'Dr. Strousberg has the concession for nine hundred kilometers of railroad in Romania, with two dukes and a count to sign for it. The seven and a half per cent bonds go like hot rolls to pensioners, porters and the ladies of the court.' });
+    news.push({ kind: 'market', text: 'Dr. Strousberg has the concession for nine hundred kilometers of railroad in Romania, with two dukes and a count to sign for it. The seven and a half percent bonds go like hot rolls to pensioners, porters and the ladies of the court.' });
   }),
   at('de-trade-code', 1869, 6, (_s, news) => {
     news.push({ kind: 'politics', text: 'The Confederation throws open every trade. A man may set up as a baker, a brewer or an engine builder where he pleases, without a guild or a license. Meters and kilograms are to be the lawful measure from 1872.' });
@@ -337,7 +350,7 @@ export const GERMAN_TIMELINE: GermanEvent[] = [
   // The state buys (theSale.ts has the letters, the bills and the votes).
   at('de-rumors', 1879, 1, (s, news) => {
     for (const [id, c] of Object.entries(s.companies)) if (!c.crown && c.controller !== PLAYER && prussianShare(s, id) > 0.5) c.price = Math.round(c.price * 1.03 * 8) / 8;
-    news.push({ kind: 'market', text: 'Two of Maybach\'s councilors have been seen at the head office of the Berlin-Stettin with a list of questions, and they stayed to luncheon. It is said that Bismarck will have for Prussia what the Empire would not take. If the state buys, it will have to pay by the dividend, and there are roads on the list that pay six per cent and stand at eighty.' });
+    news.push({ kind: 'market', text: 'Two of Maybach\'s councilors have been seen at the head office of the Berlin-Stettin with a list of questions, and they stayed to luncheon. It is said that Bismarck will have for Prussia what the Empire would not take. If the state buys, it will have to pay by the dividend, and there are roads on the list that pay six percent and stand at eighty.' });
   }),
   at('de-electric-train', 1879, 5, (_s, news) => {
     news.push({ kind: 'event', text: 'The cannon line is open from Berlin toward Metz, and hardly anybody is on it. At the trade exhibition in Moabit, Werner Siemens draws eighteen people round a garden behind a little engine with no fire in it. It takes its power from the rail. The queue for it, at twenty pfennigs, is longer than the one for beer.' });
@@ -435,9 +448,239 @@ export const GERMAN_TIMELINE: GermanEvent[] = [
   }),
   at('de-miners', 1889, 5, (s, news) => {
     s.economy = Math.max(0.72, s.economy - 0.03);
-    news.push({ kind: 'event', text: 'Ninety thousand miners are out on the Ruhr, for an eight-hour shift and fifteen per cent. Troops have fired on them. Three of them are received by the young Emperor in their Sunday coats, and the owners are told to be reasonable. The coal trains stand empty for three weeks.' });
+    news.push({ kind: 'event', text: 'Ninety thousand miners are out on the Ruhr, for an eight-hour shift and fifteen percent. Troops have fired on them. Three of them are received by the young Emperor in their Sunday coats, and the owners are told to be reasonable. The coal trains stand empty for three weeks.' });
   }),
   at('de-old-age', 1889, 6, (_s, news) => {
     news.push({ kind: 'politics', text: 'Working men are to have a pension at seventy, by twenty votes in the Reichstag. Few of them live so long. It is the last of the three insurances the old Emperor promised, and Bismarck looks as if he would like one himself.' });
+  }),
+  // The private age (privateAge.ts).
+  at('de-reichstag-1890', 1890, 2, (_s, news) => {
+    news.push({ kind: 'politics', text: 'The Socialists have more votes than any other party in Germany, nearly a million and a half, and thirty-five seats for them. The parties that stood with Bismarck have lost half of theirs. The Emperor has sent out a proclamation on the shorter working day without showing it to him.' });
+  }),
+  at('de-pilot', 1890, 3, (s, news) => {
+    s.market *= 0.96;
+    trend(s, 0.98, 0.97, 18);
+    news.push({ kind: 'politics', text: 'Bismarck is dismissed. The Emperor sent twice for his resignation, and has let the papers print that he was sorry to have it. An English magazine draws the old man going down the ship\'s side with the young one leaning over the rail. A general named Caprivi has his office, and says that he feels like a man in a dark room.' });
+  }),
+  at('de-heligoland', 1890, 7, (_s, news) => {
+    news.push({ kind: 'politics', text: 'Germany gives England its claims to Zanzibar and gets a red rock in the North Sea. The rock is called Heligoland and is falling into the water. Mr. Stanley, the explorer, says that a new pair of trousers has been traded for an old button.' });
+  }),
+  at('de-baring', 1890, 11, (s, news) => {
+    s.market *= 0.93;
+    s.creditCrunch = Math.max(s.creditCrunch, 4);
+    trend(s, 0.95, 0.95, 26);
+    news.push({ pop: 'panic', kind: 'market', text: 'Baring Brothers of London cannot pay. They took Argentina\'s bonds and could not sell them. The Bank of England has got up a fund to keep the doors open, and money at Berlin costs five and a half percent. The Disconto-Gesellschaft holds a good many Argentine bonds of its own.' });
+  }),
+  at('de-thielen', 1891, 6, (s, news) => {
+    const beaten = saleVerdict(s)?.lasts;
+    news.push({ kind: 'politics', text: `Albert von Maybach retires after thirteen years at the ministry of public works. ${beaten ? 'He wanted every railroad in Prussia, and there is a map on his wall with the ones he did not get left white.' : 'He leaves his successor the largest business in the world, and it pays.'} Karl von Thielen, who used to run trains, has his desk.` });
+  }),
+  at('de-income-tax', 1891, 6, (_s, news) => {
+    news.push({ kind: 'politics', text: 'Prussia has an income tax that asks. Johannes von Miquel, who was a revolutionary with Karl Marx once and is finance minister now, makes every man with three thousand marks a year write down what he has. The top rate is four percent. It is thought that a good deal more will come in, now that people are to be asked.' });
+  }),
+  at('de-lauffen', 1891, 8, (_s, news) => {
+    news.push({ kind: 'event', text: 'A thousand lamps are lit at the Frankfurt exhibition by a waterfall at Lauffen on the Neckar, a hundred and nine miles away. The current comes over three copper wires at fifteen thousand volts, and there is a skull on every pole. Three quarters of it arrives. Nobody will build a works beside a river again because he has to.' });
+  }),
+  at('de-caprivi', 1891, 12, (s, news) => {
+    s.market *= 1.03;
+    trend(s, 1.0, 1.0, 24);
+    news.push({ kind: 'politics', text: 'The Reichstag votes the trade treaties with Austria, Italy and Belgium. The duty on rye comes down from fifty marks to thirty-five. General Caprivi says that Germany must export goods or export people. The squires say that they have been sold by a man who owns no land.' });
+  }),
+  at('de-cholera', 1892, 8, (s, news) => {
+    s.economy = Math.max(0.72, s.economy - 0.03);
+    hit(s, 0.95, 'berlin-hamburg', 'lubeck-buchen', 'altona-kiel');
+    news.push({ kind: 'event', text: 'There is cholera at Hamburg. The city drinks the Elbe unfiltered, because the Senate has been discussing filters for twenty years. Travelers are sprayed with carbolic at every junction, nobody will unload a Hamburg wagon, and Dr. Koch, whom Berlin has sent, says that he forgets he is in Europe. More than eight thousand will die. Altona, next door, filters its water and has hardly a case.' });
+  }),
+  at('de-reichstag-1893', 1893, 6, (_s, news) => {
+    news.push({ kind: 'politics', text: 'The Reichstag was dissolved for refusing the army eighty thousand men, and the new one will grant them by sixteen votes. The Free-minded party has broken in two over it, and Eugen Richter has the angrier half. The Socialists gain again. So do the squires\' new Farmers\' League and its friends.' });
+  }),
+  at('de-northern-pacific', 1893, 8, (s, news) => {
+    s.market *= 0.96;
+    trend(s, 0.98, 0.98, 18);
+    news.push({ kind: 'market', text: 'The Northern Pacific is in the hands of a receiver, and more of the railroads of America are on their way there. The Deutsche Bank had sold its bonds to half of Berlin. Georg Siemens rode over the line himself ten years ago in a special train with a brass band, and saw what he was shown.' });
+  }),
+  at('de-russian-treaty', 1894, 3, (s, news) => {
+    hit(s, 1.03, 'prussian-eastern', 'upper-silesian', 'right-oder');
+    news.push({ kind: 'politics', text: 'The tariff war with Russia is over after eight months. The Tsar\'s rye may come in at thirty-five marks, and Upper Silesia\'s iron may go out. At Eydtkuhnen the loaded wagons are standing in line for the frontier to open.' });
+  }),
+  at('de-hohenlohe', 1894, 10, (_s, news) => {
+    news.push({ kind: 'politics', text: 'General Caprivi is dismissed. The new Chancellor is Prince Hohenlohe, who is seventy-five, an uncle of the Emperor\'s, and hears only what he likes. The squires have a duty on rye to discuss with him.' });
+  }),
+  at('de-upturn', 1895, 4, (s, news) => {
+    s.market *= 1.04;
+    trend(s, 1.07, 1.05, 58);
+    news.push({ kind: 'market', text: 'Trade is better, and for once nobody can say why. Tramways are being electrified in forty towns at once, the mills are booked to Christmas, and iron has gone up three weeks running. It is twenty-two years since the crash. The men who remember it have mostly retired.' });
+  }),
+  at('de-kiel-canal', 1895, 6, (s, news) => {
+    hit(s, 0.97, 'altona-kiel');
+    news.push({ kind: 'building', text: 'The Emperor opens the canal from Kiel to the Elbe with ninety warships of fourteen nations looking on, and names it after his grandfather. It took eight years and eight thousand men. The banquet is served to a thousand guests in a copy of a sailing ship, built on dry land for the evening.' });
+  }),
+  at('de-kruger', 1896, 1, (s, news) => {
+    s.market *= 0.98;
+    news.push({ kind: 'politics', text: 'The Emperor telegraphs his congratulations to the President of the Transvaal on beating an English raid. London breaks the windows of German shops. He had wanted to send soldiers, and the telegram was the compromise.' });
+  }),
+  at('de-exchange-act', 1896, 6, (s, news) => {
+    s.market *= 0.97;
+    news.push({ kind: 'market', text: 'The Reichstag forbids dealing in grain for future delivery, and in mining and factory shares as well. The squires think that it is the Exchange that makes rye cheap. The grain dealers of Berlin move out of the Exchange in a body and meet at a coffee-house called the Fairy Palace. The price is the same there.' });
+  }),
+  at('de-unions', 1897, 2, (_s, news) => {
+    news.push({ kind: 'event', text: 'The Hamburg dockers go back after eleven weeks, with nothing. Eighteen thousand of them were out. In the same winter a few hundred men meet to form the first Union of German Railroad Men, and every railroad in Germany lets it be known that a member is not a railroad man.' });
+  }),
+  at('de-kiautschou', 1897, 11, (_s, news) => {
+    news.push({ kind: 'politics', text: 'Two missionaries have been murdered in Shantung, and the navy has landed at the bay of Kiaochow within two weeks. China is to lease it for ninety-nine years, with the right to build railroads and dig for coal. Bülow of the foreign office wants a place in the sun. The Disconto-Gesellschaft has already sent a surveyor.' });
+  }),
+  at('de-navy', 1898, 3, (s, news) => {
+    s.economy = Math.min(1.15, s.economy + 0.01);
+    s.market *= 1.02;
+    news.push({ kind: 'politics', text: 'The Reichstag votes the Navy Law, nineteen battleships in six years. Admiral Tirpitz had members taken over a cruiser and given luncheon. Krupp has taken over a shipyard at Kiel, and every plate mill in the country is hiring.' });
+  }),
+  at('de-bismarck-dies', 1898, 7, (_s, news) => {
+    news.push({ kind: 'event', text: 'Prince Bismarck is dead at Friedrichsruh. He wrote his own epitaph, a faithful German servant of the Emperor William the First, so that the present one should not be in any doubt. Two photographers bribed the forester and got in at the window.' });
+  }),
+  at('de-orient', 1898, 10, (_s, news) => {
+    news.push({ kind: 'politics', text: 'The Emperor is the guest of the Sultan at Constantinople, and goes on to Jerusalem, where a piece of the city wall has been taken down so that he can ride in. Georg Siemens was on the quay. The harbor at Haidar Pasha is as good as promised to the Anatolian Railway before the band has stopped.' });
+  }),
+  at('de-henrichenburg', 1899, 8, (s, news) => {
+    hit(s, 0.98, 'cologne-minden');
+    news.push({ kind: 'building', text: 'The Emperor opens the canal from Dortmund to the Ems at Henrichenburg, where an iron trough lifts a barge of six hundred tons forty-six feet in the air on five floats. Swedish ore can come to the Ruhr by water. He tells the crowd that he will have the rest of it as well, to the Elbe, and looks at the squires.' });
+  }),
+  at('de-coal-famine', 1900, 3, (s, news) => {
+    s.economy = Math.min(1.16, s.economy + 0.02);
+    news.push({ kind: 'market', text: 'There is no coal to be had. The mills are all working and the Syndicate has sold its whole output to the end of the year. Schools in Berlin have closed for want of it, and dealers sit on what they have. The Syndicate says that its own price is most moderate. It is the dealers\' price that people pay.' });
+  }),
+  at('de-boxer', 1900, 7, (s, news) => {
+    s.market *= 0.98;
+    news.push({ kind: 'politics', text: 'The German minister has been shot dead in a sedan chair at Peking, and the legations are besieged. The Emperor sees his troops off at Bremerhaven and tells them to give no quarter, as the Huns did a thousand years ago. His ministers ask the papers to leave it out. One reporter was sitting on a roof.' });
+  }),
+  at('de-bulow', 1900, 10, (_s, news) => {
+    news.push({ kind: 'politics', text: 'Prince Hohenlohe is too deaf to go on, and Count Bülow is Chancellor. He quotes four languages, has never lost his temper or an argument, and tells the Emperor each morning how right he was the evening before.' });
+  }),
+  at('de-leipziger-bank', 1901, 6, (s, news) => {
+    s.market *= 0.85;
+    s.creditCrunch = Math.max(s.creditCrunch, 7);
+    trend(s, 0.92, 0.95, 20);
+    news.push({ pop: 'panic', kind: 'market', text: 'The Leipziger Bank has shut. It had forty-eight million marks of capital and had lent eighty-seven to one company at Kassel, which was to dry brewers\' grain for cattle food. There are crowds outside every bank in Saxony, and the Dresdner has not enough gold in the building. The Deutsche Bank is taking rooms in Leipzig before the week is out. The electrical shares are falling fastest.' });
+  }),
+  at('de-hochbahn', 1902, 2, (_s, news) => {
+    news.push({ kind: 'building', text: 'Berlin has an elevated railroad. Siemens has run it from the Warsaw Bridge to the Zoo over iron legs, and under the ground where Charlottenburg would not have the legs. Ministers rode on it on Saturday, and by Tuesday it was the public\'s and there was standing room only.' });
+  }),
+  at('de-fritz-krupp', 1902, 11, (_s, news) => {
+    news.push({ kind: 'event', text: 'Friedrich Alfred Krupp is dead at Essen at forty-eight, a week after a newspaper printed a story about his life on Capri. The doctors say a stroke. The Emperor walks behind the coffin and says that he was murdered by his accusers. The works, forty-three thousand men, belong to his daughter Bertha, who is sixteen.' });
+  }),
+  at('de-bulow-tariff', 1902, 12, (_s, news) => {
+    news.push({ kind: 'politics', text: 'The new tariff is voted at half past four in the morning, after one Socialist had spoken for eight hours. Rye is to pay fifty marks again, from 1906. It is the squires\' price for the battleships, and the towns will pay it by the loaf.' });
+  }),
+  at('de-upturn-1903', 1903, 4, (s, news) => {
+    trend(s, 1.05, 1.04, 50);
+    news.push({ kind: 'market', text: 'Iron has touched bottom. America is buying German rails, which nobody in either country had expected, and Rathenau and Siemens have stopped underbidding each other and divided the towns of Germany between them instead.' });
+  }),
+  at('de-reichstag-1903', 1903, 6, (_s, news) => {
+    news.push({ kind: 'politics', text: 'Three million Germans have voted Socialist, and there will be eighty-one of them in the Reichstag. The price of bread did it. The Emperor says that they are fellows without a country. There is some trouble finding seats for them all on the left.' });
+  }),
+  at('de-zossen', 1903, 10, (_s, news) => {
+    news.push({ kind: 'building', text: 'An electric car has run at a hundred and thirty miles an hour on the army\'s track from Marienfelde to Zossen. It is the fastest that anybody has ever traveled. The papers want a line like it to Hamburg. The state has thanked everybody and gone on ordering steam engines.' });
+  }),
+  at('de-hibernia', 1904, 8, (s, news) => {
+    s.market *= 0.99;
+    news.push({ kind: 'politics', text: 'The Prussian minister of commerce has been buying shares in the Hibernia mines on the quiet, through the Dresdner Bank, so that the state can have a seat in the Coal Syndicate. The other banks heard of it and bought against him. The shareholders have voted him down, and the state is left with the largest minority in the Ruhr.' });
+  }),
+  at('de-ruhr-strike', 1905, 1, (s, news) => {
+    s.economy = Math.max(0.72, s.economy - 0.035);
+    news.push({ kind: 'event', text: 'Two hundred thousand miners are out on the Ruhr. It began at one pit, over the time it takes to walk to the coal face. All four unions are in it together for the first time, and the Syndicate will not answer their letter. The Chancellor has promised a law on hours, and nobody has been shot.' });
+  }),
+  at('de-tangier', 1905, 4, (s, news) => {
+    s.market *= 0.97;
+    news.push({ kind: 'politics', text: 'The Emperor has landed at Tangier for two hours, on a horse he did not like, to tell the French that Morocco is a free country. He had not wanted to go. The Exchange did not want him to either.' });
+  }),
+  at('de-ticket-tax', 1906, 8, (s, news) => {
+    for (const c of Object.values(s.companies)) if (!c.crown) c.price = Math.round(c.price * 0.985 * 8) / 8;
+    news.push({ kind: 'politics', text: 'The Empire puts a stamp on railroad tickets to pay for the fleet. A first-class traveler to Munich pays eight marks for a battleship, and the fourth class pays nothing. By the end of the week half of the first class has discovered that the second is quite comfortable.' });
+  }),
+  at('de-kopenick', 1906, 10, (_s, news) => {
+    news.push({ kind: 'event', text: 'A shoemaker who has spent half his life in prison has bought a captain\'s uniform, stopped ten soldiers in the street, marched them to Köpenick by the City Railroad and arrested the mayor. He signed a receipt for the town\'s four thousand marks and went home by train. All Germany is laughing, and the army has said that the soldiers did quite right.' });
+  }),
+  at('de-hamburg-station', 1906, 12, (_s, news) => {
+    news.push({ kind: 'building', text: 'Hamburg opens one great station in place of four, under a single roof two hundred and forty feet across. The Emperor called the first design hideous, and it has been given towers.' });
+  }),
+  at('de-reichstag-1907', 1907, 1, (_s, news) => {
+    news.push({ kind: 'politics', text: 'The Reichstag was dissolved for refusing money for the war in South West Africa, where the army has driven the Herero into the desert and let most of them die there. Bülow has fought the election on the flag, and wins it. The Socialists have more votes than ever and lose half their seats.' });
+  }),
+  at('de-crisis-1907', 1907, 11, (s, news) => {
+    s.market *= 0.9;
+    s.creditCrunch = Math.max(s.creditCrunch, 6);
+    trend(s, 0.94, 0.96, 18);
+    news.push({ pop: 'panic', kind: 'market', text: 'The trusts have failed in New York, and gold is going there by every steamer. The Reichsbank puts its rate up to seven and a half percent, which it has never done before. Borrowers who came for a loan are offered advice.' });
+  }),
+  at('de-young-turks', 1908, 7, (_s, news) => {
+    news.push({ kind: 'politics', text: 'The army in Macedonia has risen, and the Sultan has given Turkey a constitution. There is dancing in the streets of Constantinople. The new men learned their politics in Paris, and one of the first things they ask is who signed the railroad guarantees and what he got for it.' });
+  }),
+  at('de-echterdingen', 1908, 8, (_s, news) => {
+    news.push({ kind: 'event', text: 'Count Zeppelin\'s airship has come down at Echterdingen with a broken engine, torn loose in a gust and burned before forty thousand people. He is seventy and it was his fourth. By the evening strangers were sending him money, and it has come to six million marks. He had been about to give up.' });
+  }),
+  at('de-daily-telegraph', 1908, 11, (s, news) => {
+    s.market *= 0.98;
+    news.push({ kind: 'politics', text: 'The Emperor has told a London newspaper that he is England\'s only friend in Germany, and that he drew up the plan that beat the Boers. The Reichstag has talked about it for two days, and every party said the same thing. It had been sent to the Chancellor to read first. He had not had time.' });
+  }),
+  at('de-upturn-1909', 1909, 4, (s, news) => {
+    trend(s, 1.05, 1.03, 40);
+    news.push({ kind: 'market', text: 'Orders are coming in again. The Steelworks Union has work for its beams, the electrical firms have bought up everybody who competed with them, and Düsseldorf is putting up office buildings of eight floors to house the syndicates.' });
+  }),
+  at('de-ferry', 1909, 7, (s, news) => {
+    hit(s, 1.02, 'berlin-northern', 'berlin-stettin');
+    news.push({ kind: 'building', text: 'A train goes from Berlin to Stockholm without anyone getting out. Four ferries, each with two tracks, take the carriages from Sassnitz to Trelleborg in four hours. The Emperor and the King of Sweden have both come to see it done.' });
+  }),
+  at('de-bethmann', 1909, 7, (_s, news) => {
+    news.push({ kind: 'politics', text: 'Bülow has asked the squires to pay a tax on what they inherit, and they have thrown him out for it. Theobald von Bethmann Hollweg is Chancellor. He is tall, honest and unhappy, and reads philosophy. The Empire owes five thousand million marks, and the money is to come from matches.' });
+  }),
+  at('de-bitterfeld', 1911, 1, (_s, news) => {
+    news.push({ kind: 'building', text: 'The first main line in Prussia is worked by electricity, sixteen miles from Dessau to Bitterfeld, from a power station that burns brown coal beside the track. The engines have no smoke and no fireman. The General Staff points out that one shell in the right place would stop every train.' });
+  }),
+  at('de-agadir', 1911, 7, (s, news) => {
+    s.market *= 0.95;
+    news.push({ kind: 'politics', text: 'The gunboat Panther has dropped anchor at Agadir, to protect the Germans there from the French. There was one German in the south of Morocco, and he had to be sent for. London has let it be known that it is not amused.' });
+  }),
+  at('de-september-1911', 1911, 9, (s, news) => {
+    s.market *= 0.9;
+    s.creditCrunch = Math.max(s.creditCrunch, 3);
+    news.push({ pop: 'panic', kind: 'market', text: 'The Exchange has had its worst day in years. The Paris banks have called in what they had lent to Berlin, over Morocco, and savers are queuing at Stettin to take out gold. The Reichsbank has never lost so much gold in a month. It has all been very instructive to both general staffs.' });
+  }),
+  at('de-reichstag-1912', 1912, 1, (_s, news) => {
+    news.push({ kind: 'politics', text: 'One German in three has voted Socialist. They have a hundred and ten seats and are the largest party in the Reichstag. The Emperor may choose his Chancellor all the same, and does. Potsdam itself has returned one.' });
+  }),
+  at('de-ruhr-1912', 1912, 3, (s, news) => {
+    s.economy = Math.max(0.72, s.economy - 0.02);
+    news.push({ kind: 'event', text: 'The miners are out again on the Ruhr, two hundred thousand and more, but not the Christian union, and there are soldiers at the pits with machine guns. It will last nine days and get nothing.' });
+  }),
+  at('de-balkan', 1912, 10, (s, news) => {
+    s.market *= 0.95;
+    trend(s, 0.99, 0.96, 20);
+    news.push({ kind: 'politics', text: 'Montenegro has declared war on Turkey, and Serbia, Bulgaria and Greece will be in it by the end of the week. The Exchange thought that it was a rumor put about by bears. The Anatolian Railway is running troop trains without a break, and the Sultan pays by the kilometer for those too.' });
+  }),
+  at('de-jubilee', 1913, 6, (_s, news) => {
+    news.push({ kind: 'event', text: 'The Emperor has reigned for twenty-five years without a war, and the papers call him the Emperor of Peace. A New York paper gives him four pages. Rudolf Martin, late of the Interior Ministry, has brought out a yearbook with the fortunes of every millionaire in Prussia, and is not asked to dinner any more.' });
+  }),
+  at('de-army-tax', 1913, 7, (s, news) => {
+    const due = Math.round(Math.max(0, Math.min(s.cash * 0.5, railNetWorth(s) * ARMY_TAX)) / 1000) * 1000;
+    s.cash -= due;
+    news.push({ kind: 'politics', text: `The army is to have a hundred and thirty-six thousand more men, and property is to pay for them. Every fortune in Germany is taxed once, up to one and a half percent, a thousand million marks in all. The Socialists voted for it, since it falls on the rich.${due > 0 ? ` Your first installment is ${coin(due)}.` : ''}` });
+  }),
+  at('de-leipzig-monument', 1913, 10, (_s, news) => {
+    news.push({ kind: 'event', text: 'A monument three hundred feet high is unveiled at Leipzig, for the battle that beat Napoleon a hundred years ago. It has cost six million marks, collected in small sums and a lottery. The kings of Germany arrive by train, each to his own platform, in an order that took the railroads a month to work out.' });
+  }),
+  at('de-zabern', 1913, 12, (_s, news) => {
+    news.push({ kind: 'politics', text: 'A lieutenant at Zabern in Alsace offered his men ten marks to stab a native, and his colonel has locked up thirty townsmen for laughing. The Reichstag has voted against the Chancellor by five to one. The Emperor has given the colonel a medal.' });
+  }),
+  at('de-baghdad-agreement', 1914, 6, (_s, news) => {
+    news.push({ kind: 'politics', text: 'England and Germany have agreed about the Baghdad railroad after eleven years. The line is to stop at Basra, two Englishmen are to sit on its board, and nobody is to touch the Persian Gulf. Gwinner says that there is now no question left between the two countries worth a quarrel.' });
+  }),
+  at('de-sarajevo', 1914, 6, (s, news) => {
+    s.market *= 0.98;
+    news.push({ kind: 'event', text: 'The Archduke Francis Ferdinand and his wife were shot dead on Sunday morning at Sarajevo. His driver had taken a wrong turning and stopped to reverse. The Emperor was racing his yacht at Kiel when the launch came alongside. The Exchange opens a little weaker and recovers by noon.' });
+  }),
+  at('de-july', 1914, 7, (s, news) => {
+    s.market *= 0.78;
+    s.creditCrunch = Math.max(s.creditCrunch, 12);
+    trend(s, 0.85, 0.85, 12);
+    news.push({ pop: 'panic', kind: 'market', text: 'Austria has declared war on Serbia. Vienna, Budapest and Brussels have shut their Exchanges, and Berlin\'s will quote no prices after tomorrow. People are standing outside the savings banks in the rain. The trains from the seaside are full, a month early, and there are sentries on the Rhine bridges.' });
   }),
 ];

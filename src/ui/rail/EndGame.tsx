@@ -1,5 +1,5 @@
 import { exploits, playerRank, standings, verdict } from '../../sim/rail/ending';
-import type { RailGameState } from '../../sim/rail/railGame';
+import { getRailScenario, MONTH_NAMES, type RailGameState } from '../../sim/rail/railGame';
 import type { Network } from '../../sim/rail/network';
 import { formatDollars } from '../format';
 import { Swatch } from './RailDetail';
@@ -16,7 +16,7 @@ export function EndGame({ network, game, onPlayOn, onNew, onClose }: { network: 
     <div className="modal-back" role="presentation" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="modal end-game" role="dialog" aria-modal="true" aria-labelledby="end-title">
         <button className="close" aria-label="Close" onClick={onClose}>×</button>
-        <p className="label">{game.ruined ? `A bankruptcy, ${game.year}` : game.shot ? 'An obituary' : game.fled ? `A flight abroad, ${game.year}` : `The scenario ends, December ${game.year}`}</p>
+        <p className="label">{game.ruined ? `A bankruptcy, ${game.year}` : game.shot ? 'An obituary' : game.fled ? `A flight abroad, ${game.year}` : `The scenario ends, ${MONTH_NAMES[game.month - 1]} ${game.year}`}</p>
         <h2 id="end-title">{verdict(game)}</h2>
         <p>
           {game.ruined
@@ -55,7 +55,7 @@ export function EndGame({ network, game, onPlayOn, onNew, onClose }: { network: 
           <button className="secondary" onClick={onNew}>Start a new game</button>
           <button className="link" onClick={onClose}>Look over the board</button>
         </div>
-        {!game.shot && !game.fled && !game.ruined && <p className="quiet small">Playing on keeps the same game going past the end of the scenario. History has run out by then, so events are of your own making.</p>}
+        {!game.shot && !game.fled && !game.ruined && <p className="quiet small">{game.year < getRailScenario(game.scenarioId).endYear && !game.sandbox ? `History goes on to ${MONTH_NAMES[(getRailScenario(game.scenarioId).endMonth ?? 12) - 1]} ${getRailScenario(game.scenarioId).endYear}, and you may play on with what the state has left you.` : 'Playing on keeps the same game going past the end of the scenario. History has run out by then, so events are of your own making.'}</p>}
       </div>
     </div>
   );

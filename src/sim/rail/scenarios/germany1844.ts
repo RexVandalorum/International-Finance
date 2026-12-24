@@ -262,7 +262,7 @@ const PRIVATE: Railroad[] = [
     id: 'ludwigs', name: 'Ludwig Railway', short: 'Nuremberg & Fürth', gauge: 'standard', chartered: 1834, control: 'Nuremberg shopkeepers',
     stock: 0.13 * M, bonds: 0, insiders: 0.2, condition: 0.7,
     segments: [{ from: 'nuremberg', to: 'furth', miles: 4 }],
-    blurb: 'The first railroad in Germany, opened in December 1835. Four miles long, half its trains drawn by horses, and it has paid as much as twenty per cent.',
+    blurb: 'The first railroad in Germany, opened in December 1835. Four miles long, half its trains drawn by horses, and it has paid as much as twenty percent.',
   },
 ];
 
@@ -279,7 +279,8 @@ const barons: Baron[] = [
     },
   },
   {
-    id: 'mevissen', name: 'Gustav Mevissen', born: 1815, color: '#1747a6', cash: 400_000,
+    id: 'mevissen', name: 'Gustav Mevissen', born: 1815, color: '#1747a6', cash: 400_000, leaves: 1899, leavesMonth: 8,
+    leavesText: 'Gustav von Mevissen dies at Godesberg, eighty-four years old. He was president of a railroad for thirty-six years and a founder of nearly everything else on the Rhine. His library goes to a school of commerce that Cologne has not built yet.',
     blurb: 'A yarn merchant\'s son from Dülken who reads Hegel, and is president of the Rhenish at twenty-eight. He will go on to found banks, mines and insurance companies, and he holds on to the Rhenish through all of it.',
     aims: {
       aggression: 0.6, raiding: 0.6, building: 0.8, pooling: 0.5,
@@ -322,7 +323,8 @@ const barons: Baron[] = [
     },
   },
   {
-    id: 'bleichroder', name: 'Gerson Bleichröder', born: 1822, color: '#7a3db0', cash: 900_000, arrives: 1855, arrivesMonth: 9, debut: 'takeover',
+    id: 'bleichroder', name: 'Gerson Bleichröder', born: 1822, color: '#7a3db0', cash: 900_000, arrives: 1855, arrivesMonth: 9, debut: 'takeover', leaves: 1893, leavesMonth: 2, heir: 'furstenberg',
+    leavesText: 'Gerson von Bleichröder dies in the Behrenstrasse. He had been blind for years, and still knew what everything was worth. His sons like horses. Carl Fürstenberg, who learned the trade in his counting house, takes over his railroad shares for the Berliner Handels-Gesellschaft.',
     arrivesText: 'Gerson Bleichröder takes over the Berlin banking house of his late father, with the correspondence of the Rothschilds and a great many railroad shares.',
     blurb: 'Banker of the Behrenstrasse and the Rothschilds\' man in Berlin. He writes to Paris and London every day, and is told things first.',
     aims: {
@@ -344,12 +346,73 @@ const barons: Baron[] = [
     },
   },
   {
-    id: 'adolph', name: 'Adolph von Hansemann', born: 1826, color: '#0b8f8a', cash: 700_000, heirOf: 'hansemann',
+    id: 'adolph', name: 'Adolph von Hansemann', born: 1826, color: '#0b8f8a', cash: 700_000, heirOf: 'hansemann', leaves: 1903, leavesMonth: 12,
+    leavesText: 'Adolph von Hansemann dies in Berlin after thirty-nine years at the head of the Disconto-Gesellschaft. The bank will go on without him. It is said that it was hard to tell the two apart.',
     blurb: 'David Hansemann\'s son, and head of the Disconto-Gesellschaft. Cold, quick and thorough, he likes to buy when others have to sell.',
     aims: {
       aggression: 0.45, raiding: 0.85, building: 0.4, pooling: 0.8,
       targets: ['bergisch-markisch', 'rhenish', 'magdeburg-halberstadt'],
       summary: 'Waits for a rival to be short of money, and then makes an offer.',
+    },
+  },
+  {
+    id: 'kirdorf', name: 'Emil Kirdorf', born: 1847, color: '#3b4a57', cash: 10 * M, arrives: 1873, arrivesMonth: 3, debut: 'takeover',
+    arrivesText: 'Emil Kirdorf, whose father\'s mill failed when he was a boy, is made commercial director of the new Gelsenkirchen mining company at twenty-five. He thinks that coal is sold by too many people, and carried by too many as well.',
+    blurb: 'Commercial director of the Gelsenkirchen Mining Company. He wants one price for coal and one man to set it, and will not sit in a room with a trade union.',
+    aims: {
+      aggression: 0.6, raiding: 0.65, building: 0.4, pooling: 0.95,
+      targets: ['cologne-minden', 'bergisch-markisch', 'rhenish'],
+      summary: 'Wants the coal roads out of the Ruhr in hands that will keep to a rate.',
+    },
+  },
+  {
+    id: 'thyssen', name: 'August Thyssen', born: 1842, color: '#a3591c', cash: 25 * M, arrives: 1883, arrivesMonth: 5, debut: 'takeover',
+    arrivesText: 'August Thyssen, who rolls iron hoops at Mülheim, has begun to buy up a colliery on the Rhine called the German Emperor, a few shares at a time. He eats his luncheon out of a tin and travels third class, and he is buying railroad stock too.',
+    blurb: 'He began in 1871 with a strip mill at Mülheim. He means to have his own coal, ore, steel, ships and rails, one after another, and says that if he rests he rusts.',
+    aims: {
+      aggression: 0.6, raiding: 0.75, building: 0.7, pooling: 0.3,
+      targets: ['rhenish', 'bergisch-markisch', 'cologne-minden'],
+      plans: [['rhenish', 'duisburg', 'munster'], ['bergisch-markisch', 'essen', 'munster']],
+      summary: 'Wants to own every step from the pit to the rail, and the railroad between them.',
+    },
+  },
+  {
+    id: 'siemens', name: 'Georg von Siemens', born: 1839, color: '#2a6f97', cash: 70 * M, arrives: 1888, arrivesMonth: 10, debut: 'takeover', leaves: 1901, leavesMonth: 10, heir: 'gwinner',
+    arrivesText: 'Georg Siemens of the Deutsche Bank has the Sultan\'s signature for a railroad to Angora. He says that a bank which builds in Asia should know something about railroads at home, and has bought into one.',
+    leavesText: 'Georg von Siemens dies in Berlin at sixty-two. He ran the Deutsche Bank for thirty years, took a railroad into the middle of Anatolia, and never found time for the paperwork. Arthur von Gwinner has his chair, and the paperwork.',
+    blurb: 'A lawyer who laid telegraph lines in Persia for his cousin and has run the Deutsche Bank since 1870. He sits in the Reichstag, writes on the backs of envelopes and has a map of Mesopotamia on his wall.',
+    aims: {
+      aggression: 0.4, raiding: 0.75, building: 0.6, pooling: 0.7,
+      targets: ['berlin-hamburg', 'berlin-anhalt', 'upper-silesian'],
+      summary: 'Wants roads that lead to a port or a frontier, and a seat on every board that has one to give.',
+    },
+  },
+  {
+    id: 'gwinner', name: 'Arthur von Gwinner', born: 1856, color: '#5b8f3a', cash: 20 * M, heirOf: 'siemens', arrives: 1901, arrivesMonth: 10,
+    blurb: 'Son of the philosopher Schopenhauer\'s executor. He learned banking in Madrid and diplomacy at Constantinople, collects minerals, and answers every letter the day it comes.',
+    aims: {
+      aggression: 0.35, raiding: 0.7, building: 0.5, pooling: 0.85,
+      targets: ['berlin-hamburg', 'berlin-anhalt', 'upper-silesian'],
+      summary: 'Wants quiet dividends at home to pay for an unquiet railroad to Baghdad.',
+    },
+  },
+  {
+    id: 'stinnes', name: 'Hugo Stinnes', born: 1870, color: '#6d2e46', cash: 50 * M, arrives: 1893, arrivesMonth: 4, debut: 'takeover',
+    arrivesText: 'Hugo Stinnes of Mülheim has left the family firm to his cousins and set up for himself in coal, ships and whatever is going. He is twenty-three. He worked for a few months underground, so that nobody could tell him anything about it.',
+    blurb: 'A coal merchant\'s grandson in a black coat that does not fit. He buys at the bottom, never explains, and means to sell electric light to every town between the Rhine and the Lippe.',
+    aims: {
+      aggression: 0.75, raiding: 0.9, building: 0.6, pooling: 0.2,
+      targets: ['bergisch-markisch', 'cologne-minden', 'rhenish'],
+      summary: 'Buys whatever is cheap, and finds out afterward what it is good for.',
+    },
+  },
+  {
+    id: 'furstenberg', name: 'Carl Fürstenberg', born: 1850, color: '#b8892b', cash: 30 * M, heirOf: 'bleichroder', arrives: 1893, arrivesMonth: 2,
+    blurb: 'Head of the Berliner Handels-Gesellschaft, which has one office and needs no more. He is the best talker on the Berlin Exchange, and says that shareholders are stupid and insolent. They give him their money, and then they want dividends.',
+    aims: {
+      aggression: 0.3, raiding: 0.75, building: 0.4, pooling: 0.8,
+      targets: ['berlin-stettin', 'breslau-freiburg', 'upper-silesian'],
+      summary: 'Backs men rather than railroads, and leaves the railroad when the man gets dull.',
     },
   },
 ];
@@ -360,7 +423,8 @@ export const germany1844: RailScenario = {
   name: 'Iron and Empire',
   region: 'Germany',
   startYear: 1844,
-  endYear: 1889,
+  endYear: 1914,
+  endMonth: 8,
   startingCash: 200_000,
   currency: 'ℳ',
   opening: 'There is no Germany. There are thirty-nine governments, a customs union, and twenty short railroads that stop at each other\'s borders.',

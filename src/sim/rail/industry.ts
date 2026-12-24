@@ -18,6 +18,7 @@ import { ironFreight, worksMarkets, type Good, type WorksMarkets } from './regio
 import { railIndex } from './railPrice';
 import { corpAccidentFactor, corpClaimFactor, corpCostFactor, corpMoraleShift, corpOfficeCost, corpSalesFactor, corpStaffSaving, type CorpPost } from './corpOfficers';
 import type { Executive } from './executives';
+import { cartelTerms, newcomerTerms, type CartelId, type CartelTerms } from './syndicate';
 import { hasPlant, improvementOf, midLabel, improvementsFor, isOut, plantEffect, plantPrice, plantShare, type Improvement } from './worksPlant';
 
 // Industrial works of your own: mines, mills, ranches, refineries and wharves.
@@ -942,6 +943,8 @@ export interface WorksPlan {
   contracts: { id: number; railroad: string; tons: number; short: number; revenue: number; charge: number; forfeit: number }[];
   /** Railroads that carry for it, by dollars paid this month. */
   carriers: Record<string, number>;
+  /** Tons it could have sold this month but for its quota. */
+  held?: number;
   /** Why it is making nothing, or selling little, if it is. */
   idle?: string;
   /** Where its herds are driven to meet the railroad. */
@@ -986,6 +989,8 @@ export interface PlanContext {
   wage?: (city: string) => number;
   /** The share of the month the boats run, 0 to 1. By the fixed season when missing. */
   water?: number;
+  /** Germany's coal and steel syndicates: the price each works of yours gets against the open market, and the tons it may sell this month. */
+  cartel?: Map<number, CartelTerms>;
 }
 
 /** The regional goods whose price a works lives by: what it makes, then what it buys. */
@@ -1026,6 +1031,8 @@ export function planContext(state: RailGameState, world: Pick<World, 'network'>)
   const goods = worksMarkets(state, world.network);
   if (goods) Object.assign(ctx, { goods, usualGoods: worksMarkets(state, world.network, true), rails: railIndex(state) });
   if (state.wages) ctx.wage = (city) => wageAt(state, city, world.network);
+  const cartel = cartelTerms(state);
+  if (cartel) ctx.cartel = cartel;
   integrate(ctx, worksOf(state));
   return ctx;
 }
@@ -1224,7 +1231,9 @@ export function planWorks(ctx: PlanContext, w: PlanWorks): WorksPlan {
   const plant = plantEffect(w.kind, w.plant);
   /** What its goods fetch against the trade's, on its own plant. */
   const worth = plantPrice(w.kind, ctx.scenarioId, w.plant, ctx.year, ctx.month);
-  const price = marketPrice(ctx, w.kind, scale, w.city) * worth;
+  // One office sells for all the works in a syndicate, so yours do not bid against each other.
+  const cartel = w.id !== undefined ? ctx.cartel?.get(w.id) : undefined;
+  const price = marketPrice(cartel?.tons !== undefined ? { ...ctx, others: {} } : ctx, w.kind, scale, w.city) * worth * (cartel?.price ?? 1);
   const freight = worksFreight(w.kind, ctx.scenarioId);
   const now = monthIndex(ctx.year, ctx.month);
   const plan: WorksPlan = {
@@ -1332,7 +1341,11 @@ export function planWorks(ctx: PlanContext, w: PlanWorks): WorksPlan {
     plan.tons += tons;
     plan.captive.push({ works: o.works, label: o.label, tons, revenue });
   }
-  const free = Math.max(0, left);
+  // What goes to your own works is outside the quota, and what a railroad has contracted for is inside it.
+  const quota = cartel?.tons === undefined ? Infinity : Math.max(0, cartel.tons - plan.contracts.reduce((t, c) => t + c.tons, 0));
+  const free = Math.min(quota, Math.max(0, left));
+
+  if (left - free > 0.5) plan.held = left - free;
 
   // Sales: the town and its wagons, the boats in open season, and the railroads for the rest.
   // A ranch with no railroad drives its herds to the nearest railhead within reach.
@@ -1438,13 +1451,18 @@ export interface WorksEstimate {
   suppliers: { label: string; city: string; charge: number }[];
   drive?: { to: string; miles: number };
   idle?: string;
+  /** The syndicate it would join, whose price and quota the year goes by. */
+  cartel?: CartelId;
 }
+
+/** Stands for a works that is not founded yet. */
+const NEWCOMER = -1;
 
 /** What a new small works here would earn in a year, at full work, the going wage and the usual prices, with the working. With `today` it goes by this month's prices instead. */
 export function estimateYear(state: RailGameState, world: Pick<World, 'network'>, kind: WorksKind, cityId: string, ctx0?: PlanContext, today = false): WorksEstimate {
   const now = ctx0 ?? planContext(state, world);
   // A strike or a short crop this month is no guide to a year, so an estimate goes by the usual prices.
-  const ctx = now.usualGoods && !today ? { ...now, goods: now.usualGoods, rails: 1 } : now;
+  let ctx = now.usualGoods && !today ? { ...now, goods: now.usualGoods, rails: 1 } : now;
   const site = siteCostOf(state, world.network, kind, cityId);
   const cost = site.total;
   const s = WORKS_SPECS[kind];
@@ -1452,10 +1470,16 @@ export function estimateYear(state: RailGameState, world: Pick<World, 'network'>
   const e: WorksEstimate = {
     net: 0, revenue: 0, railShare: 0, cost, site, tons: 0, price: 0, freight: 0, inputs: 0, wages: 0, upkeep: 0, byRail: 0, byWater: 0, local: 0, markets: [], suppliers: [],
   };
+  const works = { kind, city: cityId, size: 0, output: 'full', wages: 'fair', shipping: 'cheapest', yield: mid, invested: cost, building: 0 } as const;
+  const joins = newcomerTerms(state, works, capacityOf(works) * 12);
+  if (joins) {
+    e.cartel = joins.id;
+    ctx = { ...ctx, cartel: new Map([[NEWCOMER, joins.terms]]) };
+  }
   const markets = new Map<string, { share: number; charge: number; price: number }>();
   // A spring month and a winter one, for the boats.
   for (const month of [3, 7]) {
-    const p = planWorks({ ...ctx, month }, { kind, city: cityId, size: 0, output: 'full', wages: 'fair', shipping: 'cheapest', yield: mid, invested: cost, building: 0 });
+    const p = planWorks({ ...ctx, month }, joins ? { ...works, id: NEWCOMER } : works);
     e.net += p.net * 6;
     e.revenue += p.revenue * 6;
     e.freight += p.freight * 6;

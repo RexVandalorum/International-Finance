@@ -263,6 +263,10 @@ export const GERMAN_OPENINGS: readonly Opening[] = [
   ['wurttemberg-state', 'stuttgart', 'offenburg', 104, 1886, 11],
   ['upper-silesian', 'oppeln', 'neisse', 32, 1887, 10],
   ['berlin-northern', 'stralsund', 'rostock', 45, 1889, 6],
+  ['prussian-eastern', 'konigsberg', 'tilsit', 73, 1891, 8],
+  ['baden-state', 'karlsruhe', 'strasbourg', 52, 1895, 5],
+  ['wurttemberg-state', 'friedrichshafen', 'lindau', 14, 1899, 10],
+  ['baden-state', 'konstanz', 'friedrichshafen', 48, 1901, 10],
 ];
 
 /** A company founded after the game begins, on its date. */
@@ -319,7 +323,7 @@ export const GERMAN_FOUNDINGS: readonly GermanFounding[] = [
   {
     id: 'bavarian-eastern', name: 'Royal Privileged Bavarian Eastern Railway', short: 'Bavarian Eastern', at: [1856, 4], stock: 14 * M, control: 'The Prince of Thurn and Taxis, Cramer-Klett and Maffei', insiders: 0.3,
     blurb: 'Bavaria has run out of money for the east of the kingdom and let a private company in. The Prince of Thurn and Taxis, two engine builders and the Munich bankers hold it, and Denis is to build it.',
-    news: 'Bavaria gives up building everything itself. A company of princes, bankers and engine builders gets the concession for the east of the kingdom, with four and a half per cent guaranteed.',
+    news: 'Bavaria gives up building everything itself. A company of princes, bankers and engine builders gets the concession for the east of the kingdom, with four and a half percent guaranteed.',
   },
   {
     id: 'berlin-gorlitz', name: 'Berlin and Görlitz Railway', short: 'Berlin-Görlitz', at: [1864, 5], stock: 11 * M, control: 'Bethel Henry Strousberg', insiders: 0.3,
@@ -413,7 +417,7 @@ export const GERMAN_STATE_BUYS: readonly StateBuy[] = [
   },
   {
     railroad: 'bavarian-eastern', at: [1875, 5], crown: 'Bavaria', price: 117, control: 'The Kingdom of Bavaria',
-    text: 'Bavaria buys the Eastern Railway, and gives a four per cent bond of four hundred marks for every share. Munich says it is good housekeeping. Berlin understands that a railroad which belongs to the King of Bavaria cannot be sold to the Empire.',
+    text: 'Bavaria buys the Eastern Railway, and gives a four percent bond of four hundred marks for every share. Munich says it is good housekeeping. Berlin understands that a railroad which belongs to the King of Bavaria cannot be sold to the Empire.',
   },
   {
     railroad: 'berlin-northern', at: [1875, 12], crown: 'Prussia', price: 15, control: 'The Kingdom of Prussia',
@@ -422,5 +426,17 @@ export const GERMAN_STATE_BUYS: readonly StateBuy[] = [
   {
     railroad: 'leipzig-dresden', at: [1876, 7], crown: 'Saxony', price: null, control: 'The Kingdom of Saxony',
     text: 'Saxony buys the Leipzig and Dresden, the oldest long railroad in Germany, while the Reichstag\'s lobbies are still talking of imperial railroads. There will be none in Saxony to take.',
+  },
+  {
+    railroad: 'mecklenburg', at: [1890, 2], crown: 'Mecklenburg', price: null, control: 'The Grand Duchy of Mecklenburg-Schwerin',
+    text: 'The Grand Duke of Mecklenburg-Schwerin takes his railroad back. His father sold it to a company in 1873, when everybody was buying railroads, and it has done very well out of the arrangement since.',
+  },
+  {
+    railroad: 'hessian-ludwig', at: [1897, 4], crown: 'Hesse-Darmstadt', price: null, control: 'Prussia and the Grand Duchy of Hesse',
+    text: 'Prussia and Hesse buy the Hessian Ludwig Railway together, and will run their lines as one. The Grand Duke is to have a fixed part of the profits. Mainz, whose merchants began it, hears of it from the newspapers.',
+  },
+  {
+    railroad: 'palatine-ludwigs', at: [1909, 1], crown: 'Bavaria', price: null, control: 'The Kingdom of Bavaria',
+    text: 'Bavaria buys the Palatine Railways, the largest private system it had left. They have carried Saar coal to the Rhine at a profit for sixty years.',
   },
 ];

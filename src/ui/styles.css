@@ -2323,6 +2323,9 @@ table.sheet.divisions .div-name { white-space: normal; min-width: 6.5em; }
 .sale-letters th, .sale-letters td { padding: 3px 6px; border-bottom: 1px solid var(--rule); text-align: left; }
 .sale-letters .num { text-align: right; font-variant-numeric: tabular-nums; }
 .sale-letters tr.you td { font-weight: bold; background: var(--paper-deep); }
+.venture .control-actions { grid-template-columns: auto 1fr 1fr; align-items: center; }
+.venture + .venture, .ventures .fin-tiles + .venture { margin-top: 16px; }
+.ventures .segmented { margin: 4px 8px 4px 0; }
 .legis-body { display: grid; gap: 6px; }
 .legis-body .state-chips { align-items: center; margin: 0; }
 .legis-election { display: inline-flex; align-items: center; gap: 3px; margin-left: auto; }

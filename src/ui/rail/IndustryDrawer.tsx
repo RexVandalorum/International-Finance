@@ -7,10 +7,13 @@ import { FoundWorks, IndustryWorksDesk, WorksGlyph } from './IndustryDesk';
 import { worksLabel, worksOf, type WorksKind } from '../../sim/rail/industry';
 import { KIND_SPECS, linesOf, type LineKind } from '../../sim/rail/shipping';
 import { FoundLine, LineDesk, LineGlyph } from './ShippingDesk';
+import { AbroadDesk, LightDesk, showsAbroad, showsLight } from './VenturesPanel';
+import { abroadWorth } from '../../sim/rail/abroad';
+import { lightLines } from '../../sim/rail/lightRailways';
 
 /** What the Industry drawer has open: your construction company, a works by its number, or the form to found one. */
 export interface IndustryPick {
-  company?: 'shell' | 'new' | `works:${number}` | `line:${number}`;
+  company?: 'shell' | 'new' | 'light' | 'abroad' | `works:${number}` | `line:${number}`;
   /** Which company the founding form is for. */
   found?: 'works' | 'shell' | 'line';
   /** The kind of works being founded. */
@@ -28,6 +31,7 @@ export function industryCompany(game: RailGameState, pick: IndustryPick): NonNul
   const works = worksOf(game);
   const c = pick.company;
   if (c === 'new') return 'new';
+  if ((c === 'light' && showsLight(game)) || (c === 'abroad' && showsAbroad(game))) return c;
   if (c === 'shell' && game.shell) return 'shell';
   if (c?.startsWith('works:') && works.some((w) => `works:${w.id}` === c)) return c;
   if (c?.startsWith('line:') && linesOf(game).some((l) => `line:${l.id}` === c)) return c;
@@ -40,7 +44,9 @@ export function industryCompany(game: RailGameState, pick: IndustryPick): NonNul
 
 /** Whether a click on a city should pick the site of a new works instead of opening the city. */
 export function picksSite(game: RailGameState, pick: IndustryPick): boolean {
-  if (game.finished || industryCompany(game, pick) !== 'new') return false;
+  if (game.finished) return false;
+  const company = industryCompany(game, pick);
+  if (company !== 'new') return company === 'light';
   const found = pick.found ?? 'works';
   return (found === 'works' && !!pick.kind) || (found === 'line' && !!pick.lineKind);
 }
@@ -58,17 +64,18 @@ export function IndustryDrawer({ network, game, act, pick, setPick }: Props) {
   const shell = game.shell;
   const works = worksOf(game);
   const lines = linesOf(game);
+  const light = lightLines(game);
   const company = game.finished && industryCompany(game, pick) === 'new' && (shell || works.length || lines.length) ? industryCompany(game, { ...pick, company: undefined }) : industryCompany(game, pick);
   const openWorks = company.startsWith('works:') ? works.find((w) => `works:${w.id}` === company) : undefined;
   const openLine = company.startsWith('line:') ? lines.find((l) => `line:${l.id}` === company) : undefined;
   const found = pick.found ?? 'works';
-  const open = (c: NonNullable<IndustryPick['company']>) => setPick({ ...pick, company: c, ...(c === 'new' ? { city: '' } : {}) });
+  const open = (c: NonNullable<IndustryPick['company']>) => setPick({ ...pick, company: c, ...(c === 'new' || c === 'light' ? { city: '' } : {}) });
   return (
     <section className="panel industry">
       <div className="panel-head">
         <h2>Industry<Help topic="industry" /></h2>
       </div>
-      {(shell || works.length > 0 || lines.length > 0 || !game.finished) && (
+      {(shell || works.length > 0 || lines.length > 0 || showsAbroad(game) || !game.finished) && (
         <ul className="plain company-cards" role="radiogroup" aria-label="Your companies">
           {shell && (
             <li role="none">
@@ -105,6 +112,22 @@ export function IndustryDrawer({ network, game, act, pick, setPick }: Props) {
               </li>
             );
           })}
+          {showsLight(game) && (
+            <li role="none">
+              <button type="button" role="radio" aria-checked={company === 'light'} className={`company-card${company === 'light' ? ' active' : ''}`} onClick={() => open('light')}>
+                <span className="company-name"><Icon name="railcar" size={13} />Light railways</span>
+                <span className="company-meta">{light.length ? `${light.reduce((s, l) => s + l.miles, 0)} miles, +${formatDollarsCompact(light.reduce((s, l) => s + (l.last ?? 0), 0))} last month` : 'None yet'}</span>
+              </button>
+            </li>
+          )}
+          {showsAbroad(game) && (
+            <li role="none">
+              <button type="button" role="radio" aria-checked={company === 'abroad'} className={`company-card${company === 'abroad' ? ' active' : ''}`} onClick={() => open('abroad')}>
+                <span className="company-name"><Icon name="map" size={13} />Railroads abroad</span>
+                <span className="company-meta">{game.germany?.abroad?.open ? 'The Sultan waits' : abroadWorth(game) > 0 ? formatDollarsCompact(abroadWorth(game)) : 'None held'}</span>
+              </button>
+            </li>
+          )}
           {!game.finished && (
             <li role="none">
               <button type="button" role="radio" aria-checked={company === 'new'} className={`company-card found-card${company === 'new' ? ' active' : ''}`} onClick={() => open('new')}>
@@ -118,6 +141,8 @@ export function IndustryDrawer({ network, game, act, pick, setPick }: Props) {
       {company === 'shell' ? <ShellDesk game={game} act={act} />
         : openWorks ? <IndustryWorksDesk network={network} game={game} act={act} works={openWorks} />
         : openLine ? <LineDesk key={openLine.id} network={network} game={game} act={act} line={openLine} />
+        : company === 'light' ? <LightDesk network={network} game={game} act={act} city={pick.city} setCity={(city) => setPick({ ...pick, company: 'light', city })} />
+        : company === 'abroad' ? <AbroadDesk game={game} act={act} />
         : game.finished ? <p className="quiet small">You founded no company of your own.</p>
         : (
           <>

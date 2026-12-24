@@ -1,5 +1,9 @@
 import { answerInquiry, inquiryProblem } from '../boom';
 import { answerSale, saleProblem } from '../theSale';
+import { abroadProblem, answerConcession, concessionProblem, tradeAbroad } from '../abroad';
+import { houseProblem, setHouse } from '../greatBanks';
+import { buildLight, lightProblem, sellLight } from '../lightRailways';
+import { answerCartel, cartelProblem } from '../syndicate';
 import { BRIEFS, railBoardHire } from '../boardHire';
 import {
   canTakeControl, controllerName,
@@ -169,6 +173,40 @@ export function roadsStep(state: RailGameState, action: RailAction): RailGameSta
       if (!['take', 'refuse', 'more'].includes(action.answer) || saleProblem(state, action.railroad, action.answer)) return state;
       const next = structuredClone(state);
       answerSale(next, action.railroad, action.answer, next.news);
+      return next;
+    }
+    case 'houseBank': {
+      if (houseProblem(state, action.railroad, action.bank)) return state;
+      const next = structuredClone(state);
+      setHouse(next, action.railroad, action.bank, next.news);
+      return next;
+    }
+    case 'cartel': {
+      if (!['join', 'leave', 'more'].includes(action.answer) || cartelProblem(state, action.id, action.answer)) return state;
+      const next = structuredClone(state);
+      answerCartel(next, action.id, action.answer, next.news);
+      return next;
+    }
+    case 'buildLight': {
+      if (typeof action.miles !== 'number' || typeof action.gauge !== 'string' || lightProblem(state, action.city, action.miles, action.gauge)) return state;
+      const next = structuredClone(state);
+      buildLight(next, action.city, action.miles, action.gauge, next.news);
+      return next;
+    }
+    case 'sellLight': {
+      const next = structuredClone(state);
+      return sellLight(next, action.id, next.news) ? next : state;
+    }
+    case 'tradeAbroad': {
+      if (abroadProblem(state, action.id, action.face)) return state;
+      const next = structuredClone(state);
+      tradeAbroad(next, action.id, action.face, next.news);
+      return next;
+    }
+    case 'concession': {
+      if (!['take', 'press', 'gift'].includes(action.answer) || concessionProblem(state, action.answer)) return state;
+      const next = structuredClone(state);
+      answerConcession(next, action.answer, next.news);
       return next;
     }
     case 'coalRate': {

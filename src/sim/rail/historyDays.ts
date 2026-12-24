@@ -31,6 +31,13 @@ const DAYS: Record<string, number> = {
   'de-bontoux': 31, 'de-stadtbahn': 8, 'de-gotthard': 2, 'de-sickness': 16, 'de-niederwald': 29, 'de-freeminded': 6, 'de-luderitz': 25, 'de-reichstag-1884': 30, 'de-congo': 16,
   'de-rye-duty': 23, 'de-benz': 4, 'de-war-scare': 15, 'de-reichstag-1887': 23, 'de-canal': 4, 'de-lombard': 11, 'de-william-dies': 10, 'de-frederick-dies': 16, 'de-frankfurt-station': 19,
   'de-anatolia': 6, 'de-miners': 15, 'de-old-age': 23,
+  'de-reichstag-1890': 21, 'de-pilot': 20, 'de-baring': 16, 'de-thielen': 23, 'de-income-tax': 25, 'de-lauffen': 26, 'de-caprivi': 19, 'de-cholera': 24,
+  'de-reichstag-1893': 16, 'de-northern-pacific': 16, 'de-russian-treaty': 17, 'de-hohenlohe': 29, 'de-kiel-canal': 21, 'de-kruger': 3, 'de-exchange-act': 22,
+  'de-unions': 7, 'de-kiautschou': 16, 'de-navy': 28, 'de-bismarck-dies': 31, 'de-orient': 19, 'de-henrichenburg': 12, 'de-boxer': 28, 'de-bulow': 18,
+  'de-leipziger-bank': 26, 'de-hochbahn': 18, 'de-fritz-krupp': 23, 'de-bulow-tariff': 15, 'de-reichstag-1903': 17, 'de-zossen': 28, 'de-hibernia': 28,
+  'de-ruhr-strike': 17, 'de-kopenick': 18, 'de-hamburg-station': 6, 'de-reichstag-1907': 26, 'de-crisis-1907': 9, 'de-young-turks': 25, 'de-echterdingen': 6,
+  'de-daily-telegraph': 11, 'de-ferry': 7, 'de-bethmann': 15, 'de-bitterfeld': 19, 'de-agadir': 2, 'de-september-1911': 11, 'de-reichstag-1912': 13, 'de-ruhr-1912': 12,
+  'de-balkan': 14, 'de-jubilee': 16, 'de-leipzig-monument': 18, 'de-zabern': 5, 'de-baghdad-agreement': 16, 'de-sarajevo': 29, 'de-july': 28,
   // The country at large, in a sandbox.
   'us-specie-circular': 11, 'us-panic-1837': 10, 'us-suspension-1839': 9, 'us-tariff-1842': 30, 'us-mexican-war': 13,
   'us-walker-tariff': 30, 'us-panic-1857': 24, 'us-secession': 20, 'us-civil-war': 15, 'us-greenbacks': 25,

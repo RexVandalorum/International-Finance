@@ -235,6 +235,8 @@ export interface RailScenario {
   region: string;
   startYear: number;
   endYear: number;
+  /** The last month of play in that year: December when missing. */
+  endMonth?: number;
   startingCash: number;
   cities: City[];
   railroads: Railroad[];

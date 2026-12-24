@@ -1,5 +1,6 @@
 import { LaskerInquiry } from './LaskerInquiry';
 import { SaleLetter } from './SalePanel';
+import { AbroadOffer, SultanTerms, SyndicateOffer } from './VenturesPanel';
 import { inNation, isGermany, eraOf, isMania } from '../../sim/rail/era';
 import { NpcPortrait } from '../paint/NpcPortrait';
 import { readPaintedPortrait } from '../../sim/rail/portraitDesign';
@@ -82,6 +83,10 @@ export const POPS: Record<PopId, Pop> = {
   strike: { group: 'business', scene: 'strike', title: 'The Men Are Out', headline: 'Strike on your road', mine: true },
   margin: { group: 'markets', scene: 'margin', title: 'Margin Call', headline: 'Sold out by your broker', mine: true },
   panic: { group: 'economy', scene: 'panic', title: 'Panic', headline: 'Wall Street in a panic', mine: false },
+  syndicate: { group: 'business', scene: 'hearing', title: 'The Syndicate', headline: 'One office to sell for all of them', mine: true },
+  bankLeaves: { group: 'business', scene: 'hearing', title: 'The House Bank', headline: 'Your bank gives you up', mine: true },
+  abroad: { group: 'markets', scene: 'charter', title: 'New Shares', headline: 'A railroad abroad is brought out in Berlin', mine: true },
+  sultan: { group: 'business', scene: 'charter', title: 'The Sultan\'s Terms', headline: 'Constantinople names a figure', mine: true },
   fortune: { group: 'milestones', scene: 'fortune', title: 'A Fortune', headline: 'A new rich man', mine: true },
   richest: { group: 'milestones', scene: 'richest', title: 'The Richest Man', headline: 'At the head of the list', mine: true },
 };
@@ -193,6 +198,7 @@ export function EventPopup({ queue, onNext, resumeSpeed, morePending = false, on
   // A boss you may still bid for: closing the window lets him go.
   const sold = n.pop === 'defected' && n.boss ? game.bosses?.sold[n.boss] : undefined;
   const letGo = !!sold?.defected && !sold.tried;
+  const works = n.works === undefined ? undefined : game.industries?.find((w) => w.id === n.works);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || document.querySelector('.popup90-settings')) return;
@@ -219,6 +225,9 @@ export function EventPopup({ queue, onNext, resumeSpeed, morePending = false, on
           ) : null}
           {n.pop === 'inquiry' && <LaskerInquiry game={game} act={act} />}
           {n.pop === 'stateOffer' && n.railroad && <SaleLetter game={game} act={act} railroad={n.railroad} popup />}
+          {n.pop === 'syndicate' && works && <SyndicateOffer game={game} act={act} works={works} />}
+          {n.pop === 'abroad' && n.abroad && <AbroadOffer game={game} act={act} id={n.abroad} />}
+          {n.pop === 'sultan' && <SultanTerms game={game} act={act} popup />}
           {n.pop === 'defected' && n.boss && <Defection game={game} act={act} id={n.boss} />}
         </div>
         <div className="popup90-buttons">

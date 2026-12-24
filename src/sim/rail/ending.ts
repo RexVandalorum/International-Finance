@@ -2,6 +2,8 @@ import { notYetArrived } from './arrival';
 import { southGoals } from './morgan';
 import { germanGoals } from './theSale';
 import { gatewayGoals } from './trunks';
+import { MOBILIZED, yearbookLine } from './privateAge';
+import { germanNow } from './germany';
 import { controlledBy, PLAYER } from './control';
 import { isMania, inNation, isGermany } from './era';
 import { BILL_ORDER, BILLS, passed } from './federal';
@@ -124,6 +126,7 @@ export function exploits(state: RailGameState): { label: string; value: string }
   ].filter(Boolean);
   out.push({ label: 'With the law', value: troubles.length ? troubles.join(', ') : 'Never troubled' });
   if (laws.length) out.push({ label: inNation(state.scenarioId, 'Acts of Congress', 'Acts of Parliament', state.germany?.stage ? 'Union and Reichstag measures' : 'Customs Union measures'), value: laws.map((id) => BILLS[id].title.toLowerCase().replace('english', 'English')).join(', ') });
+  if (isGermany(state.scenarioId) && germanNow(state) >= MOBILIZED && germanNow(state) <= MOBILIZED + 1) out.push({ label: 'In the Yearbook of Millionaires', value: yearbookLine(state) });
   const race = raceSummary(state);
   if (race) out.push(race);
   out.push(...[...gatewayGoals(state), ...southGoals(state), ...germanGoals(state)].map(({ label, value }) => ({ label, value })));

@@ -154,6 +154,12 @@ export const BARON_PORTRAITS: Record<string, Portrait> = {
   bleichroder: { face: 2, skin: 0, hair: 'parted', hairColor: 'black', whiskers: 'muttonchops', hat: 'none', collar: 'cravat' },
   strousberg: { face: 1, skin: 0, hair: 'short', hairColor: 'black', whiskers: 'full', hat: 'none', collar: 'bowtie' },
   adolph: { face: 0, skin: 0, hair: 'short', hairColor: 'brown', whiskers: 'full', hat: 'none', collar: 'cravat' },
+  kirdorf: { face: 2, skin: 0, hair: 'short', hairColor: 'grey', whiskers: 'full', hat: 'none', collar: 'cravat' },
+  thyssen: { face: 1, skin: 1, hair: 'short', hairColor: 'grey', whiskers: 'full', hat: 'none', collar: 'bowtie' },
+  siemens: { face: 0, skin: 0, hair: 'short', hairColor: 'brown', whiskers: 'full', hat: 'none', collar: 'cravat' },
+  gwinner: { face: 1, skin: 0, hair: 'parted', hairColor: 'brown', whiskers: 'mustache', hat: 'none', collar: 'cravat' },
+  stinnes: { face: 0, skin: 0, hair: 'short', hairColor: 'black', whiskers: 'full', hat: 'none', collar: 'bowtie' },
+  furstenberg: { face: 2, skin: 0, hair: 'parted', hairColor: 'black', whiskers: 'mustache', hat: 'none', collar: 'cravat' },
 };
 
 /** Wives and children of the barons you can play, where the record is clear. */
@@ -193,6 +199,7 @@ export const BARON_HOMES: Record<string, string> = {
   mahone: 'petersburg', guthrie: 'louisville', kimball: 'atlanta', swepson: 'raleigh', littlefield: 'raleigh', stanton: 'chattanooga', sloss: 'nashville',
   huntington: 'richmond-va', 'joe-brown': 'atlanta', plant: 'savannah', 'milton-smith': 'louisville', flagler: 'st-augustine', inman: 'baltimore', morgan: 'baltimore', scott: 'philadelphia',
   hansemann: 'aachen', mevissen: 'cologne', harkort: 'hagen', borsig: 'berlin', krupp: 'essen', bleichroder: 'berlin', strousberg: 'berlin', adolph: 'berlin',
+  kirdorf: 'gelsenkirchen', thyssen: 'duisburg', siemens: 'berlin', gwinner: 'berlin', stinnes: 'essen', furstenberg: 'berlin',
 };
 
 /** Where a baron lives on a map that leaves his own city off it. */

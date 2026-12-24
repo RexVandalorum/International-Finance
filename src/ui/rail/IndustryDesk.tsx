@@ -6,6 +6,7 @@ import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { MONTH_NAMES, worldOf, type RailNews } from '../../sim/rail/railGame';
 import { hasRegionMarkets, regionOf } from '../../sim/rail/regionMarkets';
 import { bullets } from './ActionTiles';
+import { CARTELS } from '../../sim/rail/syndicate';
 import { goodWord, priceTip } from './whyView';
 import {
   estimateYear, goodsOf, expandCost, FORFEIT, SURPLUS_RESALE, type WorksEstimate, expandProblem, EXPAND_MONTHS, foundingCost, foundProblem, HOURS_RULES, kindsOnMap, monthIndex, moraleOf, moraleWord, OUTPUT_LEVELS, planContext, planWorks, SAFETY_RULES, SALE_DISCOUNT, salePrice, sellProblem,
@@ -26,6 +27,7 @@ import { Help, Icon, IconButton, type IconName } from './Icons';
 import { CoinInput } from './CoinInput';
 import { Tile } from './FinanceTab';
 import { WorksPlant } from './WorksPlant';
+import { SyndicateSection } from './VenturesPanel';
 import { improvementOf, improvementsFor } from '../../sim/rail/worksPlant';
 
 /** A works' mark, as the map draws its kind of place. */
@@ -118,7 +120,7 @@ export function FoundWorks({ network, game, act, kind, setKind, city, setCity, o
               <h4 className="label">At {cityName(city)}</h4>
               {pickedProblem && !picked ? <p className="small down">{pickedProblem}</p> : (
                 <>
-                  {picked && <p className="small">A small one would cost <strong>{formatDollars(picked.cost)}</strong> here{Math.abs(picked.site.factor - 1) >= 0.03 ? ` (${picked.site.factor > 1 ? `${pct(picked.site.factor - 1)} more` : `${pct(1 - picked.site.factor)} less`} than at a well-placed town)` : ''} and clear about <strong className={picked.net < 0 ? 'down' : ''}>{formatDollars(Math.round(picked.net / 1000) * 1000)}</strong> a year, {pct(picked.railShare)} of it shipped by rail.</p>}
+                  {picked && <p className="small">A small one would cost <strong>{formatDollars(picked.cost)}</strong> here{Math.abs(picked.site.factor - 1) >= 0.03 ? ` (${picked.site.factor > 1 ? `${pct(picked.site.factor - 1)} more` : `${pct(1 - picked.site.factor)} less`} than at a well-placed town)` : ''} and clear about <strong className={picked.net < 0 ? 'down' : ''}>{formatDollars(Math.round(picked.net / 1000) * 1000)}</strong> a year{picked.cartel ? <> <span data-tip={bullets('Reckoned at the price and the quota it would have as a member', 'It joins from the Trade tab when it opens')}>in {CARTELS[picked.cartel].the}</span></> : ''}, {pct(picked.railShare)} of it shipped by rail.</p>}
                   {picked && today !== undefined && region && goods.length > 0 && (
                     <p className="small works-today" data-tip={bullets('The year above goes by the usual prices. This is what the prices of last month would bring if they held', ...goods.flatMap((g) => (priceTip(game, g, region) ?? '').split('\n').map((l) => l.replace(/^• /, '')).slice(0, 2).map((l, k) => (k ? l : `${goodWord(g)} at ${cityName(region)}. ${l}`))))}>
                       <span className="label">At today's prices</span> <strong className={today < 0 ? 'down' : ''}>{formatDollars(Math.round(today / 1000) * 1000)}</strong> a year
@@ -313,6 +315,8 @@ export function IndustryWorksDesk({ network, game, act, works }: { network: Netw
           <Segmented label="Work" value={w.output} options={OUTPUT_LEVELS} set={(output) => lever({ output })} tip="How hard to run it" />
           {!spec.trade && <Segmented label="Shipping" value={w.shipping} options={SHIPPING_RULES} set={(shipping) => lever({ shipping })} tip="Which railroads carry its goods" />}
           {integrable && <Segmented label="Buys" value={w.supply ?? 'cheapest'} options={SUPPLY_RULES} set={(supply) => lever({ supply })} tip="Where it gets its stuff" />}
+          <SyndicateSection game={game} act={act} works={w} />
+          {(plan.held ?? 0) >= 1 && <p className="small down">{kilo(plan.held!)} t more than its quota this month.</p>}
           {plan.drive && <p className="small">Driven {plan.drive.miles} miles to {cityName(plan.drive.to)}.</p>}
           {!spec.trade && w.building <= 0 && (plan.markets.length > 0 || plan.suppliers.length > 0 || plan.captive.length > 0 || plan.contracts.length > 0) && (
             <table className="accounts report-table works-routes">

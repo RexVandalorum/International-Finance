@@ -12,6 +12,8 @@ import { ITEMS, saleLots, type ItemId } from './personal';
 import { backersCapital } from './backgrounds';
 import { coin } from './money';
 import { lotsOf, lotValue } from './townLots';
+import { ABROAD, ABROAD_IDS, abroadHeld, abroadSellAt } from './abroad';
+import { lightLines, lightSale } from './lightRailways';
 import { SCHEMES } from './schemes';
 
 // The book behind the net worth in the report: what each line of your own
@@ -21,10 +23,10 @@ import { SCHEMES } from './schemes';
 
 /** The lines of your own account, in the order the report prints them. */
 export type PartId =
-  | 'cash' | 'shares' | 'exchange' | 'railShorts' | 'bonds' | 'lent' | 'broker' | 'shell' | 'works' | 'shipping' | 'lots' | 'pools' | 'possessions'
+  | 'cash' | 'shares' | 'exchange' | 'railShorts' | 'bonds' | 'lent' | 'broker' | 'shell' | 'works' | 'shipping' | 'light' | 'abroad' | 'lots' | 'pools' | 'possessions'
   | 'marginLoan' | 'personalLoan' | 'backers';
 
-export const PART_ORDER: PartId[] = ['cash', 'shares', 'exchange', 'railShorts', 'bonds', 'lent', 'broker', 'shell', 'works', 'shipping', 'lots', 'pools', 'possessions', 'marginLoan', 'personalLoan', 'backers'];
+export const PART_ORDER: PartId[] = ['cash', 'shares', 'exchange', 'railShorts', 'bonds', 'lent', 'broker', 'shell', 'works', 'shipping', 'light', 'abroad', 'lots', 'pools', 'possessions', 'marginLoan', 'personalLoan', 'backers'];
 
 /** One thing held: its worth, and for paper the count and the price. */
 export interface WorthItem {
@@ -117,6 +119,16 @@ export function worthSnap(state: RailGameState, names: (railroad: string) => str
   for (const l of linesOf(state)) add(lines, String(l.id), { n: l.name, v: lineWorth(l, nowIdx) });
   put('shipping', total(lines), lines);
 
+  const light: Record<string, WorthItem> = {};
+  for (const l of lightLines(state)) add(light, String(l.id), { n: `Light railway at ${worldOf(state).network.cities.get(l.city)?.name ?? l.city}`, v: l.building > 0 ? l.yours : lightSale(l) });
+  put('light', total(light), light);
+  const abroad: Record<string, WorthItem> = {};
+  for (const id of ABROAD_IDS) {
+    const face = abroadHeld(state, id);
+    if (face > 0) add(abroad, id, { n: ABROAD[id].name, v: (face * abroadSellAt(state, id)) / 100, q: face, p: abroadSellAt(state, id) / 100 });
+  }
+  put('abroad', total(abroad), abroad);
+
   const lots: Record<string, WorthItem> = {};
   for (const h of lotsOf(state)) add(lots, h.city, { n: `Lots at ${worldOf(state).network.cities.get(h.city)?.name ?? h.city}`, v: lotValue(state, h) });
   put('lots', total(lots), lots);
@@ -200,6 +212,7 @@ export function actionCashLabel(a: RailAction, names: (railroad: string) => stri
     case 'joinPool': case 'leavePool': case 'joinSpecPool': case 'declinePool': return 'Plungers\' pools';
     case 'found': case 'buyIn': case 'issueStock': case 'resellTreasury': case 'waterStock': case 'printShares': case 'breakCorner': return 'Founding and issuing shares';
     case 'foundWorks': case 'expandWorks': case 'improveWorks': case 'sellWorks': case 'worksLevers': case 'buyRivalWorks': case 'buyLocalWorks': case 'survey': return 'Your works';
+    case 'buildLight': case 'sellLight': case 'tradeAbroad': case 'concession': return 'Light railways and shares abroad';
     case 'foundLine': case 'linePayIn': case 'sellLine': case 'orderVessel': case 'sellVessel': case 'lineCalls': case 'lineLevers': case 'lineBonds': case 'retireLineBonds': return 'Your shipping lines';
     case 'buyLots': case 'buyLot': case 'buildHouses': case 'sellLots': return 'Town lots';
     case 'charter': case 'charterSpur': case 'charterRoute': case 'startProject': case 'upgrade': case 'orderWork': case 'shareStation': case 'regauge': case 'fundWork': case 'buildCrossing': return 'Building and charters';
@@ -239,6 +252,8 @@ export const PART_LABEL: Record<PartId, string> = {
   shell: 'Your construction company',
   works: 'Your works',
   shipping: 'Your shipping lines',
+  light: 'Light railways',
+  abroad: 'Railroads abroad',
   lots: 'Town lots',
   pools: 'Pools and schemes',
   possessions: 'Personal assets',
