@@ -55,7 +55,7 @@ export function occupiedOfficerFaces(state: RailGameState): Set<PaintedSitter> {
   add(readPaintedPortrait(state.player?.portrait?.painted));
   for (const post of ['press','detective','wire','attorney','lobby'] as const) add(reporterPortrait(state,post));
   for (const c of Object.values(state.companies)) for (const e of Object.values(c.execs ?? {})) if (e) add(officerPortrait(e));
-  for (const h of [...(state.industries ?? []), ...(state.shippingLines ?? [])]) for (const e of Object.values(h.officers ?? {})) if (e) add(officerPortrait(e));
+  for (const h of [...(state.industries ?? []), ...(state.industryCos ?? []), ...(state.shippingLines ?? [])]) for (const e of Object.values(h.officers ?? {})) if (e) add(officerPortrait(e));
   return used;
 }
 

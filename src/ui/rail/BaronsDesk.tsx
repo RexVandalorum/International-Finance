@@ -199,7 +199,7 @@ export function BaronsDesk(p:Props){
         const road=snapshot?.roads.find(x=>x.id===r.id);
         const companyOrders=actions.filter(a=>a.company===r.id);
         const events=news.filter(({n})=>n.railroad===r.id||n.text.includes(r.name));
-        const log=(game.shippingLines?.find(f=>'line-'+f.id===r.id)?.log??[]).filter(inRange(range));
+        const log=((game.shippingLines?.find(f=>'line-'+f.id===r.id)??game.industryCos?.find(f=>'company-'+f.id===r.id))?.log??[]).filter(inRange(range));
         const isRoad=r.category==='Railroad';
         const manage=()=>onTarget({road:r.id,tab:'finances'});
         return <>

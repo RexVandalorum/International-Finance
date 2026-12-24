@@ -6,6 +6,8 @@ import { coin } from '../money';
 import { buyOut as buyRivalWorks } from '../capitalists';
 import { buildHouses, buyLot, buyLots, sellLots } from '../townLots';
 import { buyLocal } from '../localWorks';
+import { combineCompanies, dealShares, extraDividend, lineDemand, payInto, setCompanyPayout, worksDemand } from '../companyShares';
+import { hasCompanies } from '../worksCompany';
 import { fireCorp, hireCorp } from '../corpOfficers';
 import { expandWorks, foundWorks, improveWorks, sellProblem, sellWorks, setLevers } from '../industry';
 import { foundLine, issueLineBonds, orderVessel, payIn, retireLineBonds, sellLine, sellLineProblem, sellVessel, setCalls, setLineLevers } from '../shipping';
@@ -68,8 +70,10 @@ export function industryStep(state: RailGameState, action: RailAction): RailGame
       return next;
     }
     case 'foundWorks': {
+      const own = { co: action.co, stake: action.stake };
+      if (action.stake !== undefined && action.co === undefined && action.stake < 1 && 1 - action.stake > worksDemand(state, action.kind, action.city) + 1e-9) return state;
       const next = structuredClone(state);
-      return foundWorks(next, worldOf(next).network, action.kind, action.city, action.name) ? next : state;
+      return foundWorks(next, worldOf(next).network, action.kind, action.city, action.name, own) ? next : state;
     }
     case 'setOfficerCut': {
       if (!canManage(state, action.railroad)) return state;
@@ -134,6 +138,7 @@ export function industryStep(state: RailGameState, action: RailAction): RailGame
       return next;
     }
     case 'foundLine': {
+      if (action.stake !== undefined && action.stake < 1 && 1 - action.stake > lineDemand(state, action) + 1e-9) return state;
       const next = structuredClone(state);
       return foundLine(next, worldOf(next).network, action) ? next : state;
     }
@@ -155,7 +160,27 @@ export function industryStep(state: RailGameState, action: RailAction): RailGame
     }
     case 'linePayIn': {
       const next = structuredClone(state);
-      return payIn(next, action.id, action.amount) ? next : state;
+      return (hasCompanies(next.scenarioId) ? payInto(next, 'line', action.id, action.amount) : payIn(next, action.id, action.amount)) ? next : state;
+    }
+    case 'companyPayIn': {
+      const next = structuredClone(state);
+      return payInto(next, 'company', action.id, action.amount) ? next : state;
+    }
+    case 'companyPayout': {
+      const next = structuredClone(state);
+      return setCompanyPayout(next, action.id, action.payout) ? next : state;
+    }
+    case 'firmShares': {
+      const next = structuredClone(state);
+      return dealShares(next, action.firm, action.id, action.deal, action.shares) ? next : state;
+    }
+    case 'firmDividend': {
+      const next = structuredClone(state);
+      return extraDividend(next, action.firm, action.id, action.amount) ? next : state;
+    }
+    case 'combineCompanies': {
+      const next = structuredClone(state);
+      return combineCompanies(next, action.id, action.into, action.name, next.news) ? next : state;
     }
     case 'lineBonds': {
       const next = structuredClone(state);
@@ -173,7 +198,7 @@ export function industryStep(state: RailGameState, action: RailAction): RailGame
     }
     case 'buyRivalWorks': {
       const next = structuredClone(state);
-      return buyRivalWorks(next, action.id, next.news) ? next : state;
+      return buyRivalWorks(next, action.id, next.news, { co: action.co }) ? next : state;
     }
     case 'buyLots': {
       const next = structuredClone(state);
@@ -189,7 +214,7 @@ export function industryStep(state: RailGameState, action: RailAction): RailGame
     }
     case 'buyLocalWorks': {
       const next = structuredClone(state);
-      return buyLocal(next, action.city, action.kind, next.news) ? next : state;
+      return buyLocal(next, action.city, action.kind, next.news, { co: action.co }) ? next : state;
     }
     case 'sellLots': {
       if (!state.lots?.some((h) => h.city === action.city)) return state;

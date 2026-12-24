@@ -15,6 +15,7 @@ import { inquiryChance, offence, stakesWeight, statesOf } from './legal';
 import { worksOf, worksFreight, worksLabel, WORKS_SPECS } from './industry';
 import { canManage, worldOf, type RailGameState, type RailNews } from './railGame';
 import { coin } from './money';
+import { companyOf, yourPart } from './worksCompany';
 import { cover } from './complicity';
 
 // Secret rebates. A road agrees privately to hand a big shipper back part of
@@ -127,10 +128,13 @@ export function recordRebates(state: RailGameState, months: RebateMonth[] | unde
     if (!m) return;
     d.last = { paid: Math.round(m.paid), kept: Math.round(m.kept) };
     d.paid += d.last.paid;
-    // The road's money, paid to a works you own: it comes to you.
+    // The road's money, paid to a works you own: it comes to you, or to the works' company.
     if (d.works !== undefined) {
-      state.cash += d.last.paid;
-      noteIllicit(state, 'rebates', d.last.paid);
+      const w = worksOf(state).find((x) => x.id === d.works);
+      const co = companyOf(state, w);
+      if (co) co.treasury += d.last.paid;
+      else state.cash += d.last.paid;
+      noteIllicit(state, 'rebates', co ? Math.round(d.last.paid * yourPart(co)) : d.last.paid);
       noteLoot(state, d.railroad, d.last.paid);
     }
   });

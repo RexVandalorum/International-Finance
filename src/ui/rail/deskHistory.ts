@@ -6,6 +6,8 @@ import type { Network } from '../../sim/rail/network';
 import { reportNewsPeriods, type Report } from '../../sim/rail/report';
 import type { buildDeskModel } from './deskModel';
 import type { CompanyRow } from './CompanyAccounts';
+import { companiesOf, companyOf, worksIn, yourPart } from '../../sim/rail/worksCompany';
+import { worksDebt } from '../../sim/rail/industry';
 
 export type Range = {start:number;end:number};
 export const inRange=({start,end}:Range)=>(d:Period)=>index(d)>=start&&index(d)<=end;
@@ -69,9 +71,16 @@ export function deskCompanies(game:RailGameState,model:ReturnType<typeof buildDe
       status:r.receivership>0?'Receivership':r.strike?'Strike':r.construction?.stalled?'Works stalled':'Operating'};
   });
   for(const f of game.shippingLines??[])rows.push({category:'Shipping line',id:'line-'+f.id,name:f.name,
+    ...(f.shares?{ownership:yourPart(f)}:{}),
     status:f.fleet.length+(f.fleet.length===1?' vessel':' vessels'),treasury:f.treasury,capital:f.capital,paid:f.paid,
     bonds:(f.bonds??[]).reduce((s,b)=>s+b.amount,0),...accounts(f.books,range)});
-  for(const f of game.industries??[])rows.push({category:'Industrial works',id:'works-'+f.id,name:f.name,
+  for(const c of companiesOf(game)){
+    const works=worksIn(game,c.id);
+    rows.push({category:'Industrial company',id:'company-'+c.id,name:c.name,ownership:yourPart(c),treasury:c.treasury,
+      status:works.some(w=>w.strike)?'Strike':works.every(w=>w.building)?'Building':works.length>1?works.length+' works':'Operating',
+      capital:c.capital,paid:c.paid,bonds:works.reduce((s,w)=>s+worksDebt(w),0),...accounts(c.books,range)});
+  }
+  for(const f of (game.industries??[]).filter(w=>!companyOf(game,w)))rows.push({category:'Industrial works',id:'works-'+f.id,name:f.name,
     status:f.building?'Building':f.strike?'Strike':'Operating',capital:f.invested,paid:f.paid,
     bonds:(f.bonds??[]).reduce((s,b)=>s+b.amount,0),...accounts(f.books,range)});
   if(game.shell&&!game.shell.exposed)rows.push({category:'Construction company',id:'shell',name:game.shell.name,

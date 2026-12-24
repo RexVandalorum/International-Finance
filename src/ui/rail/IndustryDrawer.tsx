@@ -7,6 +7,7 @@ import { FoundWorks, IndustryWorksDesk, WorksGlyph } from './IndustryDesk';
 import { worksLabel, worksOf, type WorksKind } from '../../sim/rail/industry';
 import { KIND_SPECS, linesOf, type LineKind } from '../../sim/rail/shipping';
 import { FoundLine, LineDesk, LineGlyph } from './ShippingDesk';
+import { companiesOf, companyOf, worksIn } from '../../sim/rail/worksCompany';
 
 /** What the Industry drawer has open: your construction company, a works by its number, or the form to found one. */
 export interface IndustryPick {
@@ -58,6 +59,7 @@ export function IndustryDrawer({ network, game, act, pick, setPick }: Props) {
   const shell = game.shell;
   const works = worksOf(game);
   const lines = linesOf(game);
+  const companies = companiesOf(game);
   const company = game.finished && industryCompany(game, pick) === 'new' && (shell || works.length || lines.length) ? industryCompany(game, { ...pick, company: undefined }) : industryCompany(game, pick);
   const openWorks = company.startsWith('works:') ? works.find((w) => `works:${w.id}` === company) : undefined;
   const openLine = company.startsWith('line:') ? lines.find((l) => `line:${l.id}` === company) : undefined;
@@ -78,7 +80,24 @@ export function IndustryDrawer({ network, game, act, pick, setPick }: Props) {
               </button>
             </li>
           )}
-          {works.map((w) => {
+          {companies.map((c) => {
+            const inside = worksIn(game, c.id);
+            const first = inside[0];
+            if (!first) return null;
+            const on = inside.some((w) => company === `works:${w.id}`);
+            const last = c.books.at(-1);
+            const struck = inside.some((w) => w.strike);
+            return (
+              <li key={`co-${c.id}`} role="none">
+                <button type="button" role="radio" aria-checked={on} className={`company-card works-card${on ? ' active' : ''}${struck || c.treasury < 0 ? ' down' : ''}`} onClick={() => open(`works:${first.id}`)}
+                  data-tip={inside.map((w) => `${inside.length > 1 ? '• ' : ''}${w.name}, ${worksLabel(w.kind, game.year, game.scenarioId, w.plant).toLowerCase()} at ${network.cities.get(w.city)?.name ?? w.city}`).join('\n')}>
+                  <span className="company-name"><WorksGlyph kind={first.kind} size={13} />{c.name}</span>
+                  <span className={`company-meta${last && last.net < 0 ? ' down' : ''}`}>{inside.length > 1 ? `${inside.length} works · ` : ''}{struck ? 'On strike' : last ? `${last.net < 0 ? '' : '+'}${formatDollarsCompact(last.net)} last month` : `Opens in ${first.building} mo`}</span>
+                </button>
+              </li>
+            );
+          })}
+          {works.filter((w) => !companyOf(game, w)).map((w) => {
             const on = company === `works:${w.id}`;
             const last = w.books.at(-1);
             return (
@@ -116,7 +135,7 @@ export function IndustryDrawer({ network, game, act, pick, setPick }: Props) {
         </ul>
       )}
       {company === 'shell' ? <ShellDesk game={game} act={act} />
-        : openWorks ? <IndustryWorksDesk network={network} game={game} act={act} works={openWorks} />
+        : openWorks ? <IndustryWorksDesk network={network} game={game} act={act} works={openWorks} open={(id) => open(`works:${id}`)} />
         : openLine ? <LineDesk key={openLine.id} network={network} game={game} act={act} line={openLine} />
         : game.finished ? <p className="quiet small">You founded no company of your own.</p>
         : (

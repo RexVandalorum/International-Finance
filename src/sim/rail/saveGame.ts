@@ -10,6 +10,7 @@ import { weekOf } from './exchange';
 import { validOrderInput } from './actionValidation';
 import { RAIL_SCENARIOS, worldOf, type RailGameState } from './railGame';
 import { withPlant } from './worksPlant';
+import { withCompanies } from './worksCompany';
 
 export const SAVE_FORMAT = 'iron-barons';
 export const SAVE_VERSION = 7;
@@ -112,8 +113,9 @@ const orderShape = shape({ id: str, market: oneOf('rail', 'exchange'), asset: st
 const order: Check = (v, p) => { orderShape(v, p); if (!validOrderInput(v)) fail(p); };
 const shell = shape({ name: str, founded: num, profits: num, skimmed: numbers, exposure: num, congress: bool,
   treasury: optional(num), capital: optional(num), stock: optional(record(count)), bonds: optional(record(nonneg)), placed: optional(numbers) });
-const works = shape({ id: count, kind: str, city: str, name: str, size: count, building: num, output: str, wages: str, shipping: str, yield: num, invested: num, founded: datePair, books: array(obj), paid: num, bonds: optional(array(obj)), contracts: optional(array(obj)), plant: optional(strings), fitting: optional(shape({ item: str, months: count })), asked: optional(strings) });
-const shipping = shape({ id: count, kind: str, name: str, home: str, calls: strings, founded: datePair, capital: num, treasury: num, fleet: array(obj), nextVessel: count, rates: str, pace: str, pay: str, care: str, insured: bool, payout: str, books: array(obj), paid: num, bonds: optional(array(obj)) });
+const works = shape({ id: count, kind: str, city: str, name: str, size: count, building: num, output: str, wages: str, shipping: str, yield: num, invested: num, founded: datePair, books: array(obj), paid: num, bonds: optional(array(obj)), contracts: optional(array(obj)), plant: optional(strings), fitting: optional(shape({ item: str, months: count })), asked: optional(strings), co: optional(count) });
+const industryCo = shape({ id: count, name: str, founded: datePair, treasury: num, capital: num, shares: count, mine: count, payout: str, paid: num, books: array(obj), log: optional(array(obj)), officers: optional(obj) });
+const shipping = shape({ id: count, kind: str, name: str, home: str, calls: strings, founded: datePair, capital: num, treasury: num, fleet: array(obj), nextVessel: count, rates: str, pace: str, pay: str, care: str, insured: bool, payout: str, books: array(obj), paid: num, bonds: optional(array(obj)), shares: optional(count), mine: optional(count) });
 const sandbox = shape({ startYear: integer, endYear: nullable(integer), history: bool, shift: optional(integer), closed: optional(strings), absent: optional(strings),
   madeRoads: optional(array(railroad)), newBarons: optional(array(shape({ id: str, name: str, born: integer, color: str, blurb: str }))), arrivals: optional(record(array((v, p) => { if (typeof v !== 'string') num(v, p); }))) });
 
@@ -216,7 +218,7 @@ const stateShape = shape({
   player: optional(shape({ name: str, born: integer, traits: strings, portrait: obj })),
   difficulty: optional(oneOf('clerk', 'executive', 'baron')), sandbox: optional(sandbox),
   cityGrowth: optional(shape({ index: numbers, rate: numbers, lines0: numbers, drawn: optional(numbers) })),
-  shell: optional(shell), pastShells: optional(array(shell)), industries: optional(array(works)), shippingLines: optional(array(shipping)),
+  shell: optional(shell), pastShells: optional(array(shell)), industries: optional(array(works)), industryCos: optional(array(industryCo)), shippingLines: optional(array(shipping)),
 });
 
 // Also check unknown/optional nested fields for non-JSON data, overflow, and
@@ -353,7 +355,7 @@ export function readSave(value: unknown): RailGameState {
   }
   const saved = withoutOldMarks(entry.state);
   validateGame(saved);
-  const state = withPlant(saved);
+  const state = withCompanies(withPlant(saved));
   restoreJournal(state, entry.deskJournal);
   return state;
 }

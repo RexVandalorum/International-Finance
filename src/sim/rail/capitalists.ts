@@ -5,9 +5,10 @@ import { pointMiles } from './towns';
 import { coin } from './money';
 import type { Shipment } from './operations';
 import {
-  foundingCostAt, handsOf, improveCost, plantCost, siteCostOf, kindOpen, PEOPLE_PER_HAND, planContext, planWorks, siteProblemFor, SIZES, worksLabel, worksOf, WORKS_SPECS,
-  type PlanContext, type Works, type WorksKind,
+  foundingCostAt, handsOf, improveCost, plantCost, siteCostOf, kindOpen, PEOPLE_PER_HAND, planContext, planWorks, siteProblemFor, SIZES, ownerProblem, takeIn, worksLabel, worksOf, WORKS_SPECS,
+  type Ownership, type PlanContext, type Works, type WorksKind,
 } from './industry';
+import { companyOf, fundsFor, shortOf } from './worksCompany';
 import { worldOf, type RailGameState, type RailNews, type World } from './railGame';
 import { onMapCities } from './edgeTowns';
 import { hasPlant, improvementOf, ownersPlant, plantShare } from './worksPlant';
@@ -115,30 +116,31 @@ export function buyOutPrice(r: RivalWorks): number {
   return Math.round((rivalValue(r) * BUYOUT_PREMIUM) / 1000) * 1000;
 }
 
-export function buyOutProblem(state: RailGameState, id: number): string | null {
+export function buyOutProblem(state: RailGameState, id: number, own: Ownership = {}): string | null {
   if (state.finished) return 'The game is over.';
   const r = rivalWorksOf(state).find((x) => x.id === id);
   if (!r) return 'No such works.';
   if (r.building > 0) return 'It is not open yet, and the owners will not sell before they have seen it work.';
   if (worksOf(state).some((w) => w.kind === r.kind && w.city === r.city)) return 'You already run works of this kind here.';
-  if (state.cash < buyOutPrice(r)) return 'You have not the cash.';
+  if (ownerProblem(state, own)) return ownerProblem(state, own);
+  if (fundsFor(state, own) < buyOutPrice(r)) return shortOf(state, own);
   return null;
 }
 
-/** Buy other men's works outright. Mutates the state. */
-export function buyOut(state: RailGameState, id: number, news: RailNews[]): boolean {
-  if (buyOutProblem(state, id)) return false;
+/** Buy other men's works outright, for a company of yours if `own` names one. Mutates the state. */
+export function buyOut(state: RailGameState, id: number, news: RailNews[], own: Ownership = {}): boolean {
+  if (buyOutProblem(state, id, own)) return false;
   const r = rivalWorksOf(state).find((x) => x.id === id)!;
   const price = buyOutPrice(r);
-  state.cash -= price;
+  const buyer = companyOf(state, own);
   state.rivalWorks = rivalWorksOf(state).filter((x) => x.id !== id);
   const wid = state.nextWorks ?? 1;
   state.nextWorks = wid + 1;
-  (state.industries ??= []).push({
+  takeIn(state, {
     id: wid, kind: r.kind, city: r.city, name: r.name, size: r.size, building: 0, output: 'full', wages: 'fair', shipping: 'cheapest',
     yield: r.yield, invested: price, founded: [state.year, state.month], books: [], paid: 0, ...(hasPlant(state.scenarioId) ? { plant: r.plant ?? [] } : {}),
-  });
-  news.push({ kind: 'personal', tab: 'industry', text: `You buy ${r.name} from the ${r.owner} for ${coin(price)}.` });
+  }, price, { co: own.co }, `Buys ${r.name} from the ${r.owner} for ${coin(price)}.`);
+  news.push({ kind: 'personal', tab: 'industry', text: `${buyer ? `${buyer.name} buys` : 'You buy'} ${r.name} from the ${r.owner} for ${coin(price)}.` });
   return true;
 }
 

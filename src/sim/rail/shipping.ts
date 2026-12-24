@@ -11,6 +11,7 @@ import type { Executive } from './executives';
 import type { RailGameState, RailNews, World } from './railGame';
 import type { City } from './types';
 import { onMapCities } from './edgeTowns';
+import { hasCompanies, parShares, yourPart } from './worksCompany';
 
 // Shipping lines of your own: steamboats on the rivers, propellers and
 // schooners on the lakes, steamers and packets on the ocean, and the ferries
@@ -265,6 +266,8 @@ export interface LineMonth {
   net: number;
   /** Paid out to you this month. */
   dividend?: number;
+  /** The dividend paid to its other shareholders. */
+  others?: number;
   /** Share of what the fleet could carry that it did. */
   load: number;
 }
@@ -281,6 +284,9 @@ export interface ShippingLine {
   /** Paid in by you, all told. */
   capital: number;
   treasury: number;
+  /** Shares out, and yours, on maps where works and lines have them. Without them the line is all yours. */
+  shares?: number;
+  mine?: number;
   fleet: Vessel[];
   nextVessel: number;
   rates: RateLevel;
@@ -327,7 +333,7 @@ const AGENTS = 0.05;
 /** Crews kept on a laid-up boat, against full. */
 const LAID_UP_CREW = 0.25;
 /** Floating debt costs this a year. */
-const FLOATING_RATE = 0.1;
+export const FLOATING_RATE = 0.1;
 /** Share of a boat's value the underwriters pay when it is lost. */
 const INSURED_SHARE = 0.85;
 /** Dividends leave this many months of expenses in the treasury. */
@@ -769,7 +775,7 @@ function vesselName(l: Pick<ShippingLine, 'kind' | 'fleet' | 'nextVessel'>, home
   return `${homeName} No. ${l.nextVessel}`;
 }
 
-export function foundLineProblem(state: RailGameState, network: Network, kind: LineKind, home: string, calls: string[], cls: VesselClass, capital: number): string | null {
+export function foundLineProblem(state: RailGameState, network: Network, kind: LineKind, home: string, calls: string[], cls: VesselClass, capital: number, stake = 1): string | null {
   if (state.finished) return 'The game is over.';
   const c = network.cities.get(home);
   if (!c) return 'Pick a home port.';
@@ -781,23 +787,26 @@ export function foundLineProblem(state: RailGameState, network: Network, kind: L
   if (calls.length > KIND_SPECS[kind].maxCalls) return `No more than ${KIND_SPECS[kind].maxCalls} ports of call.`;
   if (VESSELS[cls].kind !== kind || !vesselOpen(cls, state.year)) return 'No such boat for this line.';
   if (capital < vesselCost(state, cls)) return 'The capital must at least pay for the first boat.';
-  if (capital > state.cash) return 'You have not the cash.';
+  if (capital * stake > state.cash) return 'You have not the cash.';
   return null;
 }
 
 /** Found a line: pay in its capital and order its first boat. Mutates the state. */
-export function foundLine(state: RailGameState, network: Network, a: { kind: LineKind; home: string; calls: string[]; cls: VesselClass; capital: number; name?: string }): boolean {
-  if (foundLineProblem(state, network, a.kind, a.home, a.calls, a.cls, a.capital)) return false;
+export function foundLine(state: RailGameState, network: Network, a: { kind: LineKind; home: string; calls: string[]; cls: VesselClass; capital: number; name?: string; stake?: number }): boolean {
+  const stake = hasCompanies(state.scenarioId) ? a.stake ?? 1 : 1;
+  if (foundLineProblem(state, network, a.kind, a.home, a.calls, a.cls, a.capital, stake)) return false;
   const id = state.nextLine ?? 1;
   state.nextLine = id + 1;
   const homeName = network.cities.get(a.home)!.name;
   const capital = Math.round(a.capital);
-  state.cash -= capital;
+  const shares = parShares(capital);
+  const mine = Math.min(shares, Math.round(shares * stake));
+  state.cash -= Math.round((capital * mine) / shares);
   const line: ShippingLine = {
     id, kind: a.kind, home: a.home, calls: [...new Set(a.calls)],
     name: (a.name?.trim() || defaultLineName(a.kind, homeName)).slice(0, 48),
     founded: [state.year, state.month], capital, treasury: capital, fleet: [], nextVessel: 1,
-    rates: 'usual', pace: 'usual', pay: 'fair', care: 'ordinary', insured: true, payout: 'half', books: [], paid: 0,
+    rates: 'usual', pace: 'usual', pay: 'fair', care: 'ordinary', insured: true, payout: 'half', books: [], paid: 0, ...(hasCompanies(state.scenarioId) ? { shares, mine } : {}),
   };
   (state.shippingLines ??= []).push(line);
   logLine(line, state, `Founded at ${homeName} with ${money(capital)} of capital.`);
@@ -811,7 +820,7 @@ export function defaultLineName(kind: LineKind, homeName: string): string {
 
 const money = (n: number) => `${coin(Math.abs(n))}`;
 
-function logLine(l: ShippingLine, state: Pick<RailGameState, 'year' | 'month'>, text: string): void {
+export function logLine(l: ShippingLine, state: Pick<RailGameState, 'year' | 'month'>, text: string): void {
   (l.log ??= []).push({ year: state.year, month: state.month, text });
   if (l.log.length > LOG_MAX) l.log.splice(0, l.log.length - LOG_MAX);
 }
@@ -946,14 +955,14 @@ export function lineValue(l: ShippingLine, now: number): number {
   return Math.round(l.treasury + fleet + Math.max(0, 2.5 * lineEarnings(l)));
 }
 
-/** What your line is worth to you: its value less its bonds. */
+/** What a line is worth to its shareholders: its value less its bonds. */
 export function lineWorth(l: ShippingLine, now: number): number {
   return lineValue(l, now) - lineDebt(l);
 }
 
 export function shippingWorth(state: Pick<RailGameState, 'shippingLines' | 'year' | 'month'>): number {
   const now = monthIndex(state.year, state.month);
-  return linesOf(state).reduce((s, l) => s + lineWorth(l, now), 0);
+  return linesOf(state).reduce((s, l) => s + lineWorth(l, now) * yourPart(l), 0);
 }
 
 export function lineSalePrice(l: ShippingLine, now: number): number {
@@ -972,7 +981,8 @@ export function sellLine(state: RailGameState, id: number): number {
   if (sellLineProblem(state, id)) return 0;
   const l = lineOf(state, id)!;
   const got = lineSalePrice(l, monthIndex(state.year, state.month));
-  state.cash += got;
+  // The other shareholders take their part of what it brings, and none of what it owes.
+  state.cash += got > 0 ? Math.round(got * yourPart(l)) : got;
   state.shippingLines = linesOf(state).filter((x) => x.id !== id);
   return got;
 }
@@ -1105,11 +1115,13 @@ export function shippingMonth(state: RailGameState, world: Pick<World, 'network'
       const reserve = RESERVE_MONTHS * Math.max(0, monthly);
       const div = Math.round(Math.max(0, Math.min(half * PAYOUTS[l.payout].share, l.treasury - reserve)) / 100) * 100;
       if (div > 0) {
+        const mine = Math.round(div * yourPart(l));
         l.treasury -= div;
-        state.cash += div;
-        l.paid += div;
-        book.dividend = div;
-        news.push({ kind: 'dividend', tab: 'industry', text: `The ${l.name} pays you a dividend of ${money(div)}.` });
+        state.cash += mine;
+        l.paid += mine;
+        book.dividend = mine;
+        if (mine < div) book.others = div - mine;
+        news.push({ kind: 'dividend', tab: 'industry', text: mine < div ? `The ${l.name} pays a dividend of ${coin(div / l.shares!, 2)} a share, ${money(mine)} of it to you.` : `The ${l.name} pays you a dividend of ${money(div)}.` });
         logLine(l, state, `Pays a dividend of ${money(div)} (${((div / Math.max(1, l.capital)) * 100).toFixed(1)}% on the capital).`);
       }
     }
@@ -1122,7 +1134,7 @@ export function shippingMonth(state: RailGameState, world: Pick<World, 'network'
       const limit = creditLimit(l, now);
       if (-l.treasury > limit) {
         const fleet = Math.round(fleetValue(l, now) * 0.6);
-        const left = Math.max(0, fleet + l.treasury - lineDebt(l));
+        const left = Math.round(Math.max(0, fleet + l.treasury - lineDebt(l)) * yourPart(l));
         state.cash += left;
         state.shippingLines = linesOf(state).filter((x) => x.id !== l.id);
         news.push({ kind: 'finance', tab: 'industry', text: `The ${l.name}'s creditors go to the admiralty court, seize the fleet and sell it at auction. ${left > 0 ? `${money(left)} is left over for you.` : 'Nothing is left over for you.'}` });

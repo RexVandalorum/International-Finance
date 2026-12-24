@@ -87,14 +87,16 @@ const STANDARD_FACTS: Record<Mode,Record<string,string[]>> = {
     Railroad: ['net','treasury','bonds','dividendCoverage'],
     'Shipping line': ['treasury','bonds','paid','capital'],
     'Industrial works': ['capital','paid','bonds','ratio'],
+    'Industrial company': ['treasury','bonds','paid','capital'],
   },
   period: {
     Railroad: ['net','treasury','bonds','dividend'],
     'Shipping line': ['treasury','bonds','paid','capital'],
     'Industrial works': ['capital','paid','bonds','ratio'],
+    'Industrial company': ['treasury','bonds','paid','capital'],
   },
 };
-const ICON: Record<string,IconName> = {Railroad:'engine','Shipping line':'boat','Industrial works':'works','Construction company':'shovel'};
+const ICON: Record<string,IconName> = {Railroad:'engine','Shipping line':'boat','Industrial works':'works','Industrial company':'works','Construction company':'shovel'};
 const TROUBLE = new Set(['Receivership','Strike','Works stalled']);
 const has=(r:CompanyRow,id:string)=>id==='status'||r[id as keyof CompanyRow]!==undefined;
 /** Tile figures sit one to a line, without the dates the full sheet carries. */
