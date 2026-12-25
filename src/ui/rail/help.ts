@@ -246,6 +246,18 @@ export const HELP = {
     game: 'A road with cash to spare can buy its own shares back from the public, at a little over the market. Shares in its treasury are no longer outstanding. They have no vote at the annual meeting and draw no dividend, so every share left counts for a little more. The road can sell them again later through the brokers, more quietly and cheaply than a new issue. Shares are bought in only out of the cash in hand, never on credit.',
     history: 'English law forbade a company to buy its own shares after Trevor v. Whitworth in 1887. American courts mostly allowed it out of surplus, so long as creditors were not hurt. Mining companies kept blocks of treasury stock to sell for working capital, and railroad boards held shares taken back from defaulting subscribers to reissue when it suited them.',
   },
+  office: {
+    title: 'The Statistician\'s Office',
+    game: 'Every figure of the roads you run, and what it is made of. Click a line to open it and go on down, from a road\'s net earnings to its freight, to one lane between two towns, to what that lane paid and cost in one month. The path at the top takes you back up. Click a column\'s name to rank the lines by it.',
+    points: [
+      'Cost to haul is what running the trains for that traffic came to, with the wear they gave the track',
+      'Keeping up the line and interest belong to the whole road, so no lane is charged with them',
+      'A lane that costs more than it pays is losing you money at today\'s rates and expenses',
+      'Lanes are kept month by month for three years and by the year after that',
+      'Your clerks book a road\'s lanes only for the months you run it',
+    ],
+    history: 'In the early 1870s Albert Fink of the Louisville and Nashville sorted his road\'s spending into seventy-five kinds and worked out from them what it cost to carry a ton a mile, treating each part of the line by itself. The government\'s Statistical Atlas of 1874 put the census into sixty large maps and charts, most of them in color.',
+  },
   expenses: {
     title: 'Working expenses',
     game: 'Where the road\'s money goes, under the heads its annual report used. Open a head to see the wages, the goods bought and what they come to by the ton, the cord or the tie. Wages are the largest part on every road. Cutting them saves money but sours the men. Newer engines burn less fuel, steel rails need renewing far less often than iron, and yards and worker housing lower the running costs.',

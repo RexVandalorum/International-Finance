@@ -73,6 +73,8 @@ import { alertCount, alertItems, loadAlertPrefs, saveAlertPrefs, triggerOn, TRIG
 import { JumpBar } from './Controls';
 import { controlledBy, PLAYER } from '../../sim/rail/control';
 import { useBaronColors, type Controllers, type Selection } from './selection';
+import { FIRST_VISIT, goBack, StatisticiansOffice, visit, type OfficeVisit } from './StatisticiansOffice';
+import { OPENING_VIEW } from '../../sim/rail/statistician';
 import { DRAWER_GROUPS, DRAWERS, drawerLabel, jumpsFor, Shortcuts } from './railNav';
 import { MapTool, MapKey } from './MapChrome';
 import { AlertMenu, PoliticsDrawer } from './DrawerParts';
@@ -123,8 +125,16 @@ export function RailApp() {
     setDrawer(d);
     if (from && from !== d) setCameFrom(from);
   };
+  /** Open the Statistician's Office at one road's books, with the road's window folded away from in front of it. */
+  const openBooks = (road: string) => {
+    setOffice((v) => visit(v, { ...OPENING_VIEW, path: [{ k: 'road', id: road }] }));
+    follow('office');
+    document.querySelector<HTMLButtonElement>(`#road-win-${road} .float-min`)?.click();
+  };
   /** The page of the Markets drawer last asked for, counted so that asking again opens it again. */
   const [marketRequest, setMarketRequest] = useState<{ page: 'goods' | 'companies'; firm?: string; at: number }>();
+  /** Where you are in the Statistician's Office, kept while the drawer is shut. */
+  const [office, setOffice] = useState<OfficeVisit>(FIRST_VISIT);
   const [roadRequest, setRoadRequest] = useState<{ id: string; tab: 'finances' | 'labor' | 'traffic'; at: number } | null>(null);
   // The panels' widths, dragged by their inner edges and kept in this browser.
   const [drawerW, setDrawerW] = usePanelWidth('international-finance:rail:drawer-w', 420);
@@ -560,6 +570,7 @@ export function RailApp() {
     setSelection(null);
     setRoads([]);
     setRoadRequest(null);
+    setOffice(FIRST_VISIT);
     setPersonalRequest(undefined);
     setDrawerState('desk');
     setWordQueue([]);
@@ -637,8 +648,9 @@ export function RailApp() {
     } else if (k === 'n') {
       setNames((v) => !v);
     } else if (k === 'backspace') {
-      if (!cameFrom) return;
-      setDrawer(cameFrom);
+      if (drawer === 'office' && office.back.length) setOffice(goBack(office));
+      else if (cameFrom) setDrawer(cameFrom);
+      else return;
     } else if (k === 'q') {
       if (game.finished) return;
       setDrawer('report');
@@ -674,6 +686,7 @@ export function RailApp() {
     desk: () => showDesk(false),
     railroads: () => <ShareList network={network} game={game} act={act} selection={selection} onSelect={select} onCover={onCover} expand={shareOpen} />,
     industry: () => <IndustryDrawer network={network} game={game} act={act} pick={industryPick} setPick={setIndustryPick} onCity={(id) => select({ kind: 'city', id })} />,
+    office: () => <StatisticiansOffice game={game} network={network} at={office} go={setOffice} />,
     construction: () => <ConstructionDrawer network={network} game={game} act={act} onSelect={select} pick={pick} setPick={setPick} />,
     politics: () => <PoliticsDrawer network={network} game={game} act={act} onSelect={select} onClaims={askClaims} />,
     markets: () => (
@@ -833,7 +846,7 @@ export function RailApp() {
       )}
 
       <div
-        className={`stage${drawer ? ' with-drawer' : ''}${deskSurface ? ' desk-drawer-active' : ''}${drawer === 'railroads' || (drawer === 'markets' && (wideMarkets || cover)) ? ' wide-drawer' : ''}${drawer === 'markets' && (wideMarkets || cover) ? ' markets-wide' : ''}${cover && (drawer === 'railroads' || drawer === 'markets') ? ' cover-drawer' : ''}`}
+        className={`stage${drawer ? ' with-drawer' : ''}${deskSurface ? ' desk-drawer-active' : ''}${drawer === 'railroads' || (drawer === 'markets' && (wideMarkets || cover)) ? ' wide-drawer' : ''}${drawer === 'markets' && (wideMarkets || cover) ? ' markets-wide' : ''}${drawer === 'office' || (cover && (drawer === 'railroads' || drawer === 'markets')) ? ' cover-drawer' : ''}`}
         style={{ '--drawer-w': deskSurface ? `min(${drawerW}px, max(280px, calc(100vw - 348px)))` : `${drawerW}px`, '--wide-w': `${drawer === 'railroads' ? drawerW : wideW}px` } as CSSProperties}
       >
         <nav className="drawer-rail" aria-label="Drawers">
@@ -869,7 +882,7 @@ export function RailApp() {
               <GazetteOptions prefs={gazettePrefs} setPrefs={setGazettePrefs}
                 bubble={triggerOn(alertPrefs, TRIGGERS.find((t) => t.id === 'news')!)} setBubble={(on) => setAlert('news', on)} />
             ) : (
-              drawer === 'markets' ? null : jumps ? (
+              drawer === 'markets' || drawer === 'office' ? null : jumps ? (
                 <div className="drawer-top">
                   {drawer !== 'personal' && <AlertMenu drawer={drawer} prefs={alertPrefs} setAlert={setAlert} />}
                   <JumpBar jumps={jumps} />
@@ -892,7 +905,7 @@ export function RailApp() {
           </aside>
         )}
         {/* Every drawer, the share list too, keeps one width, so the map holds still as you switch. */}
-        {drawer && (drawer === 'markets' && wideMarkets
+        {drawer && drawer !== 'office' && (drawer === 'markets' && wideMarkets
           ? <ResizeHandle side="left" width={wideW} setWidth={setWideW} label="Drag to widen or narrow the drawer" reset={1180} />
           : <ResizeHandle side="left" width={drawerW} setWidth={fitDrawer} label="Drag to widen or narrow the drawer" reset={420} />)}
 
@@ -932,7 +945,7 @@ export function RailApp() {
           <FloatWindow key={w.id} title={network.railroads.get(w.id)!.name} onClose={() => closeRoad(w.id)} wake={w.wake}
             storeKey={w.slot ? `road${w.slot + 1}` : undefined} start={w.slot ? { x: -1, y: 12 + 44 * w.slot } : undefined}
             z={7 + roads.filter((x) => x.top < w.top).length} domId={`road-win-${w.id}`} onFront={() => frontRoad(w.id)}
-            tools={<RoadTools network={network} game={game} railroad={w.id} goTo={goTo} />}>
+            tools={<RoadTools network={network} game={game} railroad={w.id} goTo={goTo} openBooks={openBooks} />}>
             <RailDetail network={network} game={game} selection={{ kind: 'railroad', id: w.id }} requestedTab={roadRequest?.id===w.id ? roadRequest : undefined} onSelect={select} act={act} onBuild={(r, t) => goTo('construction', r, t)} />
           </FloatWindow>
         ))}

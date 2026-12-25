@@ -1,4 +1,5 @@
 import { harvestPriceFactor } from './economy';
+import { noteIncome } from './yearbook';
 import { regionalFactor } from './regionMarkets';
 import { LONDON_INSTRUMENTS } from './exchangeLondon';
 import { BERLIN_INSTRUMENTS } from './exchangeBerlin';
@@ -472,6 +473,7 @@ export function exchangeMonth(state: RailGameState, news: RailNews[]): void {
     const paid = assetIncome(state) / 2;
     if (paid > 0) {
       state.cash += paid;
+      noteIncome(state, 'assets', paid);
       news.push({ kind: 'dividend', text: `Coupons and dividends on what you hold outside the railroads come to ${coin(paid)} this half year.` });
     }
   }

@@ -1,6 +1,7 @@
 import { nextRandom, type Rng } from '../rng';
 import { eraOf, isBritain, isPacific, isSouth, inNation, nationOf, type Nation, isGermany, isWorldMap } from './era';
 import { cottonTown } from './cotton';
+import { noteSales, type Sales } from './yearbook';
 import { cityNumber, milesFrom, railroadsAt, roadIn, type Network } from './network';
 import { isBeyond, onMapCities } from './edgeTowns';
 import { haulTaper, type Shipment } from './operations';
@@ -1670,6 +1671,27 @@ function settleContracts(state: RailGameState, delivered: Delivered[], use?: (ra
   }
 }
 
+/** Who took a works' goods this month, in tons and dollars that come to what it took in. The boats go to the same towns as the cars, where any cars go. */
+function buyersOf(p: WorksPlan, home: string, revenue: number): Sales {
+  const out: Sales = {};
+  const k = p.revenue ? revenue / p.revenue : 0;
+  const add = (who: string, tons: number, dollars: number) => {
+    const row = (out[who] ??= [0, 0]);
+    row[0] += tons;
+    row[1] += dollars * k;
+  };
+  let left = p.revenue;
+  const sell = (who: string, tons: number, dollars: number) => { left -= dollars; add(who, tons, dollars); };
+  for (const c of p.contracts) sell(`road:${c.railroad}`, c.tons, c.revenue);
+  for (const c of p.captive) sell(`works:${c.works}`, c.tons, c.revenue);
+  const away = p.byRail + p.byWater;
+  for (const m of p.markets) sell(m.to, away * m.share, away * m.share * m.price);
+  if (!p.markets.length && p.byWater > 0) sell('boats', p.byWater, p.byWater * p.price);
+  // The town and the wagons take the rest.
+  if (p.local > 0) add(home, p.local, left);
+  return out;
+}
+
 /** The month's work at each of your works: accounts kept, profits paid to you or to its company, strikes, accidents, bonds and contracts falling due. Mutates the state. */
 export function industryMonth(state: RailGameState, world: Pick<World, 'network'>, rng: Rng, news: RailNews[], use?: (railroad: string, kind: WorksKind) => number): void {
   const list = worksOf(state);
@@ -1754,6 +1776,7 @@ export function industryMonth(state: RailGameState, world: Pick<World, 'network'
     spendFor(state, w, -book.net);
     w.paid += book.net;
     w.books.push(book);
+    noteSales(state, w.id, buyersOf(p, w.city, book.revenue));
     if (w.books.length > BOOK_MONTHS) w.books.splice(0, w.books.length - BOOK_MONTHS);
 
     fitMonth(w, news);

@@ -10,6 +10,7 @@ import { regionOf } from './regionMarkets';
 import { lineWage, spending, wageAt, wageDraw, wageParts, wagesMonth, wageTarget, WAGE_RANGE } from './regionWages';
 import { parseSave, stringifySave } from './saveGame';
 import { taxable } from './taxRolls';
+import { breathe } from './testYield';
 import { roadWage } from './wageBook';
 
 const MAP = 'trunk-lines-1865';
@@ -136,7 +137,14 @@ describe('the states\' tax rolls', () => {
 
 describe('over the years', () => {
   let end: RailGameState;
-  beforeAll(() => { end = newRailGame(MAP, 11); for (let k = 0; k < 15 * 12; k++) end = endTurn({ ...end, finished: false, continued: true }); }, 120_000);
+  beforeAll(async () => {
+    end = newRailGame(MAP, 11);
+    for (let k = 0; k < 15 * 12; k++) {
+      end = endTurn({ ...end, finished: false, continued: true });
+      // Fifteen years in one go can hold the worker past the minute vitest waits for it.
+      if (k % 12 === 11) await breathe();
+    }
+  }, 120_000);
 
   it('wages stay in a sensible band and the rolls are kept year by year', () => {
     for (const h of Object.values(end.wages!.history)) for (const w of h) { expect(w).toBeGreaterThan(0.87); expect(w).toBeLessThan(1.15); }
