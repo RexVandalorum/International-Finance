@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { isBritain, isGermany } from '../../sim/rail/era';
+import { isBritain, isGermany, isJapan } from '../../sim/rail/era';
 import { creditFollowsEarnings, railroadHealth, tightness, tightWord } from '../../sim/rail/credit';
 import { callRate, marginDown, marginMaint } from '../../sim/rail/margin';
 import { formatPct } from '../format';
@@ -189,6 +189,12 @@ export function MarketDetail({ game, topic }: { game: RailGameState; topic: Mark
       <div className="market-detail">
         <p><strong>{open ? 'Barges running.' : 'Closed by ice.'}</strong> The Oder, the Vistula and the upper Elbe freeze from about December to March, and the Rhine only in the hardest winters.</p>
         <p className="small">While the rivers are shut the railroads have the coal and the grain to themselves, and charge for it. When the ice goes out the barges take the bulk traffic back at a fraction of the rate, and the lines along the rivers feel it.</p>
+      </div>
+    );
+    if (isJapan(game.scenarioId)) return (
+      <div className="market-detail">
+        <p><strong>Running all year.</strong> The harbors of the main island never freeze, and only a typhoon stops the coasting trade.</p>
+        <p className="small">Rice, coal, sake and salt go round the coast by junk and steamer at rates no railroad can meet. The lines live on people, silk and the towns the ships cannot reach.</p>
       </div>
     );
     return (

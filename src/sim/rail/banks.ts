@@ -34,6 +34,7 @@ const MANIA = 'railway-mania-1844';
 const INDIANA = 'indiana-1840';
 const NYC = 'ny-central-1853';
 const DE = 'germany-1844';
+const JP = 'japan-1881';
 
 export const BANKS: Bank[] = [
   {
@@ -175,6 +176,37 @@ export const BANKS: Bank[] = [
     blurb: 'The man who sells the war loans to every farmer in the North by advertisement. Costly to deal with, but it loves a line under construction.',
     rate: 0.005, cover: 1, commission: 0.05, term: 30, sinking: 0, construction: -0.01,
     from: ym(1861, 1),
+  },
+  // Tokyo and Osaka. Money costs nine or ten percent, and nobody has bought a railroad bond before the companies of the late eighties sell them.
+  {
+    scenario: JP, id: 'jp-fifteenth-bank', name: 'Fifteenth National Bank', city: 'Tokyo',
+    blurb: 'The nobility\'s own. It has more money than any bank in Japan and wants to hear that nothing can go wrong. It put its lords into the Nippon Railway and has slept well since.',
+    rate: 0.005, cover: 1.4, commission: 0.015, term: 20, sinking: 0.01, construction: false,
+  },
+  {
+    scenario: JP, id: 'jp-first', name: 'First National Bank', city: 'Tokyo',
+    blurb: 'Mr. Shibusawa reads every prospectus himself and asks what it will do for the country. Ordinary terms, and good advice whether you want it or not.',
+    rate: 0.01, cover: 1.1, commission: 0.02, term: 15, sinking: 0.01, construction: 0.005,
+  },
+  {
+    scenario: JP, id: 'jp-mitsui', name: 'Mitsui Bank', city: 'Tokyo',
+    blurb: 'Two centuries a draper\'s, then the shogun\'s banker, then the Emperor\'s. The cheapest money in Japan, for a road that hardly needs it.',
+    rate: 0.0025, cover: 1.55, commission: 0.02, term: 20, sinking: 0.005, construction: false,
+  },
+  {
+    scenario: JP, id: 'jp-third', name: 'Third National Bank', city: 'Tokyo',
+    blurb: 'Yasuda Zenjiro began by picking up small change and has never stopped. He lends on thin earnings, wants part of it back every year, and comes to look at the line on foot.',
+    rate: 0.0175, cover: 0.8, commission: 0.02, term: 10, sinking: 0.03, construction: 0.005,
+  },
+  {
+    scenario: JP, id: 'jp-130', name: 'Hundred and Thirtieth National Bank', city: 'Osaka',
+    blurb: 'Matsumoto Jutaro\'s bank, which lends to Matsumoto Jutaro\'s railroads, mills, breweries and gas works. Yours too, if you can catch him between meetings.',
+    rate: 0.02, cover: 0.7, commission: 0.03, term: 12, sinking: 0, construction: 0,
+  },
+  {
+    scenario: JP, id: 'jp-thirteenth', name: 'Thirteenth National Bank', city: 'Osaka',
+    blurb: 'The house of Konoike, which lent to half the lords of Japan and has not forgotten how that ended. Sound security, slowly considered.',
+    rate: 0.0075, cover: 1.3, commission: 0.015, term: 12, sinking: 0.02, construction: false,
   },
   // The Rhine, Frankfurt and Berlin. A good Prussian road borrows at four and a half on what it calls priority bonds.
   {

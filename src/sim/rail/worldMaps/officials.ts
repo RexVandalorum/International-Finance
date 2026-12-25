@@ -39,6 +39,8 @@ const POOLS = {
   mongol: { given: ['Prince Gungsang', 'Prince Tögüs', 'Prince Dorji', 'Prince Amarjin', 'Prince Bayan', 'Prince Khandu'], family: list('Norbu Temur Rabdan Wangchuk Bator') },
   korean: { given: list('Pom-chin Yong-ik Ha-yong Che-sun Wan-yong Chae-kuk'), family: list('Yi Kim Min Pak Cho Han'), familyFirst: true },
   japanese: { given: list('Kinji Shimpei Taro Kentaro Sakuzo Naojiro'), family: list('Hasegawa Nitta Iwai Sakuma Uchida Matsuki') },
+  // Men of Satsuma, Choshu, Hizen and Tosa, for the home islands.
+  japanAtHome: { given: list('Michitsune Tsunetomo Yasukazu Sadakiyo Hisamitsu Naomasa Kagenori Tokihira Nagayoshi Morikata Chikanori Takatoshi'), family: list('Kabayama Mishimura Funagoe Sekiguchi Kagawa Iwamura Tatebe Nomoto Orita Harada Kiyosu Nagayama Watanuki Adachi Minagawa Shirane'), familyFirst: true },
 } satisfies Record<string, NamePool>;
 
 type People = keyof typeof POOLS;
@@ -59,6 +61,7 @@ const WHOSE: Record<string, { most: People; states: Partial<Record<People, strin
   },
   'world-russia': { most: 'russian', states: { scandinavian: ['Finland'], baltic: ['Baltic Provinces'], german: ['Germany'], polish: ['Austria'] } },
   'world-india': { most: 'british', states: { bengali: ['Bengal'], indian: ['Kashmir', 'Rajputana', 'Central India', 'Hyderabad', 'Mysore'], sinhalese: ['Ceylon'] } },
+  'japan-1881': { most: 'japanAtHome', states: {} },
   'world-china': { most: 'chinese', states: { mongol: ['Mongolia'], korean: ['Korea'], japanese: ['Formosa'], french: ['Tonkin'] } },
 };
 

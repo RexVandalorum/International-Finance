@@ -1,3 +1,4 @@
+import { JAPANESE_WORKS } from './japaneseWords';
 import { populationNow } from './growth';
 import { PLAYER } from './control';
 import { inNation, onEra } from './era';
@@ -80,7 +81,7 @@ const GERMAN_WORKS: typeof BRITISH_WORKS = {
   housing: { label: 'Workers\' colony', blurb: 'Company cottages, each with a garden and a pig. The men stay on, work steadier, and are slower to strike.' },
 };
 onEra((id) => {
-  for (const k of Object.keys(WORKS) as WorkKind[]) Object.assign(WORKS[k], AMERICAN_WORKS[k], inNation(id, {}, BRITISH_WORKS, GERMAN_WORKS)[k] ?? {});
+  for (const k of Object.keys(WORKS) as WorkKind[]) Object.assign(WORKS[k], AMERICAN_WORKS[k], inNation(id, {}, BRITISH_WORKS, GERMAN_WORKS, JAPANESE_WORKS)[k] ?? {});
 });
 
 

@@ -1,6 +1,7 @@
 import { tradeEdge } from './backgrounds';
 import { CLOSE_HELD, buyCost, dealingCost, printTrade, RAIL_PULL, recordDeal, round8, sellProceeds, worldOf, type RailGameState, type RailNews, type Stock } from './railGame';
 import { chance, RAIL_WEEK_PULL } from './exchange';
+import { noteIncome } from './yearbook';
 import { companyWorth, monthIndex, planContext, planWorks, stakeWorth, worksDebt, worksValue, type PlanContext, type Works } from './industry';
 import { theirContext } from './capitalists';
 import { marginTerms, repayFromSale } from './margin';
@@ -403,6 +404,7 @@ export function payDividend(state: RailGameState, kind: FirmKind, f: Firm, sum: 
   f.treasury -= sum;
   f.paid += mine;
   state.cash += mine;
+  noteIncome(state, firmKey(kind, f.id), mine);
   if (f.baron && f.block) baronDividend(state, f.baron, each * f.block);
   const short = shortOfFirm(state, firmKey(kind, f.id));
   if (short) state.cash -= short.shares * each;

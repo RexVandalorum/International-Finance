@@ -1,3 +1,4 @@
+import { japaneseBills, japaneseMoves } from './japanesePolitics';
 import { GERMAN_BILLS, GERMAN_MOVES } from './germanPolitics';
 import type { Rng } from '../rng';
 import { PLAYER } from './control';
@@ -9,7 +10,7 @@ import { hired, reachIn } from './lobbyist';
 import { callIn, iousIn } from './favours';
 import { governorOf, theHouse } from './stateBills';
 import { senateFactor } from './office';
-import { isGateway, isBritain, isInterest, isPacific, isSouth, onEra, refill, inNation, nationOf, isGermany, isWorldMap } from './era';
+import { isGateway, isBritain, isInterest, isPacific, isSouth, onEra, refill, inNation, nationOf, isGermany, isWorldMap, isJapan } from './era';
 import { worldMap } from './worldMaps';
 import { newCountry } from './worldMaps/build';
 import { SOUTH_LAND_GRANT_STATES } from './south';
@@ -320,9 +321,9 @@ const WORLD_MOVES: typeof MOVES = {
 };
 
 onEra((id) => {
-  refill(BILLS, worldMap(id) ? worldBills(newCountry(worldMap(id)!)) : isInterest(id) ? INTEREST_BILLS : isBritain(id) ? BRITISH_BILLS : isGermany(id) ? GERMAN_BILLS : isPacific(id) ? WESTERN_BILLS : isSouth(id) ? SOUTHERN_BILLS : AMERICAN_BILLS);
+  refill(BILLS, isJapan(id) ? japaneseBills() : worldMap(id) ? worldBills(newCountry(worldMap(id)!)) : isInterest(id) ? INTEREST_BILLS : isBritain(id) ? BRITISH_BILLS : isGermany(id) ? GERMAN_BILLS : isPacific(id) ? WESTERN_BILLS : isSouth(id) ? SOUTHERN_BILLS : AMERICAN_BILLS);
   refill(WESTERN_STATES, worldMap(id) ? newCountry(worldMap(id)!) : isPacific(id) ? WEST_LAND_GRANT_STATES : isGateway(id) ? [...AMERICAN_WESTERN_STATES, 'Iowa'] : isSouth(id) ? SOUTH_LAND_GRANT_STATES : AMERICAN_WESTERN_STATES);
-  refill(MOVES, isWorldMap(id) ? WORLD_MOVES : inNation(id, AMERICAN_MOVES, BRITISH_MOVES, GERMAN_MOVES));
+  refill(MOVES, isWorldMap(id) ? WORLD_MOVES : inNation(id, AMERICAN_MOVES, BRITISH_MOVES, GERMAN_MOVES, japaneseMoves()));
 });
 
 export const SESSION_MONTHS = 8;
@@ -425,8 +426,8 @@ export function applyBillMove(state: RailGameState, body: string, b: BillTrack, 
       news.push({
         kind: 'politics',
         text: push >= 0
-          ? `${isGermany(state.scenarioId) ? 'You send in a memorandum' : 'You testify'} ${side > 0 ? 'for' : 'against'} ${what}. The ${isGermany(state.scenarioId) ? 'delegates read it' : 'committee listens'}.`
-          : `${isGermany(state.scenarioId) ? 'You send in a memorandum' : 'You testify'} ${side > 0 ? 'for' : 'against'} ${what}, and the members who read the papers vote the other way out of spite.`,
+          ? `${isGermany(state.scenarioId) ? 'You send in a memorandum' : isJapan(state.scenarioId) ? 'You send in a petition' : 'You testify'} ${side > 0 ? 'for' : 'against'} ${what}. The ${isGermany(state.scenarioId) ? 'delegates read it' : isJapan(state.scenarioId) ? 'ministers read it' : 'committee listens'}.`
+          : `${isGermany(state.scenarioId) ? 'You send in a memorandum' : isJapan(state.scenarioId) ? 'You send in a petition' : 'You testify'} ${side > 0 ? 'for' : 'against'} ${what}, and the members who read the papers vote the other way out of spite.`,
       });
       break;
     case 'senator':
@@ -449,7 +450,7 @@ export function applyBillMove(state: RailGameState, body: string, b: BillTrack, 
       news.push({ kind: 'politics', text: `Your paper takes up ${what} with leaders, letters from "A ${isGermany(state.scenarioId) ? 'Patriot' : 'Farmer'}" and "A Taxpayer", and a cartoon.` });
       break;
     case 'dirt':
-      news.push({ kind: 'politics', text: `Your detective calls on the committee chairman in ${body === CONGRESS ? inNation(state.scenarioId, 'Washington', 'Westminster', 'Berlin') : body} with copies of some letters. He finds he sees ${what} quite differently now.` });
+      news.push({ kind: 'politics', text: `Your detective calls on the committee chairman in ${body === CONGRESS ? inNation(state.scenarioId, 'Washington', 'Westminster', 'Berlin', 'Tokyo') : body} with copies of some letters. He finds he sees ${what} quite differently now.` });
       break;
     case 'gallery':
       news.push({ kind: 'politics', text: `Your guards and their friends fill the gallery for the debate on ${what}. The members speak with one eye on them.` });
@@ -470,8 +471,8 @@ export function applyBillMove(state: RailGameState, body: string, b: BillTrack, 
         : move === 'campaign'
           ? `A rival paper prints who paid for the leaders on ${what}. Members who were moved by them now vote the other way.`
           : body === CONGRESS
-            ? `${inNation(state.scenarioId, 'A House committee subpoenas the accounts.', 'A select committee calls for the accounts.', 'A dismissed clerk sends copies of the accounts to the ministers.')} Your money has been reaching members voting on ${what}. Members who took it now vote the other way to save their seats.`
-            : `A clerk ${isGermany(state.scenarioId) ? 'of the chamber' : `in the ${body} capitol`} talks. Your money has been reaching members voting on ${what}. Those who took it now vote the other way to save their seats.`;
+            ? `${inNation(state.scenarioId, 'A House committee subpoenas the accounts.', 'A select committee calls for the accounts.', 'A dismissed clerk sends copies of the accounts to the ministers.', 'A dismissed clerk sends copies of the accounts to the newspapers.')} Your money has been reaching members voting on ${what}. Members who took it now vote the other way to save their seats.`
+            : `A clerk ${isGermany(state.scenarioId) ? 'of the chamber' : isJapan(state.scenarioId) ? 'in the governor\'s office' : `in the ${body} capitol`} talks. Your money has been reaching members voting on ${what}. Those who took it now vote the other way to save their seats.`;
     news.push({ ...(body === CONGRESS && (move === 'senator' || move === 'dinners') ? { pop: 'inquiry' as const, reasons: [move === 'senator' ? 'A member on retainer' : 'Dinners for the committee', `Money to members voting on ${what}`] } : {}), kind: 'scandal', text });
     offence(state, rng, news, {
       states: body === CONGRESS ? [] : [body],
@@ -495,7 +496,7 @@ export function federalMove(state: RailGameState, billId: BillId, move: FederalM
 export const SUNSET_MONTHS = 24;
 
 /** A bill's title inside a sentence, with its proper names kept. */
-const billInText = (id: BillId) => BILLS[id].title.toLowerCase().replace(/\benglish\b/, 'English').replace(/\bbaltic\b/, 'Baltic');
+const billInText = (id: BillId) => BILLS[id].title.toLowerCase().replace(/\benglish\b/, 'English').replace(/\bbaltic\b/, 'Baltic').replace(/\bhokkaido\b/, 'Hokkaido');
 
 /** Bills come up, their friends and enemies push, and the sessions end in votes. Mutates the state. */
 export function federalMonth(state: RailGameState, rng: Rng, news: RailNews[]): void {

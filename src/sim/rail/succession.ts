@@ -1,4 +1,4 @@
-import { nationOf } from './era';
+import { nationOf, eraOf, isJapan } from './era';
 import { coin } from './money';
 import { DAUGHTERS, SONS } from './personal';
 import { pickCatalogFace, portraitAgeAt, PORTRAIT_CATALOG, ANCESTRIES, type Ancestry } from './portraitCatalog';
@@ -77,10 +77,14 @@ export function deathOdds(age: number): number {
 /** A key for a child: names repeat in families, so the year too. */
 export const childKey = (c: Child): string => `${c.name}|${c.born}`;
 
-/** The family surname: the last word of your name. */
+/** In Japan the family name comes first. */
+const inJapan = () => isJapan(eraOf());
+const fullName = (given: string, surname: string) => (inJapan() ? `${surname} ${given}` : `${given} ${surname}`).trim();
+
+/** The family surname: the last word of your name, or in Japan the first. */
 export function surnameOf(state: RailGameState): string {
   const words = (state.player?.name ?? '').trim().split(/\s+/).filter((w) => !/^(Jr\.?|Sr\.?|II|III|IV)$/.test(w));
-  return words.at(-1) ?? '';
+  return (inJapan() ? words[0] : words.at(-1)) ?? '';
 }
 
 /** Who inherits: the child you named, or the eldest son, then the eldest daughter. */
@@ -98,6 +102,8 @@ const DUTIES: Record<string, [number, number][]> = {
   us: [[1830, 0], [1898, 0.03], [1902, 0], [1916, 0.06], [1917, 0.15], [1926, 0.12], [1932, 0.3], [1934, 0.4], [1935, 0.5], [1941, 0.55]],
   gb: [[1830, 0.02], [1894, 0.06], [1909, 0.1], [1914, 0.15], [1919, 0.3], [1930, 0.4], [1939, 0.5]],
   // The law of 1906 spared children; the Republic's of 1919 did not.
+  // From 1905, to pay for the war with Russia, and light on a son who keeps up the house.
+  jp: [[1830, 0], [1905, 0.02], [1926, 0.05], [1938, 0.1], [1942, 0.15]],
   de: [[1830, 0], [1919, 0.1], [1925, 0.08], [1934, 0.1]],
 };
 
@@ -178,7 +184,7 @@ export function die(state: RailGameState, news: RailNews[], cause: 'age' | 'shot
   const daughter = isDaughter(heir) && !heir.adopted;
   const first = daughter ? SONS[Math.floor(hash(`${state.seed}|son-in-law|${state.year}`) * SONS.length)] ?? 'John' : heir.name;
   const born = daughter ? heir.born - 3 : heir.born;
-  const name = `${first} ${surname}`.trim();
+  const name = fullName(first, surname);
   const kept = old.traits[0];
   const pool = TRAIT_IDS.filter((t) => t !== kept);
   const fresh = pool[Math.floor(hash(`${state.seed}|heir-trait|${state.year}|${name}`) * pool.length)]!;
@@ -193,7 +199,7 @@ export function die(state: RailGameState, news: RailNews[], cause: 'age' | 'shot
   p.children = [];
   delete p.heir;
   delete p.refused;
-  if (daughter) p.spouse = { name: `${heir.name} ${surname}`.trim(), match: 'love' };
+  if (daughter) p.spouse = { name: fullName(heir.name, surname), match: 'love' };
   else delete p.spouse;
   p.standing = Math.round(p.standing * 0.85 * 10) / 10;
   state.notoriety = Math.round(state.notoriety * 0.4 * 10) / 10;

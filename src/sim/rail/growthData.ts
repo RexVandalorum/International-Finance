@@ -1,3 +1,4 @@
+import { japan } from './worldMaps/japan';
 import { NEIGHBOUR_CENSUS } from './scenarios/indianaNeighbours';
 import { NYC_MORE_CENSUS } from './scenarios/nyCentralTowns';
 import { GATEWAY_CENSUS } from './scenarios/gatewayTowns';
@@ -512,6 +513,15 @@ export const LANDING_PLACE: Record<string, Record<string, string>> = {
   'pacific-race-1864': { chicago: 'the emigrant trains at Chicago', 'st-louis': 'the St. Louis levee', milwaukee: 'the Milwaukee docks', 'san-francisco': 'the Pacific Mail wharf' },
 };
 for (const m of WORLD_MAPS) CENSUS[m.id] = Object.fromEntries(m.cities.map(([id, , , , , people]) => [`${m.prefix}-${id}`, people]));
+
+// Japan by its own counts, which begin with the prefectures' returns of 1880.
+CENSUS_YEARS[japan.id] = japan.censusYears!;
+CENSUS[japan.id] = Object.fromEntries(japan.cities.map(([id, , , , , people]) => [`${japan.prefix}-${id}`, people]));
+// Country people who left home for good, in thousands: those the deflation sold up, and then those the mills sent for. Round figures from the growth of the towns.
+ARRIVALS[japan.id] = { 1880: 200, 1881: 200, 1882: 190, 1883: 200, 1884: 220, 1885: 230, 1886: 230, 1887: 250, 1888: 270, 1889: 270, 1890: 230, 1891: 240, 1892: 260 };
+SETTLERS[japan.id] = { 1880: 1.0, 1881: 0.95, 1882: 0.9, 1883: 0.85, 1884: 0.85, 1885: 0.9, 1886: 1.0, 1887: 1.15, 1888: 1.25, 1889: 1.2, 1890: 0.95, 1891: 1.0, 1892: 1.1 };
+LANDINGS[japan.id] = { 'jp-tokyo': 0.35, 'jp-osaka': 0.18, 'jp-yokohama': 0.07, 'jp-kobe': 0.07, 'jp-hakodate': 0.03, 'jp-otaru': 0.02 };
+LANDING_PLACE[japan.id] = { 'jp-tokyo': 'Tokyo', 'jp-osaka': 'Osaka' };
 
 // The Railway Interest goes on from the Mania's tables to the census of 1911.
 CENSUS_YEARS['railway-interest-1848'] = BRITISH_CENSUS_YEARS;

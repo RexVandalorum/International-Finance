@@ -1,3 +1,4 @@
+import { familyName } from '../../sim/rail/era';
 import { BID_KEEP, bidCost, bidOdds, bidProblem, BOSS_TRAITS, BOSSES, bossPrice, isMine, retainProblem } from '../../sim/rail/bosses';
 import { worldOf, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { formatDollars } from '../format';
@@ -21,7 +22,7 @@ export function BossRow({ game, act, id }: { game: RailGameState; act: (a: RailA
           onClick={() => act({ type: 'bossBid', id, tier: 'better' })}>Buy back</button>
       )}
       {sold
-        ? <span className="tag sold" data-tip={`Works against you for ${sold.months} more months`}>{rival ? rival.name.split(' ').pop() : 'a rival'}'s</span>
+        ? <span className="tag sold" data-tip={`Works against you for ${sold.months} more months`}>{rival ? familyName(rival.name) : 'a rival'}'s</span>
         : mine
           ? <button className="bill-move" onClick={() => act({ type: 'boss', id, retain: false })}>Let go</button>
           : <button className="bill-move" disabled={!!why} data-tip={why ?? 'Warms his house, pushes its bills your way, helps your men in close races'} onClick={() => act({ type: 'boss', id, retain: true })}>Retain</button>}

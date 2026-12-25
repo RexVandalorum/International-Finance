@@ -1,6 +1,6 @@
 import { priced } from './prices';
 import { attorneyOf, detectiveSuits } from './agents';
-import { isBritain, inNation, isGermany } from './era';
+import { isBritain, inNation, isGermany, isJapan } from './era';
 import { counselFactor } from './executives';
 import { instrument } from './exchange';
 import { coin } from './money';
@@ -58,7 +58,7 @@ export function openClaims(state: Pick<RailGameState, 'claims'>): Claim[] {
 
 /** What bringing suit costs: a twentieth of the claim, at least a little. */
 export function suitFee(state: RailGameState, c: Claim): number {
-  const least = isBritain(state.scenarioId) ? 400 : 2_000;
+  const least = isBritain(state.scenarioId) ? 400 : isJapan(state.scenarioId) ? 1_000 : 2_000;
   return Math.round(Math.max(priced(state, least), c.amount * 0.05) * (attorneyOf(state) ? 1 : 1.5));
 }
 
@@ -227,7 +227,7 @@ export function claimsMonth(state: RailGameState, news: RailNews[]): void {
 /** The name a claim's debtor goes by. */
 export function claimName(state: RailGameState, kind: ClaimKind, id: string): string {
   if (kind === 'road') return `the ${worldOf(state).network.railroads.get(id)?.short ?? id}`;
-  if (kind === 'government') return id === CONGRESS ? inNation(state.scenarioId, 'the United States', 'the Exchequer', 'the Prussian Treasury') : isGermany(state.scenarioId) ? `the government of ${id}` : `the state of ${id}`;
+  if (kind === 'government') return id === CONGRESS ? inNation(state.scenarioId, 'the United States', 'the Exchequer', 'the Prussian Treasury', 'the Finance Ministry') : isGermany(state.scenarioId) || isJapan(state.scenarioId) ? `the government of ${id}` : `the state of ${id}`;
   if (kind === 'company') return instrument(id)?.name ?? id;
   return state.speculators?.find((x) => String(x.id) === id)?.name ?? 'the promoter';
 }

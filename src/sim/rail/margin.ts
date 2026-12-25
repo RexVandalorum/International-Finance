@@ -68,7 +68,7 @@ export function marginEquity(state: RailGameState): number {
 
 export function callRate(state: RailGameState): number {
   // Money was cheaper in London in the forties than in New York after the war.
-  return state.creditCrunch > 0 ? CRUNCH_RATE : inNation(state.scenarioId, CALL_RATE, 0.035, 0.045) + strainPremium(state);
+  return state.creditCrunch > 0 ? CRUNCH_RATE : inNation(state.scenarioId, CALL_RATE, 0.035, 0.045, 0.1) + strainPremium(state);
 }
 
 /** Cash and loan for a margin purchase of this many shares at this cost, or a reason it can't be done. */

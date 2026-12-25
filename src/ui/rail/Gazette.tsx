@@ -55,11 +55,11 @@ function SideFilter({ side, setSide }: { side: 'all' | Side; setSide: (s: 'all' 
 
 /** The papers on the stand: each prints only its own kinds of news. */
 export type Paper = 'digest' | 'economic' | 'capitol' | 'muck';
-const PAPERS: { id: Paper; name: string; mania: string; german: string; tip: string }[] = [
-  { id: 'digest', name: 'The Digest', mania: 'The Digest', german: 'The Digest', tip: 'Everything, as it comes over the wire' },
-  { id: 'economic', name: 'The Economic Times', mania: 'The Economist', german: 'The Berlin Exchange Gazette', tip: 'Trade, money, dividends, pools, the harvest and the market' },
-  { id: 'capitol', name: 'The Capitol News', mania: 'The Parliamentary Gazette', german: 'The Cologne Gazette', tip: 'Politics, charters, laws and what the lobbyists are about' },
-  { id: 'muck', name: 'The Muck Sheet', mania: 'The Scandal Sheet', german: 'Kladderadatsch', tip: 'Scandals, whispers of wrongdoing, suits and warrants' },
+const PAPERS: { id: Paper; name: string; mania: string; german: string; japanese: string; tip: string }[] = [
+  { id: 'digest', name: 'The Digest', mania: 'The Digest', german: 'The Digest', japanese: 'The Digest', tip: 'Everything, as it comes over the wire' },
+  { id: 'economic', name: 'The Economic Times', mania: 'The Economist', german: 'The Berlin Exchange Gazette', japanese: 'The Commercial Prices Current', tip: 'Trade, money, dividends, pools, the harvest and the market' },
+  { id: 'capitol', name: 'The Capitol News', mania: 'The Parliamentary Gazette', german: 'The Cologne Gazette', japanese: 'The Tokyo Daily News', tip: 'Politics, charters, laws and what the lobbyists are about' },
+  { id: 'muck', name: 'The Muck Sheet', mania: 'The Scandal Sheet', german: 'Kladderadatsch', japanese: 'Marumaru Chimbun', tip: 'Scandals, whispers of wrongdoing, suits and warrants' },
 ];
 const ECONOMIC: Kind[] = ['market', 'finance', 'dividend', 'pool', 'season', 'event'];
 const CAPITOL_WORDS = /charter|legislat|lobby|bill\b|congress|parliament|\blaws?\b|senat|governor|concession|minist|chamber|customs union|diet\b|election|committee/i;
@@ -256,7 +256,7 @@ function BaronsPage({ game, network, onSelect }: { game: RailGameState; network:
       {coming.length > 0 && <p className="quiet small">Not yet on the Street are {coming.map((b) => `${b.name} (${b.arrives})`).join(', ')}.</p>}
       {goals.length > 0 && (
         <>
-          <h3 data-tip={inNation(game.scenarioId, 'Besides your fortune, two ways to win the Gateway to Chicago, and they pull opposite ways. Build a trunk line of your own, or sell the link everyone needs at the top of the bidding.', '', 'Besides your fortune, three ways to win, and they pull apart. Build a road across the kingdom, sell to the state at the top, or beat it.')}>Goals</h3>
+          <h3 data-tip={inNation(game.scenarioId, 'Besides your fortune, two ways to win the Gateway to Chicago, and they pull opposite ways. Build a trunk line of your own, or sell the link everyone needs at the top of the bidding.', '', 'Besides your fortune, three ways to win, and they pull apart. Build a road across the kingdom, sell to the state at the top, or beat it.', '')}>Goals</h3>
           <dl className="exploits">
             {goals.map((g) => <div key={g.label} data-tip={g.tip}><dt>{g.label}</dt><dd>{g.value}</dd></div>)}
           </dl>
@@ -332,12 +332,12 @@ function NewsLog({ game, network, day, prefs, setPrefs, onSelect }: { game: Rail
       <nav className="paper-stand" aria-label="Papers">
         {PAPERS.map((p) => (
           <button key={p.id} type="button" aria-pressed={paper === p.id} className={paper === p.id ? 'active' : ''} data-tip={p.tip} onClick={() => setPaper(p.id)}>
-            {inNation(game.scenarioId, p.name, p.mania, p.german)}
+            {inNation(game.scenarioId, p.name, p.mania, p.german, p.japanese)}
           </button>
         ))}
       </nav>
       <div className="panel-head">
-        <h2>{inNation(game.scenarioId, thePaper.name, thePaper.mania, thePaper.german)}<Help topic="gazette" /></h2>
+        <h2>{inNation(game.scenarioId, thePaper.name, thePaper.mania, thePaper.german, thePaper.japanese)}<Help topic="gazette" /></h2>
         <SideFilter side={side} setSide={setSide} />
       </div>
       {hidden && <p className="quiet small">Some kinds of news are left out. Change that under Options.</p>}
@@ -396,7 +396,7 @@ export function PeriodGazette({ game, network, months, prefs, onSelect }: {
       <nav className="paper-stand" aria-label="Papers">
         {PAPERS.map((p) => (
           <button key={p.id} type="button" aria-pressed={paper === p.id} className={paper === p.id ? 'active' : ''} data-tip={p.tip} onClick={() => setPaper(p.id)}>
-            {inNation(game.scenarioId, p.name, p.mania, p.german)}
+            {inNation(game.scenarioId, p.name, p.mania, p.german, p.japanese)}
           </button>
         ))}
       </nav>

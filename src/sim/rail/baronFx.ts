@@ -44,6 +44,9 @@ export const BACKGROUND_FX: Partial<Record<BackgroundId, Fx>> = {
   berlinBanker: { loanRate: -0.01, loanLimit: 1.5, flags: ['earlyWord'] },
   financier: { loanRate: -0.01, loanLimit: 1.5, bond: -0.0025, loyalty: -0.03, lobby: 0.85 },
   promoter: { lobby: 1.2, loyalty: 0.03, loanLimit: 0.67, loanRate: 0.01 },
+  daimyo: { loanLimit: 1.3, loanRate: -0.01, household: 1.5, lobby: 1.15 },
+  edoMerchant: { bond: -0.005, loanLimit: 1.3, lobby: 0.8 },
+  cottonMan: { loyalty: 0.03, premium: 1.5, loanRate: 0.005, lobby: 0.9 },
   junker: { lobby: 1.25, loanLimit: 0.5, loanRate: 0.01 },
 };
 

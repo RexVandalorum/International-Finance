@@ -1,3 +1,4 @@
+import { aidProblem, askAid } from '../japan';
 import { answerInquiry, inquiryProblem } from '../boom';
 import { answerSale, saleProblem } from '../theSale';
 import { abroadProblem, answerConcession, concessionProblem, tradeAbroad } from '../abroad';
@@ -160,6 +161,12 @@ export function roadsStep(state: RailGameState, action: RailAction): RailGameSta
       const cost = Math.round((upgradeQuote(state, action.railroad, action.from, action.to, action.kind) * termsFactor(terms)) / 1000) * 1000;
       const spec: BuildSpec = { ...DEFAULT_SPEC, double: action.kind === 'double', contractor: terms.contractor, ...(terms.markup ? { markup: terms.markup } : {}), ...(terms.mix ? { mix: terms.mix } : {}) };
       next.projects.push({ id: `p${next.nextId++}`, railroad: action.railroad, owner: PLAYER, from: seg.from, to: seg.to, miles: seg.miles, cost, spent: 0, stage: 'building', monthsLeft: 0, spec, upgrade: action.kind });
+      return next;
+    }
+    case 'askAid': {
+      if (aidProblem(state, action.railroad)) return state;
+      const next = structuredClone(state);
+      askAid(next, action.railroad, next.news);
       return next;
     }
     case 'askCrown': {

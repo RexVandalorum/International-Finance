@@ -1,10 +1,12 @@
+import { foundingCostAt, foundWorks } from './industry';
+import { INSTRUMENTS, ofScenario, exchangeOf } from './exchange';
 import { hash } from './executives';
 import { sellAssets } from './legal';
 import type { RailGameState, RailNews } from './railGame';
 import { coin } from './money';
-import { eraOf, inNation, isGermany, isBritain, isInterest, isSouth, nationOf, onEra, refill } from './era';
+import { eraOf, inNation, isGermany, isBritain, isInterest, isSouth, nationOf, onEra, refill, isJapan } from './era';
 import { landIndex, lotRoom } from './townLots';
-import { worldOf } from './railGame';
+import { worldOf, PAR } from './railGame';
 import { fortuneScale, roundFortune } from './fortune';
 import { BACKGROUND_FX, baronFlag, baronFx } from './baronFx';
 import { PLAYER } from './control';
@@ -17,7 +19,7 @@ import { charterBodies } from './shellFounding';
 // own people to answer to. Other men's capital must earn its return every
 // quarter and can be called home.
 
-export type BackgroundId = 'heir' | 'consortium' | 'foreign' | 'profiteer' | 'contractor' | 'inventor' | 'clerk' | 'broker' | 'speculator' | 'planter' | 'northerner' | 'rhinelander' | 'berlinBanker' | 'junker' | 'financier' | 'promoter';
+export type BackgroundId = 'heir' | 'consortium' | 'foreign' | 'profiteer' | 'contractor' | 'inventor' | 'clerk' | 'broker' | 'speculator' | 'planter' | 'northerner' | 'rhinelander' | 'berlinBanker' | 'junker' | 'financier' | 'promoter' | 'daimyo' | 'edoMerchant' | 'cottonMan';
 
 export interface Background {
   id: BackgroundId;
@@ -36,7 +38,33 @@ export interface Background {
   cast: string;
 }
 
+// The three starts of Japan, in the Tokyo and Osaka of 1881.
+const JAPANESE_STARTS = {
+  daimyo: {
+    id: 'daimyo', label: 'Former Lord', cash: 40_000,
+    money: '¥40,000 in hand, and government bonds with a face of ¥400,000, which are what your province was turned into.',
+    edge: 'You were a daimyo. You start with standing in society, the governors have not forgotten it, and the Peers\' Bank lends you a third more on your note, a point cheaper.',
+    catch: 'Your fortune pays seven percent and cannot be spent. The bonds sell at two thirds of their face, and a lord\'s house costs half as much again to keep.',
+    cast: 'A chief steward who has kept the books for three generations, three hundred former retainers who need work, and Prince Iwakura, who has ideas about your bonds.',
+  },
+  edoMerchant: {
+    id: 'edoMerchant', label: 'Nihonbashi Merchant', cash: 260_000,
+    money: '¥260,000, from two centuries of cloth, exchange and lending in Nihonbashi.',
+    edge: 'You have a house bank and a name that is older than the government. Your roads borrow half a point cheaper, and bankers lend you a third more.',
+    catch: 'You paid the shogun\'s bills once, and the men of Satsuma and Choshu remember it. Your lobbyist moves a fifth fewer votes.',
+    cast: 'A head clerk who joined the house at eleven, a mother who counts the lamps, and a family rule book that says nothing about railroads.',
+  },
+  cottonMan: {
+    id: 'cottonMan', label: 'Osaka Cotton Man', cash: 160_000,
+    money: '¥160,000, and a cotton mill of your own at work in Osaka.',
+    edge: 'The mill pays from the first month, and it is a customer for any line that reaches it. The Osaka houses take your shares on your word, and your own shareholders stand by you.',
+    catch: 'Tokyo thinks an Osaka man a shopkeeper. Bankers want half a point more on your note, and your lobbyist moves a tenth fewer votes.',
+    cast: 'An engineer just back from Manchester, a partner in the yarn trade, and forty girls from the country who have never seen a machine.',
+  },
+} satisfies Partial<Record<BackgroundId, Background>>;
+
 export const BACKGROUNDS: Record<BackgroundId, Background> = {
+  ...JAPANESE_STARTS,
   heir: {
     id: 'heir', label: 'Old Money Heir', cash: 1_500_000,
     money: '$1,500,000 of your own, and $4,000 a month from the family trust.',
@@ -276,15 +304,52 @@ const GERMAN_BACKGROUNDS = {
   },
 } as Partial<Record<BackgroundId, Background>>;
 const GERMAN_IDS: BackgroundId[] = ['rhinelander', 'berlinBanker', 'junker', 'contractor', 'inventor', 'clerk', 'speculator'];
+
+// The trades that any country has, in the Tokyo of 1881.
+const JAPANESE_BACKGROUNDS = {
+  ...JAPANESE_STARTS,
+  contractor: {
+    id: 'contractor', label: 'Railroad Contractor', cash: 90_000,
+    money: '¥90,000, made with pick and basket on the government\'s line over the hill to Otsu.',
+    edge: 'Your old gangs and quarrymen build for you. New track and line upgrades cost 10% less.',
+    catch: 'The padded estimates are remembered. You start a little talked about, and shareholders watch you at the general meetings.',
+    cast: 'Your old gang boss, a brick maker who gives you credit, and an engineer of the Railway Bureau who measured your embankment twice.',
+  },
+  inventor: {
+    id: 'inventor', label: 'Inventor', cash: 50_000,
+    money: '¥50,000 from makers who use your spinning frame, and ¥1,500 a month in royalties.',
+    edge: 'Royalties on your machine. ¥1,500 a month, every month, until the term runs out after seventeen years.',
+    catch: 'Bankers lend on property, not on ideas. Half as much on your note.',
+    cast: 'A priest who taught you to spin, the workshop that makes your machine, and forty workshops that copy it.',
+  },
+  clerk: {
+    id: 'clerk', label: 'Self-Made Clerk', cash: 45_000,
+    money: '¥45,000. Your savings, and ¥15,000 of it lent by your old master, who will not call it.',
+    edge: 'You know where a railroad wastes money. Running costs on your roads 3% lower, and your own household costs half.',
+    catch: 'No banker knows your name. None will lend on your note until you are worth ¥150,000.',
+    cast: 'Your old master, a banker who likes you, and a rival clerk who does not.',
+  },
+  speculator: {
+    id: 'speculator', label: 'Speculator', cash: 160_000,
+    money: '¥160,000, won in silver and rice while the paper yen was falling.',
+    edge: 'You trade at the inside price. Every purchase and sale of shares goes half a point better for you.',
+    catch: 'Bankers lend to a plunger reluctantly. Less on your note, and two points more costly.',
+    cast: 'Your broker in Kabutocho, and the men you took the money from.',
+  },
+} as Partial<Record<BackgroundId, Background>>;
+const JAPANESE_IDS: BackgroundId[] = ['daimyo', 'edoMerchant', 'cottonMan', 'contractor', 'inventor', 'clerk', 'speculator'];
+/** The face of the bonds a lord was given for his province, and the instrument they are. */
+export const DAIMYO_BONDS = 400_000;
+const DAIMYO_BOND = 'jp-pension-7';
 const AMERICAN_BACKGROUNDS = Object.fromEntries(Object.entries(BACKGROUNDS).map(([k, v]) => [k, { ...v }])) as Record<BackgroundId, Background>;
 onEra((id) => {
-  refill(BACKGROUNDS, inNation(id, AMERICAN_BACKGROUNDS, isInterest(id) ? { ...BRITISH_BACKGROUNDS, ...INTEREST_BACKGROUNDS } : BRITISH_BACKGROUNDS, { ...AMERICAN_BACKGROUNDS, ...GERMAN_BACKGROUNDS }));
-  refill(BACKGROUND_IDS, isGermany(id) ? GERMAN_IDS : isInterest(id) ? INTEREST_IDS : isSouth(id) ? [...COMMON_IDS, 'planter', 'northerner'] : COMMON_IDS);
-  TRUST_INCOME = inNation(id, 4_000, 1_000, 1_000);
-  CLERK_DEBT = inNation(id, 50_000, 12_000, 12_000);
-  CLERK_CREDIT = inNation(id, 500_000, 125_000, 125_000);
-  ROYALTY = inNation(id, 5_000, 1_200, 1_200);
-  PATENT_YEARS = inNation(id, 17, 14, 15);
+  refill(BACKGROUNDS, inNation(id, AMERICAN_BACKGROUNDS, isInterest(id) ? { ...BRITISH_BACKGROUNDS, ...INTEREST_BACKGROUNDS } : BRITISH_BACKGROUNDS, { ...AMERICAN_BACKGROUNDS, ...GERMAN_BACKGROUNDS }, { ...AMERICAN_BACKGROUNDS, ...JAPANESE_BACKGROUNDS }));
+  refill(BACKGROUND_IDS, isGermany(id) ? GERMAN_IDS : isJapan(id) ? JAPANESE_IDS : isInterest(id) ? INTEREST_IDS : isSouth(id) ? [...COMMON_IDS, 'planter', 'northerner'] : COMMON_IDS);
+  TRUST_INCOME = inNation(id, 4_000, 1_000, 1_000, 1_500);
+  CLERK_DEBT = inNation(id, 50_000, 12_000, 12_000, 15_000);
+  CLERK_CREDIT = inNation(id, 500_000, 125_000, 125_000, 150_000);
+  ROYALTY = inNation(id, 5_000, 1_200, 1_200, 1_500);
+  PATENT_YEARS = inNation(id, 17, 14, 15, 17);
 });
 
 /** Capital that is not yours, and how the men it belongs to feel about you. */
@@ -317,13 +382,13 @@ export const PROFITEER_START = 20;
 export const MISSED_LIMIT = 2;
 
 /** The year the backgrounds are written for: 1865 in America, 1844 in Germany and the Mania, 1848 after it. */
-const baseYear = () => (isInterest(eraOf()) ? 1848 : inNation(eraOf(), 1865, 1844, 1844));
+const baseYear = () => (isInterest(eraOf()) ? 1848 : inNation(eraOf(), 1865, 1844, 1844, 1881));
 
 /** How a fortune of the backgrounds' own year compares with one of this year. */
 export const backgroundScale = (year: number) => fortuneScale(baseYear(), year);
 
 /** Every sum of money in a sentence, scaled and put in round figures. */
-const rescale = (text: string, k: number) => (k === 1 ? text : text.replace(/([$£ℳ])([\d,]+)/g, (_, c: string, n: string) => `${c}${roundFortune(Number(n.replace(/,/g, '')) * k).toLocaleString('en-US')}`));
+const rescale = (text: string, k: number) => (k === 1 ? text : text.replace(/([$£ℳ¥])([\d,]+)/g, (_, c: string, n: string) => `${c}${roundFortune(Number(n.replace(/,/g, '')) * k).toLocaleString('en-US')}`));
 
 /** The war a contractor made his money in, and the bonds a speculator won on, in an American year. */
 function americanEra(b: Background, year: number): Background {
@@ -439,13 +504,38 @@ export function applyBackground(state: RailGameState, id: BackgroundId, year?: n
     const surname = state.player!.name.trim().split(/\s+/).at(-1)!;
     state.shell = { name: `${surname} and Company`, founded: year ?? state.year, profits: 0, skimmed: {}, exposure: 0, congress: false, charter: charterBodies(state)[0], treasury: chest, capital: chest };
   }
-  if ((id === 'junker' || id === 'promoter') && p) {
+  if ((id === 'junker' || id === 'promoter' || id === 'daimyo') && p) {
     p.base = 20;
     p.standing = 20;
   }
+  if (id === 'daimyo') grantBonds(state, roundFortune(DAIMYO_BONDS * (state.backgroundScale ?? 1)));
+  if (id === 'cottonMan') grantMill(state);
   if (id === 'junker') grantPlanterLand(state, roundFortune(JUNKER_LAND * (state.backgroundScale ?? 1)));
   if (id === 'promoter') grantPlanterLand(state, roundFortune(PROMOTER_LAND * (state.backgroundScale ?? 1)));
   if (id === 'planter') grantPlanterLand(state, roundFortune(PLANTER_LAND * (state.backgroundScale ?? 1)));
+}
+
+/** The lord's bonds, at what they fetch on the day. Mutates the state. */
+function grantBonds(state: RailGameState, face: number): void {
+  const i = INSTRUMENTS.find((k) => k.id === DAIMYO_BOND)!;
+  if (!ofScenario(state, i)) return;
+  const x = (state.exchange = structuredClone(exchangeOf(state)));
+  const lots = Math.round(face / (PAR * i.lot));
+  x.held = { ...x.held, [i.id]: lots };
+  x.cost = { ...x.cost, [i.id]: lots * i.lot * x.prices[i.id]! };
+}
+
+/** The cotton man's mill, already at work, in his own town. Mutates the state. */
+function grantMill(state: RailGameState): void {
+  const { network } = worldOf(state);
+  const home = state.personal?.home;
+  const city = home && network.cities.has(home) ? home : 'jp-osaka';
+  if (!network.cities.has(city)) return;
+  const cash = state.cash;
+  state.cash += foundingCostAt(state, network, 'textile', city) * 2;
+  const n = state.industries?.length ?? 0;
+  if (foundWorks(state, network, 'textile', city, `${network.cities.get(city)!.name} Cotton Mill`)) state.industries![n]!.building = 0;
+  state.cash = cash;
 }
 
 /** The planter's or the squire's land: half in his home town, the rest in the two towns nearest it. Mutates the state. */
@@ -484,7 +574,7 @@ export function buyOut(state: RailGameState, news: RailNews[]): void {
   const who = backgroundOf(state)?.backers ?? 'your backers';
   state.cash -= b.capital;
   delete state.backers;
-  news.push({ kind: 'personal', text: `You pay ${who} ${money(b.capital)}, every ${inNation(state.scenarioId, 'dollar', 'penny', 'mark')} of the capital, and answer to no one now.` });
+  news.push({ kind: 'personal', text: `You pay ${who} ${money(b.capital)}, every ${inNation(state.scenarioId, 'dollar', 'penny', 'mark', 'yen')} of the capital, and answer to no one now.` });
 }
 
 /** The backers take their money home, selling you up if they must. Mutates the state. */

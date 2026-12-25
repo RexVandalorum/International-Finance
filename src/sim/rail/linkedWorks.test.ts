@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FREIGHTS } from './traffic';
-import { laneOf, LANE_MONTHS } from './carriage';
+import { laneOf } from './carriage';
 import { endTurn } from './month';
 import { newRailGame, upgradeQuote, worldOf, type RailGameState } from './railGame';
 import { PLAYER } from './control';
@@ -8,6 +8,7 @@ import { estimateYear, planContext, planWorks, type Works } from './industry';
 import { railIndex, renewalPrice, trackPrice } from './railPrice';
 import { buildPrice } from './prices';
 import { countryIndex, marketsNow, regionNotes } from './regionMarkets';
+import { packBook } from './packFigures';
 import { parseSave, stringifySave } from './saveGame';
 
 const months = (s: RailGameState, n: number) => { for (let i = 0; i < n; i++) s = endTurn(s); return s; };
@@ -116,14 +117,14 @@ describe('the statistician\'s figures', () => {
     for (const f of FREIGHTS) expect(Math.abs((by[f] ?? 0) - (last.revenue[f] ?? 0))).toBeLessThan(100);
   });
 
-  it('hold a year and a month, and a line for each year closed', () => {
-    expect(book.months).toHaveLength(LANE_MONTHS);
-    for (const l of Object.values(book.lanes)) { expect(l.v).toHaveLength(LANE_MONTHS); expect(l.r).toHaveLength(LANE_MONTHS); }
+  it('hold every month played, and a line for each year closed', () => {
+    expect(book.months).toHaveLength(15);
+    for (const l of Object.values(book.lanes)) for (const row of [l.v, l.r, l.c!]) expect(row).toHaveLength(15);
     expect(book.years.map((y) => y.year)).toEqual([1865]);
     const y = book.years[0]!;
     const through = FREIGHTS.reduce((t, f) => t + (y.revenue[f] ?? 0), 0);
     expect(Math.abs(Object.values(y.lanes).reduce((t, [, r]) => t + r, 0) / through - 1)).toBeLessThan(0.001);
-    expect(JSON.stringify(book).length).toBeLessThan(60_000);
+    expect(JSON.stringify(packBook(book)).length).toBeLessThan(60_000);
   });
 
   it('keep no book for roads other men run, and come through a save', () => {

@@ -1,18 +1,19 @@
+import { JAPANESE_CALENDAR } from './scenarios/japaneseCalendar';
 import { buildPrice } from './prices';
 import { BOARD, CROWN, PLAYER } from './control';
 import { absorb } from './merger';
-import { isGermany, isInterest } from './era';
+import { isGermany, isInterest, isJapan } from './era';
 import { BRITISH_CALENDAR } from './scenarios/britishCalendar';
 import { GERMAN_CALENDAR } from './scenarios/germanCalendar';
 import { PAR, PAYOUT, worldOf, type RailGameState, type RailNews } from './railGame';
 
-// Railroads that keep their dates. In Germany and in the Britain of the Railway
-// Interest a company builds the lines it built, on the day it opened them,
+// Railroads that keep their dates. In Germany, Japan and the Britain of the
+// Railway Interest a company builds the lines it built, on the day it opened them,
 // unless the road is yours, when they are yours to build. A company history
 // has still to see is founded on its date, and one that history merged into
 // its neighbor goes the same way. The scenario's calendar says when
-// (scenarios/germanCalendar.ts, scenarios/britishCalendar.ts), and germany.ts
-// and interest.ts say what else happens there.
+// (scenarios/germanCalendar.ts, scenarios/britishCalendar.ts,
+// scenarios/japaneseCalendar.ts), and germany.ts, interest.ts and japan.ts say what else happens there.
 
 /** A line of history: the road, from, to, its miles, and the year and month its trains began. */
 export type Opening = readonly [road: string, from: string, to: string, miles: number, year: number, month: number];
@@ -68,9 +69,9 @@ export interface DatedCalendar {
 }
 
 /** The calendar of the scenario in hand, where it has one. */
-export const calendarOf = (scenarioId: string): DatedCalendar | null => (isGermany(scenarioId) ? GERMAN_CALENDAR : isInterest(scenarioId) ? BRITISH_CALENDAR : null);
+export const calendarOf = (scenarioId: string): DatedCalendar | null => (isGermany(scenarioId) ? GERMAN_CALENDAR : isInterest(scenarioId) ? BRITISH_CALENDAR : isJapan(scenarioId) ? JAPANESE_CALENDAR : null);
 /** What its history has done so far. */
-export const datedBooks = (state: Pick<RailGameState, 'germany' | 'interest'>): DatedBooks | undefined => state.germany ?? state.interest;
+export const datedBooks = (state: Pick<RailGameState, 'germany' | 'interest' | 'japan'>): DatedBooks | undefined => state.germany ?? state.interest ?? state.japan;
 
 const same = (a: { from: string; to: string }, from: string, to: string) => (a.from === from && a.to === to) || (a.from === to && a.to === from);
 export const lineKey = (o: Opening) => `${o[0]}|${o[1]}|${o[2]}`;
@@ -120,7 +121,7 @@ export function firstLineToCome(state: RailGameState, id: string): boolean {
 }
 
 /** What the subscribers of a road have still to pay, if it is called. */
-export function unpaidShares(state: Pick<RailGameState, 'germany' | 'interest'>, id: string): number {
+export function unpaidShares(state: Pick<RailGameState, 'germany' | 'interest' | 'japan'>, id: string): number {
   return datedBooks(state)?.subscribed[id] ?? 0;
 }
 

@@ -1,3 +1,4 @@
+import { japanMonth } from './japan';
 import { reporterPortrait } from './npcPortraits';
 import { captureOperatingClose, publishClose, type RoadClose } from './monthClose';
 import { daysIn } from './calendar';
@@ -9,6 +10,8 @@ import { chanceHistoryMonth } from './randomHistory';
 import { snapTills, watchTills } from './receiverWatch';
 import { watchWages } from './wagesWatch';
 import { cashClerk, keepWorthSnap } from './worthBook';
+import { closeCarriageYear } from './carriage';
+import { keepYearPage } from './yearbook';
 import { newsEdgeMonth } from './newsEdge';
 import { claimsMonth } from './claims';
 import { logRoads } from './roadLog';
@@ -231,6 +234,7 @@ export const MONTH_STAGES: readonly MonthStage[] = [
   { name: 'baronMergers', run: ({ next, news }) => baronMergersMonth(next, news) },
   { name: 'rivals', run: ({ next, rng, news }) => rivalsMonth(next, rng, news, baronBuys(next)) },
   { name: 'germany', run: ({ next, news }) => germanyMonth(next, news), book: 'Mergers and foreclosures' },
+  { name: 'japan', run: ({ next, news }) => japanMonth(next, news), book: 'Mergers and foreclosures' },
   { name: 'interest', run: ({ next, news }) => interestMonth(next, news), book: 'Calls on shares' },
   { name: 'privateAge', run: ({ next, news }) => privateAgeMonth(next, news), book: 'Light railways and shares abroad' },
   { name: 'mineralRoads', run: ({ next, news }) => mineralRoadsMonth(next, news) },
@@ -425,6 +429,10 @@ export function endTurn(state: RailGameState): RailGameState {
   book('Other business');
   next.worthHistory.push(railNetWorth(next));
   keepWorthSnap(next, roadNames(next));
+  if (state.month === 12) {
+    if (next.carriage) closeCarriageYear(next.carriage, state.year, (road) => next.companies[road]?.results);
+    keepYearPage(next, state.year, roadNames(next));
+  }
   next.rngState = rng.state;
   if (actualClose) publishClose(state, next, roads);
   return next;

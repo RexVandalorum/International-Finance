@@ -1,5 +1,5 @@
 import { citiesServed, type Network } from './network';
-import { isBritain, isGermany, isInterest } from './era';
+import { isBritain, isGermany, isInterest, isJapan } from './era';
 import { BASE_COST, BASE_RATE, FREIGHTS, routeCost, SEASON, shareRoutes, WATER_SHARE, riversOpen, waterOpen, type Flow, type Rates, type RouteOption } from './traffic';
 import { TOWNS_LOCAL } from './building';
 import { isBulk, loadBulk, type BulkInput, type BulkLot, type BulkMonth } from './bulkFreight';
@@ -73,6 +73,8 @@ export interface CarriedFlow {
   /** Tons (or passengers) carried this month. */
   volume: number;
   revenue: number;
+  /** What hauling it cost, trains and track wear together. Only where every shipment was asked for. */
+  cost?: number;
 }
 
 /** Freight sent this month by a shipper outside the cities' own trade, such as your works, with its routes already chosen. */
@@ -134,6 +136,8 @@ export interface MonthTraffic {
   topFlows: Record<string, CarriedFlow[]>;
   /** Every shipment carried by each road asked for in `detail`. */
   flows?: Record<string, CarriedFlow[]>;
+  /** Where along each of those roads its local business was done. */
+  stretches?: Record<string, LocalStretches>;
   /** Tons (and passengers) over each segment this month, keyed railroad|from~to. */
   density: Record<string, number>;
   /** On maps with far ends off the edge: what each road earned on traffic to and from them, by the road that carries it over the edge. */
@@ -258,7 +262,7 @@ export function largestCarriedFlows(flows: Iterable<CarriedFlow>, factor: (freig
     // Insert after equal revenues, preserving the stable sort's tie order.
     let at = best.length;
     while (at > 0 && revenue > best[at - 1]!.revenue) at--;
-    best.splice(at, 0, { ...flow, revenue });
+    best.splice(at, 0, { from: flow.from, to: flow.to, freight: flow.freight, volume: flow.volume, revenue });
     if (best.length > 6) best.pop();
   }
   return best;
@@ -377,15 +381,28 @@ function steadied(network: Network, towns: readonly string[], growth: (id: strin
   return before > 0 ? Math.sqrt((now / before) * Math.pow(1 + BRITISH_TRADE, years)) : 1;
 }
 
-/** Shared with the full monthly engine; returns the unadjusted local basis. */
-function localBasis(input: LocalRateInput, rr: Railroad, growth: (id: string) => number): { revenue: number; cost: number } {
+/** A stretch of a road's line between two of its stations: "from>to". */
+export type StretchKey = string;
+export const stretchKey = (seg: Pick<Segment, 'from' | 'to'>): StretchKey => `${seg.from}>${seg.to}`;
+
+/** A road's local business along its line. */
+export interface LocalStretches {
+  /** Each stretch's part of the receipts, which add up to 1. The work of carrying it goes by the same parts. */
+  parts: Record<StretchKey, number>;
+  /** What working it cost this month, trains and track wear together. */
+  cost: number;
+}
+
+/** Shared with the full monthly engine; returns the unadjusted local basis, and with `split` how much of it each stretch of line brings in. */
+function localBasis(input: LocalRateInput, rr: Railroad, growth: (id: string) => number, split = false): { revenue: number; cost: number; parts?: Record<StretchKey, number> } {
   const { network, years, year, month, economy, costLevel } = input;
   const now = year + (month - 1) / 12;
   const scale = input.scale ?? 1;
   const served = citiesServed(rr);
   const longRun = isInterest(network.scenario.id);
   const avgGrowth = !served.length ? 1 : longRun ? steadied(network, served, growth, years) : served.reduce((s, id) => s + growth(id), 0) / served.length;
-  const localMiles = rr.segments.reduce((s, seg) => s + seg.miles * (seg.towns ? TOWNS_LOCAL : 1) * settled(seg, now), 0);
+  const milesOf = (seg: Segment) => seg.miles * (seg.towns ? TOWNS_LOCAL : 1) * settled(seg, now);
+  const localMiles = rr.segments.reduce((s, seg) => s + milesOf(seg), 0);
   // The hamlets of a line fare with their region since it opened: its towns' growth over those years, taken as steady.
   const region = (seg: Segment) => {
     const g = longRun ? steadied(network, [seg.from, seg.to], growth, years) : Math.sqrt(growth(seg.from) * growth(seg.to));
@@ -397,11 +414,20 @@ function localBasis(input: LocalRateInput, rr: Railroad, growth: (id: string) =>
     const b = network.cities.get(seg.to);
     return a && b ? [seg.junction?.at ?? [a.lon, a.lat], [b.lon, b.lat]] : undefined;
   };
-  const towns = rr.segments.reduce((s, seg) => s + townsLocal(seg.stops, years, ends(seg)) + hamletsLocal(seg, now, region(seg)), 0);
+  const townsOf = (seg: Segment) => [townsLocal(seg.stops, years, ends(seg)), hamletsLocal(seg, now, region(seg))] as const;
+  const towns = rr.segments.reduce((s, seg) => { const [stops, hamlets] = townsOf(seg); return s + stops + hamlets; }, 0);
   const revenue = ((localMiles * localRevenuePerMile(network, rr) * avgGrowth + towns) * economy * scale * (input.rateLevel ?? 1)) / 12;
   // The work of carrying it costs what it costs, whatever the tariff has fallen to.
   const cost = (revenue / (input.rateLevel ?? 1)) * LOCAL_COST_RATIO * (rr.costFactor ?? 1) * (input.costMultiplier?.[rr.id] ?? 1) * costLevel;
-  return { revenue, cost };
+  if (!split) return { revenue, cost };
+  const perMile = localRevenuePerMile(network, rr) * avgGrowth;
+  const whole = localMiles * perMile + towns;
+  const parts: Record<StretchKey, number> = {};
+  if (whole > 0) for (const seg of rr.segments) {
+    const [stops, hamlets] = townsOf(seg);
+    parts[stretchKey(seg)] = (parts[stretchKey(seg)] ?? 0) + (milesOf(seg) * perMile + stops + hamlets) / whole;
+  }
+  return { revenue, cost, parts };
 }
 
 /** Monthly-equivalent local receipts and directly attributable working costs.
@@ -436,7 +462,7 @@ export function operateMonth(input: OperateInput): MonthTraffic {
     carried[rr.id] = new Map();
   }
   // British canals and the coasting trade run all year: there is no freeze-up to wait for.
-  const open = input.water ?? (isBritain(network.scenario.id) || (isGermany(network.scenario.id) ? riversOpen(month) : waterOpen(month)) ? 1 : 0);
+  const open = input.water ?? (isBritain(network.scenario.id) || isJapan(network.scenario.id) || (isGermany(network.scenario.id) ? riversOpen(month) : waterOpen(month)) ? 1 : 0);
   // Shippers choose routes by price and by how late the trains run.
   const routeRates: Rates = { ...rates };
   for (const [id, d] of Object.entries(input.delay ?? {})) {
@@ -469,7 +495,7 @@ export function operateMonth(input: OperateInput): MonthTraffic {
   const roadWork = new Map(network.scenario.railroads.map(rr => [rr.id, {
     id: rr.id, result: results[rr.id]!, rows: carried[rr.id]!,
     rate: rates[rr.id] ?? rr.rateIndex ?? 1, factor: rr.costFactor ?? 1,
-    cost: costMult(rr.id), disruption: input.disruption?.[rr.id] ?? 1,
+    cost: costMult(rr.id), disruption: input.disruption?.[rr.id] ?? 1, detail: !!input.detail?.has(rr.id),
   }]));
   // `loaded` tons are what really moved, a strike already counted. The rest of the month takes the strike off once, so it is put on here.
   const carry = (from: string, to: string, f: Freight, options: RouteOption[], volume: number, slices?: Slice[], loaded?: boolean) => {
@@ -509,7 +535,8 @@ export function operateMonth(input: OperateInput): MonthTraffic {
         if (over && over !== rr.id) (through[rr.id] ??= {})[over] = (through[rr.id]![over] ?? 0) + revenue * revenueFactor(rr.id, f);
         else if (over) overRevenue += revenue * revenueFactor(rr.id, f);
         const steady = slices?.some((sl) => sl.steady && deals[sl.idx]!.railroad === rr.id) ? STEADY_COST : 1;
-        res.runningCost += (v * leg.miles * BASE_COST[f] * rr.factor * rr.cost * costTaper * costLevel * beyondRange(rr.id, leg.miles) * steady) / 100;
+        const work = (v * leg.miles * BASE_COST[f] * rr.factor * rr.cost * costTaper * costLevel * beyondRange(rr.id, leg.miles) * steady) / 100;
+        res.runningCost += work;
         // A disruption reduces the work this road actually performs. Keep
         // its reported miles, map traffic and carried flows on that same basis.
         // Service and price boosts change receipts, not physical volume.
@@ -520,9 +547,10 @@ export function operateMonth(input: OperateInput): MonthTraffic {
         const rows = rr.rows;
         let c = rows.get(ck);
         if (!c) {
-          c = { from, to, freight: f, volume: 0, revenue: 0 };
+          c = { from, to, freight: f, volume: 0, revenue: 0, ...(rr.detail ? { cost: 0 } : {}) };
           rows.set(ck, c);
         }
+        if (c.cost !== undefined) c.cost += work;
         if (!roadsCarried.has(rr.id)) {
           c.volume += carriedVolume;
           roadsCarried.add(rr.id);
@@ -579,9 +607,11 @@ export function operateMonth(input: OperateInput): MonthTraffic {
 
   const topFlows: Record<string, CarriedFlow[]> = {};
   const all: Record<string, CarriedFlow[]> = {};
+  const stretches: Record<string, LocalStretches> = {};
   for (const rr of network.scenario.railroads) {
     const res = results[rr.id]!;
-    const local = localBasis(input, rr, growth);
+    const detail = !!input.detail?.has(rr.id);
+    const local = localBasis(input, rr, growth, detail);
     const hamletUpkeep = rr.segments.reduce((s, seg) => s + (seg.hamlets ?? 0) * HAMLET_UPKEEP, 0);
     res.revenue.local = local.revenue;
     res.runningCost += local.cost;
@@ -606,7 +636,10 @@ export function operateMonth(input: OperateInput): MonthTraffic {
     res.interest = input.interest?.[rr.id] ?? (rr.bonds * BOND_INTEREST) / 12;
     res.net = res.gross - res.expenses - res.interest;
     topFlows[rr.id] = largestCarriedFlows(carried[rr.id]!.values(), f => revenueFactor(rr.id, f));
-    if (input.detail?.has(rr.id)) all[rr.id] = [...carried[rr.id]!.values()].map((c) => ({ ...c, revenue: c.revenue * revenueFactor(rr.id, c.freight) }));
+    if (detail) {
+      all[rr.id] = [...carried[rr.id]!.values()].map((c) => ({ ...c, revenue: c.revenue * revenueFactor(rr.id, c.freight), cost: c.cost! * d }));
+      stretches[rr.id] = { parts: local.parts!, cost: local.cost * d };
+    }
   }
   // What the deals came to, after the same strikes, service and boosts as the rest of the road's freight.
   const rebates = deals.length
@@ -615,5 +648,5 @@ export function operateMonth(input: OperateInput): MonthTraffic {
       return { paid: rawPaid[i]! * k, kept: rawKept[i]! * k };
     })
     : undefined;
-  return { results, topFlows, density, ...(input.detail ? { flows: all } : {}), ...(rebates ? { rebates } : {}), ...(edges ? { through, handed } : {}), ...(Object.keys(tolls).length ? { tolls } : {}), ...(loads ? { bulk: loads } : {}) };
+  return { results, topFlows, density, ...(input.detail ? { flows: all, stretches } : {}), ...(rebates ? { rebates } : {}), ...(edges ? { through, handed } : {}), ...(Object.keys(tolls).length ? { tolls } : {}), ...(loads ? { bulk: loads } : {}) };
 }

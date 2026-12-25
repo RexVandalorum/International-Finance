@@ -1,7 +1,7 @@
 import { noChamber } from './germanPolitics';
 import { priced } from './prices';
 import type { Rng } from '../rng';
-import { isBritain, inNation, isGermany } from './era';
+import { isBritain, inNation, isGermany, isJapan } from './era';
 import { iousIn } from './favours';
 import { governorYear } from './elections';
 import { influence } from './lobbying';
@@ -53,7 +53,7 @@ export const EXPEL_NOTORIETY = 85;
 
 export function officeTitle(state: Pick<RailGameState, 'scenarioId'>, o: Pick<Office, 'kind' | 'body'>): string {
   if (o.kind === 'governor') return `Governor of ${o.body}`;
-  return inNation(state.scenarioId, `Senator from ${o.body}`, 'Member of Parliament', 'Deputy in the Prussian Chamber');
+  return inNation(state.scenarioId, `Senator from ${o.body}`, 'Member of Parliament', 'Deputy in the Prussian Chamber', 'Member of the Diet');
 }
 
 /** Your home state, where you may stand for governor. */
@@ -90,8 +90,11 @@ export function runProblem(state: RailGameState, kind: OfficeKind, body: string)
   if (kind === 'governor') {
     if (isBritain(state.scenarioId)) return 'There are no governors in England.';
     if (isGermany(state.scenarioId)) return 'Ministers are chosen by the crown.';
+    if (isJapan(state.scenarioId)) return 'Governors are sent from Tokyo.';
     if (homeState(state) !== body) return 'You may stand for governor only in the state you live in.';
   }
+  if (isJapan(state.scenarioId) && !state.japan?.diet) return 'There is no Diet to sit in yet.';
+  if (isJapan(state.scenarioId) && body === 'Hokkaido') return 'Hokkaido sends nobody to the Diet.';
   if (isGermany(state.scenarioId) && noChamber(body, state.year)) return body === 'Prussia' ? 'Prussia has no elected chamber yet.' : 'Only the Prussian Chamber is worth a railroad man\'s time.';
   if (isBritain(state.scenarioId) && body !== 'England' && body !== 'Scotland' && body !== 'Wales') return 'Choose a country.';
   if (state.legal?.warrants.some((w) => w.state === body)) return `There is a warrant for your arrest in ${body}.`;
@@ -109,6 +112,8 @@ export function run(state: RailGameState, kind: OfficeKind, body: string, news: 
   news.push({ kind: 'politics', text: kind === 'senator'
     ? isGermany(state.scenarioId)
       ? `You stand for the Prussian Chamber at the next by-election. The electors dine at your expense, and they choose in January ${when.year}.`
+      : isJapan(state.scenarioId)
+      ? `You stand for the Diet at the next vacancy in ${body}. Four hundred and fifty thousand men in all Japan pay enough tax to vote, and you call on those of ${body} at home. They choose in January ${when.year}.`
       : isBritain(state.scenarioId)
       ? `You stand for Parliament at the next by-election in ${body}. Your agents treat the electors, and the poll is in January ${when.year}.`
       : `You let it be known you want the ${body} Senate seat. Your friends in the legislature begin counting heads, and it chooses in January ${when.year}.`
@@ -141,13 +146,15 @@ export function officeMonth(state: RailGameState, rng: Rng, news: RailNews[]): v
         news.push({ pop: 'won', kind: 'politics', text: c.kind === 'senator'
           ? isGermany(state.scenarioId)
             ? 'The electors return you to the Prussian Chamber. You take your seat among the deputies, and the ministers answer your letters now.'
+            : isJapan(state.scenarioId)
+            ? `${c.body} returns you to the Diet. You take your seat in a wooden hall in Hibiya, in a frock coat, and the ministers answer your letters now.`
             : isBritain(state.scenarioId)
             ? `You are returned for ${c.body} at the poll. You take your seat in the House of Commons as a railway member, and the committees listen when you speak.`
             : `The ${c.body} legislature sends you to the Senate. Your word carries in Washington now, and the papers watch your roads closer.`
           : `You are elected governor of ${c.body}. Every railroad bill in ${c.body} comes to your desk.` });
       } else {
         news.push({ pop: 'lost', kind: 'politics', text: c.kind === 'senator'
-          ? `The ${c.body} ${inNation(state.scenarioId, 'legislature chooses another man for the Senate', 'electors return your opponent', 'electors return your opponent')}. The money is spent.`
+          ? `The ${c.body} ${inNation(state.scenarioId, 'legislature chooses another man for the Senate', 'electors return your opponent', 'electors return your opponent', 'voters return your opponent')}. The money is spent.`
           : `You lose the race for governor of ${c.body}. The money is spent.` });
       }
     }
@@ -157,7 +164,7 @@ export function officeMonth(state: RailGameState, rng: Rng, news: RailNews[]): v
   if (state.notoriety >= EXPEL_NOTORIETY) {
     delete state.office;
     news.push({ pop: 'lost', kind: 'scandal', text: o.kind === 'senator'
-      ? `The ${inNation(state.scenarioId, 'Senate', 'House', 'Chamber')} votes to expel you. Your name has become too much for your colleagues.`
+      ? `The ${inNation(state.scenarioId, 'Senate', 'House', 'Chamber', 'Diet')} votes to expel you. Your name has become too much for your colleagues.`
       : `The ${o.body} legislature impeaches you, and you resign the governorship before it can try you.` });
     return;
   }

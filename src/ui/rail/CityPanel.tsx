@@ -243,7 +243,7 @@ function CityGrowth({ game, city }: { game: RailGameState; city: string }) {
   const p = growthParts(game, city);
   const reach = p.access === undefined ? null : p.access >= 1 ? `Reach to markets ${Math.round((p.access - 1) * 100)}% better than when the railroad came` : `Reach to markets ${Math.round((1 - p.access) * 100)}% worse than when the railroad came`;
   const pct = (r: number) => `${r >= 0 ? '' : '\u2212'}${(Math.round(Math.abs(r) * 1000) / 10).toFixed(1)}%`;
-  const words = inNation(game.scenarioId, ['Immigrants', 'Settlers from the East and the farms'], ['Irish and other newcomers', 'Country people coming to town'], ['Newcomers from abroad', 'Country people coming to town']);
+  const words = inNation(game.scenarioId, ['Immigrants', 'Settlers from the East and the farms'], ['Irish and other newcomers', 'Country people coming to town'], ['Newcomers from abroad', 'Country people coming to town'], ['Settlers from other provinces', 'Country people coming to town']);
   const rows: [string, number][] = [
     ['Births over deaths', p.natural],
     [p.immigrants < 0 ? 'Emigrants to America' : words[0]!, p.immigrants],

@@ -6,8 +6,9 @@ import { CROWN, PLAYER } from '../../sim/rail/control';
 import {
   crownAskProblem, crownBacks, crownPrice, crownSelling, crownShares, GUARANTEE_RATE, guaranteeShares, PATIENCE_YEARS, returnPrice, type CrownAsk,
 } from '../../sim/rail/crownStock';
-import { isGermany } from '../../sim/rail/era';
+import { isGermany, isJapan } from '../../sim/rail/era';
 import { GRADE_WORDS, gradeOf, TRACK_SUBSIDY, WARS, warOf, warOrder, warOrderProblem, warScore, warSegments, type WarOrder } from '../../sim/rail/germanWars';
+import { aidOnOffer, aidProblem, DIVIDEND_AID, MILE_AID } from '../../sim/rail/japan';
 import { PAR, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 
 // What the King of Prussia has to do with a railroad: his shares, his promise
@@ -47,6 +48,36 @@ export function CrownStake({ game, railroad, act }: Props) {
       </dl>
       {c.managed && <p className="small" data-tip="The shares trade and pay as before. They carry no vote.">Run by a royal directorate.</p>}
       {buttons.length > 0 && <div className="control-actions">{buttons}</div>}
+    </>
+  );
+}
+
+/** What the government in Tokyo has promised a road, and the button to ask for it. */
+export function TreasuryAid({ game, railroad, act }: Props) {
+  const c = game.companies[railroad];
+  if (!isJapan(game.scenarioId) || !c || c.crown) return null;
+  const mine = c.controller === PLAYER;
+  const aid = game.japan?.aid[railroad];
+  if (!aid && !mine) return null;
+  const kind = aidOnOffer(game);
+  const why = aidProblem(game, railroad);
+  return (
+    <>
+      <h3>The government's help<Help topic="crown" /></h3>
+      {aid && (
+        <dl className="fin-tiles">
+          {aid.rate !== undefined && <Tile label="Dividend promised" value={formatPct(aid.rate, 1)} sub={aid.until !== undefined ? `to ${Math.floor(aid.until / 12)}` : undefined} tip="A year on par, made up from the treasury when the road earns less" />}
+          {aid.perMile !== undefined && <Tile label="For each new mile" value={formatDollars(aid.perMile)} tip="Paid as each mile opens" />}
+          <Tile label="Paid so far" value={formatDollars(aid.paid)} />
+        </dl>
+      )}
+      {mine && !aid && (
+        <div className="control-actions">
+          <button className="secondary" disabled={!!why} data-tip={why ?? (kind === 'dividend' ? `Every share is promised ${formatPct(DIVIDEND_AID, 0)} a year for ten years, whatever the trains earn` : `${formatDollars(MILE_AID)} for every mile you open from now on`)} onClick={() => act({ type: 'askAid', railroad })}>
+            {kind === 'dividend' ? 'Ask for a promised dividend' : 'Ask for money by the mile'}
+          </button>
+        </div>
+      )}
     </>
   );
 }

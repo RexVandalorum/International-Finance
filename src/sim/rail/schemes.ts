@@ -541,7 +541,7 @@ export function startLockup(state: RailGameState, stake: number, news: RailNews[
   state.nextScheme = id + 1;
   state.cash -= stake;
   (state.schemes ??= []).push({ id, kind: 'lockup', market: 'exchange', asset: '', left: SCHEMES.lockup.months, push: -lockupPush(state, stake), monthly: Math.round((stake * LOCKUP_RATE) / 100) * 100, stake, started: 0 });
-  news.push({ kind: 'market', text: `You draw ${money(stake)} in ${inNation(state.scenarioId, 'greenbacks', 'notes', 'notes')} out of the banks and lock it in your vaults. The call-loan rate jumps, and the brokers' borrowers begin to sell.` });
+  news.push({ kind: 'market', text: `You draw ${money(stake)} in ${inNation(state.scenarioId, 'greenbacks', 'notes', 'notes', 'notes')} out of the banks and lock it in your vaults. The call-loan rate jumps, and the brokers' borrowers begin to sell.` });
 }
 
 /** Knock every stock down, as tight money does. */
@@ -568,7 +568,7 @@ function lockupMonth(state: RailGameState, s: Scheme, news: RailNews[]): boolean
   const salt = `scheme-${s.id}-${s.left}`;
   if (roll(state, `${salt}-heat`) < SCHEMES.lockup.heat * detectiveLegal(state)) {
     state.notoriety = Math.min(100, state.notoriety + SCHEMES.lockup.notoriety);
-    releaseLockup(state, s, inNation(state.scenarioId, 'The Secretary of the Treasury hears who is hoarding greenbacks and puts more into the banks.', 'The Bank of England hears who is hoarding notes and puts more into the market.', 'The Bank of Prussia hears who is hoarding notes and puts more into the market.'), news);
+    releaseLockup(state, s, inNation(state.scenarioId, 'The Secretary of the Treasury hears who is hoarding greenbacks and puts more into the banks.', 'The Bank of England hears who is hoarding notes and puts more into the market.', 'The Bank of Prussia hears who is hoarding notes and puts more into the market.', 'The Bank of Japan hears who is hoarding notes and puts more into the market.'), news);
     return false;
   }
   s.left -= 1;

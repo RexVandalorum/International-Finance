@@ -593,8 +593,8 @@ export function Swatch({ color }: { color: string }) {
 }
 
 /** A road window's own tools, in its title bar: go to the road in a drawer, or pin it to a number key. */
-export function RoadTools({ network, game, railroad, goTo }: {
-  network: Network; game: RailGameState; railroad: string; goTo: (drawer: Drawer, road: string, tab?: BuildTab) => void;
+export function RoadTools({ network, game, railroad, goTo, openBooks }: {
+  network: Network; game: RailGameState; railroad: string; goTo: (drawer: Drawer, road: string, tab?: BuildTab) => void; openBooks: (road: string) => void;
 }) {
   const keys = useHotkeys();
   const comparing = useCompare().ids.includes(railroad);
@@ -608,6 +608,7 @@ export function RoadTools({ network, game, railroad, goTo }: {
     <>
       <button type="button" aria-label={`${rr.short} shares`} data-tip={`Buy or sell ${rr.short} shares`} onClick={() => goTo('railroads', railroad)}><Icon name="stock" size={14} /></button>
       <button type="button" aria-label={`Build for the ${rr.short}`} aria-disabled={!isMine || undefined} data-tip={isMine ? `Build track, stations and works for the ${rr.short}` : 'Only a road you run can build'} onClick={() => isMine && goTo('construction', railroad, 'track')}><Icon name="shovel" size={14} /></button>
+      {isMine && <button type="button" aria-label={`Open the ${rr.short}’s books in the Statistician’s Office`} data-tip="Open its books in the Statistician’s Office" onClick={() => openBooks(railroad)}><Icon name="office" size={14} /></button>}
       <button type="button" className={comparing ? 'pinned' : ''} aria-pressed={comparing} aria-label={comparing ? `Take the ${rr.short} out of the comparison` : `Compare the ${rr.short}`} data-tip={comparing ? 'In the comparison. Click to take it out' : 'Set it beside other roads to compare'} onClick={() => toggleCompare(railroad)}><Icon name="ledger" size={14} /></button>
       <button type="button" aria-label={`Politics for the ${rr.short}`} data-tip={`Charters and lobbying in the states the ${rr.short} runs through`} onClick={() => goTo('politics', railroad)}><Icon name="lobby" size={14} /></button>
       <button type="button" className={`pin-main${pinned ? ' pinned' : ''}`} aria-label={pinned ? `Unpin from key ${pinned}` : 'Pin to a number key'} aria-disabled={(!pinned && !free) || undefined}

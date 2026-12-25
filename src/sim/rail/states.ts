@@ -1,5 +1,6 @@
+import { japanBody } from './japanesePolitics';
 import { routeMiles } from './network';
-import { isGateway, isBritain, isPacific, isSouth, onEra, refill, isGermany, stageOf } from './era';
+import { isGateway, isBritain, isPacific, isSouth, onEra, refill, isGermany, stageOf, isJapan } from './era';
 import { worldMap } from './worldMaps';
 import { worldFacts } from './worldMaps/build';
 import { SOUTH_FACTS } from './south';
@@ -80,7 +81,7 @@ setLeanSource((n) => STATE_FACTS[n]?.lean);
 /** The Reconstruction South: the old states, with the Confederacy and Texas. */
 const SOUTH: Record<string, StateFacts> = { ...AMERICA, ...SOUTH_FACTS };
 
-onEra((id) => refill(STATE_FACTS, worldMap(id) ? worldFacts(worldMap(id)!) : isBritain(id) ? BRITAIN : isGermany(id) ? germanFacts(stageOf()) : isPacific(id) ? WEST : isGateway(id) ? GATEWAY : isSouth(id) ? SOUTH : AMERICA));
+onEra((id) => refill(STATE_FACTS, worldMap(id) ? worldFacts(worldMap(id)!, isJapan(id) ? japanBody(stageOf()) : undefined) : isBritain(id) ? BRITAIN : isGermany(id) ? germanFacts(stageOf()) : isPacific(id) ? WEST : isGateway(id) ? GATEWAY : isSouth(id) ? SOUTH : AMERICA));
 
 /** The governments of Great Britain, each from the day it kissed hands. */
 const MINISTRIES: [from: number, party: string, hold: Control['hold']][] = [

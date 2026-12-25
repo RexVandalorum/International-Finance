@@ -1,3 +1,4 @@
+import { japaneseErrands, japaneseLobbyists, japanesePresets } from './japanesePolitics';
 import { GERMAN_LOBBYISTS, GERMAN_PRESETS, GERMAN_WORDS } from './germanPolitics';
 import { priced } from './prices';
 import { legalChance } from './difficulty';
@@ -8,7 +9,7 @@ import { offence } from './legal';
 import { bringOff, GAIN_ORDER, GAINS, gainApplies, hasGain, NEIGHBORS, playerStates, type GainKind } from './lobbying';
 import { AID_ACT_MONTHS, aidActPays, aidActPerMile, CONGRESS, effectiveMood, LEGISLATURES } from './politics';
 import { charterSupport } from './charters';
-import { isBritain, isPacific, isSouth, onEra, refill, inNation, isGermany } from './era';
+import { isBritain, isPacific, isSouth, onEra, refill, inNation, isGermany, isJapan } from './era';
 import { southLobbyists } from './south';
 import { westLobbyists } from './west';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
@@ -152,9 +153,9 @@ const BRITISH_PRESETS: typeof PRESETS = {
 };
 
 onEra((id) => {
-  refill(LOBBYISTS, (isBritain(id) ? BRITISH_LOBBYISTS : isGermany(id) ? GERMAN_LOBBYISTS : isPacific(id) ? westLobbyists(AMERICAN_LOBBYISTS) : isSouth(id) ? southLobbyists(AMERICAN_LOBBYISTS) : AMERICAN_LOBBYISTS) as Record<LobbyistId, Lobbyist>);
-  refill(LOBBYIST_ORDER, inNation(id, AMERICAN_ORDER, BRITISH_ORDER, Object.keys(GERMAN_LOBBYISTS) as LobbyistId[]));
-  refill(PRESETS, inNation(id, AMERICAN_PRESETS, BRITISH_PRESETS, GERMAN_PRESETS));
+  refill(LOBBYISTS, (isBritain(id) ? BRITISH_LOBBYISTS : isGermany(id) ? GERMAN_LOBBYISTS : isJapan(id) ? japaneseLobbyists() : isPacific(id) ? westLobbyists(AMERICAN_LOBBYISTS) : isSouth(id) ? southLobbyists(AMERICAN_LOBBYISTS) : AMERICAN_LOBBYISTS) as Record<LobbyistId, Lobbyist>);
+  refill(LOBBYIST_ORDER, inNation(id, AMERICAN_ORDER, BRITISH_ORDER, Object.keys(GERMAN_LOBBYISTS) as LobbyistId[], Object.keys(japaneseLobbyists()) as LobbyistId[]));
+  refill(PRESETS, inNation(id, AMERICAN_PRESETS, BRITISH_PRESETS, GERMAN_PRESETS, japanesePresets()));
 });
 
 export function hired(state: RailGameState): Lobbyist | undefined {
@@ -366,7 +367,7 @@ const BRITISH_WORDS: Partial<Record<ProjectKind, { label: string; blurb: string 
   buyVotes: { label: 'Buy votes on a bill', blurb: 'He buys members to swing a bill before Parliament your way.' },
 };
 onEra((id) => {
-  const words = inNation<Partial<Record<ProjectKind, { label: string; blurb: string }>>>(id, {}, BRITISH_WORDS, GERMAN_WORDS);
+  const words = inNation<Partial<Record<ProjectKind, { label: string; blurb: string }>>>(id, {}, BRITISH_WORDS, GERMAN_WORDS, japaneseErrands());
   for (const k of PROJECT_ORDER) PROJECTS[k] = { ...AMERICAN_PROJECTS[k], ...(words[k] ?? {}) };
 });
 

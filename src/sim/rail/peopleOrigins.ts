@@ -12,7 +12,9 @@ export type Origin =
   | 'irish' | 'german' | 'jewish' | 'scandinavian' | 'freedman'
   | 'english' | 'scottish'
   // Germans at home, who spell their names the German way.
-  | 'reichGerman' | 'nobleGerman' | 'jewishGerman';
+  | 'reichGerman' | 'nobleGerman' | 'jewishGerman'
+  // And Japanese, whose family names come first.
+  | 'japanese';
 
 interface OriginSpec {
   first: readonly string[];
@@ -21,6 +23,8 @@ interface OriginSpec {
   faces: readonly Ancestry[];
   /** Share of men who sign with a middle initial. */
   initial: number;
+  /** The family name comes first. */
+  familyFirst?: boolean;
 }
 
 export const ORIGINS: Record<Origin, OriginSpec> = {
@@ -122,9 +126,16 @@ export const ORIGINS: Record<Origin, OriginSpec> = {
     last: ['Friedländer', 'Lazarus', 'Oppenfeld', 'Ephraim', 'Liebermann', 'Magnus', 'Heymann', 'Goldschmidt', 'Marcuse', 'Reichenheim', 'Ladenburg'],
     faces: ['European', 'Middle Eastern'], initial: 0,
   },
+  japanese: {
+    first: ['Tokutaro', 'Kinnosuke', 'Seizo', 'Gonpachi', 'Naokichi', 'Shunsuke', 'Kenzo', 'Matasaburo', 'Bunkichi', 'Ryohei', 'Junzo', 'Tatsunosuke', 'Shigenori', 'Masakata', 'Eitaro', 'Kyutaro',
+      'Hanjiro', 'Takeshi', 'Giichi', 'Yonosuke', 'Kosaku', 'Tomejiro', 'Senkichi', 'Hidetaro', 'Kanjiro', 'Rokuro', 'Sadayoshi', 'Umejiro', 'Tsunekichi', 'Isaburo'],
+    last: ['Hasegawa', 'Nitta', 'Sakuma', 'Uchida', 'Matsuki', 'Okubora', 'Takeda', 'Kitamura', 'Honma', 'Ishiguro', 'Segawa', 'Nakajima', 'Miyake', 'Kuroda', 'Fukuzawa', 'Mizuno', 'Ogino', 'Terao',
+      'Yamane', 'Sugiura', 'Kondo', 'Arai', 'Toda', 'Hirose', 'Katagiri', 'Nomura', 'Kubota', 'Asano', 'Inagaki', 'Tsukamoto', 'Makino', 'Yoshikawa', 'Ohara', 'Sasaki', 'Ebina', 'Wada'],
+    faces: ['East Asian'], initial: 0, familyFirst: true,
+  },
 };
 
-type Region = 'britain' | 'germany' | 'northeast' | 'midwest' | 'south' | 'west';
+type Region = 'britain' | 'germany' | 'japan' | 'northeast' | 'midwest' | 'south' | 'west';
 
 const SCENARIOS: Record<string, { region: Region; start: number }> = {
   'railway-mania-1844': { region: 'britain', start: 1844 },
@@ -135,6 +146,7 @@ const SCENARIOS: Record<string, { region: Region; start: number }> = {
   'gateway-1847': { region: 'midwest', start: 1847 },
   'south-1865': { region: 'south', start: 1865 },
   'germany-1844': { region: 'germany', start: 1844 },
+  'japan-1881': { region: 'japan', start: 1881 },
   'pacific-race-1864': { region: 'west', start: 1864 },
 };
 
@@ -156,6 +168,7 @@ export function originWeights(scenarioId: string, year: number): [Origin, number
   const w: Partial<Record<Origin, number>> =
     region === 'britain' ? { english: 78, scottish: 16, irish: 4, jewish: 2 }
     : region === 'germany' ? { reichGerman: 86, nobleGerman: 8, jewishGerman: 6 }
+    : region === 'japan' ? { japanese: 1 }
     : region === 'south' ? { southern: 55, scotsIrish: 22, yankee: 4 + 10 * reconstruction, german: 3 + 4 * german, irish: 1 + 4 * irish, jewish: 1 + 3 * jews, freedman: 0.5 + 4 * reconstruction }
     : region === 'midwest' ? { yankee: 40, scotsIrish: 20, pennDutch: 12, southern: 7, knickerbocker: 3, german: 2 + 12 * german, irish: 1 + 8 * irish, scandinavian: 6 * nordic, jewish: 2 * jews, freedman: 0.3 }
     : region === 'west' ? { yankee: 40, scotsIrish: 12, knickerbocker: 4, southern: 6, pennDutch: 4, irish: 4 + 10 * irish, german: 3 + 8 * german, jewish: 1 + 4 * jews, scandinavian: 3 * nordic, freedman: 0.3 }
@@ -181,6 +194,7 @@ export function drawOrigin(scenarioId: string, year: number, roll: number): Orig
 
 /** The origin a generated name came from, by its surname. Unknown names count as Yankee (or English in Britain, or German in Germany). */
 export function originOfName(name: string, scenarioId = ''): Origin {
+  if (SCENARIOS[scenarioId]?.region === 'japan') return 'japanese';
   const last = name.replace(/^(Col|Major|Capt|Gen|Judge|Dr|Rev)\.? /, '').split(' ').filter((w) => !/^[A-Z]\.$/.test(w)).slice(1).join(' ');
   for (const [b, spec] of Object.entries(ORIGINS) as [Origin, OriginSpec][]) if (spec.last.includes(last)) return b;
   const region = SCENARIOS[scenarioId]?.region;

@@ -1,3 +1,4 @@
+import { familyName } from './era';
 import { hash } from './executives';
 import { coin } from './money';
 import { buyOutPrice, rivalWorksOf, roomForWorks, sellerOf, theirContext, theirYear, worksName, type RivalWorks } from './capitalists';
@@ -208,7 +209,7 @@ export function startVenture(state: RailGameState, b: Baron, want: Interests, ne
     if (!back) continue;
     const town = townName(state, v.city);
     const usual = nameFor(v.kind, town);
-    const co = baronCompany(state, b, named(state, usual) ? nameFor(v.kind, b.name.split(' ').at(-1)!) : usual, back);
+    const co = baronCompany(state, b, named(state, usual) ? nameFor(v.kind, familyName(b.name)) : usual, back);
     let r = v.buys;
     const sold = r && sellerOf(r);
     if (r) {

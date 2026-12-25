@@ -10,6 +10,7 @@ import { type Jump } from './Controls';
 export const DRAWER_GROUPS: { label: string; drawers: { id: Drawer; label: string; key: string; icon: IconName }[] }[] = [
   { label: 'Your affairs', drawers: [
     { id: 'desk', label: 'Baron’s Desk', key: 'd', icon: 'stock' },
+    { id: 'office', label: 'Statistician’s Office', key: 's', icon: 'office' },
     { id: 'personal', label: 'Private life', key: 'l', icon: 'yours' },
     { id: 'agents', label: 'Agents', key: 'a', icon: 'agents' },
   ] },
@@ -32,7 +33,7 @@ export function jumpsFor(drawer: Drawer, scenarioId: string): Jump[] | undefined
     { icon: 'meeting', label: 'Debates', sel: '.debates' },
     { icon: 'law', label: 'The law', sel: '.legal' },
     { icon: 'lobby', label: 'Lobbying', sel: '.lobbyist' },
-    { icon: 'charter', label: inNation(scenarioId, 'Legislatures', 'Parliament', 'Governments'), sel: '.legislatures' },
+    { icon: 'charter', label: inNation(scenarioId, 'Legislatures', 'Parliament', 'Governments', 'Prefectures'), sel: '.legislatures' },
     { icon: 'join', label: 'Pools', sel: '.pools' },
   ];
   return undefined;
@@ -43,6 +44,7 @@ export const SHORTCUTS: [string, string][] = [
   ['Space', 'Stop or start the clock'],
   ['↑  ↓', 'Faster or slower, and slower than slow stops the clock'],
   ['D', 'The Baron’s Desk'],
+  ['S', 'The Statistician’s Office'],
   ['L', 'Private life'],
   ['A', 'Agents'],
   ['M', 'Markets'],
@@ -51,7 +53,7 @@ export const SHORTCUTS: [string, string][] = [
   ['I', 'Industry'],
   ['P', 'Politics'],
   ['G', 'Gazette'],
-  ['Backspace', 'Back to the drawer a link brought you from'],
+  ['Backspace', 'Back to the drawer a link brought you from, or to the last page in the Office'],
   ['Q', 'Periodic reports (Baron’s Desk)'],
   ['W', 'Roll the open window up or down'],
   ['T', 'Terrain on or off'],

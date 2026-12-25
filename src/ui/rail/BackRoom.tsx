@@ -155,7 +155,7 @@ export function BackRoom({ network, game, railroad, act }: Props) {
   if (c.receivership > 0) tiles.push(...wrecking);
   if (mine && (c.strike ?? 0) > 0) {
     tiles.push(art(game, act, { id: 'strike', a: { type: 'breakStrike', railroad }, icon: 'shield', title: 'Break the strike', notoriety: DARK_ARTS.breakStrike.notoriety, cost: darkArtCash(game, 'breakStrike'),
-      button: `Send in ${inNation(game.scenarioId, 'Pinkertons', 'constables', 'watchmen')} (${formatDollars(darkArtCash(game, 'breakStrike'))})`, lines: ['They end the strike at once', 'The papers hear of it'] }));
+      button: `Send in ${inNation(game.scenarioId, 'Pinkertons', 'constables', 'watchmen', 'watchmen')} (${formatDollars(darkArtCash(game, 'breakStrike'))})`, lines: ['They end the strike at once', 'The papers hear of it'] }));
   }
   if (mine) {
     const water = Math.round(c.shares * WATER_SHARE);
