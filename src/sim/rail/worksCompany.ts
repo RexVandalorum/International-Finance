@@ -57,6 +57,12 @@ export interface Shareholding {
   block?: number;
   /** Who those men are, in words. */
   owner?: string;
+  /** The rival baron the block belongs to, where one does. `owner` is his name then. */
+  baron?: string;
+  /** The month until which the trustees of a man who has left the game will sell the block for no more than the market. */
+  forced?: number;
+  /** The month the block last changed hands. */
+  got?: number;
   /** Months those men have been buying into a firm of yours. */
   siege?: number;
   /** What you paid for the shares you hold, where it is known. */
@@ -126,7 +132,7 @@ export function asWorks(r: RivalWorks): Works {
   return {
     id: -r.id, kind: r.kind, city: r.city, name: r.name, size: r.size, building: r.building, output: 'full', wages: 'fair', shipping: 'cheapest',
     yield: r.yield, invested: r.invested, founded: r.founded, books: r.books ?? [], paid: 0, ...(r.plant ? { plant: r.plant } : {}), ...(r.bonds ? { bonds: r.bonds } : {}),
-    ...(r.co !== undefined ? { co: r.co } : {}),
+    ...(r.co !== undefined ? { co: r.co } : {}), ...(r.expanding ? { expanding: r.expanding } : {}),
   };
 }
 
@@ -157,6 +163,48 @@ export const SHORT_TREASURY = 'Its treasury has not the money. Pay in more, sell
 export function shortOf(state: Pick<RailGameState, 'industryCos'>, w: Pick<Works, 'co'>): string {
   return companyOf(state, w) ? SHORT_TREASURY : 'You have not the cash.';
 }
+
+/** Who holds a firm's block, in a sentence: a baron goes by his name, other men are the Boston capitalists. */
+export function blockMen(f: Shareholding, start = false): string {
+  return f.baron ? f.owner ?? 'its owner' : `${start ? 'The' : 'the'} ${f.owner ?? 'owners'}`;
+}
+
+/** The right form of a verb, or of any other word, to go with them. */
+export const forMen = (f: Shareholding, one: string, many: string): string => (f.baron ? one : many);
+
+/** Every firm in the game with shares, whoever runs it. */
+export function shareFirms(state: Partial<Pick<RailGameState, 'industryCos' | 'otherCos' | 'shippingLines' | 'otherLines'>>): (IndustryCo | ShippingLine)[] {
+  return [...(state.industryCos ?? []), ...otherCosOf(state), ...(state.shippingLines ?? []), ...(state.otherLines ?? [])];
+}
+
+/** Other men take the place of the ones who held a firm's block, in the company and on its works. Mutates the state. */
+export function newOwner(state: Pick<RailGameState, 'year' | 'month'> & Partial<Pick<RailGameState, 'otherCos' | 'rivalWorks'>>, f: IndustryCo | ShippingLine, owner: string, baron?: string): void {
+  f.owner = owner;
+  f.got = state.year * 12 + state.month - 1;
+  if (baron) f.baron = baron;
+  else delete f.baron;
+  delete f.forced;
+  if (otherCosOf(state).includes(f as IndustryCo)) for (const r of state.rivalWorks ?? []) if (r.co === f.id) r.owner = owner;
+}
+
+/**
+ * A baron leaves the game. His blocks go to his heir, or, where he has none,
+ * the trustees of his estate sell them for what the market gives. Mutates the
+ * state.
+ */
+export function passBlocks(state: RailGameState, from: { id: string; name: string }, heir?: { id: string; name: string }): void {
+  for (const f of shareFirms(state)) {
+    if (f.baron !== from.id) continue;
+    if (heir) newOwner(state, f, heir.name, heir.id);
+    else {
+      newOwner(state, f, `trustees of ${from.name}'s estate`);
+      f.forced = state.year * 12 + state.month - 1 + FORCED_MONTHS;
+    }
+  }
+}
+
+/** Months the works of a failed company, or the shares of a man who has left the game, may be had cheap before the capitalists take them. */
+export const FORCED_MONTHS = 6;
 
 export function logCompany(co: Pick<IndustryCo, 'log'>, state: Pick<RailGameState, 'year' | 'month'>, text: string): void {
   (co.log ??= []).push({ year: state.year, month: state.month, text });

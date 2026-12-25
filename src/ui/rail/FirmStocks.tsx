@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  FIRM_LOT, firmAffords, firmBuyInPrice, firmCost, firmCoverProblem, firmDebt, firmDividends, firmEarnings, firmFloat, firmProceeds, firmShortDeposit, firmShortEquity,
+  FIRM_LOT, firmAffords, firmBuyInPrice, firmCost, firmCoverProblem, firmDebt, firmDividends, firmEarnings, firmFloat, firmProceeds, firmShortDeposit,
   firmShortProblem, firmShortValue, firmTradeProblem, isLine, listedFirms, shortOfFirm, stockOf, type Firm, type FirmEntry,
 } from '../../sim/rail/firmMarket';
 import { blockPrice, firmCanvassCost, firmMeeting, firmMoveProblem, firmStandCost, firmVotes, type FirmMove } from '../../sim/rail/firmControl';
@@ -10,10 +10,11 @@ import { callRate, marginDown } from '../../sim/rail/margin';
 import { coin } from '../../sim/rail/money';
 import { buyCost, MONTH_NAMES, worldOf, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { KIND_SPECS } from '../../sim/rail/shipping';
-import { worksIn } from '../../sim/rail/worksCompany';
+import { blockMen, forMen, worksIn } from '../../sim/rail/worksCompany';
 import { formatDollars, formatDollarsCompact } from '../format';
 import { Sparkline } from '../Sparkline';
 import { ActionTiles, bullets, type ActionTile } from './ActionTiles';
+import { midTrade, standing } from './companyRows';
 import { Help, Icon, IconButton } from './Icons';
 import { OrderForm } from './Orders';
 import { sortRows, type TableSort } from './tableSort';
@@ -40,19 +41,6 @@ const NO_SIZE = 'Set how many at the top first';
 /** Industrial shares you hold or are short of. */
 export const heldFirms = (game: RailGameState): FirmEntry[] => listedFirms(game).filter((e) => (e.f.mine ?? 0) > 0 || !!shortOfFirm(game, e.key));
 
-/** What a holding or a short comes to, against what it cost where that is known. */
-function standing(game: RailGameState, { f, key }: FirmEntry): { value: number; cost?: number; gain?: number; gainPct?: number } {
-  const price = f.quote!.price;
-  const s = shortOfFirm(game, key);
-  if (s) {
-    const gain = firmShortEquity(game, key) - s.deposit;
-    return { value: -s.shares * price, cost: s.proceeds, gain, gainPct: s.proceeds > 0 ? gain / s.proceeds : 0 };
-  }
-  const value = (f.mine ?? 0) * price;
-  if (!value || !f.cost) return { value };
-  return { value, cost: f.cost, gain: value - f.cost, gainPct: (value - f.cost) / f.cost };
-}
-
 /** Your industrial shares together: what they are worth, what those with a known cost cost you, and what they pay. */
 export function firmSums(game: RailGameState): { value: number; cost: number; gain: number; income: number } {
   const sum = { value: 0, cost: 0, gain: 0, income: 0 };
@@ -67,7 +55,7 @@ export function firmSums(game: RailGameState): { value: number; cost: number; ga
   return sum;
 }
 
-const back = (f: Firm, months: number) => {
+export const back = (f: Firm, months: number) => {
   const h = f.quote!.history;
   const prev = h.length > months ? h[h.length - 1 - months]! : h[0] ?? f.quote!.price;
   return prev > 0 ? f.quote!.price / prev - 1 : 0;
@@ -188,25 +176,22 @@ const votes = (x: number) => `${(x * 100).toFixed(Math.abs(x - 0.5) < 0.02 ? 1 :
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
 /** A firm's name as the list has room for it: Cambria Iron, but Tredegar Co. */
-function shortFirmName(f: Firm): string {
+export function shortFirmName(f: Firm): string {
   const s = f.name.replace(/^The /, '').replace(/ Company$/, '');
   return s.includes(' ') || s === f.name ? s : `${s} Co.`;
 }
 
-/** A works' name in a list of them: Iron furnace, rolling mill. */
-const within = (label: string, i: number) => (i > 0 && !label.startsWith('Bessemer') ? label.charAt(0).toLowerCase() + label.slice(1) : label);
-
 /** A hat before the name of a company you run, red while other men are after it, and a gavel where your directors stand for one. */
-function Chair({ e: { f, yours } }: { e: FirmEntry }) {
+export function Chair({ e: { f, yours } }: { e: FirmEntry }) {
   if (yours) {
     const after = (f.block ?? 0) > 0;
-    return <span className={`firm-mark${after ? ' down' : ''}`} data-tip={after ? `You run it. ${cap(f.owner ?? 'Others')} hold ${part(f.block!, f.shares!)} of it and want the chair.` : 'You run it'}><Icon name="tophat" size={13} /></span>;
+    return <span className={`firm-mark${after ? ' down' : ''}`} data-tip={after ? `You run it. ${blockMen(f, true)} ${forMen(f, 'holds', 'hold')} ${part(f.block!, f.shares!)} of it and ${forMen(f, 'wants', 'want')} the chair.` : 'You run it'}><Icon name="tophat" size={13} /></span>;
   }
   return f.stand ? <span className="firm-mark" data-tip={`Your directors stand at its meeting in ${MONTH_NAMES[firmMeeting(f) - 1]}`}><Icon name="meeting" size={13} /></span> : null;
 }
 
 /** Buy, sell, and sell all, as on the share list. */
-function Trades({ game, act, e, lot }: { game: RailGameState; act: Act; e: FirmEntry; lot: number }) {
+export function Trades({ game, act, e, lot }: { game: RailGameState; act: Act; e: FirmEntry; lot: number }) {
   const { f, key, kind } = e;
   const mine = f.mine ?? 0;
   const float = firmFloat(f);
@@ -230,7 +215,7 @@ function Trades({ game, act, e, lot }: { game: RailGameState; act: Act; e: FirmE
 }
 
 /** On margin, short, cover, and an order. */
-function Extras({ game, act, e, lot, ordering, setOrdering }: { game: RailGameState; act: Act; e: FirmEntry; lot: number; ordering: boolean; setOrdering: (on: boolean) => void }) {
+export function Extras({ game, act, e, lot, ordering, setOrdering }: { game: RailGameState; act: Act; e: FirmEntry; lot: number; ordering: boolean; setOrdering: (on: boolean) => void }) {
   const { f, key, kind } = e;
   const n = Math.min(lot * FIRM_LOT, Math.max(FIRM_LOT, firmFloat(f)));
   const marginWhy = lot <= 0 ? NO_SIZE : firmTradeProblem(game, key, 'buy', n, true);
@@ -260,7 +245,7 @@ function Extras({ game, act, e, lot, ordering, setOrdering }: { game: RailGameSt
 }
 
 /** What a listed company is, how it stands, who owns it, and the fight for its chair. */
-function FirmDesk({ game, act, e, onCity, onCompany }: { game: RailGameState; act: Act; e: FirmEntry; onCity?: (id: string) => void; onCompany?: (c: CompanyPick) => void }) {
+export function FirmDesk({ game, act, e, onCity, onCompany }: { game: RailGameState; act: Act; e: FirmEntry; onCity?: (id: string) => void; onCompany?: (c: CompanyPick) => void }) {
   const { f, key, yours } = e;
   const price = f.quote!.price;
   const shares = f.shares!;
@@ -276,7 +261,7 @@ function FirmDesk({ game, act, e, onCity, onCompany }: { game: RailGameState; ac
       <strong>{page && onCompany ? <button type="button" className="link" onClick={() => onCompany(page)}>{f.name}</button> : f.name}</strong>
       <div className="small">
         {isLine(f) ? <>{KIND_SPECS[f.kind].label}, {f.fleet.length} {f.fleet.length === 1 ? 'vessel' : 'vessels'}, from <Town game={game} id={f.home} onCity={onCity} /></>
-          : works.map((w, i) => <Fragment key={`${w.kind}-${w.id}`}>{i > 0 && ', '}{within(worksLabel(w.kind, game.year, game.scenarioId, w.plant), i)} at <Town game={game} id={w.city} onCity={onCity} /> <span className="quiet">({w.building > 0 ? 'building' : SIZES[w.size]!.label.toLowerCase()})</span></Fragment>)}
+          : works.map((w, i) => <Fragment key={`${w.kind}-${w.id}`}>{i > 0 && ', '}{(i ? midTrade : String)(worksLabel(w.kind, game.year, game.scenarioId, w.plant))} at <Town game={game} id={w.city} onCity={onCity} /> <span className="quiet">({w.building > 0 ? 'building' : SIZES[w.size]!.label.toLowerCase()})</span></Fragment>)}
       </div>
       <dl className="desk-facts small">
         <div data-tip="Cleared over the last 12 months, after coupons"><dt>Earnings</dt><dd>{formatDollarsCompact(earns)} a year</dd></div>
@@ -301,7 +286,7 @@ function FirmDesk({ game, act, e, onCity, onCompany }: { game: RailGameState; ac
   );
 }
 
-function Town({ game, id, onCity }: { game: RailGameState; id: string; onCity?: (id: string) => void }) {
+export function Town({ game, id, onCity }: { game: RailGameState; id: string; onCity?: (id: string) => void }) {
   const name = worldOf(game).network.cities.get(id)?.name ?? id;
   return onCity ? <button type="button" className="link" onClick={() => onCity(id)}>{name}</button> : <>{name}</>;
 }
@@ -320,7 +305,7 @@ export function OwnersBar({ f, yours }: { f: Firm; yours: boolean }) {
       </div>
       <ul className="plain owners-key small">
         <li className="you" data-tip={`${many(mine)} of ${many(shares)} shares`}>You {part(mine, shares)}</li>
-        {block > 0 && <li className="block" data-tip={bullets(`${many(block)} shares`, yours ? 'They want your chair.' : 'They run it.')}>{cap(f.owner ?? 'Others')} {part(block, shares)}</li>}
+        {block > 0 && <li className="block" data-tip={bullets(`${many(block)} shares`, yours ? forMen(f, 'He wants your chair.', 'They want your chair.') : forMen(f, 'He runs it.', 'They run it.'))}>{cap(f.owner ?? 'Others')} {part(block, shares)}</li>}
         <li className="public" data-tip={`${many(public_)} shares in the public's hands`}>Public {part(public_, shares)}</li>
       </ul>
     </div>
@@ -352,7 +337,7 @@ export function FirmChair({ game, act, e }: { game: RailGameState; act: Act; e: 
   if (block > 0) {
     const b = blockPrice(game, e);
     const after = mine + b.shares;
-    tiles.push(tile('block', { icon: 'buyin', title: yours ? 'Buy Them Out' : 'Buy Their Block', sub: formatDollarsCompact(b.total), tip: `${cap(f.owner ?? 'They')} sell their ${many(b.shares)} shares together, for more than the market.${yours ? '' : ' You take their place in the chair.'}` }, `Buy ${many(b.shares)} shares for ${formatDollars(b.total)}`,
+    tiles.push(tile('block', { icon: 'buyin', title: yours ? forMen(f, 'Buy Him Out', 'Buy Them Out') : forMen(f, 'Buy His Block', 'Buy Their Block'), sub: formatDollarsCompact(b.total), tip: `${blockMen(f, true)} ${f.forced ? 'will sell' : forMen(f, 'sells his', 'sell their')} ${many(b.shares)} shares together, for ${f.forced ? 'no more than the market' : 'more than the market'}.${yours ? '' : ` You take ${forMen(f, 'his', 'their')} place in the chair.`}` }, `Buy ${many(b.shares)} shares for ${formatDollars(b.total)}`,
       <dl className="share-sum small">
         <div><dt>Price</dt><dd><strong>{coin(b.price, 2)}</strong> <span className="quiet">against {coin(f.quote!.price, 2)} on the Exchange</span></dd></div>
         <div><dt>You hold</dt><dd>{part(mine, shares)} → {part(after, shares)}{yours ? '' : ', and the chair with it'}</dd></div>

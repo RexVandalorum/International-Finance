@@ -5,6 +5,7 @@ import { PLAYER, publicShares } from './control';
 import { thin } from './prospects';
 import { baronActive } from './rivals';
 import { coin } from './money';
+import { hasCompanies } from './worksCompany';
 
 // The Street's rougher trade. Selling short: you sell what you do not own,
 // borrowed through your broker, and buy it back later, cheaper if you are
@@ -177,6 +178,9 @@ export function roll(state: Pick<RailGameState, 'seed' | 'year' | 'month'>, salt
 export const OP_CHANCE = 0.08;
 /** How far a corner falls in the month it breaks. */
 export const CORNER_BREAK = 0.22;
+/** How often a bear raid fails where the barons are held to your terms, and how far the price comes back when it does. */
+export const RAID_FAILS = 0.4;
+const RAID_REBOUND = 0.18;
 
 /** The barons with the temper and the money to work the Exchange. */
 export function operators(state: RailGameState): { id: string; name: string; weight: number }[] {
@@ -245,7 +249,12 @@ export function streetMonth(state: RailGameState, news: RailNews[]): void {
       if (op.left <= 0) {
         const name = baronName(state, op.baron);
         const cash = state.baronCash[op.baron] ?? 0;
-        if (op.kind === 'raid') {
+        if (op.kind === 'raid' && hasCompanies(state.scenarioId) && roll(state, 'street-end') < RAID_FAILS) {
+          // The buyers stand their ground, and the bears must have the shares back at whatever they ask.
+          x.prices[i.id] = Math.max(i.base * 0.02, tick(i, x.prices[i.id]! * (1 + RAID_REBOUND)));
+          state.baronCash[op.baron] = cash * 0.88;
+          news.push({ kind: 'market', text: `The raid on ${i.short} fails. Buyers stand under the price, and ${name}'s party has to buy in at a loss as it goes up ${Math.round(RAID_REBOUND * 100)}%.` });
+        } else if (op.kind === 'raid') {
           state.baronCash[op.baron] = cash * 1.1;
           news.push({ kind: 'market', text: `The bears in ${i.short} buy in and the selling stops. It was ${name}'s party, and he is thought to have done well out of it.` });
         } else if (roll(state, 'street-end') < 0.55) {

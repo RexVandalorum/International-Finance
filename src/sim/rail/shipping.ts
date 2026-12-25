@@ -13,6 +13,7 @@ import type { RailGameState, RailNews, World } from './railGame';
 import type { City } from './types';
 import { onMapCities } from './edgeTowns';
 import { hasCompanies, parShares, yourPart, type Shareholding } from './worksCompany';
+import { payBaron } from './baronInterests';
 
 // Shipping lines of your own: steamboats on the rivers, propellers and
 // schooners on the lakes, steamers and packets on the ocean, and the ferries
@@ -757,7 +758,7 @@ export function linesOf(state: Pick<RailGameState, 'shippingLines'>): ShippingLi
   return state.shippingLines ?? [];
 }
 
-/** Lines other men run: ones you have lost the chair of. */
+/** Lines other men run: ones you have lost the chair of, and the barons' own. */
 export function otherLinesOf(state: Pick<RailGameState, 'otherLines'>): ShippingLine[] {
   return state.otherLines ?? [];
 }
@@ -801,23 +802,32 @@ export function foundLineProblem(state: RailGameState, network: Network, kind: L
 export function foundLine(state: RailGameState, network: Network, a: { kind: LineKind; home: string; calls: string[]; cls: VesselClass; capital: number; name?: string; stake?: number }): boolean {
   const stake = hasCompanies(state.scenarioId) ? a.stake ?? 1 : 1;
   if (foundLineProblem(state, network, a.kind, a.home, a.calls, a.cls, a.capital, stake)) return false;
+  const line = newLine(state, network, a);
+  const { shares } = line;
+  if (shares) {
+    line.mine = Math.min(shares, Math.round(shares * stake));
+    line.cost = Math.round((line.capital * line.mine) / shares);
+  }
+  state.cash -= shares ? line.cost! : line.capital;
+  (state.shippingLines ??= []).push(line);
+  orderFor(state, line, a.cls, network);
+  return true;
+}
+
+/** A line with its capital paid in and no boats yet, whoever is to run it. Mutates the state for its number only: the caller pays for it and puts it in a list. */
+export function newLine(state: RailGameState, network: Network, a: { kind: LineKind; home: string; calls: string[]; capital: number; name?: string }): ShippingLine {
   const id = state.nextLine ?? 1;
   state.nextLine = id + 1;
   const homeName = network.cities.get(a.home)!.name;
   const capital = Math.round(a.capital);
-  const shares = parShares(capital);
-  const mine = Math.min(shares, Math.round(shares * stake));
-  state.cash -= Math.round((capital * mine) / shares);
   const line: ShippingLine = {
     id, kind: a.kind, home: a.home, calls: [...new Set(a.calls)],
     name: (a.name?.trim() || defaultLineName(a.kind, homeName)).slice(0, 48),
     founded: [state.year, state.month], capital, treasury: capital, fleet: [], nextVessel: 1,
-    rates: 'usual', pace: 'usual', pay: 'fair', care: 'ordinary', insured: true, payout: 'half', books: [], paid: 0, ...(hasCompanies(state.scenarioId) ? { shares, mine, cost: Math.round((capital * mine) / shares) } : {}),
+    rates: 'usual', pace: 'usual', pay: 'fair', care: 'ordinary', insured: true, payout: 'half', books: [], paid: 0, ...(hasCompanies(state.scenarioId) ? { shares: parShares(capital), mine: 0 } : {}),
   };
-  (state.shippingLines ??= []).push(line);
   logLine(line, state, `Founded at ${homeName} with ${money(capital)} of capital.`);
-  orderVessel(state, id, a.cls, network);
-  return true;
+  return line;
 }
 
 export function defaultLineName(kind: LineKind, homeName: string): string {
@@ -842,7 +852,12 @@ export function orderProblem(state: RailGameState, id: number, cls: VesselClass)
 /** Order a boat from the yard, paid from the line's treasury. */
 export function orderVessel(state: RailGameState, id: number, cls: VesselClass, network?: Network): boolean {
   if (orderProblem(state, id, cls)) return false;
-  const l = lineOf(state, id)!;
+  orderFor(state, lineOf(state, id)!, cls, network);
+  return true;
+}
+
+/** Order a boat for a line, whoever runs it, out of its treasury. The caller sees that the money is there. Mutates the state. */
+export function orderFor(state: RailGameState, l: ShippingLine, cls: VesselClass, network?: Network): void {
   const cost = vesselCost(state, cls);
   const s = VESSELS[cls];
   l.treasury -= cost;
@@ -850,7 +865,6 @@ export function orderVessel(state: RailGameState, id: number, cls: VesselClass, 
   l.fleet.push({ id: l.nextVessel, cls, name, cost, built: monthIndex(state.year, state.month) + s.months, building: s.months });
   l.nextVessel += 1;
   logLine(l, state, `Orders the ${s.label.toLowerCase()} ${name} for ${money(cost)}.`);
-  return true;
 }
 
 export function sellVesselProblem(state: RailGameState, id: number, vessel: number): string | null {
@@ -1140,12 +1154,15 @@ export function shippingMonth(state: RailGameState, world: Pick<World, 'network'
       const limit = creditLimit(l, now);
       if (-l.treasury > limit) {
         const fleet = Math.round(fleetValue(l, now) * 0.6);
-        const left = Math.round(Math.max(0, fleet + l.treasury - lineDebt(l)) * yourPart(l));
+        const over = Math.max(0, fleet + l.treasury - lineDebt(l));
+        const left = Math.round(over * yourPart(l));
         state.cash += left;
+        if (l.baron) payBaron(state, l.baron, Math.round((over * (l.block ?? 0)) / Math.max(1, l.shares ?? 1)));
         if (yours) state.shippingLines = linesOf(state).filter((x) => x !== l);
         else state.otherLines = otherLinesOf(state).filter((x) => x !== l);
         settleShort(state, firmKey('line', l.id), `the ${l.name}`, news);
-        ((l.mine ?? 1) > 0 ? news : say).push({ kind: 'finance', tab: 'industry', text: `The ${l.name}'s creditors go to the admiralty court, seize the fleet and sell it at auction. ${left > 0 ? `${money(left)} is left over for you.` : 'Nothing is left over for you.'}` });
+        const told = yours || (l.mine ?? 0) > 0;
+        (told || l.baron ? news : say).push({ kind: 'finance', tab: 'industry', text: `${l.baron && !yours ? `${l.owner}'s line of boats fails. ` : ''}The ${l.name}'s creditors go to the admiralty court, seize the fleet and sell it at auction.${told ? ` ${left > 0 ? `${money(left)} is left over for you.` : 'Nothing is left over for you.'}` : ''}` });
         continue;
       }
       if (-l.treasury > limit * 0.6 && state.month % 3 === 1) {

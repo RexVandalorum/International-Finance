@@ -510,6 +510,7 @@ export function RailApp() {
         setPersonalRequest(target.section);
       } else {
         if (target.good) { pickGood(target.good); askMarket('goods'); }
+        if (target.company) setIndustryPick({ ...NO_INDUSTRY, company: target.company });
         follow(target.drawer);
       }
       return;
@@ -672,7 +673,7 @@ export function RailApp() {
   const content: Record<Drawer, () => ReactNode> = {
     desk: () => showDesk(false),
     railroads: () => <ShareList network={network} game={game} act={act} selection={selection} onSelect={select} onCover={onCover} expand={shareOpen} />,
-    industry: () => <IndustryDrawer network={network} game={game} act={act} pick={industryPick} setPick={setIndustryPick} />,
+    industry: () => <IndustryDrawer network={network} game={game} act={act} pick={industryPick} setPick={setIndustryPick} onCity={(id) => select({ kind: 'city', id })} />,
     construction: () => <ConstructionDrawer network={network} game={game} act={act} onSelect={select} pick={pick} setPick={setPick} />,
     politics: () => <PoliticsDrawer network={network} game={game} act={act} onSelect={select} onClaims={askClaims} />,
     markets: () => (

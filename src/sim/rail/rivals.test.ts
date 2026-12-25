@@ -99,8 +99,9 @@ describe('raids and takeovers', () => {
   });
 
   it('pays the barons their dividends', () => {
-    const g = newRailGame(SCENARIO, 1);
-    const later = run(g, 6);
+    // The half-year's dividends come in June.
+    const g = run(newRailGame(SCENARIO, 1), 5);
+    const later = run(g, 1);
     expect(later.baronCash['forbes']!).toBeGreaterThan(g.baronCash['forbes']!);
   });
 });

@@ -801,6 +801,33 @@ export function earningsBeforeInterest(w: Pick<Works, 'books'>): number {
   return recent.length ? (recent.reduce((s, b) => s + b.net + (b.interest ?? 0), 0) * 12) / recent.length : 0;
 }
 
+/** What a works' earnings must cover of its coupons before the holders renew the bonds it cannot pay, in ordinary times and in a panic. */
+const RENEW_COVER = 1.3;
+const RENEW_COVER_PANIC = 2;
+/** What the holders of bonds past due add to the rate, and how long they renew them for. */
+const RENEW_RATE = 0.02;
+const RENEW_MONTHS = 60;
+/** The part they must have back where the works does not earn enough. */
+const RENEW_CALLED = 0.5;
+/** Months ahead you are told of bonds the holders would not renew in full. */
+const DUE_NOTICE = 12;
+
+/** What the holders of a bond would want in cash if a works could not pay it when it fell due. Only where works belong to companies are they so hard. */
+export function calledOf(state: Pick<RailGameState, 'scenarioId' | 'creditCrunch'>, w: Pick<Works, 'books' | 'bonds'>, b: WorksBond): number {
+  if (!hasCompanies(state.scenarioId)) return 0;
+  const coupons = (w.bonds ?? []).reduce((s, x) => s + x.amount * (x.rate + (x.id === b.id ? RENEW_RATE : 0)), 0);
+  return earningsBeforeInterest(w) >= coupons * (state.creditCrunch > 0 ? RENEW_COVER_PANIC : RENEW_COVER) ? 0 : Math.round(b.amount * RENEW_CALLED);
+}
+
+/** Renew a bond a works cannot pay, for five years at a stiffer rate, less what the holders will have back now. Mutates the bond; returns that sum, for the caller to pay. */
+export function renewBond(state: Pick<RailGameState, 'scenarioId' | 'creditCrunch' | 'year' | 'month'>, w: Pick<Works, 'books' | 'bonds'>, b: WorksBond): number {
+  const called = calledOf(state, w, b);
+  b.amount -= called;
+  b.due = monthIndex(state.year, state.month) + RENEW_MONTHS;
+  b.rate = Math.round((b.rate + RENEW_RATE) * 10000) / 10000;
+  return called;
+}
+
 /** What a works would fetch from a buyer, before its bonds: its plant, and a few years of what it earns. */
 export function worksValue(w: Works): number {
   if (w.building > 0) return Math.round(w.invested * 0.85);
@@ -1771,15 +1798,19 @@ export function industryMonth(state: RailGameState, world: Pick<World, 'network'
 
     // Bonds falling due: paid off if there is the money, else renewed at a stiff rate.
     for (const b of [...(w.bonds ?? [])]) {
+      if (b.due === now + DUE_NOTICE && fundsFor(state, w) < b.amount && calledOf(state, w, b) > 0) {
+        news.push({ kind: 'finance', tab: 'industry', text: `${w.name}'s ${money(b.amount)} of bonds fall due in a year. On what it earns now the holders would renew only half of them, and want the rest in cash.` });
+      }
       if (b.due > now) continue;
       if (fundsFor(state, w) >= b.amount) {
         spendFor(state, w, b.amount);
         w.bonds = w.bonds!.filter((x) => x.id !== b.id);
         news.push({ kind: 'finance', tab: 'industry', text: `${w.name}'s ${money(b.amount)} of bonds fall due and are paid off.` });
       } else {
-        b.due = now + 60;
-        b.rate = Math.round((b.rate + 0.02) * 10000) / 10000;
-        news.push({ kind: 'finance', tab: 'industry', text: `${w.name} cannot pay off its ${money(b.amount)} of bonds as they fall due. The holders renew them for five years at ${(b.rate * 100).toFixed(2).replace(/\.?0+$/, '')}%.` });
+        const owed = b.amount;
+        const called = renewBond(state, w, b);
+        spendFor(state, w, called);
+        news.push({ kind: 'finance', tab: 'industry', text: `${w.name} cannot pay off its ${money(owed)} of bonds as they fall due. The holders ${called > 0 ? `take ${money(called)} of it on the company's notes and renew the rest` : 'renew them'} for five years at ${(b.rate * 100).toFixed(2).replace(/\.?0+$/, '')}%.` });
       }
     }
     // Contracts running out.

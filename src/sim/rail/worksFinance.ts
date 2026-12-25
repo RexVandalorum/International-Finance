@@ -57,12 +57,12 @@ export function worksBondRoom(w: Works): number {
   return Math.max(0, Math.floor((w.invested * WORKS_BOND_LIMIT - worksDebt(w)) / 1000) * 1000);
 }
 
-/** What a house would offer for a works' bonds, or why it will not take them. */
-export function worksBondOffer(state: RailGameState, w: Works, amount: number): WorksBondOffer | string {
+/** What a house would offer for a works' bonds, or why it will not take them. Your name counts against you, and other men's works go without it. */
+export function worksBondOffer(state: RailGameState, w: Works, amount: number, notoriety = state.notoriety): WorksBondOffer | string {
   if (state.finished) return 'The game is over.';
   if (!(amount >= 1000)) return `Name a sum of at least ${money(1000)}.`;
   if (amount > worksBondRoom(w) + 0.5) return worksBondRoom(w) > 0 ? `The houses will take no more than ${money(worksBondRoom(w))} more on a works that cost ${money(w.invested)}.` : 'The works is mortgaged as deep as any house will go.';
-  const premium = (state.notoriety / 100) * 0.03 + inNation(state.scenarioId, 0, -0.015, -0.0125) + (state.economy < 0.95 ? 0.01 : 0) - corpBondDiscount(staffed(state, w));
+  const premium = (notoriety / 100) * 0.03 + inNation(state.scenarioId, 0, -0.015, -0.0125) + (state.economy < 0.95 ? 0.01 : 0) - corpBondDiscount(staffed(state, w));
   const tighten = state.creditCrunch > 0 ? 1.5 : 1;
   const existing = (w.bonds ?? []).reduce((s, b) => s + b.amount * b.rate, 0);
   const earnings = earningsBeforeInterest(w);

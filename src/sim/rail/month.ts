@@ -109,6 +109,7 @@ import { companiesMonth, otherCompaniesMonth } from './companyShares';
 import { firmsClose, firmShortsMonth, listingsMonth } from './firmMarket';
 import { firmMeetings, siegesMonth } from './firmControl';
 import { incorporations } from './otherFirms';
+import { baronIndustryMonth } from './baronIndustry';
 import { managersMonth } from './worksAdvice';
 import { shippingMonth } from './shipping';
 import { lineOfficersMonth } from './lineOfficers';
@@ -319,6 +320,8 @@ export const MONTH_STAGES: readonly MonthStage[] = [
   },
   // Other men's companies, once their works have had their month, and then the Exchange's list and the shareholders' meetings.
   { name: 'otherFirms', run: ({ next, news }) => { otherCompaniesMonth(next, news); incorporations(next); }, book: 'Dividends on shares in industry' },
+  // The barons go looking for business of their own once they see how everyone's has done.
+  { name: 'baronIndustry', run: ({ next, news }) => baronIndustryMonth(next, news) },
   { name: 'firmControl', run: ({ next, news }) => { firmMeetings(next, news); siegesMonth(next, news); listingsMonth(next, news); }, book: 'Shares in industry' },
   // The regions' ledgers of grain, coal and iron. The next month's freight and the commodity pits read them.
   { name: 'regionMarkets', run: ({ next }) => regionMarketsMonth(next) },

@@ -141,6 +141,8 @@ import { trimSellOrders, type StandingOrder } from './orders';
 import { exchangeWorth, RAIL_WEEK_PULL, type Exchange } from './exchange';
 import { otherFirmsWorth } from './firmMarket';
 import { seedFirms } from './otherFirms';
+import { seedLines } from './baronIndustry';
+import { baronDividend } from './baronInterests';
 import type { FirmMove } from './firmControl';
 import { coin, setCurrency } from './money';
 import { FLOOD_PASS, floodsNow } from './marketShocks';
@@ -1030,8 +1032,10 @@ export interface RailGameState {
   firmShorts?: Record<string, RailShort>;
   /** Your shipping lines: see shipping.ts. */
   shippingLines?: ShippingLine[];
-  /** Lines you founded and other men now run. */
+  /** Lines other men run: ones you founded and lost, and the barons' own. */
   otherLines?: ShippingLine[];
+  /** The month each rival baron last went into a new business outside the railroads. */
+  baronVentures?: Record<string, number>;
   nextLine?: number;
   nextWorks?: number;
   /** Works other capitalists have founded since the game opened. */
@@ -2235,7 +2239,7 @@ export function closeHalf(state: RailGameState, news: RailNews[]): void {
     railShortDividend(state, rr.id, dividend);
     shellDividend(state, rr.id, dividend);
     // The barons live on their dividends too.
-    for (const [who, n] of Object.entries(c.stakes)) if (who !== BOARD && who !== CROWN && dividend > 0) state.baronCash[who] = (state.baronCash[who] ?? 0) + n * dividend;
+    for (const [who, n] of Object.entries(c.stakes)) if (who !== BOARD && who !== CROWN && dividend > 0) baronDividend(state, who, n * dividend);
     if (state.worthHistory.length > 0 && before > 0 && Math.abs(c.dividend - before) / before >= 0.25) {
       news.push({ kind: 'dividend', text: `The ${rr.name} ${c.dividend > before ? 'raises' : 'cuts'} its dividend to ${coin(c.dividend, 2)} a share a year, from ${coin(before, 2)}.` });
     } else if (state.worthHistory.length > 0 && before > 0 && c.dividend === 0) {
@@ -3224,6 +3228,7 @@ export function newRailGame(scenarioId: string, seed: number, opts?: NewGameOpti
   state.rngState = rng.state;
   initGrowth(state, sizes);
   seedFirms(state);
+  seedLines(state);
   const sb = opts?.sandbox;
   if (sb) {
     // Only a man of your own making can arrive late: a baron of history is at his desk from the first.

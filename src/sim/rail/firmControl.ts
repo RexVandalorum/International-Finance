@@ -1,15 +1,18 @@
-import { ownersFor, rivalWorksOf, type RivalWorks } from './capitalists';
+import { asTheirs, ownersFor, rivalWorksOf } from './capitalists';
+import { asksOf, mayGrab, payBaron, purseOf } from './baronInterests';
 import { ABSENTEE_PENALTY, ABSENTEE_STAKE, CANVASS_COST_PER_SHARE, CANVASS_SWING, MANAGEMENT_LOYALTY, MIN_STAKE_TO_STAND, POOR_RESULTS_PENALTY, PUBLIC_TURNOUT } from './control';
 import { loyaltyPenalty } from './darkArts';
 import { hash } from './executives';
-import { firmAt, firmDividends, firmEarnings, firmEntries, firmFloat, firmName, isLine, noteCost, printFirm, type Firm, type FirmEntry } from './firmMarket';
-import { SIZES, type Works } from './industry';
+import { firmAffords, firmAt, firmDividends, firmEarnings, firmEntries, firmFloat, firmName, firmWorth, isLine, noteCost, printFirm, stockOf, type Firm, type FirmEntry } from './firmMarket';
+import { type Works } from './industry';
 import { coin } from './money';
 import { priced } from './prices';
-import { recordDeal, worldOf, type RailGameState, type RailNews } from './railGame';
+import { buyCost, recordDeal, sellProceeds, worldOf, type RailGameState, type RailNews } from './railGame';
 import { logLine } from './shipping';
 import { loyaltyTrait } from './traits';
-import { companiesOf, logCompany, otherCosOf } from './worksCompany';
+import { baronActive } from './rivals';
+import type { Baron } from './types';
+import { blockMen, companiesOf, forMen, logCompany, newOwner, otherCosOf } from './worksCompany';
 
 // Who runs an industrial company. Once a year its shareholders meet, and
 // whoever carries the votes takes the chair, as at a railroad. The public
@@ -34,6 +37,10 @@ const SIEGE_FLOAT = 0.25;
 const SIEGE_MONTHS = 24;
 /** What it sells in a month, of the company's shares, when it gives up. */
 const RETREAT = 0.05;
+/** How often it is a baron who comes for a firm of yours, where one has the taste and the room for it. */
+const RAIDER_ODDS = 0.6;
+/** The part of the money he would put into one venture that he spends on it in a month. */
+const RAID_MONTH = 0.25;
 
 export type FirmMove = 'stand' | 'withdraw' | 'canvass' | 'take' | 'block';
 
@@ -87,7 +94,11 @@ export function firmVotes(state: RailGameState, e: Pick<FirmEntry, 'f' | 'yours'
 export function blockPrice(state: RailGameState, e: Pick<FirmEntry, 'f' | 'yours'>): { shares: number; price: number; total: number } {
   const { f, yours } = e;
   const shares = f.block ?? 0;
-  const price = Math.round(Math.max(f.quote?.price ?? 0, (f.quote?.fair ?? 0) * state.market) * (yours ? RAIDER_PREMIUM : BLOCK_PREMIUM) * 100) / 100;
+  const baron = f.baron ? worldOf(state).scenario.barons.find((b) => b.id === f.baron) : undefined;
+  // Trustees take what the market gives. A baron names his own price for a company he runs.
+  const over = f.forced ? 1 : yours ? RAIDER_PREMIUM : (baron && asksOf(state, baron)) || BLOCK_PREMIUM;
+  const worth = f.quote ? Math.max(f.quote.price, f.quote.fair * state.market) : Math.max(1, firmWorth(state, f) / Math.max(1, f.shares ?? 1));
+  const price = Math.round(worth * over * 100) / 100;
   return { shares, price, total: Math.round(shares * price) };
 }
 
@@ -98,13 +109,14 @@ export const firmCanvassCost = (f: Firm): number => Math.max(500, Math.round(fir
 export function firmMoveProblem(state: RailGameState, key: string, move: FirmMove): string | null {
   if (state.finished) return 'The game is over.';
   const e = firmAt(state, key);
-  if (!e?.f.quote) return 'Its shares are not dealt in on the Exchange.';
+  // The men who run a private company will sell it to you all the same.
+  if (!e || (!e.f.quote && move !== 'block')) return 'Its shares are not dealt in on the Exchange.';
   const { f, yours } = e;
   const mine = f.mine ?? 0;
   if (move === 'block') {
     if (!(f.block ?? 0)) return yours ? 'Nobody holds a block against you.' : 'Nobody holds a block of it.';
     if (state.firmShorts?.[key]) return 'You are short of it, so buy back your short first.';
-    return state.cash < blockPrice(state, e).total ? `They want ${coin(blockPrice(state, e).total)}, and you have not the cash.` : null;
+    return state.cash < blockPrice(state, e).total ? `${forMen(f, 'He wants', 'They want')} ${coin(blockPrice(state, e).total)}, and you have not the cash.` : null;
   }
   if (move === 'canvass') {
     if (f.canvassed) return 'You have been round the shareholders already.';
@@ -136,15 +148,18 @@ export function firmMove(state: RailGameState, key: string, move: FirmMove, news
   } else if (move === 'take') gainFirm(state, e, news, `You hold more than half of ${firmName(f)}, call a meeting and take the chair.`);
   else {
     const { shares, price, total } = blockPrice(state, e);
-    const who = f.owner ?? 'owners';
+    const who = blockMen(f);
     state.cash -= total;
+    if (f.baron) payBaron(state, f.baron, total);
     noteCost(f, shares, total);
     f.mine = (f.mine ?? 0) + shares;
     delete f.block;
     delete f.siege;
+    delete f.forced;
+    delete f.baron;
     if (e.yours) delete f.owner;
     recordDeal(state, { side: 'buy', id: key, firm: f.name, qty: shares, amount: total });
-    news.push({ kind: 'control', tab: 'industry', text: `You buy the ${who}' ${shares.toLocaleString('en-US')} shares of ${firmName(f)} at ${coin(price, 2)}, for ${coin(total)}.` });
+    news.push({ kind: 'control', tab: 'industry', text: `You buy ${shares.toLocaleString('en-US')} shares of ${firmName(f)} from ${who} at ${coin(price, 2)}, for ${coin(total)}.` });
     // The men you bought out leave the chair to you. That is what the price over the market is for.
     if (!e.yours) gainFirm(state, e, news, `With the block goes the chair, and you now run ${firmName(f)}.`);
   }
@@ -178,13 +193,16 @@ export function gainFirm(state: RailGameState, e: FirmEntry, news: RailNews[], t
       state.nextWorks = id + 1;
       const w: Works = {
         id, kind: r.kind, city: r.city, name: r.name, co: f.id, size: r.size, building: r.building, output: 'full', wages: 'fair', shipping: 'cheapest', yield: r.yield, invested: r.invested,
-        founded: r.founded, books: r.books ?? [], paid: 0, plant: r.plant ?? [], ...(r.bonds?.length ? { bonds: r.bonds } : {}), ...(r.localHands ? { localHands: r.localHands } : {}),
+        founded: r.founded, books: r.books ?? [], paid: 0, plant: r.plant ?? [], ...(r.bonds?.length ? { bonds: r.bonds } : {}), ...(r.localHands ? { localHands: r.localHands } : {}), ...(r.expanding ? { expanding: r.expanding } : {}),
       };
       (state.industries ??= []).push(w);
     }
     state.rivalWorks = rivalWorksOf(state).filter((x) => x.co !== f.id);
   }
-  if (!f.block) delete f.owner;
+  if (!f.block) {
+    delete f.owner;
+    delete f.baron;
+  }
   note(state, f, 'You take the chair.');
   news.push({ kind: 'control', pop: 'won', tab: 'industry', text });
 }
@@ -201,30 +219,32 @@ export function loseFirm(state: RailGameState, e: FirmEntry, news: RailNews[], t
     (state.otherLines ??= []).push(f);
   } else {
     state.industryCos = companiesOf(state).filter((c) => c !== f);
-    for (const w of (state.industries ?? []).filter((x) => x.co === f.id)) {
-      const id = state.nextRivalWorks ?? 1;
-      state.nextRivalWorks = id + 1;
-      const last = w.books.slice(-12);
-      // What was being built is finished, for it is paid for.
-      const r: RivalWorks = {
-        id, kind: w.kind, city: w.city, name: w.name, owner: f.owner, co: f.id, size: Math.min(SIZES.length - 1, w.size + (w.expanding ? 1 : 0)), building: w.building, yield: w.yield, invested: w.invested,
-        founded: w.founded, earn: last.length ? Math.round(last.reduce((s, b) => s + b.net, 0) / last.length) : 0, plant: [...(w.plant ?? []), ...(w.fitting ? [w.fitting.item] : [])], books: w.books,
-        ...(w.bonds?.length ? { bonds: w.bonds } : {}), ...(w.localHands ? { localHands: w.localHands } : {}),
-      };
-      (state.rivalWorks ??= []).push(r);
-    }
+    (state.rivalWorks ??= []).push(...(state.industries ?? []).filter((x) => x.co === f.id).map((w) => asTheirs(state, w, f.owner!)));
     state.industries = (state.industries ?? []).filter((x) => x.co !== f.id);
     (state.otherCos ??= []).push(f);
   }
-  note(state, f, `The ${f.owner} take the chair from you.`);
+  note(state, f, `${blockMen(f, true)} ${forMen(f, 'takes', 'take')} the chair from you.`);
   news.push({ kind: 'control', pop: 'lost', tab: 'industry', text });
 }
 
 /** Who would come for a firm: the money of the nearest big city. */
-function syndicate(state: RailGameState, f: Firm): string {
+export function syndicate(state: RailGameState, f: Firm): string {
   const city = isLine(f) ? f.home : (state.industries ?? []).find((w) => w.co === f.id)?.city ?? rivalWorksOf(state).find((r) => r.co === f.id)?.city;
   const world = worldOf(state);
   return city && world.network.cities.has(city) ? ownersFor(world, city) : 'New York capitalists';
+}
+
+/** A throw of this month's dice. The month comes first, for a hash hardly changes when only its last letters do. */
+const dice = (state: RailGameState, what: string): number => hash(`${state.year * 12 + state.month}|${state.seed}|${what}`);
+
+/** The baron who would come for a firm of yours, or nobody. The bolder raiders are the likelier, and none comes without the money for a fight. */
+function raiderFor(state: RailGameState, f: Firm): Baron | undefined {
+  if (isLine(f)) return undefined;
+  if (dice(state, `raider|${f.id}`) >= RAIDER_ODDS) return undefined;
+  const need = f.shares! * f.quote!.price * SIEGE_MOST;
+  const men = worldOf(state).scenario.barons.filter((b) => baronActive(state, b) && mayGrab(state, b) && purseOf(state, b.id) >= need * 0.5);
+  let pick = dice(state, `who|${f.id}`) * men.reduce((s, b) => s + (b.aims?.raiding ?? 0), 0);
+  return men.find((b) => (pick -= b.aims?.raiding ?? 0) < 0);
 }
 
 /** The chance this month that someone starts buying into a firm you run without holding half of it. */
@@ -258,34 +278,43 @@ export function siegesMonth(state: RailGameState, news: RailNews[]): void {
     const safe = (f.mine ?? 0) > shares / 2;
     const aim = safe ? Infinity : siegeAim(state, e);
     if (!held) {
-      if (safe || aim === Infinity || hash(`${state.seed}|siege|${key}|${state.year}|${state.month}`) >= siegeOdds(state, f)) continue;
-      f.owner = syndicate(state, f);
+      if (safe || aim === Infinity || dice(state, `siege|${key}`) >= siegeOdds(state, f)) continue;
+      const raider = raiderFor(state, f);
+      newOwner(state, f, raider?.name ?? syndicate(state, f), raider?.id);
       f.siege = 0;
     }
     const months = (f.siege = (f.siege ?? 0) + 1);
     if (safe || aim === Infinity || months > SIEGE_MONTHS) {
       const n = Math.min(held, Math.max(1, Math.round(shares * RETREAT)));
-      if (n > 0) printFirm(f, n, 'sell', true);
+      if (n > 0) {
+        if (f.baron) payBaron(state, f.baron, Math.round(sellProceeds(stockOf(f), n)));
+        printFirm(f, n, 'sell', true);
+      }
       f.block = held - n;
       if (f.block <= 0) {
-        news.push({ kind: 'control', tab: 'industry', text: `The ${f.owner} give up on ${firmName(f)} and sell the last of their shares.` });
+        news.push({ kind: 'control', tab: 'industry', text: `${blockMen(f, true)} ${forMen(f, 'gives', 'give')} up on ${firmName(f)} and ${forMen(f, 'sells', 'sell')} the last of ${forMen(f, 'his', 'their')} shares.` });
         delete f.block;
         delete f.siege;
         delete f.owner;
+        delete f.baron;
       }
       continue;
     }
-    const n = Math.floor(Math.min(aim - held, shares * SIEGE_PACE, firmFloat(f) * SIEGE_FLOAT));
+    let n = Math.floor(Math.min(aim - held, shares * SIEGE_PACE, firmFloat(f) * SIEGE_FLOAT));
+    // A baron pays for his out of his own purse, and buys no more than it runs to.
+    const cost = (k: number) => buyCost(stockOf(f), k);
+    if (f.baron) n = firmAffords(state, f, purseOf(state, f.baron) * RAID_MONTH, n, cost);
     if (n > 0) {
+      if (f.baron) payBaron(state, f.baron, -Math.round(cost(n)));
       printFirm(f, n, 'buy', true);
       f.block = held + n;
     }
     const part = `${Math.round(((f.block ?? 0) / shares) * 100)}%`;
     const next = (state.month % 12) + 1 === firmMeeting(f);
-    if (!held && n > 0) news.push({ kind: 'control', tab: 'industry', text: `Somebody is buying ${firmName(f)} on the Exchange. The ${f.owner} hold ${part} of it already, and they mean to have the chair. Your ${Math.round(((f.mine ?? 0) / shares) * 100)}% will not hold it for certain.` });
+    if (!held && n > 0) news.push({ kind: 'control', tab: 'industry', text: `Somebody is buying ${firmName(f)} on the Exchange. ${blockMen(f, true)} ${forMen(f, 'holds', 'hold')} ${part} of it already, and ${forMen(f, 'he means', 'they mean')} to have the chair. Your ${Math.round(((f.mine ?? 0) / shares) * 100)}% will not hold it for certain.` });
     else if (next && f.block) {
       const v = firmVotes(state, e);
-      news.push({ kind: 'control', tab: 'industry', text: `The shareholders of ${firmName(f)} meet next month. The ${f.owner} hold ${part}, and as things stand ${v.chair ? 'you would keep the chair' : 'you would lose the chair'}.` });
+      news.push({ kind: 'control', tab: 'industry', text: `The shareholders of ${firmName(f)} meet next month. ${blockMen(f, true)} ${forMen(f, 'holds', 'hold')} ${part}, and as things stand ${v.chair ? 'you would keep the chair' : 'you would lose the chair'}.` });
     }
   }
 }
@@ -301,7 +330,7 @@ export function firmMeetings(state: RailGameState, news: RailNews[]): void {
     if (yours) {
       if (!v.chair) {
         f.owner ??= syndicate(state, f);
-        loseFirm(state, e, news, `The shareholders of ${firmName(f)} meet, and the ${f.owner} carry it against you, ${votes(v.theirs)} votes to ${votes(v.yours)}. They take the chair. Your ${(f.mine ?? 0).toLocaleString('en-US')} shares are still yours.`);
+        loseFirm(state, e, news, `The shareholders of ${firmName(f)} meet, and ${blockMen(f)} ${forMen(f, 'carries', 'carry')} it against you, ${votes(v.theirs)} votes to ${votes(v.yours)}. ${forMen(f, 'He takes', 'They take')} the chair. Your ${(f.mine ?? 0).toLocaleString('en-US')} shares are still yours.`);
       } else if (f.block) news.push({ kind: 'control', tab: 'industry', text: `The shareholders of ${firmName(f)} keep you in the chair, ${tally}.` });
     } else if (f.stand) {
       if (v.chair) gainFirm(state, e, news, `Your directors carry the meeting of ${firmName(f)}, ${tally}, and you take the chair.`);

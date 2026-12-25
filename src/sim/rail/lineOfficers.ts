@@ -1,4 +1,5 @@
 import type { RailGameState, RailNews } from './railGame';
+import type { Executive } from './executives';
 import type { Network } from './network';
 import { monthIndex } from './industry';
 import {
@@ -74,9 +75,8 @@ export function routeChange(state: RailGameState, network: Network, l: ShippingL
   return best;
 }
 
-/** The boat the treasurer would order, and what of its cost he would borrow, or null. */
-export function fleetOrder(state: RailGameState, network: Network, l: ShippingLine): { cls: VesselClass; cost: number; borrow: number; gain: number } | null {
-  const e = l.officers?.treasurer;
+/** The boat the treasurer would order, and what of its cost he would borrow, or null. A line other men run has a man of its own for it. */
+export function fleetOrder(state: RailGameState, network: Network, l: ShippingLine, e: Pick<Executive, 'skill'> | undefined = l.officers?.treasurer): { cls: VesselClass; cost: number; borrow: number; gain: number } | null {
   if (!e || l.fleet.some((v) => v.building)) return null;
   const open = l.books.slice(-REVIEW_MONTHS).filter((b) => b.revenue > 0);
   if (!open.length || open.reduce((s, b) => s + b.load, 0) / open.length < FULL_LOAD) return null;
@@ -117,6 +117,13 @@ export function fleetSale(state: RailGameState, network: Network, l: ShippingLin
   return without > estimateLineYear(state, network, l).net + vesselValue(oldest, now) * 0.02 ? oldest : null;
 }
 
+/** Sell fleet bonds for a boat. Mutates the line. */
+export function borrowOnFleet(state: RailGameState, l: ShippingLine, amount: number, rate: number): void {
+  const bonds = (l.bonds ??= []);
+  bonds.push({ id: bonds.reduce((m, b) => Math.max(m, b.id), 0) + 1, amount, rate, due: monthIndex(state.year, state.month) + BOND_YEARS * 12, issued: [state.year, state.month] });
+  l.treasury += amount;
+}
+
 /** The officers' half-yearly review of each line they run. */
 export function lineOfficersMonth(state: RailGameState, network: Network, news: RailNews[]): void {
   for (const l of linesOf(state)) {
@@ -132,11 +139,7 @@ export function lineOfficersMonth(state: RailGameState, network: Network, news: 
     const order = fleetOrder(state, network, l);
     if (order) {
       const rate = lineBondRate(l);
-      if (order.borrow > 0) {
-        const bonds = (l.bonds ??= []);
-        bonds.push({ id: bonds.reduce((m, b) => Math.max(m, b.id), 0) + 1, amount: order.borrow, rate, due: monthIndex(state.year, state.month) + BOND_YEARS * 12, issued: [state.year, state.month] });
-        l.treasury += order.borrow;
-      }
+      if (order.borrow > 0) borrowOnFleet(state, l, order.borrow, rate);
       if (orderVessel(state, l.id, order.cls, network)) {
         note(state, l, news, `The treasurer orders a ${VESSELS[order.cls].label.toLowerCase()} for ${money(order.cost)}${order.borrow > 0 ? `, selling ${money(order.borrow)} of fleet bonds at ${(rate * 100).toFixed(1)}%` : ''}, as the boats run full.`);
       }

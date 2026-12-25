@@ -117,7 +117,7 @@ const order: Check = (v, p) => { orderShape(v, p); if (!validOrderInput(v)) fail
 const shell = shape({ name: str, founded: num, profits: num, skimmed: numbers, exposure: num, congress: bool,
   treasury: optional(num), capital: optional(num), stock: optional(record(count)), bonds: optional(record(nonneg)), placed: optional(numbers) });
 const works = shape({ id: count, kind: str, city: str, name: str, size: count, building: num, output: str, wages: str, shipping: str, yield: num, invested: num, founded: datePair, books: array(obj), paid: num, bonds: optional(array(obj)), contracts: optional(array(obj)), plant: optional(strings), fitting: optional(shape({ item: str, months: count })), asked: optional(strings), co: optional(count) });
-const holding: Fields = { quote: optional(shape({ price: positive, fair: positive, history: array(positive), tape: optional(tape), since: datePair })), block: optional(count), owner: optional(str), siege: optional(count), cost: optional(num), stand: optional(bool), canvassed: optional(bool) };
+const holding: Fields = { quote: optional(shape({ price: positive, fair: positive, history: array(positive), tape: optional(tape), since: datePair })), block: optional(count), owner: optional(str), baron: optional(str), forced: optional(count), got: optional(count), siege: optional(count), cost: optional(num), stand: optional(bool), canvassed: optional(bool) };
 const industryCo = shape({ ...holding, id: count, name: str, founded: datePair, treasury: num, capital: num, shares: count, mine: count, payout: str, paid: num, books: array(obj), log: optional(array(obj)), officers: optional(obj) });
 const shipping = shape({ ...holding, id: count, kind: str, name: str, home: str, calls: strings, founded: datePair, capital: num, treasury: num, fleet: array(obj), nextVessel: count, rates: str, pace: str, pay: str, care: str, insured: bool, payout: str, books: array(obj), paid: num, bonds: optional(array(obj)), shares: optional(count), mine: optional(count) });
 const cartel = shape({ members: record(shape({ quota: nonneg, asked: optional(count) })), call: positive });
@@ -211,7 +211,7 @@ const stateShape = shape({
     next: optional(str), rested: record(count), ended: optional(bool) }))),
   ...opts('continued shot fled ruined routeBillsBroke', bool),
   ...opts('playingAs lobbyHire lobbyBudget', str),
-  ...opts('worksDeferred advised lobbyInfluence landGrants judges bondTone bondPrev opinion campaigns partyDrift shareIncome corners specAway mergerAsked ruin aidActs routeRefused endorseRefused redeemed experience', numbers),
+  ...opts('worksDeferred advised lobbyInfluence landGrants judges bondTone bondPrev opinion campaigns partyDrift shareIncome corners specAway mergerAsked ruin aidActs routeRefused endorseRefused redeemed experience baronVentures', numbers),
   ...opts('worthBook cashBook illicitBook upgrades regauges works worksAsks crossings bridgeWorks bridgeAsks facilities rivalWorks finds lots lobbyOrders bondBlocks roadLaws races agentJobs claims loanRequests schemes speculators bogus promoted ledger mergerOffers receiverWarnings terminals pledges', array(obj)),
   ...opts('beyond milestones uncalled wound surveyed lobbyPresets listedBonds specGone risen rushing pledged pledgeVotes routeBillsWithdrawn defaulted fellRoads dueNoted', strings),
   ...opts('race legal federal stateBills favours office candidacy bosses officeholders press rebates agents agentAfter exchangeBan railCorner shortfall cycle chanceHistory backers wageWarning indiana trunks aidTally', obj),

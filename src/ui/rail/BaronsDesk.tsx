@@ -5,6 +5,7 @@ import { periodIndex as index } from '../../sim/rail/monthClose';
 import { JOBS } from '../../sim/rail/agentJobs';
 import { buildReport, currentPositions, REPORT_LABEL, REPORT_MONTHS, type ReportEvery } from '../../sim/rail/report';
 import { formatDollars as money, formatDollarsCompact as formatCompact, formatPct } from '../format';
+import { companyPage } from './companyRows';
 import { buildDeskModel, when, type DeskTarget } from './deskModel';
 import { deskHistory, deskCompanies, monthName, inRange, type Range } from './deskHistory';
 import { DeskTiles } from './DeskTiles';
@@ -205,7 +206,7 @@ export function BaronsDesk(p:Props){
         return <>
           {!isRoad&&<p className="quiet small">Private company · no quoted shares. Capital and payouts are lifetime figures.</p>}
           {r.net===undefined&&<p>No operating results posted for this range.</p>}
-          {isRoad?<button onClick={manage}>Open finances</button>:nav(r.id==='shell'?'Construction':'Manage business',{drawer:r.id==='shell'?'construction':'industry'})}
+          {isRoad?<button onClick={manage}>Open finances</button>:nav(r.id==='shell'?'Construction':'Manage business',r.id==='shell'?{drawer:'construction'}:{drawer:'industry',company:companyPage(game,r.id)})}
           <h4>Activity</h4>
           {!!companyOrders.length&&<Orders items={companyOrders}/>}
           {!road&&stories(events)}
@@ -214,7 +215,7 @@ export function BaronsDesk(p:Props){
           {road&&period!=='custom'&&<Road r={road} period={periods[period]} link={link} onOpen={manage}/>}
         </>;
       }}/>}
-      <div className="tib-desk-row">{nav('All railroads',{drawer:'railroads'})}{nav('Industry & shipping',{drawer:'industry'})}</div>
+      <div className="tib-desk-row">{nav('All railroads',{drawer:'railroads'})}{nav('Industry & shipping',{drawer:'industry',company:'list'})}</div>
     </section>}
     {tab==='Investments'&&<section className="desk-page">
       <div className="tib-desk-row"><h3>Investments</h3>{nav('Open markets',{drawer:'markets'})}</div>
