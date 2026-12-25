@@ -6,7 +6,8 @@ import { SOUTH_FACTS } from './south';
 import { WEST_FACTS } from './west';
 import { germanFacts } from './germanPolitics';
 import { worldOf, type RailGameState } from './railGame';
-import { control, houseOf, PARTIES, setLeanSource } from './parties';
+import { control, houseOf, PARTIES } from './parties';
+import { setLeanSource } from './partyLean';
 
 // What a railroad man would know of each state before he sent a lobbyist
 // there: how many people, how many of them in towns and how many born abroad,

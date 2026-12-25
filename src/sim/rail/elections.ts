@@ -5,7 +5,6 @@ import type { Rng } from '../rng';
 import { OFFICIALS, type Temper } from './charters';
 import { CONGRESS, LEGISLATURES } from './politics';
 import { isBritain, isGermany, isInterest, isWorldMap } from './era';
-import { interestOf } from './interest';
 import { ELECTION_NOTES, MEMBER_NAMES } from './scenarios/britishParliament';
 import { officialName } from './worldMaps/officials';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
@@ -289,7 +288,7 @@ export function electionsMonth(state: RailGameState, rng: Rng, news: RailNews[])
   }
   state.campaigns = {};
   const seats = settleRaces(state, rng);
-  if (isInterest(state.scenarioId)) interestOf(state).seats = seats.won;
+  if (isInterest(state.scenarioId) && state.interest) state.interest.seats = seats.won;
   const pres = !britain && !isWorldMap(state.scenarioId) && presidentYear(state.year) ? PRESIDENTS[state.year] : undefined;
   const list = (xs: string[]) => xs.map((x) => (x === CONGRESS ? CONGRESS : x)).join(', ');
   if (britain) {

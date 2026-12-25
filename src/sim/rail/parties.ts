@@ -5,6 +5,7 @@ import { HOUSE_SIZE, PARTY_RECORD, CONGRESS_BLACK } from './partyRecord';
 import { CONGRESS, LEGISLATURES } from './politics';
 import { campaignLift } from './elections';
 import type { RailGameState, RailNews } from './railGame';
+import { leanSource } from './partyLean';
 import type { StateBillId } from './stateBills';
 import { benchTilt } from './railwayMembers';
 
@@ -175,12 +176,6 @@ function entryAt(scenarioId: string, body: string, at: number): Entry | null {
   let e = list[0]!;
   for (const x of list) if (x.at <= at + 1e-6) e = x;
   return e;
-}
-
-let leanSource: (body: string) => number | undefined = () => undefined;
-/** Where a state's party lean comes from, for a house with no record (states.ts sets it, so this module need not import it). */
-export function setLeanSource(f: (body: string) => number | undefined): void {
-  leanSource = f;
 }
 
 /** A house with no record: two parties, the old way, from the state's lean. */
