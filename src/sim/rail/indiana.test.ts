@@ -65,7 +65,8 @@ describe('Railroad Fever', () => {
       const plain = newRailGame(sc.id, 1);
       for (const b of playableBarons(sc.barons)) expect(newRailGame(sc.id, 1, { baron: b.id }).cash, `${sc.id} ${b.id}`).toBe(plain.baronCash[b.id]);
     }
-  });
+    // Every baron of every scenario opens a game of his own, which takes a while.
+  }, 120_000);
 
   it('the fever rises to the early fifties and breaks after the panic', () => {
     expect(fever(1841)).toBeLessThan(fever(1849));

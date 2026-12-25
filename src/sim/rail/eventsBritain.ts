@@ -183,7 +183,7 @@ export const BRITISH_TIMELINE: BritishEvent[] = [
     hit(s, 0.86, 'north-british');
     const c = s.companies['north-british'];
     if (c) c.treasury -= 250_000;
-    news.push({ pop: 'disaster', kind: 'scandal', railroad: 'north-british', text: 'On the Sunday after Christmas, in a gale, the high girders of the new Tay Bridge go down into the firth with the Edinburgh mail inside them. Seventy-five people are in the train and not one is saved. Sir Thomas Bouch was knighted for the bridge in June. The inquiry finds it badly designed, badly built and badly kept up.' });
+    news.push({ pop: 'disaster', kind: 'scandal', railroad: 'north-british', text: 'On the Sunday after Christmas, in a gale, the high girders of the new Tay Bridge go down into the firth with the Edinburgh mail inside them. Seventy-five people are in the train and not one is saved. Sir Thomas Bouch was knighted for the bridge in June. The wreck commissioner will find it badly designed, badly built and badly kept up.' });
   }),
   at('gb-great-snow', 1881, 1, (s, news) => {
     for (const id of ['great-western', 'south-western', 'south-devon', 'cornwall', 'bristol-exeter']) {
