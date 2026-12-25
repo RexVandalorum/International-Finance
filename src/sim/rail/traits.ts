@@ -103,6 +103,16 @@ export const BARON_TRAITS: Record<string, TraitId[]> = {
   gwinner: ['banker', 'politician'],
   stinnes: ['speculator', 'secretive'],
   furstenberg: ['banker', 'showman'],
+  // Japan.
+  shibusawa: ['banker', 'politician'],
+  iwasaki: ['ruthless', 'politician'],
+  yanosuke: ['speculator', 'secretive'],
+  yasuda: ['pennyPincher', 'banker'],
+  fujita: ['builder', 'litigious'],
+  matsumoto: ['builder', 'speculator'],
+  amamiya: ['speculator', 'showman'],
+  imamura: ['speculator', 'banker'],
+  nakamigawa: ['railroader', 'builder'],
 };
 
 export function hasTrait(state: RailGameState, t: TraitId): boolean {

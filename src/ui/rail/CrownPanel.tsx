@@ -66,7 +66,7 @@ export function TreasuryAid({ game, railroad, act }: Props) {
       <h3>The government's help<Help topic="crown" /></h3>
       {aid && (
         <dl className="fin-tiles">
-          {aid.rate !== undefined && <Tile label="Dividend promised" value={formatPct(aid.rate, 1)} sub={aid.until !== undefined ? `to ${Math.floor((aid.until - 1) / 12)}` : undefined} tip="A year on par, made up from the treasury when the road earns less" />}
+          {aid.rate !== undefined && <Tile label="Dividend promised" value={formatPct(aid.rate, 1)} sub={aid.until !== undefined ? `to ${Math.floor(aid.until / 12)}` : undefined} tip="A year on par, made up from the treasury when the road earns less" />}
           {aid.perMile !== undefined && <Tile label="For each new mile" value={formatDollars(aid.perMile)} tip="Paid as each mile opens" />}
           <Tile label="Paid so far" value={formatDollars(aid.paid)} />
         </dl>

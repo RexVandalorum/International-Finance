@@ -61,7 +61,7 @@ function ScenarioFacts({ scenario, plan, onPlay }: { scenario: RailScenario; pla
         {onPlay && <button className="primary" onClick={onPlay}>Who are you? ▸</button>}
       </div>
       <dl className="facts">
-        <div><dt>The years</dt><dd>January {arrive} to {end === null ? 'no end' : `December ${end}`}</dd></div>
+        <div><dt>The years</dt><dd>{MONTH_NAMES[(plan?.head ? 1 : scenario.startMonth ?? 1) - 1]} {arrive} to {end === null ? 'no end' : `December ${end}`}</dd></div>
         <div><dt>Railroads</dt><dd>{roads.length ? `${roads.length} ${roads.length === 1 ? 'company' : 'companies'}, ${miles.toLocaleString('en-US')} miles` : 'None, an empty map'}</dd></div>
         <div><dt>Cities</dt><dd>{scenario.cities.length}</dd></div>
         {plan ? (

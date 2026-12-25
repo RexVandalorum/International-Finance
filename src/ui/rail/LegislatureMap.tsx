@@ -58,6 +58,12 @@ const SHORT: Record<string, string> = {
   Missouri: 'Mo.', Iowa: 'Ia.', Minnesota: 'Minn.', Kansas: 'Kans.', Nebraska: 'Nebr.', Dakota: 'Dak.', Colorado: 'Colo.', Wyoming: 'Wyo.',
   Utah: 'Utah', Nevada: 'Nev.', California: 'Cal.', Oregon: 'Ore.', Washington: 'Wash.', Idaho: 'Ida.', Montana: 'Mont.', 'New Mexico': 'N.M.',
   Arizona: 'Ariz.', 'Indian Territory': 'I.T.', Delaware: 'Del.', Texas: 'Tex.', Arkansas: 'Ark.', England: 'England', Wales: 'Wales', Scotland: 'Scotland',
+  Hokkaido: 'Hokk.', Aomori: 'Aom.', Iwate: 'Iwa.', Miyagi: 'Miy.', Akita: 'Aki.', Yamagata: 'Ygt.', Fukushima: 'Fsm.', Ibaraki: 'Ibr.',
+  Tochigi: 'Toc.', Gunma: 'Gun.', Saitama: 'Sai.', Chiba: 'Chi.', Tokyo: 'Tok.', Kanagawa: 'Kan.', Niigata: 'Nii.', Toyama: 'Toy.', Ishikawa: 'Ish.',
+  Fukui: 'Fki.', Yamanashi: 'Yns.', Nagano: 'Nag.', Gifu: 'Gif.', Shizuoka: 'Shz.', Aichi: 'Aic.', Mie: 'Mie', Shiga: 'Shg.', Kyoto: 'Kyo.',
+  Osaka: 'Osa.', Hyogo: 'Hyo.', Nara: 'Nar.', Wakayama: 'Wak.', Tottori: 'Tot.', Shimane: 'Shm.', Okayama: 'Oka.', Hiroshima: 'Hir.',
+  Yamaguchi: 'Ygc.', Tokushima: 'Tks.', Kagawa: 'Kag.', Ehime: 'Ehi.', Kochi: 'Koc.', Fukuoka: 'Fkk.', Saga: 'Sag.', Nagasaki: 'Ngs.',
+  Kumamoto: 'Kum.', Oita: 'Oit.', Miyazaki: 'Myz.', Kagoshima: 'Kgs.',
 };
 
 /** Where a small state's name goes instead, as [longitude, latitude]: out to sea, clear of its neighbours. */

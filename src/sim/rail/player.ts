@@ -161,6 +161,16 @@ export const BARON_PORTRAITS: Record<string, Portrait> = {
   gwinner: { face: 1, skin: 0, hair: 'parted', hairColor: 'brown', whiskers: 'mustache', hat: 'none', collar: 'cravat' },
   stinnes: { face: 0, skin: 0, hair: 'short', hairColor: 'black', whiskers: 'full', hat: 'none', collar: 'bowtie' },
   furstenberg: { face: 2, skin: 0, hair: 'parted', hairColor: 'black', whiskers: 'mustache', hat: 'none', collar: 'cravat' },
+  // Japan. Painted sitters stand in until their own portraits are made.
+  shibusawa: { face: 0, skin: 1, hair: 'parted', hairColor: 'black', whiskers: 'none', hat: 'none', collar: 'cravat', painted: { version: 2, sitter: '34', backdrop: 'library', framing: 'bust', mirror: false, fabric: 'charcoal', ornament: 'none' } },
+  iwasaki: { face: 1, skin: 1, hair: 'parted', hairColor: 'black', whiskers: 'mustache', hat: 'none', collar: 'bowtie', painted: { version: 2, sitter: '15', backdrop: 'walnut', framing: 'bust', mirror: false, fabric: 'original', ornament: 'none' } },
+  yanosuke: { face: 0, skin: 1, hair: 'parted', hairColor: 'black', whiskers: 'none', hat: 'none', collar: 'cravat', painted: { version: 2, sitter: '05', backdrop: 'boardroom', framing: 'bust', mirror: true, fabric: 'slate', ornament: 'none' } },
+  yasuda: { face: 2, skin: 1, hair: 'parted', hairColor: 'grey', whiskers: 'none', hat: 'none', collar: 'cravat', painted: { version: 2, sitter: '27', backdrop: 'olive', framing: 'bust', mirror: false, fabric: 'warm', ornament: 'none' } },
+  fujita: { face: 1, skin: 1, hair: 'parted', hairColor: 'black', whiskers: 'mustache', hat: 'none', collar: 'cravat', painted: { version: 2, sitter: '15', backdrop: 'works', framing: 'close', mirror: true, fabric: 'charcoal', ornament: 'none' } },
+  matsumoto: { face: 0, skin: 1, hair: 'parted', hairColor: 'black', whiskers: 'none', hat: 'none', collar: 'bowtie', painted: { version: 2, sitter: '05', backdrop: 'slate', framing: 'bust', mirror: false, fabric: 'warm', ornament: 'none' } },
+  amamiya: { face: 2, skin: 1, hair: 'parted', hairColor: 'black', whiskers: 'mustache', hat: 'none', collar: 'cravat', painted: { version: 2, sitter: '15', backdrop: 'slate', framing: 'bust', mirror: false, fabric: 'slate', ornament: 'none' } },
+  imamura: { face: 1, skin: 1, hair: 'parted', hairColor: 'grey', whiskers: 'mustache', hat: 'none', collar: 'cravat', painted: { version: 2, sitter: '27', backdrop: 'boardroom', framing: 'close', mirror: true, fabric: 'charcoal', ornament: 'none' } },
+  nakamigawa: { face: 0, skin: 1, hair: 'parted', hairColor: 'black', whiskers: 'none', hat: 'none', collar: 'bowtie', painted: { version: 2, sitter: '34', backdrop: 'works', framing: 'close', mirror: true, fabric: 'warm', ornament: 'none' } },
 };
 
 /** Wives and children of the barons you can play, where the record is clear. */
@@ -189,6 +199,11 @@ export const BARON_FAMILIES: Record<string, { spouse?: string; children: { name:
   mevissen: { children: [] },
   harkort: { spouse: 'Auguste Mohl', children: [] },
   borsig: { spouse: 'Louise Praschl', children: [{ name: 'Albert', born: 1829 }] },
+  shibusawa: { spouse: 'Chiyo', children: [{ name: 'Utako', born: 1863, daughter: true }, { name: 'Kotoko', born: 1870, daughter: true }, { name: 'Tokuji', born: 1872 }] },
+  iwasaki: { spouse: 'Kise', children: [{ name: 'Hisaya', born: 1865 }, { name: 'Haruji', born: 1870, daughter: true }] },
+  yasuda: { spouse: 'Fusako', children: [{ name: 'Teru', born: 1875, daughter: true }, { name: 'Zennosuke', born: 1879 }] },
+  fujita: { children: [{ name: 'Heitaro', born: 1869 }] },
+  matsumoto: { children: [] },
 };
 
 /** Where each baron lived. */
@@ -201,6 +216,7 @@ export const BARON_HOMES: Record<string, string> = {
   huntington: 'richmond-va', 'joe-brown': 'atlanta', plant: 'savannah', 'milton-smith': 'louisville', flagler: 'st-augustine', inman: 'baltimore', morgan: 'baltimore', scott: 'philadelphia',
   hansemann: 'aachen', mevissen: 'cologne', harkort: 'hagen', borsig: 'berlin', krupp: 'essen', bleichroder: 'berlin', strousberg: 'berlin', adolph: 'berlin',
   kirdorf: 'gelsenkirchen', thyssen: 'duisburg', siemens: 'berlin', gwinner: 'berlin', stinnes: 'essen', furstenberg: 'berlin',
+  shibusawa: 'jp-tokyo', iwasaki: 'jp-tokyo', yanosuke: 'jp-tokyo', yasuda: 'jp-tokyo', fujita: 'jp-osaka', matsumoto: 'jp-osaka', amamiya: 'jp-yokohama', imamura: 'jp-tokyo', nakamigawa: 'jp-kobe',
 };
 
 /** Where a baron lives on a map that leaves his own city off it. */

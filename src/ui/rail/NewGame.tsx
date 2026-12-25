@@ -136,7 +136,7 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
   const scale = fortuneScale(scenario.startYear, opens);
   const BACKGROUNDS = backgroundsFor(Math.max(opens, rules?.startYear ?? 0));
   const late = !!rules && mode === 'own' && (rules.startYear ?? 0) > (rules.calendar ?? scenario.startYear);
-  const [filters, setFilters] = useState<CatalogFilters>(DEFAULT_CATALOG_FILTERS);
+  const [filters, setFilters] = useState<CatalogFilters>(nationOf(scenario.id) === 'jp' ? { ...DEFAULT_CATALOG_FILTERS, ancestry: 'East Asian' } : DEFAULT_CATALOG_FILTERS);
   const [face, setFace] = useState<P>(() => ({ ...DEFAULT_PORTRAIT, painted: { ...DEFAULT_P2_PAINTED_PORTRAIT } }));
   const age = portraitAgeAt(arrival, born);
   const matches = filterPortraitCatalog({ ...filters, age });

@@ -1,0 +1,198 @@
+import type { Biography } from './biographies';
+import type { Episode, RailHistory } from './history';
+
+// The History pages of Japan: the lives of the men who built its railroads.
+// Dates before 1873 are given in the Western calendar.
+
+const S = 'japan-1881';
+
+export const JAPANESE_BIOGRAPHIES: Biography[] = [
+  {
+    id: 'shibusawa', scenario: S,
+    born: '16 March 1840, Chiaraijima, now in Fukaya, Saitama', died: '11 November 1931, Tokyo',
+    roads: ['Nippon', 'Ryomo', 'Kansai', 'Hokkaido Colliery'],
+    paragraphs: [
+      'The son of a farmer who made indigo, Shibusawa planned at twenty-three to seize a castle and burn the foreigners out of Yokohama. A cousin talked him out of it. Within a year he was in the service of the shogun\'s family, and in 1867 he went with the shogun\'s brother to the Paris Exposition, where he saw a banker and a colonel talk as equals.',
+      'He wrote the national bank law at the Finance Ministry, resigned in 1873, and ran the First National Bank for forty years. He had a hand in some five hundred companies, among them the Nippon Railway, and held control of almost none. He believed that a company should belong to many people and that a merchant should read Confucius.',
+      'He gave his last thirty years to schools, hospitals and peace with America. His face has been on the ten thousand yen note since 2024.',
+    ],
+    accomplishments: ['Founded the First National Bank in 1873', 'Helped to found some five hundred companies, about forty-five of them railroads', 'Gave his name and time to some six hundred schools and charities'],
+    scandals: ['He kept more than one household, and his wife remarked that he had been wise to choose Confucius, since the Bible is strict about such things', 'His railroads in Korea were laid under the guns of the Japanese army'],
+  },
+  {
+    id: 'iwasaki', scenario: S,
+    born: '9 January 1835, Inokuchi, in Tosa', died: '7 February 1885, Tokyo',
+    roads: ['Nippon'],
+    paragraphs: [
+      'Iwasaki came of a family so poor that it had sold its samurai rank. At twenty he was jailed for writing on the wall of the magistrate\'s office that its judgments were for sale. A merchant in the same cell taught him arithmetic.',
+      'He ran the Tosa domain\'s trading house, kept its ships when the domain was abolished, and called the company Mitsubishi in 1873. He carried the army to Taiwan in 1874 and to Kyushu in 1877, and was paid in steamers. By 1880 most of what moved round the coast of Japan by steam moved under his flag.',
+      'In 1882 his enemies in the government set up a rival line. The two raced each other along the same coast at fares that did not pay for coal. He died in the middle of it, of cancer of the stomach, and the two companies were joined eight months later.',
+    ],
+    accomplishments: ['Founded Mitsubishi', 'Drove the American and British lines off the coast of Japan by 1876', 'Bought the Takashima coal mine in 1881'],
+    scandals: ['The newspapers called him a sea monster and burned one in straw', 'The miners of Takashima worked under guard in the company\'s barracks, and a magazine told the country about it in 1888'],
+  },
+  {
+    id: 'yanosuke', scenario: S,
+    born: '8 February 1851, Inokuchi, in Tosa', died: '25 March 1908, Tokyo',
+    roads: ['Sanyo', 'Kyushu', 'Chikuho'],
+    paragraphs: [
+      'Yataro\'s brother was sixteen years younger. He spent a year at a boys\' school in Ellington, Connecticut, came home when their father died, and married the daughter of Goto Shojiro.',
+      'He took over in the worst month of the shipping war, gave up the ships, and put the money into coal, copper, the Nagasaki shipyard and railroad shares. In 1890 he paid the army more than a million yen for its old parade ground in front of the palace. Asked what he would do with it, he said that he might plant bamboo and keep tigers.',
+      'He handed Mitsubishi to his brother\'s son Hisaya in 1893, as he had promised, and was governor of the Bank of Japan from 1896 to 1898.',
+    ],
+    accomplishments: ['Turned a shipping line into a house of mines, yards and land', 'Bought Marunouchi, now the business center of Tokyo', 'Governor of the Bank of Japan while the yen went onto gold'],
+    scandals: ['The other bidders for government property said that Mitsubishi seldom had any'],
+  },
+  {
+    id: 'yasuda', scenario: S,
+    born: '25 November 1838, Toyama', died: '28 September 1921, Oiso',
+    roads: ['Kobu', 'Ryomo'],
+    paragraphs: [
+      'The son of a foot soldier in the Toyama domain who also farmed, Yasuda ran away to Edo, worked in a money changer\'s, and set up his own shop in Nihonbashi selling dried bonito and changing coin. He bought the new government\'s paper when it stood at less than half, and it came back to par.',
+      'He founded the Third National Bank in 1876 and the Yasuda Bank in 1880, and made a trade of putting broken banks on their feet and keeping them. In 1892 he built a railroad to a sulphur mine in the far east of Hokkaido.',
+      'A young man who had been refused a gift stabbed him to death at his seaside villa. It came out afterward that he had promised the Imperial University its great hall and asked that nobody be told.',
+    ],
+    accomplishments: ['Built the largest bank in Japan', 'Rescued some seventy banks', 'Gave the Yasuda Hall to the University of Tokyo'],
+    scandals: ['Convicts dug the sulphur at his Hokkaido mine, and many went blind or died before he stopped it'],
+  },
+  {
+    id: 'fujita', scenario: S,
+    born: '3 July 1841, Hagi', died: '30 March 1912, Osaka',
+    roads: ['Hankai', 'Sanyo'],
+    paragraphs: [
+      'A sake brewer\'s son from Hagi, in the domain that made the revolution, Fujita went to Osaka and sold the new army its boots. He made a fortune in the Satsuma war of 1877.',
+      'In September 1879 the police took him and seven others to Tokyo on a charge of having banknotes forged in Germany. They let him go in December for want of evidence, and in 1882 the notes were found on another man.',
+      'His firm dug tunnels and built bridges for the government, and he was among the founders of the Hankai, the Osaka spinning mill and the Sanyo. In 1884 he bought the Kosaka mine in Akita. When its silver ran thin his engineers learned to smelt the black ore round it, and it became one of the great copper mines of Japan.',
+    ],
+    accomplishments: ['Built tunnels and bridges for the government\'s first railroads', 'Helped to found the Hankai and the Osaka spinning mill', 'Made Kosaka one of the great mines of Japan'],
+    scandals: ['Arrested for forged banknotes in 1879, and cleared', 'It was said that the generals from Choshu never asked for a second price'],
+  },
+  {
+    id: 'matsumoto', scenario: S,
+    born: '14 November 1844, Maniwa, in Tango', died: '20 June 1913',
+    roads: ['Hankai', 'Sanyo', 'Naniwa'],
+    paragraphs: [
+      'Matsumoto left a farm on the Japan Sea at ten to be a shop boy in Kyoto and then Osaka, and grew rich on foreign cloth. In 1878 he and his friends turned it into the Hundred and Thirtieth National Bank.',
+      'He built the Hankai with Fujita, the first railroad in Japan that asked the government for nothing, and it paid from its first year. He founded a brewery, a sugar works, spinning mills and railroads, and became president of the Sanyo in 1892 when its money had run out. Osaka called him the Shibusawa of the west.',
+      'His bank had lent to all of it. It shut its doors in June 1904. He gave up his house, his land and his collection to the creditors, and lived the rest of his life in a rented one.',
+    ],
+    accomplishments: ['Founded the Hankai Railway in 1884', 'Took the Sanyo to Hiroshima in time for the war of 1894', 'Founded or helped to found the Nankai, a brewery and a string of mills'],
+    scandals: ['His bank failed in 1904 on loans to his own companies, and Yasuda Zenjiro was called in to clear it up'],
+  },
+  {
+    id: 'amamiya', scenario: S,
+    born: '24 October 1846, Ushioku, in Kai', died: '20 January 1911, Atami',
+    roads: ['Kobu', 'Hokkaido Colliery', 'Kawagoe'],
+    paragraphs: [
+      'Amamiya came down from the hills of Kai to Yokohama with silkworm eggs to sell, and won and lost several fortunes there in silk and silver. He set up a steam flour mill in 1879, and it grew into the largest in the country.',
+      'In 1888 he ran up the shares of the Kobu, sold, bought them back when they fell, and ended as a director. He went into the Kawagoe, the Hokkaido Colliery and a railroad at Atami whose carriages were pushed by men.',
+      'He planted seven million larches on the bare plain of Karuizawa. In his last years he joined eight small steam tramways into one company, from Fukushima to Kumamoto.',
+    ],
+    accomplishments: ['Founded what became Nippon Flour Mills', 'Built up the Kobu, now the Chuo line through Tokyo', 'Planted the woods of Karuizawa'],
+    scandals: ['The papers called him the demon king of speculation', 'His ironworks was late with the water pipes of Tokyo in the 1890s, and he was taken to court over it'],
+  },
+  {
+    id: 'imamura', scenario: S,
+    born: '26 March 1849, Idehara, in Shinano', died: '26 September 1902',
+    roads: ['Ryomo', 'Kansai', 'Kyushu', 'Sanyo'],
+    paragraphs: [
+      'Imamura kept a stall and a drinking shop at Yokohama before he went into foreign money. He was one of the first brokers on the Tokyo Exchange and made his name in the lords\' pension bonds.',
+      'He traveled in America and Europe for nearly two years in the 1880s with the statesman Mutsu Munemitsu and came home with one idea, which was railroads. He took shares in the Ryomo, the Kyushu, the Kansai, the Sangu and the Sanyo, sat on their boards, and told anyone who would listen that Japan had too many small companies.',
+    ],
+    accomplishments: ['Founded the Imamura Bank in 1888', 'A founder or backer of five railroads', 'Argued for joining the companies together ten years before anyone did it'],
+    scandals: ['His friends on the boards often learned what he thought of a company from its price'],
+  },
+  {
+    id: 'nakamigawa', scenario: S,
+    born: '4 October 1854, Nakatsu', died: '7 October 1901, Tokyo',
+    roads: ['Sanyo'],
+    paragraphs: [
+      'The nephew of Fukuzawa Yukichi, Nakamigawa studied at his uncle\'s school and then in London from 1874 to 1877. He went into the Foreign Ministry, came out again in the political crisis of 1881, and was president of his uncle\'s newspaper.',
+      'He was president of the Sanyo from 1887. He would have no grade steeper than one in a hundred, so that his trains could race the steamers of the Inland Sea, and his own men called him Mr. Hundredth. He bought land for a second track and brakes that worked on every carriage. After the crash of 1890 the shareholders wanted dividends, and in 1891 he left.',
+      'The Mitsui Bank took him at once. He made a temple and a future prime minister pay what they owed it, and bought paper mills, cotton mills and an engine works.',
+    ],
+    accomplishments: ['Built the Sanyo from Kobe to Onomichi, to the best standard in Japan', 'Saved the Mitsui Bank', 'Put the house of Mitsui into industry'],
+    scandals: ['The shareholders of the Sanyo thought they had paid for an English railroad and got a Japanese dividend'],
+  },
+];
+
+const chain = (...ids: string[]): [string, string][] => ids.slice(1).map((id, i) => [`jp-${ids[i]!}`, `jp-${id}`]);
+const STATE_1880 = [...chain('tokyo', 'yokohama'), ...chain('kobe', 'osaka', 'kyoto', 'otsu')];
+const STATE_1889 = [...STATE_1880, ...chain('yokohama', 'odawara', 'numazu', 'shizuoka', 'hamamatsu', 'toyohashi', 'okazaki', 'nagoya', 'gifu', 'ogaki', 'nagahama', 'hikone', 'kusatsu', 'otsu')];
+const NIPPON_1884 = chain('tokyo', 'omiya', 'kumagaya', 'takasaki', 'maebashi');
+const NIPPON_1891 = [...NIPPON_1884, ...chain('omiya', 'oyama', 'utsunomiya', 'shirakawa', 'koriyama', 'fukushima', 'sendai', 'ichinoseki', 'morioka', 'hachinohe', 'aomori')];
+const SANYO_1891 = chain('kobe', 'himeji', 'okayama', 'kurashiki', 'fukuyama', 'onomichi');
+const SANYO_1901 = [...SANYO_1891, ...chain('onomichi', 'hiroshima', 'tokuyama', 'shimonoseki')];
+
+export const JAPANESE_RAIL_HISTORIES: RailHistory[] = [
+  {
+    id: 'jp-tokaido', scenario: S, name: 'The government\'s Tokaido line', began: '1870, by order of the new government',
+    people: ['Inoue Masaru', 'Okuma Shigenobu', 'Edmund Morel'],
+    paragraphs: [
+      'Half the new government wanted warships in 1870. Okuma and Ito wanted a railroad, borrowed a million pounds in London, and took English advice on the rest. Edmund Morel laid out the line from Shimbashi to Yokohama and died a year before it opened.',
+      'Inoue Masaru, who had slipped out of Japan at twenty to study in London while it was still a capital crime, ran the railroads for twenty-two years. He meant to join Tokyo to Kyoto by the mountains, as the army wished. In 1886 he went to the prime minister with the cost of the tunnels, and the line went by the sea instead.',
+    ],
+    milestones: [['1872', 'Shimbashi to Yokohama'], ['1874', 'Osaka to Kobe'], ['1877', 'Kyoto'], ['1880', 'Over the hill to Otsu, with no foreign engineer'], ['1889', 'Tokyo to Kobe in twenty hours and five minutes']],
+    eras: [
+      { year: 1880, title: 'Two short lines', note: 'One at each end of the road between the capitals, with three hundred miles of walking in between.', links: STATE_1880 },
+      { year: 1889, title: 'The Tokaido', note: 'By the coast and Nagoya to Lake Biwa.', links: STATE_1889 },
+    ],
+  },
+  {
+    id: 'jp-nippon-history', scenario: S, name: 'Nippon Railway', began: '1881, under a government charter',
+    people: ['Iwakura Tomomi', 'Shibusawa Eiichi', 'Hachisuka Mochiaki'],
+    paragraphs: [
+      'Prince Iwakura had watched the lords sell their pension bonds and spend the money. He wanted them to own something that would last. The government lent the land, did the surveys, built the line and promised eight percent, so the lords had only to sign.',
+      'It ran first to the silk towns, because silk paid, and then five hundred miles north through country where nothing did. By 1906 it was the largest company in Japan.',
+    ],
+    milestones: [['1883', 'Ueno to Kumagaya'], ['1884', 'The silk towns, Takasaki and Maebashi'], ['1885', 'Joined to the government\'s line at Shinagawa'], ['1887', 'Sendai'], ['1891', 'Aomori'], ['1906', 'Bought by the state']],
+    eras: [
+      { year: 1884, title: 'The silk line', note: 'Across the plain to Takasaki and Maebashi.', links: NIPPON_1884 },
+      { year: 1891, title: 'The north', note: 'Through Utsunomiya, Sendai and Morioka to the end of the main island.', links: NIPPON_1891 },
+    ],
+  },
+  {
+    id: 'jp-sanyo-history', scenario: S, name: 'Sanyo Railway', began: '1888, under the Private Railroad Regulations',
+    people: ['Nakamigawa Hikojiro', 'Matsumoto Jutaro', 'Iwasaki Hisaya'],
+    paragraphs: [
+      'It ran beside the best waterway in Asia, so it had to be better than a steamer. Nakamigawa gave it easy grades, wide cuttings and vacuum brakes. The crash of 1890 caught it half built with calls its holders could not meet.',
+      'It got to Hiroshima in June 1894, weeks before the war with China, and the whole army went to its ships that way. It ran Japan\'s first dining car in 1899 and its first sleeping car in 1900.',
+    ],
+    milestones: [['1888', 'Hyogo to Himeji'], ['1891', 'Okayama and Onomichi'], ['1894', 'Hiroshima, and the war with China'], ['1901', 'Shimonoseki'], ['1906', 'Bought by the state']],
+    eras: [
+      { year: 1891, title: 'As far as the money', note: 'Kobe to Onomichi.', links: SANYO_1891 },
+      { year: 1901, title: 'To the straits', note: 'Through Hiroshima to the ferry at Shimonoseki.', links: SANYO_1901 },
+    ],
+  },
+];
+
+export const JAPANESE_EPISODES: Episode[] = [
+  {
+    id: 'jp-lords-bonds', scenario: S, title: 'What the lords were paid', years: '1871 to 1881',
+    paragraphs: [
+      'In 1871 the new government abolished the domains of some two hundred and sixty lords and took their taxes, their debts and their samurai. A lord kept a tenth of his old income. A samurai kept a shrinking stipend in rice, and it cost the treasury a third of everything it had.',
+      'In 1876 it stopped paying and gave each man bonds instead, a hundred and seventy-four million yen of them, to over three hundred thousand households. A great lord could live on the interest. A foot soldier got about two weeks\' wages a year. That winter and the next year there were risings, and the last of them, in Satsuma, took the whole army to put down.',
+      'The government let holders use the bonds to found banks, and there were soon a hundred and fifty-three. The lords founded the Fifteenth together, the biggest of them all, and in 1881 it became the largest holder in a new railroad to the north.',
+    ],
+    milestones: [['1871', 'The domains become prefectures'], ['1876', 'Stipends are turned into bonds'], ['1877', 'The Satsuma rising, and the Fifteenth National Bank'], ['1881', 'The Nippon Railway']],
+  },
+  {
+    id: 'jp-matsukata', scenario: S, title: 'The Matsukata deflation', years: '1881 to 1886',
+    paragraphs: [
+      'The war of 1877 was paid for with printed notes, and by 1881 a silver yen cost a yen and seventy sen in paper. Matsukata Masayoshi took the Finance Ministry in October of that year, raised the taxes on sake and tobacco, sold the government\'s factories, and burned the notes as they came in.',
+      'By 1885 paper was as good as silver, and the Bank of Japan began to print notes that anyone could change for coin. The country had sound money for the first time in its history.',
+      'The farmers paid for it. The price of rice fell by half, and the land tax did not fall at all. Hundreds of thousands lost their fields for unpaid taxes. In November 1884 some thousands of ruined silk growers in Chichibu took their hunting guns, burned the moneylenders\' books and marched. The army met them with a new rifle. Several leaders were hanged.',
+      'Their land went to the men who had lent on it, and many of their daughters went to the new mills. The mills and the railroads of the next boom were built with the one and the other.',
+    ],
+    milestones: [['October 1881', 'Matsukata becomes finance minister'], ['October 1882', 'The Bank of Japan opens'], ['November 1884', 'The Chichibu rising'], ['May 1885', 'The first notes payable in silver']],
+  },
+  {
+    id: 'jp-fever-1890', scenario: S, title: 'The company fever and the first crash', years: '1886 to 1890',
+    paragraphs: [
+      'Sound money was cheap money. In 1886 the shares of the Nippon and the Osaka spinning mill stood far above par, and everyone with a seal founded a railroad or a mill. A holder paid a tenth or a quarter down and could borrow that at the bank on the share itself.',
+      'The harvest of 1889 failed. Rice went up, silk stopped selling in New York, and in the first months of 1890 dozens of companies called for their next payment all at once. The banks had nothing left to lend. Shares that had been fought over were given away to anyone who would take on the calls.',
+      'The Bank of Japan agreed to discount bills backed by the shares of the better railroads, and that stopped it. The habit lasted for decades. Half the companies of the boom were never heard of again, and the rest were the beginning of industrial Japan.',
+    ],
+    milestones: [['1886', 'The boom begins'], ['May 1887', 'The Private Railroad Regulations'], ['January 1890', 'Money runs out at Osaka and Tokyo'], ['May 1890', 'The Bank of Japan lends on railroad shares']],
+  },
+];
