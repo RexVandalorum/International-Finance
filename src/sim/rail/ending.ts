@@ -116,6 +116,7 @@ export function exploits(state: RailGameState): { label: string; value: string }
     { label: 'Spent on new track', value: money(invested) },
     { label: 'Name in the papers', value: state.notoriety >= 60 ? 'Infamous' : state.notoriety >= 30 ? 'Notorious' : state.notoriety >= 10 ? 'Talked about' : 'Respected' },
   ];
+  if (state.lineage?.length) out.push({ label: 'The house', value: [...state.lineage.map((f) => `${f.name} (${f.born}–${f.died})`), state.died ? '' : `${state.player?.name ?? 'You'}, from ${state.lineage.at(-1)!.died}`].filter(Boolean).join(', then ') });
   if (p) out.push({ label: 'Society', value: `Standing ${Math.round(p.standing)} of 100${p.spouse ? `, married to ${p.spouse.name}` : ''}${p.children.length ? `, ${p.children.length} child${p.children.length === 1 ? '' : 'ren'}` : ''}` });
   if (owned.length) out.push({ label: 'Possessions', value: owned.map((l) => l.replace(/^(A|An) /, '')).join(', ') });
   const legal = state.legal;
@@ -138,6 +139,7 @@ export function exploits(state: RailGameState): { label: string; value: string }
 export function verdict(state: RailGameState): string {
   if (state.ruined) return 'Bankrupt, and sold up by his creditors';
   if (state.shot) return 'Shot dead by a man he ruined';
+  if (state.died) return 'Dead, and the house with him';
   if (state.fled) return playerRank(state) <= 3 ? 'Fled abroad with one of the great fortunes' : 'Fled abroad, one step ahead of the sheriff';
   const rank = playerRank(state);
   const n = standings(state).length;

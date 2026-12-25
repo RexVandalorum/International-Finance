@@ -233,6 +233,7 @@ export function actionCashLabel(a: RailAction, names: (railroad: string) => stri
     case 'charter': case 'charterSpur': case 'charterRoute': case 'startProject': case 'upgrade': case 'orderWork': case 'shareStation': case 'regauge': case 'fundWork': case 'buildCrossing': return 'Building and charters';
     case 'charity': return 'Gifts to charity';
     case 'marry': return 'Your marriage';
+    case 'adopt': case 'chooseHeir': return 'Your heir';
     case 'moveHome': return 'Moving house';
     case 'stand': case 'canvass': case 'campaign': case 'boardSlate': case 'backSide': return 'Canvassing and campaigns';
     case 'takeControl': case 'callVote': case 'boardMotion': case 'boardDelegate': case 'meetingCall': case 'adjournMeeting': return 'The boardroom';

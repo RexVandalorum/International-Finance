@@ -16,6 +16,7 @@ import { printTrade, parOf, sellProceeds, worldOf, type RailGameState, type Rail
 import { repayFromSale } from './margin';
 import { saleLots, sellLot } from './personal';
 import { coin, cur } from './money';
+import { agesOn, die, heirOf } from './succession';
 
 // When a scheme is revealed, the law follows. Shareholders sue for what they
 // lost; a prosecutor swears out a warrant in any state where you broke the
@@ -420,6 +421,11 @@ export function legalMonth(state: RailGameState, rng: Rng, news: RailNews[]): vo
     else l.guards = false;
   }
   if (!state.finished && rng.chance(shotChance(state))) {
+    if (agesOn(state) && heirOf(state)) {
+      news.push({ pop: 'shot', kind: 'scandal', text: `You are shot on the stairs of ${inNation(state.scenarioId, 'the Grand Central Hotel', 'your club', 'the Exchange')} by a man you ruined.` });
+      die(state, news, 'shot');
+      return;
+    }
     state.finished = true;
     state.shot = true;
     news.push({ pop: 'shot', kind: 'scandal', text: `You are shot on the stairs of ${inNation(state.scenarioId, 'the Grand Central Hotel', 'your club', 'the Exchange')} by a man you ruined. You die the next morning. The papers that hounded you print your fortune to ${inNation(state.scenarioId, 'the dollar', 'the pound', 'the thaler')}, and your heirs settle the estate.` });

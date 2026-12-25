@@ -181,6 +181,7 @@ import { corporateStep } from './actions/corporate';
 import { industryStep } from './actions/industry';
 import { agentsStep } from './actions/agents';
 import { endTurn } from './month';
+import type { Forebear } from './succession';
 
 // The railroad empire game loop: a month of operations on every line, then
 // half-yearly accounts and dividends, then share prices. Pure and
@@ -913,7 +914,7 @@ export function sentBy(news: RailNews[], start: number, from: NewsFrom, portrait
 
 /** The events big enough for a picture of their own. */
 export type PopId =
-  | 'wedding' | 'birth' | 'mansion'
+  | 'wedding' | 'birth' | 'mansion' | 'death'
   | 'arrest' | 'warrant' | 'suit' | 'inquiry' | 'shot'
   | 'expelled' | 'exposed' | 'bribery' | 'fraud' | 'injunction' | 'verdict' | 'embezzled' | 'disaster' | 'strikebreakers' | 'sabotage' | 'diluted'
   | 'crownBuy' | 'crownRuns' | 'stateOffer' | 'billBeaten' | 'mobilized' | 'syndicate' | 'bankLeaves' | 'abroad' | 'sultan' | 'charter' | 'charterLost' | 'election' | 'consolidated' | 'unconsolidated'
@@ -1126,6 +1127,14 @@ export interface RailGameState {
   bosses?: BossState;
   /** Shot by an enemy: the game ended with your death. */
   shot?: boolean;
+  /** You age, die and leave the house to an heir (succession.ts). */
+  oldAge?: boolean;
+  /** Died with no heir: the game ended with you. */
+  died?: boolean;
+  /** The heads of the house before you. */
+  lineage?: Forebear[];
+  /** The age your doctor last warned you at. */
+  warnedAge?: number;
   /** Fled abroad out of the courts' reach: the game ended with your flight. */
   fled?: boolean;
   /** Overdrawn, with nothing to sell and no banker to lend: the game ended in bankruptcy. */
@@ -1362,6 +1371,8 @@ export type RailAction =
   | { type: 'charity'; level?: string }
   | { type: 'trip'; trip: string }
   | { type: 'marry'; match: Match }
+  | { type: 'adopt' }
+  | { type: 'chooseHeir'; child: string }
   | { type: 'moveHome'; city: string }
   | { type: 'sell'; railroad: string; shares: number }
   | { type: 'stand'; railroad: string }
@@ -3275,6 +3286,7 @@ export function newRailGame(scenarioId: string, seed: number, opts?: NewGameOpti
   state.news = [{ kind: 'report', text: `${opens} ${scenario.startYear}. ${scene} ${companiesAtWork(Object.keys(state.companies).length, base.region)} You have ${coin(state.cash)} and no railroad.` }];
   applyPlayer(state, scenario.barons, opts ?? {}, Math.max(scenario.startYear, state.year));
   state.difficulty = opts?.difficulty ?? 'executive';
+  if (opts?.oldAge) state.oldAge = true;
   if (sb?.cash !== undefined && sb.cash > 0) state.cash = Math.floor(sb.cash);
   const bg = backgroundOf(state);
   if (late && !bg) state.news = [{ kind: 'report', text: `${opening} ${companiesAtWork(Object.keys(state.companies).length, base.region)} You have ${coin(state.cash)} and no railroad.` }];
@@ -3373,7 +3385,7 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
   }
   switch (action.type) {
     case 'playOn': {
-      if (!state.finished || state.shot || state.fled || state.ruined) return state;
+      if (!state.finished || state.shot || state.died || state.fled || state.ruined) return state;
       const next = structuredClone(state);
       next.finished = false;
       next.continued = true;

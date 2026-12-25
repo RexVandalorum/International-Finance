@@ -70,7 +70,7 @@ export const HELP = {
     title: 'Engines and plant',
     game: '',
     points: [
-      'Engines, cars, and shops and stations are rated 1 (1830) to 5 (the 1880s), and rails by their iron or steel.',
+      'Engines, cars, and shops and stations are rated 1 (1830) to 5 (the 1880s) and 6 (the 1930s), and rails by their iron or steel. Steel rail bears engines up to 5.5, so later engines come in at that rating under new names.',
       'Carries compares your track with a typical road of the same year, since better plant hauls more on the same track.',
       'Better engines run farther between changes and burn less coal.',
       'Shippers leave old plant for better-equipped rivals, and the men resent engines and couplers that maim them.',
@@ -392,7 +392,7 @@ export const HELP = {
   },
   sandbox: {
     title: 'Sandbox',
-    game: 'Pick a map and set your own rules on it. Open the calendar in any year from 1830 to 1930. Choose up to 20 rival barons, the map\'s own men first, then newcomers of no history. Open with up to 50 railroads, either the map\'s real roads drawn at random or roads of chance between its towns. Under Baron starts, set how many barons are at work from the first and how many years they play before a man of your own making arrives. The rest come one by one on dates of chance, at least the interval you set apart, each founding a road or buying control of an independent one. Or let the game draw all that. History can be Historic, with the panics, wars, tariffs and laws of the country happening on their dates from whatever year you open in, or Random, with downturns, wars and elections coming by chance. Your money is what the man you play would have. The year you open in sets the size of every town, the prices of labor, iron and coal, the tariffs, and what track costs to build. With Random history, prices wander instead of following the record.',
+    game: 'Pick a map and set your own rules on it. Open the calendar in any year from 1830 to 1940. Choose up to 20 rival barons, the map\'s own men first, then newcomers of no history. Open with up to 50 railroads, either the map\'s real roads drawn at random or roads of chance between its towns. Under Baron starts, set how many barons are at work from the first and how many years they play before a man of your own making arrives. The rest come one by one on dates of chance, at least the interval you set apart, each founding a road or buying control of an independent one. Or let the game draw all that. History can be Historic, with the panics, wars, tariffs and laws of the country happening on their dates from whatever year you open in, or Random, with downturns, wars and elections coming by chance. Your money is what the man you play would have. The year you open in sets the size of every town, the prices of labor, iron and coal, the tariffs, and what track costs to build. With Random history, prices wander instead of following the record.',
   },
   cityGrowth: {
     title: 'How the cities grow',
@@ -476,7 +476,7 @@ export const HELP = {
   },
   family: {
     title: 'Family',
-    game: 'Your household. A good marriage raises your standing in society, which makes bankers lend cheaper, legislators listen and shareholders trust you. A good family may refuse you. It weighs your standing, your fortune and what the papers say of you, and the heiress\'s family is the hardest to please. A refusal costs a little standing and closes those doors for six months. A marriage for love is never refused. If you have not the cash for the household, your banker advances a year\'s expenses on your note. If he will not lend, you choose what to sell. Possessions cost standing, and shares sold under pressure are marked down by the Street. Bills left a month bring the tradesmen to law, and the sheriff chooses for you.',
+    game: 'Your household. A good marriage raises your standing in society, which makes bankers lend cheaper, legislators listen and shareholders trust you. A good family may refuse you. It weighs your standing, your fortune and what the papers say of you, and the heiress\'s family is the hardest to please. A refusal costs a little standing and closes those doors for six months. A marriage for love is never refused. If you have not the cash for the household, your banker advances a year\'s expenses on your note. If he will not lend, you choose what to sell. Possessions cost standing, and shares sold under pressure are marked down by the Street. Bills left a month bring the tradesmen to law, and the sheriff chooses for you. In a game with old age, you grow older each year and the odds of dying climb after 45, about one in fifty a year at 60 and doubling every eight years. Your doctor warns you when they grow long. When you die, the eldest son inherits, or the child you name, or a daughter\'s husband, who takes the family name. With no children, adopt an heir from 40 on. The heir keeps one of your traits and brings one of his own, and every share, road and house. Death duties where the law has them, the other children\'s portions and the widow\'s come out of ready money, and your bad name fades to less than half. Warrants and offices die with you. With no heir at all, the game ends.',
   },
   home: {
     title: 'Home',

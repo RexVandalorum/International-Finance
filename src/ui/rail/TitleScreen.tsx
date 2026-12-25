@@ -294,7 +294,7 @@ export function TitleScreen({ scenarios, start = 'home', canContinue, current, s
               </button>
               <button className="choice-card" onClick={() => { setSandbox(true); if (!sandboxScenarios.some((x) => x.id === scenarioId)) setScenarioId(sandboxScenarios[0]!.id); setPage('sandbox'); }}>
                 <strong>Sandbox</strong>
-                <span className="small">Pick a map and set your own conditions, such as the year, from 1830 to 1930, the rivals and railroads, the state of business, how wild the market is, and more.</span>
+                <span className="small">Pick a map and set your own conditions, such as the year, from 1830 to 1940, the rivals and railroads, the state of business, how wild the market is, and more.</span>
               </button>
             </div>
           </>

@@ -58,7 +58,7 @@ function engineerAdvice(state: RailGameState, id: string, e: Executive): Advice[
     out.push({ key: `${id}:rails`, tab: 'construction', text: `${e.name}, chief engineer of the ${rr.short}, reports that the new engines are too heavy for the iron rails. They break them, and must be run light and slow. He asks that the busiest divisions be relaid with steel.` });
   }
   if (asBudget(c.facilities) <= 1 && plant.tech.shops < frontier('shops', state.year) - 0.8) {
-    out.push({ key: `${id}:shops`, tab: 'railroads', text: `${e.name}, chief engineer of the ${rr.short}, writes that the road still works with ${generationAt('shops', plant.tech.shops).name.toLowerCase()} while its rivals have ${generationAt('shops', frontier('shops', state.year)).name.toLowerCase()}. He asks for money for new shops and stations.` });
+    out.push({ key: `${id}:shops`, tab: 'railroads', text: `${e.name}, chief engineer of the ${rr.short}, writes that the road still works with ${generationAt('shops', plant.tech.shops, state.year).name.toLowerCase()} while its rivals have ${generationAt('shops', frontier('shops', state.year), state.year).name.toLowerCase()}. He asks for money for new shops and stations.` });
   }
   if (c.condition < 0.6 && c.maintenance !== 'improve') {
     out.push({ key: `${id}:condition`, tab: 'railroads', text: `${e.name}, chief engineer of the ${rr.short}, warns that the track and engines are down to ${Math.round(c.condition * 100)} out of 100. He asks for more money for maintenance before there is a wreck.` });
@@ -74,7 +74,7 @@ function superintendentAdvice(state: RailGameState, id: string, e: Executive): A
   const tech = plantOf(state, id).tech;
   const best0 = frontier('engines', state.year);
   if (asBudget(c.equipment) <= 1 && tech.engines < best0 - 0.8) {
-    return [{ key: `${id}:engines`, tab: 'railroads', text: `${e.name}, superintendent of the ${rr.short}, writes that the road's ${generationAt('engines', tech.engines).name.toLowerCase()} cannot keep up with the ${generationAt('engines', best0).name.toLowerCase()} the builders now sell. Shippers are noticing, and so are the men. He asks for money to buy new.` }];
+    return [{ key: `${id}:engines`, tab: 'railroads', text: `${e.name}, superintendent of the ${rr.short}, writes that the road's ${generationAt('engines', tech.engines, state.year).name.toLowerCase()} cannot keep up with the ${generationAt('engines', best0, state.year).name.toLowerCase()} the builders now sell. Shippers are noticing, and so are the men. He asks for money to buy new.` }];
   }
   // Works along the line are the chief engineer's now: he builds them on his budget and asks for the rest.
   return [];

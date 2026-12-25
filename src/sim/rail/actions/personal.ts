@@ -1,6 +1,7 @@
 import { priced } from '../prices';
 import { flee, fleeProblem, buyItem, buyPainting, charityProblem, giveCharity, itemProblem, marryProblem, paintingProblem, propose, MOVE_COST, saleLots, sellLot, takeTrip, tripProblem } from '../personal';
 import { Rng } from '../../rng';
+import { adopt, adoptProblem, chooseHeir } from '../succession';
 import { worldOf, type RailGameState, type RailAction } from '../railGame';
 
 /** The personal actions: the new state, the old one when refused, or null for an action not of this kind. */
@@ -43,6 +44,16 @@ export function personalStep(state: RailGameState, action: RailAction): RailGame
       propose(next, action.match, rng);
       next.rngState = rng.state;
       return next;
+    }
+    case 'adopt': {
+      if (adoptProblem(state)) return state;
+      const next = structuredClone(state);
+      adopt(next);
+      return next;
+    }
+    case 'chooseHeir': {
+      const next = structuredClone(state);
+      return chooseHeir(next, action.child) ? next : state;
     }
     case 'moveHome': {
       const p = state.personal;

@@ -48,10 +48,10 @@ export function PlantSection({ game, railroad, mine }: { game: RailGameState; ra
           tip={appeal > 1.005 ? 'Shippers count old engines and cars as a costlier rate' : 'Engines and cars of the day'} />
       </dl>
       <table className="accounts plant">
-        <thead><tr><th>Plant</th><th className="num" data-tip="Rated 1 for the plant of 1830 to 5 for that of the 1880s">Rating</th><th>What the road runs</th><th className="num" data-tip="The best to be had this year">Best</th></tr></thead>
+        <thead><tr><th>Plant</th><th className="num" data-tip="Rated 1 for the plant of 1830, 5 for that of the 1880s and 6 for the 1930s">Rating</th><th>What the road runs</th><th className="num" data-tip="The best to be had this year">Best</th></tr></thead>
         <tbody>
           {TECH_PARTS.map((part) => {
-            const g = generationAt(part, p.tech[part]);
+            const g = generationAt(part, p.tech[part], year);
             const b = best(part);
             const off = b - p.tech[part];
             return (
@@ -59,7 +59,7 @@ export function PlantSection({ game, railroad, mine }: { game: RailGameState; ra
                 <th scope="row">{PART_LABEL[part]}</th>
                 <td className={`num${off >= 1 ? ' down' : ''}`}>{rating(p.tech[part])}</td>
                 <td className="plant-what" data-tip={g.blurb}>{g.name} <span className="quiet">· {behindWord(off)}</span></td>
-                <td className="num" data-tip={generationAt(part, b).name}>{rating(b)}</td>
+                <td className="num" data-tip={generationAt(part, b, year).name}>{rating(b)}</td>
               </tr>
             );
           })}

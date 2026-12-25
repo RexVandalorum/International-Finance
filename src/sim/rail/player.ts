@@ -164,12 +164,12 @@ export const BARON_PORTRAITS: Record<string, Portrait> = {
 };
 
 /** Wives and children of the barons you can play, where the record is clear. */
-export const BARON_FAMILIES: Record<string, { spouse?: string; children: { name: string; born: number }[] }> = {
-  vanderbilt: { spouse: 'Sophia Johnson Vanderbilt', children: [{ name: 'Phebe Jane', born: 1814 }, { name: 'William Henry', born: 1821 }, { name: 'Cornelius Jeremiah', born: 1830 }] },
+export const BARON_FAMILIES: Record<string, { spouse?: string; children: { name: string; born: number; daughter?: true }[] }> = {
+  vanderbilt: { spouse: 'Sophia Johnson Vanderbilt', children: [{ name: 'Phebe Jane', born: 1814, daughter: true }, { name: 'William Henry', born: 1821 }, { name: 'Cornelius Jeremiah', born: 1830 }] },
   richmond: { spouse: 'Mary Elizabeth Mead', children: [] },
   drew: { spouse: 'Roxanna Mead', children: [] },
   thomson: { spouse: 'Lavinia Frances Smith', children: [] },
-  garrett: { spouse: 'Rachel Ann Harrison', children: [{ name: 'Robert', born: 1847 }, { name: 'T. Harrison', born: 1849 }, { name: 'Mary Elizabeth', born: 1854 }] },
+  garrett: { spouse: 'Rachel Ann Harrison', children: [{ name: 'Robert', born: 1847 }, { name: 'T. Harrison', born: 1849 }, { name: 'Mary Elizabeth', born: 1854, daughter: true }] },
   lockwood: { children: [] },
   forbes: { spouse: 'Sarah Swain Hathaway', children: [{ name: 'William Hathaway', born: 1840 }] },
   hudson: { spouse: 'Elizabeth Nicholson', children: [] },
@@ -237,6 +237,8 @@ export interface NewGameOptions {
   home?: string;
   /** How hard the game plays. */
   difficulty?: Difficulty;
+  /** You grow old, die and leave the house to an heir. */
+  oldAge?: boolean;
   /** Rules of your own choosing, in place of the scenario's. */
   sandbox?: SandboxOptions;
 }
@@ -281,7 +283,7 @@ export function applyPlayer(state: RailGameState, barons: Baron[], opts: NewGame
     // The shares he starts with count as bought at today's price.
     state.shareBasis = Object.fromEntries(Object.entries(state.holdings).filter(([, n]) => n > 0).map(([id, n]) => [id, { shares: n, cost: n * (state.companies[id]?.price ?? 0) }]));
     const home = HOMES_BY_SCENARIO[state.scenarioId]?.[b.id] ?? BARON_HOMES[b.id];
-    state.personal = { home: home && worldOf(state).network.cities.has(home) ? home : biggestCity(state), standing: 30, base: 25, owned: { [startingHome(state.cash)]: true }, children: fam?.children ?? [], ...(fam?.spouse ? { spouse: { name: fam.spouse, match: 'love' as const } } : {}) };
+    state.personal = { home: home && worldOf(state).network.cities.has(home) ? home : biggestCity(state), standing: 30, base: 25, owned: { [startingHome(state.cash)]: true }, children: (fam?.children ?? []).map((c) => ({ ...c })), ...(fam?.spouse ? { spouse: { name: fam.spouse, match: 'love' as const } } : {}) };
     raisedStanding(state);
     return;
   }
