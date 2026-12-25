@@ -9,6 +9,8 @@ import { chanceHistoryMonth } from './randomHistory';
 import { snapTills, watchTills } from './receiverWatch';
 import { watchWages } from './wagesWatch';
 import { cashClerk, keepWorthSnap } from './worthBook';
+import { closeCarriageYear } from './carriage';
+import { keepYearPage } from './yearbook';
 import { newsEdgeMonth } from './newsEdge';
 import { claimsMonth } from './claims';
 import { logRoads } from './roadLog';
@@ -425,6 +427,10 @@ export function endTurn(state: RailGameState): RailGameState {
   book('Other business');
   next.worthHistory.push(railNetWorth(next));
   keepWorthSnap(next, roadNames(next));
+  if (state.month === 12) {
+    if (next.carriage) closeCarriageYear(next.carriage, state.year, (road) => next.companies[road]?.results);
+    keepYearPage(next, state.year, roadNames(next));
+  }
   next.rngState = rng.state;
   if (actualClose) publishClose(state, next, roads);
   return next;

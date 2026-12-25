@@ -153,19 +153,33 @@ const goodsBook = shape({ scale: positive,
   usual: optional(record(shape({ send: array(positive), take: array(positive) }))), charge: optional(record(nonneg)), waiting: optional(record(nonneg)), late: optional(record(nonneg)), norm: optional(record(array(positive))) });
 const wageRow = shape({ works: num, building: num, mines: num, times: num, settled: num, level: positive, came: num });
 const laneRow: Check = (v, p) => {
-  if (!Array.isArray(v) || v.length !== 2) fail(p);
-  nonneg(v[0], p + '[0]'); num(v[1], p + '[1]');
+  if (!Array.isArray(v) || (v.length !== 2 && v.length !== 3)) fail(p);
+  v.forEach((x, i) => (i ? num : nonneg)(x, `${p}[${i}]`));
 };
-const carriageShape = shape({ months: array(datePair), lanes: record(shape({ v: array(nonneg), r: array(num) })),
-  years: array(shape({ year: integer, months: count, revenue: revenues, gross: num, runningCost: num, upkeep: num, interest: num, net: num, lanes: record(laneRow) })) });
+const carriageShape = shape({ months: array(datePair), lanes: record(shape({ v: array(nonneg), r: array(num), c: optional(array(num)) })),
+  local: optional(shape({ r: record(array(num)), c: array(num) })), since: optional(datePair),
+  years: array(shape({ year: integer, months: count, revenue: revenues, gross: num, runningCost: num, upkeep: num, expenses: optional(num), interest: num, net: num, lanes: record(laneRow),
+    local: optional(shape({ r: numbers, c: num })) })) });
 /** Every lane has a figure for every month kept. */
 const carriage: Check = (v, p) => {
   carriageShape(v, p);
-  const b = v as { months: unknown[]; lanes: Record<string, { v: unknown[]; r: unknown[] }> };
-  for (const [k, l] of Object.entries(b.lanes)) if (l.v.length !== b.months.length || l.r.length !== b.months.length) fail(p + '.lanes.' + k);
+  const b = v as { months: unknown[]; lanes: Record<string, { v: unknown[]; r: unknown[]; c?: unknown[] }>; local?: { r: Record<string, unknown[]>; c: unknown[] } };
+  const n = b.months.length;
+  for (const [k, l] of Object.entries(b.lanes)) if (l.v.length !== n || l.r.length !== n || (l.c && l.c.length !== n)) fail(p + '.lanes.' + k);
+  if (b.local && [b.local.c, ...Object.values(b.local.r)].some((row) => row.length !== n)) fail(p + '.local');
 };
+/** A name or none, then figures. */
+const ledgerRow: Check = (v, p) => {
+  if (!Array.isArray(v) || v.length < 2) fail(p);
+  str(v[0], p + '[0]');
+  v.slice(1).forEach((x, i) => num(x, `${p}[${i + 1}]`));
+};
+const sales = record(record(laneRow));
+const yearbook = shape({ sales: optional(shape({ year: integer, works: sales })),
+  pages: array(shape({ year: integer, months: count, cash: numbers, income: record(ledgerRow), worth: shape({ parts: numbers, items: record(array(ledgerRow)) }),
+    firms: record(shape({ n: str, months: count, revenue: num, net: num, paid: num, tons: optional(num) })), sales: optional(sales), prices: optional(record(numbers)) })) });
 const stateShape = shape({
-  carriage: optional(record(carriage)),
+  carriage: optional(record(carriage)), yearbook: optional(yearbook),
   regionMarkets: optional(shape({ ...date, goods: shape({ grain: goodsBook, coal: goodsBook, iron: goodsBook }) })),
   wages: optional(shape({ ...date, rows: record(wageRow), history: record(array(positive)), mean: positive, roads: record(positive) })),
   taxRolls: optional(array(shape({ year: integer, states: record(nonneg) }))),

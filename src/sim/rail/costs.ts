@@ -160,12 +160,12 @@ export interface CostBreakdown {
   works: { kind: WorkKind; city: string; label: string }[];
 }
 
-/** The road's expenses over the last months, taken apart by department and by what the money went on. */
-export function costBreakdown(state: RailGameState, railroad: string, months = 12): CostBreakdown {
+/** The road's expenses over the last months, or over the `rows` given, taken apart by department and by what the money went on. */
+export function costBreakdown(state: RailGameState, railroad: string, months = 12, rows?: MonthResult[]): CostBreakdown {
   const c = state.companies[railroad]!;
   const world = worldOf(state);
   const rr = world.network.railroads.get(railroad);
-  const recent = c.results.slice(-months);
+  const recent = rows ?? c.results.slice(-months);
   const mania = isBritain(state.scenarioId);
   const level = wageLevel(c);
   const year = state.year;
@@ -177,7 +177,7 @@ export function costBreakdown(state: RailGameState, railroad: string, months = 1
   const rolling = sum((r) => r.renewal ?? 0) - works;
   // The labor model knows the trades and their pay; its last month sets the wage share and how the running wages split.
   const crafts = workforce(state, railroad);
-  const last = recent.at(-1);
+  const last = c.results.at(-1);
   const pay = payrollOf(c, roadWage(state, railroad));
   const share = last && last.runningCost > 0 && pay.operating > 0 ? pay.operating / last.runningCost : runningWageShare(level);
   const byDept = (d: Department) => crafts.filter((k) => k.department === d).reduce((s, k) => s + k.monthlyPayroll, 0);

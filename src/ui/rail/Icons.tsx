@@ -62,6 +62,7 @@ const PATHS: Record<string, ReactNode> = {
   ingot: <><path d="M1.5 12.5l2.5-5h8l2.5 5z" /><path d="M5.5 7.5l1.5-3h2l1.5 3" strokeWidth="1.2" /></>,
   boat: <><path d="M1.5 10.5h13l-2 3.5h-9z" /><path d="M8 10.5V2l4.5 7H8" strokeWidth="1.2" /></>,
   newspaper: <><path d="M2.5 3h9v10.5h-7a2 2 0 0 1-2-2z" /><path d="M11.5 6h2v5.5a2 2 0 0 1-2 2" /><path d="M4.5 5.5h5M4.5 8h5M4.5 10.5h3" strokeWidth="1" /></>,
+  office: <><path d="M2.5 1.5v13" /><path d="M2.5 4h7M2.5 8h11M2.5 12h4.5" strokeWidth="2.2" /></>,
   ledger: <><path d="M3 2h9.5v12H3z" /><path d="M5.5 2v12" /><path d="M7.5 5h3M7.5 7.5h3M7.5 10h2" strokeWidth="1" /></>,
   keyboard: <><path d="M1.5 4.5h13v7.5h-13z" /><path d="M4 7h0M6.5 7h0M9 7h0M11.5 7h0M4 9.5h0M11.5 9.5h0" strokeWidth="1.6" /><path d="M6 9.5h4" /></>,
   mask: <><path d="M1.5 5.5c2 0 3.5.6 6.5.6s4.5-.6 6.5-.6c0 3.5-1.5 5.5-3.5 5.5-1.6 0-2.2-1.5-3-1.5S6.6 11 5 11c-2 0-3.5-2-3.5-5.5z" /><path d="M4.3 7.5h1.6M10.1 7.5h1.6" strokeWidth="1.3" /></>,

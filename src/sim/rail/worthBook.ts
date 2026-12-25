@@ -17,6 +17,7 @@ import { lotsOf, lotValue } from './townLots';
 import { ABROAD, ABROAD_IDS, abroadHeld, abroadSellAt } from './abroad';
 import { lightLines, lightSale } from './lightRailways';
 import { SCHEMES } from './schemes';
+import { cashMonth } from './yearbook';
 
 // The book behind the net worth in the report: what each line of your own
 // account stood at as each month closed, item by item, and where your cash
@@ -51,6 +52,8 @@ export interface CashMonth {
   year: number;
   month: number;
   lines: Record<string, number>;
+  /** Who paid you the dividends and coupons among them (yearbook.ts). */
+  from?: Record<string, number>;
 }
 
 /** Enough months for a yearly report and the one before it. */
@@ -177,13 +180,7 @@ export function snapBefore(state: Pick<RailGameState, 'worthBook' | 'worthHistor
 /** Put a sum into this month's cash book under what moved it. Mutates the state. */
 export function noteCash(state: RailGameState, label: string, amount: number, when: { year: number; month: number } = state): void {
   if (Math.abs(amount) < 0.005) return;
-  const book = (state.cashBook ??= []);
-  let m = book.at(-1);
-  if (!m || m.year !== when.year || m.month !== when.month) {
-    m = { year: when.year, month: when.month, lines: {} };
-    book.push(m);
-    if (book.length > KEEP) book.splice(0, book.length - KEEP);
-  }
+  const m = cashMonth(state, when);
   m.lines[label] = (m.lines[label] ?? 0) + amount;
 }
 

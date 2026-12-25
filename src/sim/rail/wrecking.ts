@@ -1,6 +1,7 @@
 import { creditWorth } from './credit';
 import { ruinOf } from './reconstruction';
 import type { Rng } from '../rng';
+import { noteIncome } from './yearbook';
 import { noteIllicit } from './illicit';
 import { BOARD, controllerName, noteLoot, PLAYER } from './control';
 import { legalChance } from './difficulty';
@@ -675,7 +676,11 @@ export function wreckingMonth(state: RailGameState, rng: Rng, news: RailNews[]):
     }
     h.of = c.bonds;
     if (h.face < 1) { delete state.bondsHeld![id]; continue; }
-    if (c.bonds > 0) state.cash += (couponShare(state, id) * h.face * (c.bondInterest / c.bonds)) / 12;
+    if (c.bonds > 0) {
+      const coupon = (couponShare(state, id) * h.face * (c.bondInterest / c.bonds)) / 12;
+      state.cash += coupon;
+      noteIncome(state, `bond:${id}`, coupon);
+    }
     // A committee with a quarter of the bonds asks the court to sell a road in receivership.
     if (c.receivership > 0 && !c.sale && yourBondShare(state, id) >= COMMITTEE_SHARE) {
       c.sale = { upset: upsetPrice(state, id), friendly: friendlyCourt(state, id) };

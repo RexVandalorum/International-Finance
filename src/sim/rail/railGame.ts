@@ -153,6 +153,7 @@ import type { FirmMove } from './firmControl';
 import { coin, setCurrency } from './money';
 import { FLOOD_PASS, floodsNow } from './marketShocks';
 import { keepCarriage, type CarriageBook } from './carriage';
+import { noteIncome, type Yearbook } from './yearbook';
 import { roadWage, type TaxRoll, type WageBook } from './wageBook';
 import { GOODS, hasRegionMarkets, keepLate, lanePulls, readyMarkets, regionOf, type RegionMarkets } from './regionMarkets';
 import { HIRED_BOATS, segmentKeys, trackLimits, type BulkInput, type BulkTally } from './bulkFreight';
@@ -842,6 +843,7 @@ export function creditDividend(state: RailGameState, id: string, amount: number)
   if (!(amount > 0)) return;
   const income = (state.shareIncome ??= {});
   income[id] = (income[id] ?? 0) + amount;
+  noteIncome(state, `road:${id}`, amount);
 }
 
 /**
@@ -1330,6 +1332,8 @@ export interface RailGameState {
   taxRolls?: TaxRoll[];
   /** What the roads you run carried, lane by lane, for the statistician. */
   carriage?: Record<string, CarriageBook>;
+  /** A page for each year closed, kept for good, for the statistician. */
+  yearbook?: Yearbook;
   /** Roads of the South that have ever been in receivership. */
   fellRoads?: string[];
   /** Morgan's plans for the South's bankrupt roads. */
@@ -2157,7 +2161,11 @@ export function operate(state: RailGameState, rng: Rng, usual = false): void {
     c.treasury += rounded.net - (local?.posted ?? 0);
     if (c.results.length > HISTORY) c.results.splice(0, c.results.length - HISTORY);
     c.topFlows = (traffic.topFlows[id] ?? []).map(flow => ({ ...flow, revenue: flow.revenue * roadLevel }));
-    if (yours.has(id)) keepCarriage((state.carriage ??= {}), id, (traffic.flows?.[id] ?? []).map((flow) => ({ ...flow, revenue: flow.revenue * roadLevel })), c.results);
+    if (yours.has(id)) {
+      const along = traffic.stretches?.[id];
+      keepCarriage((state.carriage ??= {}), id, (traffic.flows?.[id] ?? []).map((flow) => ({ ...flow, revenue: flow.revenue * roadLevel })), c.results,
+        along && { ...along, cost: accrued ? (local?.runningCost ?? 0) + (local?.wear ?? 0) : along.cost });
+    }
     if (traffic.bulk) {
       c.bulk = Object.fromEntries(Object.entries(traffic.bulk.roads[id] ?? {}).map(([f, t]) => [f, t.map(Math.round)]));
     }
