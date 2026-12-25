@@ -10,7 +10,7 @@ import { callRate, marginDown } from '../../sim/rail/margin';
 import { coin } from '../../sim/rail/money';
 import { buyCost, MONTH_NAMES, worldOf, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { KIND_SPECS } from '../../sim/rail/shipping';
-import { worksIn } from '../../sim/rail/worksCompany';
+import { blockMen, forMen, worksIn } from '../../sim/rail/worksCompany';
 import { formatDollars, formatDollarsCompact } from '../format';
 import { Sparkline } from '../Sparkline';
 import { ActionTiles, bullets, type ActionTile } from './ActionTiles';
@@ -185,7 +185,7 @@ export function shortFirmName(f: Firm): string {
 export function Chair({ e: { f, yours } }: { e: FirmEntry }) {
   if (yours) {
     const after = (f.block ?? 0) > 0;
-    return <span className={`firm-mark${after ? ' down' : ''}`} data-tip={after ? `You run it. ${cap(f.owner ?? 'Others')} hold ${part(f.block!, f.shares!)} of it and want the chair.` : 'You run it'}><Icon name="tophat" size={13} /></span>;
+    return <span className={`firm-mark${after ? ' down' : ''}`} data-tip={after ? `You run it. ${blockMen(f, true)} ${forMen(f, 'holds', 'hold')} ${part(f.block!, f.shares!)} of it and ${forMen(f, 'wants', 'want')} the chair.` : 'You run it'}><Icon name="tophat" size={13} /></span>;
   }
   return f.stand ? <span className="firm-mark" data-tip={`Your directors stand at its meeting in ${MONTH_NAMES[firmMeeting(f) - 1]}`}><Icon name="meeting" size={13} /></span> : null;
 }
@@ -305,7 +305,7 @@ export function OwnersBar({ f, yours }: { f: Firm; yours: boolean }) {
       </div>
       <ul className="plain owners-key small">
         <li className="you" data-tip={`${many(mine)} of ${many(shares)} shares`}>You {part(mine, shares)}</li>
-        {block > 0 && <li className="block" data-tip={bullets(`${many(block)} shares`, yours ? 'They want your chair.' : 'They run it.')}>{cap(f.owner ?? 'Others')} {part(block, shares)}</li>}
+        {block > 0 && <li className="block" data-tip={bullets(`${many(block)} shares`, yours ? forMen(f, 'He wants your chair.', 'They want your chair.') : forMen(f, 'He runs it.', 'They run it.'))}>{cap(f.owner ?? 'Others')} {part(block, shares)}</li>}
         <li className="public" data-tip={`${many(public_)} shares in the public's hands`}>Public {part(public_, shares)}</li>
       </ul>
     </div>
@@ -337,7 +337,7 @@ export function FirmChair({ game, act, e }: { game: RailGameState; act: Act; e: 
   if (block > 0) {
     const b = blockPrice(game, e);
     const after = mine + b.shares;
-    tiles.push(tile('block', { icon: 'buyin', title: yours ? 'Buy Them Out' : 'Buy Their Block', sub: formatDollarsCompact(b.total), tip: `${cap(f.owner ?? 'They')} sell their ${many(b.shares)} shares together, for more than the market.${yours ? '' : ' You take their place in the chair.'}` }, `Buy ${many(b.shares)} shares for ${formatDollars(b.total)}`,
+    tiles.push(tile('block', { icon: 'buyin', title: yours ? forMen(f, 'Buy Him Out', 'Buy Them Out') : forMen(f, 'Buy His Block', 'Buy Their Block'), sub: formatDollarsCompact(b.total), tip: `${blockMen(f, true)} ${f.forced ? 'will sell' : forMen(f, 'sells his', 'sell their')} ${many(b.shares)} shares together, for ${f.forced ? 'no more than the market' : 'more than the market'}.${yours ? '' : ` You take ${forMen(f, 'his', 'their')} place in the chair.`}` }, `Buy ${many(b.shares)} shares for ${formatDollars(b.total)}`,
       <dl className="share-sum small">
         <div><dt>Price</dt><dd><strong>{coin(b.price, 2)}</strong> <span className="quiet">against {coin(f.quote!.price, 2)} on the Exchange</span></dd></div>
         <div><dt>You hold</dt><dd>{part(mine, shares)} → {part(after, shares)}{yours ? '' : ', and the chair with it'}</dd></div>

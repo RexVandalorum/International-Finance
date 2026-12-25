@@ -1,12 +1,13 @@
 import { hash } from './executives';
-import { bookOf, newcomers, ownersFor, rivalValue, rivalWorksOf, theirContext, type RivalWorks } from './capitalists';
+import { asTheirs, bookOf, newcomers, ownersFor, rivalValue, rivalWorksOf, theirContext, type RivalWorks } from './capitalists';
+import { boldness, plenty } from './baronInterests';
 import { inNation } from './era';
-import { firmEntries, firmKey, listFirm, LISTING_SIZE } from './firmMarket';
-import { planWorks, type WorksKind } from './industry';
+import { firmEntries, firmKey, firmName, listFirm, LISTING_SIZE } from './firmMarket';
+import { monthIndex, planWorks, SALE_DISCOUNT, worksValue, type Works, type WorksKind } from './industry';
 import { localWorksAt, type LocalWorks } from './localWorks';
 import { onMapCities } from './edgeTowns';
 import { round8, worldOf, type RailGameState } from './railGame';
-import { logCompany, asWorks, hasCompanies, newCompany, otherCosOf, type CompanyMonth, type IndustryCo } from './worksCompany';
+import { asWorks, FORCED_MONTHS, hasCompanies, logCompany, newCompany, otherCosOf, type CompanyMonth, type IndustryCo } from './worksCompany';
 
 // Companies other men run. When the war ended the big ironworks, wharves and
 // packing houses were already there, with shareholders of their own. The
@@ -28,8 +29,6 @@ const BLOCK_LEAST = 0.28;
 const BLOCK_SPAN = 0.14;
 /** In its treasury when it begins, against its capital. */
 const PURSE = 0.06;
-/** A treasury this rich, against the capital, is paid out rather than kept. */
-const RICH = 0.3;
 
 /**
  * Companies of the time that stood where the map has such works. The Cambria
@@ -59,7 +58,7 @@ function townOwners(state: RailGameState, city: string): string {
 }
 
 /** A name for a company whose works the town has always called by its own. */
-function nameFor(kind: WorksKind, town: string): string {
+export function nameFor(kind: WorksKind, town: string): string {
   const what: Partial<Record<WorksKind, string>> = {
     furnace: 'Furnace Company', rollingmill: 'Rolling Mill Company', wharves: 'Wharf Company', packing: 'Packing Company', flourmill: 'Milling Company', colliery: 'Coal Company',
     textile: 'Manufacturing Company', sawmill: 'Lumber Company', refinery: 'Oil Company', oilwells: 'Petroleum Company', saltworks: 'Salt Company', tobacco: 'Tobacco Company', mine: 'Mining Company', quarry: 'Stone Company',
@@ -170,7 +169,7 @@ export function incorporations(state: RailGameState): void {
   const { network } = worldOf(state);
   for (const r of newcomers(state)) {
     const age = (state.year - r.founded[0]) * 12 + state.month - r.founded[1];
-    if (r.co !== undefined || r.building > 0 || age < 12 || r.earn <= 0 || rivalValue(r) < LISTING_SIZE) continue;
+    if (r.co !== undefined || r.sale || r.building > 0 || age < 12 || r.earn <= 0 || rivalValue(r) < LISTING_SIZE) continue;
     const co = incorporate(state, [r], nameFor(r.kind, network.cities.get(r.city)?.name ?? r.city), r.founded);
     logCompany(co, state, `The ${r.owner} make a company of ${r.name}.`);
   }
@@ -178,16 +177,31 @@ export function incorporations(state: RailGameState): void {
     const p = largest(state)[0];
     if (p) floatLocal(state, p);
   }
-  for (const co of otherCosOf(state)) co.payout = co.treasury > co.capital * RICH ? 'all' : 'half';
+  // A baron has his own rule for his companies: see baronIndustry.ts.
+  for (const co of otherCosOf(state)) if (!co.baron) co.payout = co.treasury > co.capital * plenty(boldness(state, co)) ? 'all' : 'half';
 }
 
-/** The works of a company that has failed: a town's own go back to being the town's, and the rest to capitalists who buy them at the sale. Mutates the state. */
-export function scatterWorks(state: RailGameState, co: number): void {
-  state.rivalWorks = rivalWorksOf(state).filter((r) => r.co !== co || !r.local);
-  for (const r of state.rivalWorks) if (r.co === co) {
+/** What a works fetches when creditors sell it. */
+export const auctionPrice = (w: Works): number => Math.round(worksValue(w) * SALE_DISCOUNT * 0.7);
+
+/**
+ * The works of a company that has failed. Its creditors take them, keep them
+ * going, and sell them for what they were knocked down at. Anyone may have one
+ * at that price for some months, and then the capitalists do. Mutates the
+ * state.
+ */
+export function toCreditors(state: RailGameState, co: IndustryCo): void {
+  const mine = (state.industries ?? []).filter((w) => w.co === co.id);
+  if (mine.length) {
+    state.industries = state.industries!.filter((w) => w.co !== co.id);
+    (state.rivalWorks ??= []).push(...mine.map((w) => asTheirs(state, w, '')));
+  }
+  const until = monthIndex(state.year, state.month) + FORCED_MONTHS;
+  for (const r of rivalWorksOf(state)) if (r.co === co.id) {
+    r.sale = { price: Math.round(auctionPrice(asWorks(r)) / 1000) * 1000, until };
+    r.owner = `creditors of ${firmName(co)}`;
     delete r.co;
     delete r.books;
     delete r.bonds;
   }
 }
-

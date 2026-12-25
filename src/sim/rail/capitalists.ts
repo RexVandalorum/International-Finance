@@ -6,9 +6,9 @@ import { coin } from './money';
 import type { Shipment } from './operations';
 import {
   addedPart, addedShipments, foundingCostAt, handsOf, improveCost, plantCost, siteCostOf, kindOpen, PEOPLE_PER_HAND, planContext, planWorks, siteProblemFor, SIZES, ownerProblem, takeIn, worksLabel, worksOf, WORKS_SPECS,
-  monthIndex, type Ownership, type PlanContext, type WorksBond, type WorksKind, type WorksMonth, type WorksPlan,
+  monthIndex, renewBond, type Ownership, type PlanContext, type Works, type WorksBond, type WorksKind, type WorksMonth, type WorksPlan,
 } from './industry';
-import { anyCompany, asWorks, companyOf, fundsFor, logCompany, shortOf } from './worksCompany';
+import { anyCompany, asWorks, companyOf, fundsFor, FORCED_MONTHS, hasCompanies, logCompany, shortOf } from './worksCompany';
 import { worldOf, type RailGameState, type RailNews, type World } from './railGame';
 import { onMapCities } from './edgeTowns';
 import { hasPlant, improvementOf, ownersPlant, plantShare } from './worksPlant';
@@ -48,10 +48,18 @@ export interface RivalWorks {
   /** A company's works keeps accounts, and may have bonds. */
   books?: WorksMonth[];
   bonds?: WorksBond[];
+  /** Months until the plant being added is at work. */
+  expanding?: number;
+  /** Whoever has it will sell at this price until this month: the creditors of a company that failed, or owners who have given it up. */
+  sale?: { price: number; until: number };
+  /** Its owners have tried to sell it already. */
+  tried?: boolean;
 }
 
 /** Monthly odds a company of capitalists founds works somewhere, in ordinary times. */
 const FOUND_ODDS = 0.22;
+/** How much faster they come in a boom, where works are companies and it is easy to find the money. */
+const BOOM_PACE = 5;
 /** Towns looked over each time a company goes looking. */
 const LOOKS = 8;
 /** The least a year's earnings must return on the cost for them to found it. */
@@ -59,6 +67,8 @@ const HURDLE = 0.12;
 /** At most this many works of others on a map, one for so many of its towns. */
 const TOWNS_PER_WORKS = 10;
 const MOST = 16;
+/** The most where works are companies. There it is the market that thins them out, and this only keeps a map from filling up. */
+const MOST_COMPANIES = 40;
 /** What other capitalists put their money into: the works that live on what lies under a town or grows round it, and the heavy trades that follow them. */
 const THEIR_KINDS: WorksKind[] = ['colliery', 'furnace', 'sawmill', 'oilwells', 'saltworks', 'quarry', 'mine', 'ranch', 'refinery', 'rollingmill', 'packing', 'phosphate', 'tobacco', 'textile', 'resort'];
 /** Largest size others build to. */
@@ -69,6 +79,8 @@ const ENLARGE_AT = 0.2;
 /** Monthly odds of closing a works losing this much a year on its cost, after a year open. */
 const CLOSE_ODDS = 0.05;
 const CLOSE_AT = -0.04;
+/** What owners who give a works up will take for it, against its worth. */
+const GIVE_UP_PRICE = 0.6;
 /** What you must pay the owners over its value to buy them out. */
 export const BUYOUT_PREMIUM = 1.2;
 /** A strike draws the capitalists: a town with a new strike is this much likelier to be looked over. */
@@ -76,6 +88,12 @@ const STRIKE_PULL = 4;
 
 export function rivalWorksOf(state: Pick<RailGameState, 'rivalWorks'>): RivalWorks[] {
   return state.rivalWorks ?? [];
+}
+
+/** Whether there is room on the map for another works of theirs. */
+export function roomForWorks(state: RailGameState): boolean {
+  const towns = worldOf(state).network.scenario.cities.length;
+  return newcomers(state).length < (hasCompanies(state.scenarioId) ? MOST_COMPANIES : Math.min(MOST, Math.max(3, Math.floor(towns / TOWNS_PER_WORKS))));
 }
 
 /** Works that came to a town besides its own: all but the towns' own that have been made companies. */
@@ -117,8 +135,12 @@ export function rivalValue(r: RivalWorks): number {
   return Math.round(Math.max(r.invested * 0.4, r.invested * 0.55 + 4 * 12 * r.earn));
 }
 
+/** Who sells a works, in a sentence. */
+export const sellerOf = (r: RivalWorks): string => `the ${r.owner}`;
+
 /** What the owners would take to sell you their works. */
 export function buyOutPrice(r: RivalWorks): number {
+  if (r.sale) return r.sale.price;
   return Math.round((rivalValue(r) * BUYOUT_PREMIUM) / 1000) * 1000;
 }
 
@@ -140,14 +162,16 @@ export function buyOut(state: RailGameState, id: number, news: RailNews[], own: 
   const r = rivalWorksOf(state).find((x) => x.id === id)!;
   const price = buyOutPrice(r);
   const buyer = companyOf(state, own);
+  const from = sellerOf(r);
   state.rivalWorks = rivalWorksOf(state).filter((x) => x.id !== id);
   const wid = state.nextWorks ?? 1;
   state.nextWorks = wid + 1;
   takeIn(state, {
     id: wid, kind: r.kind, city: r.city, name: r.name, size: r.size, building: 0, output: 'full', wages: 'fair', shipping: 'cheapest',
     yield: r.yield, invested: price, founded: [state.year, state.month], books: [], paid: 0, ...(hasPlant(state.scenarioId) ? { plant: r.plant ?? [] } : {}),
-  }, price, { co: own.co }, `Buys ${r.name} from the ${r.owner} for ${coin(price)}.`);
-  news.push({ kind: 'personal', tab: 'industry', text: `${buyer ? `${buyer.name} buys` : 'You buy'} ${r.name} from the ${r.owner} for ${coin(price)}.` });
+    ...(r.localHands ? { localHands: r.localHands } : {}), ...(r.expanding ? { expanding: r.expanding } : {}),
+  }, price, { co: own.co }, `Buys ${r.name} from ${from} for ${coin(price)}.`);
+  news.push({ kind: 'personal', tab: 'industry', text: `${buyer ? `${buyer.name} buys` : 'You buy'} ${r.name} from ${from} for ${coin(price)}.` });
   return true;
 }
 
@@ -167,14 +191,14 @@ export function ownersFor(world: World, cityId: string): string {
 }
 
 /** A year of what a small works of this kind would earn here, to other men, on the times as they are. */
-function theirYear(ctx: PlanContext, kind: WorksKind, city: string, cost: number, plant: string[]): number {
+export function theirYear(ctx: PlanContext, kind: WorksKind, city: string, cost: number, plant: string[]): number {
   let net = 0;
   for (const month of [3, 9]) net += planWorks({ ...ctx, month }, { kind, city, size: 0, output: 'full', wages: 'fair', shipping: 'cheapest', yield: 1, invested: cost, building: 0, plant }).net * 6;
   return net;
 }
 
 /** A works' label inside a sentence. */
-const worksName = (label: string) => (label.startsWith('Bessemer') ? label : label.toLowerCase());
+export const worksName = (label: string) => (label.startsWith('Bessemer') ? label : label.toLowerCase());
 
 /** Other owners fit improvements too, each in his own time, once their works pays. Mutates the works. */
 function modernize(state: RailGameState, network: World['network'], r: RivalWorks, news: RailNews[]): void {
@@ -203,6 +227,32 @@ function modernize(state: RailGameState, network: World['network'], r: RivalWork
 const SPARE = 1.3;
 const WORKS_BOOKS = 24;
 
+/** A works you have lost, as other men's. What was being fitted is finished, for it is paid for. Mutates the state for its number only. */
+export function asTheirs(state: RailGameState, w: Works, owner: string): RivalWorks {
+  const id = state.nextRivalWorks ?? 1;
+  state.nextRivalWorks = id + 1;
+  const last = w.books.slice(-12);
+  return {
+    id, kind: w.kind, city: w.city, name: w.name, owner, size: w.size, building: w.building, yield: w.yield, invested: w.invested,
+    founded: w.founded, earn: last.length ? Math.round(last.reduce((s, b) => s + b.net, 0) / last.length) : 0, plant: [...(w.plant ?? []), ...(w.fitting ? [w.fitting.item] : [])], books: w.books,
+    ...(w.co !== undefined ? { co: w.co } : {}), ...(w.bonds?.length ? { bonds: w.bonds } : {}), ...(w.localHands ? { localHands: w.localHands } : {}), ...(w.expanding ? { expanding: w.expanding } : {}),
+  };
+}
+
+/** A works that has not been sold in time: a town's own goes back to the town's men, one its owners gave up is theirs to shut, and the rest go to the capitalists of the nearest city. Mutates the state. */
+function saleEnds(state: RailGameState, r: RivalWorks, news: RailNews[]): void {
+  const { price } = r.sale!;
+  delete r.sale;
+  if (r.tried) return;
+  if (r.local) {
+    state.rivalWorks = rivalWorksOf(state).filter((x) => x !== r);
+    return;
+  }
+  r.owner = ownersFor(worldOf(state), r.city);
+  r.invested = price;
+  news.push({ kind: 'report', text: `The ${r.owner} buy ${r.name} from its creditors for ${coin(price)}.` });
+}
+
 /** The month's accounts of a works, off its plan. */
 export function bookOf(p: WorksPlan, year: number, month: number): WorksMonth {
   return {
@@ -227,8 +277,9 @@ function companyWorksMonth(state: RailGameState, r: RivalWorks, p: WorksPlan): v
       r.bonds = r.bonds!.filter((x) => x.id !== b.id);
       logCompany(co, state, `Pays off ${coin(b.amount)} of bonds as they fall due.`);
     } else {
-      b.due = now + 60;
-      b.rate = Math.round((b.rate + 0.02) * 10000) / 10000;
+      const called = renewBond(state, asWorks(r), b);
+      co.treasury -= called;
+      logCompany(co, state, `Cannot pay off its bonds on ${r.name}. The holders ${called > 0 ? `want ${coin(called)} now and renew the rest` : 'renew them'} at ${(b.rate * 100).toFixed(1)}%.`);
     }
   }
   if (r.bonds && !r.bonds.length) delete r.bonds;
@@ -248,13 +299,23 @@ export function capitalistsMonth(state: RailGameState, rng: Rng, news: RailNews[
       continue;
     }
     if (!network.cities.has(r.city)) continue;
-    modernize(state, network, r, news);
+    if (r.expanding && (r.expanding -= 1) <= 0) {
+      delete r.expanding;
+      r.size += 1;
+    }
+    if (r.sale && monthIndex(state.year, state.month) >= r.sale.until) {
+      saleEnds(state, r, news);
+      if (r.local) continue;
+    }
+    // Its creditors only keep a works going until it is sold.
+    if (!r.sale) modernize(state, network, r, news);
     const p = planWorks(ctx!, asWorks(r));
     r.earn = Math.round(r.earn * 0.85 + p.net * 0.15);
     if (r.co !== undefined) {
       companyWorksMonth(state, r, p);
       continue;
     }
+    if (r.sale) continue;
     const yearly = (12 * r.earn) / Math.max(1, r.invested);
     const age = (state.year - r.founded[0]) * 12 + state.month - r.founded[1];
     if (r.size < LARGEST && yearly > ENLARGE_AT && rng.chance(ENLARGE_ODDS)) {
@@ -264,15 +325,22 @@ export function capitalistsMonth(state: RailGameState, rng: Rng, news: RailNews[
       r.invested += cost;
       news.push({ kind: 'report', text: `The ${r.owner} enlarge ${r.name}, and it is now a ${SIZES[r.size]!.label.toLowerCase()} works.` });
     } else if (age >= 12 && yearly < CLOSE_AT && rng.chance(CLOSE_ODDS)) {
+      if (hasCompanies(state.scenarioId) && !r.tried) {
+        // They try to sell it first, for what they can get.
+        const price = Math.round((rivalValue(r) * GIVE_UP_PRICE) / 1000) * 1000;
+        r.sale = { price, until: monthIndex(state.year, state.month) + FORCED_MONTHS };
+        r.tried = true;
+        news.push({ kind: 'report', tab: 'industry', text: `${r.name} at ${town(r.city)} has never paid its owners. The ${r.owner} will take ${coin(price)} for it, or shut it.` });
+        continue;
+      }
       state.rivalWorks = rivalWorksOf(state).filter((x) => x.id !== r.id);
       news.push({ kind: 'report', text: `${r.name} at ${town(r.city)} shuts its gates. It never paid its owners, and the hands are let go.` });
     }
   }
 
   // New works, where a railroad and something worth working meet.
-  const most = Math.min(MOST, Math.max(3, Math.floor(network.scenario.cities.length / TOWNS_PER_WORKS)));
-  const odds = FOUND_ODDS * (state.economy > 1.03 ? 1.5 : state.economy < 0.92 ? 0.35 : 1);
-  if (newcomers(state).length >= most || !rng.chance(odds)) return;
+  const odds = FOUND_ODDS * (state.economy > 1.03 ? (hasCompanies(state.scenarioId) ? BOOM_PACE : 1.5) : state.economy < 0.92 ? 0.35 : 1);
+  if (!roomForWorks(state) || !rng.chance(odds)) return;
   // They go where the railroad meets something worth working: a town known for its coal, ore, oil, salt, timber or cattle.
   const served = onMapCities(network.scenario.cities).filter((c) => railroadsAt(network, c.id).length > 0 && (!!c.industry || !!c.hilly || !!c.west));
   if (!served.length) return;

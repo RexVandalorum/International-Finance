@@ -25,6 +25,7 @@ import type { Baron, BaronAims, RailScenario } from './types';
 import { takeOvers } from './types';
 import { bondRoom, buildingLeft, RATE_RANGE, standardRate, trailing, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
 import { isBeyond } from './edgeTowns';
+import { passBlocks } from './worksCompany';
 
 // The rival barons. Each month every baron still in the game looks after
 // their lines: answering rate cuts, starting rate wars, buying into other
@@ -208,6 +209,7 @@ function comingsAndGoings(state: RailGameState, scenario: RailScenario, news: Ra
       }
       if (b.heir) state.baronCash[b.heir] = (state.baronCash[b.heir] ?? 0) + (state.baronCash[b.id] ?? 0);
       state.baronCash[b.id] = 0;
+      passBlocks(state, b, scenario.barons.find((x) => x.id === b.heir && x.id !== state.playingAs));
       for (const p of state.projects) if (p.owner === b.id) p.owner = to;
       delete state.raids[b.id];
       news.push({ kind: 'rivals', text: b.leavesText ?? `${b.name} leaves the game.` });

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { newRailGame, railStep, type RailGameState } from '../../sim/rail/railGame';
 import { firmEntries } from '../../sim/rail/firmMarket';
 import { otherCosOf, worksIn } from '../../sim/rail/worksCompany';
-import { askProblem, COMPANY_GROUPS, companyPage, companyRows, townWorks } from './companyRows';
+import { askProblem, companyGroups, companyPage, companyRows, townWorks } from './companyRows';
 import { industryCompany, NO_INDUSTRY, picksSite } from './IndustryDrawer';
 import { readViews } from './tableViews';
 
@@ -16,7 +16,7 @@ describe('the list of companies in the Industry drawer', () => {
   it('has each company once, in the order of its groups', () => {
     const rows = companyRows(OPENING, LOCAL);
     expect(new Set(rows.map((r) => r.id)).size).toBe(rows.length);
-    const order = rows.map((r) => COMPANY_GROUPS.findIndex((g) => g.id === r.group));
+    const order = rows.map((r) => companyGroups(OPENING, rows).findIndex((g) => g.id === r.group));
     expect(order).toEqual([...order].sort((a, b) => a - b));
   });
 

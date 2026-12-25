@@ -10,6 +10,7 @@ import { applyBackground, BACKGROUND_IDS, type BackgroundId } from './background
 import { onMapCities } from './edgeTowns';
 import { BARON_UPBRINGING, cleanUpbringing, type Upbringing } from './upbringing';
 import { baronFx } from './baronFx';
+import type { ShippingLine } from './shipping';
 
 // Who you are: one of the barons of history, taking over his roads, his
 // shares and his fortune, or a man of your own making with the traits you
@@ -265,6 +266,12 @@ export function applyPlayer(state: RailGameState, barons: Baron[], opts: NewGame
         delete c.stakes[b.id];
         state.holdings[id] = (state.holdings[id] ?? 0) + held;
       }
+    }
+    // His boats come with him, on maps where he has them.
+    const lines = state.otherLines?.filter((l) => l.baron === b.id);
+    if (lines?.length) {
+      state.otherLines = state.otherLines!.filter((l) => l.baron !== b.id);
+      state.shippingLines = [...(state.shippingLines ?? []), ...lines.map(({ block, owner: _o, baron: _b, ...l }): ShippingLine => ({ ...l, mine: block ?? 0, cost: Math.round((l.capital * (block ?? 0)) / Math.max(1, l.shares ?? 1)) }))];
     }
     // His own fortune, as his profile shows it: not that plus the newcomer's purse.
     state.cash = state.baronCash[b.id] ?? 0;

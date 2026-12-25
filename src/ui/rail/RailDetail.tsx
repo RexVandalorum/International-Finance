@@ -26,6 +26,7 @@ import { edgeSide, isBeyond, lineOpen } from '../../sim/rail/edgeTowns';
 import type { City } from '../../sim/rail/types';
 import type { RevenueSource } from '../../sim/rail/operations';
 import { earningsPerShare, floatingDebt, getRailScenario, MONTH_NAMES, operatingRatio, PAR, plantOf, trailing, type CompanyState, type RailAction, type RailGameState } from '../../sim/rail/railGame';
+import { baronFirmsWorth, firmEntries } from '../../sim/rail/firmMarket';
 import { roadLog } from '../../sim/rail/roadLog';
 import { historyOf } from '../../sim/rail/history';
 import { ControlPanel } from './ControlPanel';
@@ -105,6 +106,7 @@ export function RailDetail({ network, game, selection, onSelect, act, onBuild, o
     const baron = network.scenario.barons.find((b) => b.id === selection.id)!;
     if (baron.firm) return <HoldingPage network={network} game={game} act={act} onSelect={onSelect} firm={baron.id} />;
     const lines = network.scenario.railroads.filter((r) => ctl(r.id) === baron.id);
+    const firms = firmEntries(game).filter((e) => e.f.baron === baron.id && !e.yours);
     return (
       <section className="panel rail-detail" aria-label={`${baron.name} details`}>
         <p className="label">Born {baron.born}{baron.arrives ? ` · enters the game in ${baron.arrives}` : ''}</p>
@@ -122,11 +124,25 @@ export function RailDetail({ network, game, selection, onSelect, act, onBuild, o
           ['Miles Controlled', lines.reduce((s, r) => s + routeMiles(r), 0).toLocaleString('en-US')],
           ['Capital Controlled', formatDollars(lines.reduce((s, r) => s + game.companies[r.id]!.shares * PAR + game.companies[r.id]!.bonds, 0))],
           ['Ready Money', formatDollars(game.baronCash[baron.id] ?? 0)],
+          ...(firms.length ? [['Shares in Industry', formatDollars(baronFirmsWorth(game, baron.id))] as [string, string]] : []),
         ]} />
         {lines.length > 0 && (
           <ul className="plain">
             {lines.map((r) => <li key={r.id}>{link({ kind: 'railroad', id: r.id }, r.name)}</li>)}
           </ul>
+        )}
+        {firms.length > 0 && (
+          <>
+            <h3>Industry and Ships<Help topic="baronCompanies" /></h3>
+            <ul className="plain">
+              {firms.map(({ f, key }) => (
+                <li key={key} data-tip={f.quote ? 'See its shares on the Exchange' : 'Its shares are not on the Exchange'}>
+                  {f.quote && onShares ? <button className="link" onClick={() => onShares(key)}>{f.name}</button> : f.name}
+                  <span className="quiet small"> · {formatPct((f.block ?? 0) / Math.max(1, f.shares ?? 1))} his</span>
+                </li>
+              ))}
+            </ul>
+          </>
         )}
       </section>
     );

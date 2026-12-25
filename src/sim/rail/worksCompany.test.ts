@@ -209,7 +209,7 @@ describe('works as companies', () => {
     month(s);
     expect(companiesOf(s)).toHaveLength(0);
     expect(s.industries).toHaveLength(0);
-    expect(s.news.some((n) => /creditors sell/.test(n.text))).toBe(true);
+    expect(s.news.some((n) => /creditors take the works/.test(n.text))).toBe(true);
   });
 
   it('counts your part of each company once in your worth and your outlook', () => {

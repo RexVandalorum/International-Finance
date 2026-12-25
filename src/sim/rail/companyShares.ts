@@ -1,8 +1,9 @@
 import { headPay, refitHeads } from './corpOfficers';
 import { SEVERANCE } from './executives';
-import { estimateYear, monthIndex, SALE_DISCOUNT, companyWorth, worksDebt, worksValue, type WorksKind } from './industry';
+import { estimateYear, monthIndex, companyWorth, worksDebt, type WorksKind } from './industry';
 import { firmAffords, firmAt, firmBidAsk, firmCost, firmFloat, firmKey, firmName, firmProceeds, firmTradeProblem, firmWorth, ISSUE_MOST, noteCost, payDividend, printFirm, settleShort, stockOf, tradeFirm, type Firm, type FirmKind } from './firmMarket';
-import { scatterWorks } from './otherFirms';
+import { auctionPrice, toCreditors } from './otherFirms';
+import { payBaron } from './baronInterests';
 import { coin } from './money';
 import { buyCost, sellProceeds, worldOf, type RailGameState, type RailNews } from './railGame';
 import { estimateLineYear, FLOATING_RATE, logLine, PAYOUTS, vesselCost, type LineKind, type Payout, type VesselClass } from './shipping';
@@ -291,10 +292,15 @@ export function combineCompanies(state: RailGameState, id: number, into: number,
   to.treasury += from.treasury - q.severance;
   to.capital += from.capital;
   to.paid += from.paid;
-  // A block held against you in either company goes on in the one that stays.
+  // A block held against you in either company goes on in the one that stays, where the same men hold it. Others sell theirs.
+  if (from.block && to.block && from.baron !== to.baron) {
+    if (from.baron) payBaron(state, from.baron, Math.round(from.block * (from.quote?.price ?? shareWorth(state, from))));
+    delete from.block;
+  }
   const block = (to.block ?? 0) + Math.round(((from.block ?? 0) / Math.max(1, from.shares)) * q.issue);
   if (block > 0) {
     to.owner ??= from.owner;
+    if (from.block && from.baron) to.baron = from.baron;
     to.block = Math.min(block, q.after.shares - q.after.mine);
   }
   if (to.cost !== undefined && from.cost !== undefined) to.cost += from.cost;
@@ -320,9 +326,13 @@ export function combineCompanies(state: RailGameState, id: number, into: number,
 
 // ---- The month ----
 
-/** How far a company may run on notes before its creditors take its works. */
+/** What is left of a company's credit in a panic. */
+const PANIC_CREDIT = 0.5;
+
+/** How far a company may run on notes before its creditors take its works. In a panic they wait half as long. */
 export function companyCredit(state: RailGameState, co: IndustryCo): number {
-  return Math.round(25_000 + Math.max(0, worksIn(state, co.id).reduce((s, w) => s + w.invested * 0.55 - worksDebt(w), 0)) * 0.4);
+  const calm = 25_000 + Math.max(0, worksIn(state, co.id).reduce((s, w) => s + w.invested * 0.55 - worksDebt(w), 0)) * 0.4;
+  return Math.round(calm * (state.creditCrunch > 0 ? PANIC_CREDIT : 1));
 }
 
 /** Each of your companies' month, once its works have had theirs. Mutates the state. */
@@ -372,20 +382,21 @@ function companyMonth(state: RailGameState, co: IndustryCo, yours: boolean, news
   if (co.treasury >= 0) return;
   const limit = companyCredit(state, co);
   if (-co.treasury > limit) {
-    const fetched = works.reduce((s, w) => s + Math.round(worksValue(w) * SALE_DISCOUNT * 0.7) - worksDebt(w), 0);
-    const left = Math.round(Math.max(0, fetched + co.treasury) * yourPart(co));
+    const estate = Math.max(0, works.reduce((s, w) => s + auctionPrice(w) - worksDebt(w), 0) + co.treasury);
+    const left = Math.round(estate * yourPart(co));
+    if (co.baron) payBaron(state, co.baron, Math.round((estate * (co.block ?? 0)) / Math.max(1, co.shares)));
     const held = (co.mine ?? 0) > 0;
     state.cash += left;
     const over = left > 0 ? `${coin(left)} is left over for you.` : 'Nothing is left over for you.';
-    if (yours) {
-      state.industries = state.industries!.filter((w) => w.co !== co.id);
-      state.industryCos = companiesOf(state).filter((c) => c !== co);
-      news.push({ kind: 'finance', tab: 'industry', text: `${co.name} cannot meet its notes, and its creditors sell ${works.length === 1 ? 'the works' : 'its works'} at auction. ${over}` });
-    } else {
-      scatterWorks(state, co.id);
-      state.otherCos = otherCosOf(state).filter((c) => c !== co);
-      news.push({ kind: 'finance', text: `${firmName(co, true)} cannot meet its notes, and its creditors sell ${works.length === 1 ? 'the works' : 'its works'} at auction.${held ? ` ${over}` : ''}` });
-    }
+    const ask = works.reduce((s, w) => s + auctionPrice(w), 0);
+    toCreditors(state, co);
+    if (yours) state.industryCos = companiesOf(state).filter((c) => c !== co);
+    else state.otherCos = otherCosOf(state).filter((c) => c !== co);
+    const whose = co.baron && !yours ? `${co.owner}'s company, ${co.name},` : firmName(co, true);
+    news.push({
+      kind: 'finance', tab: 'industry',
+      text: `${whose} cannot meet its notes, and its creditors take ${works.length === 1 ? 'the works' : 'its works'}. They will sell ${works.length === 1 ? 'it' : 'them'} for ${coin(Math.round(ask / 1000) * 1000)}.${yours || held ? ` ${over}` : ''}`,
+    });
     settleShort(state, key, firmName(co), news);
   } else if (yours && -co.treasury > limit * 0.6 && state.month % 3 === 1) {
     news.push({ kind: 'finance', tab: 'industry', text: `${co.name} owes ${coin(-co.treasury)} on its notes. Past ${coin(limit)} its creditors will sell its works, so pay in money, sell bonds or cut its costs.` });

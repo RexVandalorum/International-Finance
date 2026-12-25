@@ -8,7 +8,8 @@ import { coin } from './money';
 import type { RailShort } from './railShort';
 import { lineWorth, linesOf, otherLinesOf, type ShippingLine } from './shipping';
 import { barredReason, SHORT_FEE, SHORT_MAINTAIN, SHORT_MARGIN } from './street';
-import { anyCompany, companiesOf, otherCosOf, worksIn, type IndustryCo } from './worksCompany';
+import { anyCompany, companiesOf, otherCosOf, shareFirms, worksIn, type IndustryCo } from './worksCompany';
+import { baronDividend } from './baronInterests';
 
 // Industrial shares on the Exchange. A company or a shipping line of some size,
 // with shares in the public's hands and accounts to show, is dealt in beside
@@ -402,6 +403,7 @@ export function payDividend(state: RailGameState, kind: FirmKind, f: Firm, sum: 
   f.treasury -= sum;
   f.paid += mine;
   state.cash += mine;
+  if (f.baron && f.block) baronDividend(state, f.baron, each * f.block);
   const short = shortOfFirm(state, firmKey(kind, f.id));
   if (short) state.cash -= short.shares * each;
   markDown(f, each);
@@ -411,6 +413,14 @@ export function payDividend(state: RailGameState, kind: FirmKind, f: Firm, sum: 
 /** Your shares in firms other men run, and your shorts, at the market. */
 export function otherFirmsWorth(state: RailGameState): number {
   return firmEntries(state).filter((e) => !e.yours && (e.f.mine ?? 0) > 0).reduce((s, { f }) => s + stakeIn(state, f), 0) + firmShortsWorth(state);
+}
+
+/** What one share of a firm would count for in a man's fortune: its price on the Exchange, or its part of what the firm is worth. */
+export const sharePar = (state: RailGameState, f: Firm): number => f.quote?.price ?? Math.max(0, firmWorth(state, f)) / Math.max(1, f.shares ?? 1);
+
+/** A baron's shares in industry and in ships, at the market. */
+export function baronFirmsWorth(state: RailGameState, baron: string): number {
+  return shareFirms(state).filter((f) => f.baron === baron).reduce((s, f) => s + (f.block ?? 0) * sharePar(state, f), 0);
 }
 
 /** What your shares in one firm count for. */

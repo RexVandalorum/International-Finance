@@ -24,8 +24,9 @@ const famine = (s: RailGameState, k: number) => {
 
 describe('linked works', () => {
   it('pass a coal famine on to iron, and iron to rails and to new track', () => {
-    const plain = months(copy(), 4);
-    const dear = months(famine(copy(), 2.5), 4);
+    // Before the two games' owners put up works of different kinds.
+    const plain = months(copy(), 3);
+    const dear = months(famine(copy(), 2.5), 3);
     const iron = (s: RailGameState) => Object.values(s.regionMarkets!.goods.iron.rows).reduce((t, r) => t + r.stock, 0);
     expect(iron(dear)).toBeLessThan(iron(plain));
     expect(countryIndex(dear, 'iron')).toBeGreaterThan(countryIndex(plain, 'iron') * 1.02);

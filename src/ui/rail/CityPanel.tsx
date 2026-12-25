@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import type { RailAction, RailGameState } from '../../sim/rail/railGame';
+import { worldOf, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { neighbours, railroadsAt, roadIn, type Network } from '../../sim/rail/network';
 import { isBeyond } from '../../sim/rail/edgeTowns';
 import type { City, Freight } from '../../sim/rail/types';
@@ -9,7 +9,9 @@ import { inNation } from '../../sim/rail/era';
 import { censusRecord, governmentOf, occupationsOf, originsOf, wealthOf, type Share } from '../../sim/rail/cityPeople';
 import { foundingCostAt, foundProblem, handsOf, kindsOnMap, SIZES, siteProblemFor, worksLabel, worksOf, type WorksKind } from '../../sim/rail/industry';
 import { buyOutPrice, buyOutProblem, rivalWorksOf } from '../../sim/rail/capitalists';
+import { blockPrice as firmBlockPrice, firmMoveProblem } from '../../sim/rail/firmControl';
 import { firmAt, firmKey } from '../../sim/rail/firmMarket';
+import { blockMen } from '../../sim/rail/worksCompany';
 import { buyLocalProblem, localWorksAt } from '../../sim/rail/localWorks';
 import {
   blockPrice, buildHousesProblem, buyLotsProblem, heldBlocks, houseRent, housesPrice, landIndex, lotBlocks, lotsOf, lotRoom, lotValue, openBlocks,
@@ -61,6 +63,8 @@ interface WorksRow {
   price?: number;
   problem?: string | null;
   buy?: RailAction;
+  /** What buying it means, where it is not the usual sale. */
+  tip?: string;
   /** The company it belongs to, where its shares are dealt in on the Exchange. */
   shares?: { key: string; price: number };
 }
@@ -78,14 +82,18 @@ function worksRows(game: RailGameState, city: string): WorksRow[] {
     const problem = buyOutProblem(game, r.id);
     const co = r.co === undefined ? undefined : firmAt(game, firmKey('company', r.co));
     if (co) return {
-      key: `r${r.id}`, kind: r.kind, name: r.name, owner: co.f.name, ownerColor: CAPITALISTS_COLOR, size: r.size,
+      key: `r${r.id}`, kind: r.kind, name: r.name, owner: co.f.baron ? `${co.f.name}, run by ${co.f.owner}` : co.f.name, ownerColor: co.f.baron ? baronColor(worldOf(game).network, co.f.baron) : CAPITALISTS_COLOR, size: r.size,
       plant: r.plant, hands: handsOf({ kind: r.kind, size: r.size, output: 'full', building: r.building, plant: r.plant }), year: r.building > 0 ? null : r.earn * 12,
-      ...(r.building > 0 ? { building: r.building } : {}), ...(co.f.quote ? { shares: { key: co.key, price: co.f.quote.price } } : {}),
+      ...(r.building > 0 ? { building: r.building } : {}), ...(co.f.quote ? { shares: { key: co.key, price: co.f.quote.price } } : co.f.block ? {
+        price: firmBlockPrice(game, co).total, problem: firmMoveProblem(game, co.key, 'block'), buy: { type: 'firmMove', firm: 'company', id: co.f.id, move: 'block' } as RailAction,
+        tip: `Buys the shares of ${blockMen(co.f)} in ${co.f.name}, and you run it from then on`,
+      } : {}),
     };
     return {
       key: `r${r.id}`, kind: r.kind, name: r.name, owner: cap(r.owner), ownerColor: CAPITALISTS_COLOR, size: r.size,
       plant: r.plant, hands: handsOf({ kind: r.kind, size: r.size, output: 'full', building: r.building, plant: r.plant }), year: r.building > 0 ? null : r.earn * 12,
       ...(r.building > 0 ? { building: r.building } : {}), price: buyOutPrice(r), problem, buy: { type: 'buyRivalWorks', id: r.id } as RailAction,
+      ...(r.sale ? { tip: 'For sale, for less than it is worth' } : {}),
     };
   });
   const local: WorksRow[] = localWorksAt(game, city).map((w) => ({
@@ -274,7 +282,7 @@ function PickSheet({ network, game, city, pick, works, act, close, onShares }: {
         <p className="small"><i className="owner-dot" style={{ background: w.ownerColor }} />{w.owner} · {SIZES[w.size]!.label} · {w.building ? `opens in ${w.building} month${w.building === 1 ? '' : 's'}` : `${w.hands.toLocaleString('en-US')} hands`}
           {w.year !== null && <> · <span className={w.year < 0 ? 'down' : ''}>{formatDollarsCompact(w.year)}</span> a year</>}</p>
         {w.buy && w.price !== undefined && !w.building && (
-          <button type="button" className="secondary" disabled={!!w.problem} data-tip={w.problem ?? 'Its plant and a few years of what it earns, and a fifth over for the owners'} onClick={() => { act(w.buy!); close(); }}>
+          <button type="button" className="secondary" disabled={!!w.problem} data-tip={w.problem ?? w.tip ?? 'Its plant and a few years of what it earns, and a fifth over for the owners'} onClick={() => { act(w.buy!); close(); }}>
             Buy it, {formatDollars(w.price)}
           </button>
         )}
@@ -383,7 +391,7 @@ function IndustrySheet({ game, works, act, onShares }: { game: RailGameState; wo
               <td className="num">{w.building ? <span className="quiet" data-tip="Months until it opens">{w.building} mo</span> : w.hands.toLocaleString('en-US')}</td>
               <td className={`num${w.year !== null && w.year < 0 ? ' down' : ''}`}>{w.year === null ? '—' : formatDollarsCompact(w.year)}</td>
               <td className="num">{w.buy && w.price !== undefined && !w.building && (
-                <button type="button" className="secondary small" disabled={!!w.problem} data-tip={w.problem ?? 'Buy it for its plant and a few years of what it earns, and a fifth over for the owners'} onClick={() => act(w.buy!)}>
+                <button type="button" className="secondary small" disabled={!!w.problem} data-tip={w.problem ?? w.tip ?? 'Buy it for its plant and a few years of what it earns, and a fifth over for the owners'} onClick={() => act(w.buy!)}>
                   {formatDollarsCompact(w.price)}
                 </button>
               )}{w.shares && <SharesButton w={w} onShares={onShares} small />}</td>
