@@ -114,7 +114,8 @@ describe('old age and heirs', () => {
     expect(estateDuty('us', 1936)).toBe(0.5);
     expect(estateDuty('gb', 1920)).toBe(0.3);
     expect(estateDuty('de', 1910)).toBe(0);
-    expect(estateDuty('jp', 1910)).toBe(0);
+    expect(estateDuty('jp', 1900)).toBe(0);
+    expect(estateDuty('jp', 1910)).toBe(0.02);
   });
 });
 
