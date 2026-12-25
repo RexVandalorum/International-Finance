@@ -1,7 +1,7 @@
 import { abroadMonth, abroadWorth } from './abroad';
 import { canalMonth } from './canalBill';
 import { PLAYER } from './control';
-import { isGermany } from './era';
+import { isGermany, isInterest } from './era';
 import { germanNow, germanyOf, historyOn } from './germany';
 import { housesMonth } from './greatBanks';
 import { lightMonth, lightWorth } from './lightRailways';
@@ -36,7 +36,8 @@ export function lastMonth(state: RailGameState): boolean {
   if (state.continued || end === null) return false;
   if (german && !state.sandbox && germanNow(state) === SETTLED && !saleVerdict(state)?.lasts) return true;
   const scenario = getRailScenario(state.scenarioId);
-  return state.year === end && state.month === (german && end - (state.sandbox?.shift ?? 0) === scenario.endYear ? scenario.endMonth ?? 12 : 12);
+  const dated = german || (isInterest(state.scenarioId) && historyOn(state));
+  return state.year === end && state.month === (dated && end - (state.sandbox?.shift ?? 0) === scenario.endYear ? scenario.endMonth ?? 12 : 12);
 }
 
 /**

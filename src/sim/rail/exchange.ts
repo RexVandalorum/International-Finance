@@ -59,6 +59,8 @@ export interface Instrument {
   sector?: Sector;
   /** The year, by the scenario's clock, it was first dealt in. */
   from?: number;
+  /** The year, by the scenario's clock, it is last dealt in: paid off, bought out or wound up at its price that day. */
+  to?: number;
   /** The year, by the scenario's clock, it stopped paying: a default. */
   defaults?: number;
   /** The year, by the scenario's clock, it began paying again after a default. */
@@ -140,7 +142,7 @@ export const GROUPS: { id: string; label: string; has: (i: Instrument) => boolea
 
 /** Whether an instrument is dealt in yet, by the scenario's own clock. */
 export function listed(state: RailGameState, i: Instrument): boolean {
-  return ofScenario(state, i) && (i.from === undefined || clockYear(state) >= i.from);
+  return ofScenario(state, i) && (i.from === undefined || clockYear(state) >= i.from) && (i.to === undefined || clockYear(state) < i.to);
 }
 
 /** Whether it has stopped paying its coupons or dividends. */
@@ -427,6 +429,22 @@ export function exchangeWeek(state: RailGameState, week: number): void {
   x.week = Math.min(week, WEEKS - 1);
 }
 
+/** An instrument leaves the list: what you hold is paid at the last price, and what you owe is bought in at it. Mutates the state. */
+function windUp(state: RailGameState, x: Exchange, i: Instrument, news: RailNews[]): void {
+  const price = x.prices[i.id] ?? trueValue(state, i);
+  const lots = x.held[i.id] ?? 0;
+  const s = x.short?.[i.id];
+  if (lots > 0) {
+    const paid = lots * i.lot * price;
+    state.cash += paid;
+    news.push({ kind: 'market', text: `${i.name} is taken off the list. Your holding is paid out at ${coin(paid)}.` });
+  }
+  if (s) state.cash += s.deposit + s.proceeds - s.lots * i.lot * price;
+  delete x.held[i.id];
+  delete x.cost[i.id];
+  if (x.short) delete x.short[i.id];
+}
+
 /** A month on the exchange: prices move, shocks land, and in June and December the coupons and dividends are paid. Mutates the state. */
 export function exchangeMonth(state: RailGameState, news: RailNews[]): void {
   const x = (state.exchange = structuredClone(exchangeOf(state)));
@@ -449,6 +467,7 @@ export function exchangeMonth(state: RailGameState, news: RailNews[]): void {
     const h = [...(x.history[i.id] ?? []), x.prices[i.id]!];
     x.history[i.id] = h.slice(-25);
   }
+  for (const i of here) if (i.to !== undefined && clockYear(state) >= i.to) windUp(state, x, i, news);
   if (state.month === 6 || state.month === 12) {
     const paid = assetIncome(state) / 2;
     if (paid > 0) {

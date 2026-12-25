@@ -18,6 +18,8 @@ import { control, houseOf, PARTIES, setLeanSource } from './parties';
 export interface StateFacts {
   /** Thousands of people at the three censuses. */
   people: [number, number, number];
+  /** And at the ones after them, where the game runs on so far. */
+  later?: number[];
   /** Per cent born abroad, about 1870. */
   foreign: number;
   /** Per cent living in towns of 2,500 and over, about 1870. */
@@ -61,10 +63,10 @@ const AMERICA = { ...STATE_FACTS };
 
 /** Great Britain at the censuses of 1841, 1851 and 1861. Born abroad counts the Irish-born. */
 const BRITAIN: Record<string, StateFacts> = {
-  England: { people: [14995, 16739, 18779], foreign: 3, towns: 50, trades: 'Cotton, wool, iron, coal, shipping, and the money of the City', lean: 0, census: 1841 },
-  Wales: { people: [1046, 1163, 1286], foreign: 2, towns: 20, trades: 'Iron, coal, slate, copper and hill farms', lean: 0, census: 1841 },
-  Scotland: { people: [2620, 2889, 3062], foreign: 5, towns: 35, trades: 'Cotton, iron, shipbuilding on the Clyde, linen and cattle', lean: 0, census: 1841 },
-  Parliament: { people: [18661, 20791, 23128], foreign: 3, towns: 45, trades: 'The whole of Great Britain', lean: 0, census: 1841 },
+  England: { people: [14995, 16739, 18779], later: [21299, 24403, 27230, 30514, 33650], foreign: 3, towns: 50, trades: 'Cotton, wool, iron, coal, shipping, and the money of the City', lean: 0, census: 1841 },
+  Wales: { people: [1046, 1163, 1286], later: [1413, 1572, 1771, 2013, 2421], foreign: 2, towns: 20, trades: 'Iron, coal, slate, copper and hill farms', lean: 0, census: 1841 },
+  Scotland: { people: [2620, 2889, 3062], later: [3360, 3736, 4026, 4472, 4761], foreign: 5, towns: 35, trades: 'Cotton, iron, shipbuilding on the Clyde, linen and cattle', lean: 0, census: 1841 },
+  Parliament: { people: [18661, 20791, 23128], later: [26072, 29710, 33029, 36999, 40831], foreign: 3, towns: 45, trades: 'The whole of Great Britain', lean: 0, census: 1841 },
 };
 
 /** The West: the western states and territories, the three old states on the river, and the country at large. */
@@ -79,12 +81,36 @@ const SOUTH: Record<string, StateFacts> = { ...AMERICA, ...SOUTH_FACTS };
 
 onEra((id) => refill(STATE_FACTS, worldMap(id) ? worldFacts(worldMap(id)!) : isBritain(id) ? BRITAIN : isGermany(id) ? germanFacts(stageOf()) : isPacific(id) ? WEST : isGateway(id) ? GATEWAY : isSouth(id) ? SOUTH : AMERICA));
 
+/** The governments of Great Britain, each from the day it kissed hands. */
+const MINISTRIES: [from: number, party: string, hold: Control['hold']][] = [
+  [1841.6, 'Conservative, under Sir Robert Peel', 'safe'],
+  [1846.5, 'Whig, under Lord John Russell', 'narrow'],
+  [1847.6, 'Whig, under Lord John Russell, re-elected', 'narrow'],
+  [1852.15, 'Conservative, under Lord Derby', 'narrow'],
+  [1852.96, 'Peelite and Whig, under Lord Aberdeen', 'narrow'],
+  [1855.1, 'Liberal, under Lord Palmerston', 'fair'],
+  [1858.13, 'Conservative, under Lord Derby', 'narrow'],
+  [1859.45, 'Liberal, under Lord Palmerston', 'fair'],
+  [1865.83, 'Liberal, under Earl Russell', 'fair'],
+  [1866.5, 'Conservative, under Lord Derby and Mr. Disraeli', 'narrow'],
+  [1868.93, 'Liberal, under Mr. Gladstone', 'safe'],
+  [1874.13, 'Conservative, under Mr. Disraeli', 'fair'],
+  [1880.31, 'Liberal, under Mr. Gladstone', 'safe'],
+  [1885.48, 'Conservative, under Lord Salisbury', 'narrow'],
+  [1886.09, 'Liberal, under Mr. Gladstone', 'narrow'],
+  [1886.56, 'Conservative and Liberal Unionist, under Lord Salisbury', 'safe'],
+  [1892.62, 'Liberal, under Mr. Gladstone and Lord Rosebery', 'narrow'],
+  [1895.48, 'Conservative and Liberal Unionist, under Lord Salisbury', 'safe'],
+  [1902.53, 'Conservative and Liberal Unionist, under Mr. Balfour', 'safe'],
+  [1905.93, 'Liberal, under Sir Henry Campbell-Bannerman', 'safe'],
+  [1908.27, 'Liberal, under Mr. Asquith', 'safe'],
+  [1910.08, 'Liberal, under Mr. Asquith, with Irish and Labour votes', 'narrow'],
+];
+
 /** The government of the day, for Parliament and every committee of it. */
 function ministry(year: number): Control {
-  if (year >= 1852 + 11 / 12) return { party: 'Peelite and Whig, under Aberdeen and his successors', since: 1852, hold: 'narrow' };
-  if (year >= 1847.6) return { party: 'Whig, under Lord John Russell, re-elected', since: 1847, hold: 'narrow' };
-  if (year >= 1846.5) return { party: 'Whig, under Lord John Russell', since: 1846, hold: 'narrow' };
-  return { party: 'Conservative, under Sir Robert Peel', since: 1841, hold: 'safe' };
+  const [from, party, hold] = MINISTRIES.filter(([at]) => at <= year).at(-1) ?? MINISTRIES[0]!;
+  return { party, since: Math.floor(from), hold };
 }
 
 /** People in a state this year, drawn between the censuses and carried on past the last at the same pace. */
@@ -93,6 +119,11 @@ export function peopleIn(name: string, year: number): number {
   if (!f) return 0;
   const [a, b, c] = f.people;
   const t = (year - (f.census ?? 1860)) / 10;
+  if (f.later && t > 2) {
+    const all = [c, ...f.later];
+    const n = Math.min(all.length - 2, Math.floor(t - 2));
+    return Math.round(all[n]! + (all[n + 1]! - all[n]!) * (t - 2 - n)) * 1000;
+  }
   const k = t <= 1 ? a + (b - a) * Math.max(0, t) : b + (c - b) * (t - 1);
   return Math.round(k) * 1000;
 }

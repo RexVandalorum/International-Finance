@@ -65,6 +65,12 @@ const BRITISH: Record<TechPart, Generation[]> = {
     { year: 1845, rating: 2, name: 'Long-boiler engines', blurb: 'A longer boiler gets more from the coke, and goods engines with six wheels coupled.' },
     { year: 1847, rating: 2.3, name: 'Express singles and heavy goods engines', blurb: 'The Crampton and the Jenny Lind run at sixty miles an hour, and goods engines pull forty wagons.' },
     { year: 1855, rating: 2.8, name: 'Coal-burning engines', blurb: 'Fireboxes that burn coal without smoke, at half what coke costs.' },
+    { year: 1862, rating: 3.3, name: 'Steel-tired engines', blurb: 'Steel tires, injectors in place of pumps, and fireboxes with a brick arch.' },
+    { year: 1870, rating: 3.8, name: 'Eight-foot singles', blurb: 'Mr. Stirling\'s eight-footers for speed, and heavy six-coupled engines that pull five hundred tons of coal.' },
+    { year: 1880, rating: 4.3, name: 'Bogie expresses', blurb: 'Four wheels coupled and a bogie in front, for trains with dining cars and no time to spare.' },
+    { year: 1893, rating: 4.8, name: 'Compounds and eight-coupled mineral engines', blurb: 'Mr. Webb\'s compounds at Crewe divide opinion. Eight wheels coupled pull a mineral train nobody could have started in 1870.' },
+    { year: 1902, rating: 5.2, name: 'Atlantics and ten-wheelers', blurb: 'Big boilers for the corridor trains, a hundred miles without a stop.' },
+    { year: 1910, rating: 5.5, name: 'Superheated engines', blurb: 'Dr. Schmidt\'s superheater from Kassel dries the steam, and Mr. Churchward\'s four-cylinder engines at Swindon beat everything else on the rails.' },
   ],
   cars: [
     { year: 1830, rating: 1, name: 'Open wagons and stage-coach carriages', blurb: 'Coach bodies on rails for the first class, and open trucks for the rest.' },
@@ -72,6 +78,11 @@ const BRITISH: Record<TechPart, Generation[]> = {
     { year: 1845, rating: 2, name: 'Parliamentary carriages and eight-ton wagons', blurb: 'Covered third-class carriages, as Mr. Gladstone\'s Act requires, and bigger wagons.' },
     { year: 1847, rating: 2.3, name: 'Six-wheel carriages and iron-framed wagons', blurb: 'Longer, steadier carriages, and wagons that carry ten tons.' },
     { year: 1855, rating: 2.8, name: 'Ten-ton wagons and continuous footboards', blurb: 'Wagons built to a standard, and carriages a guard can walk along.' },
+    { year: 1863, rating: 3.3, name: 'Standard goods wagons', blurb: 'Eight-ton wagons by the ten thousand, many of them the colliers\' own, and a tin of hot water for your feet.' },
+    { year: 1874, rating: 3.9, name: 'Bogie carriages and Pullman cars', blurb: 'The Midland abolishes the second class, puts cushions in the third, and buys sleeping cars from Mr. Pullman.' },
+    { year: 1882, rating: 4.4, name: 'Continuous brakes and dining cars', blurb: 'One handle on the engine stops the whole train. Lunch is served at sixty miles an hour.' },
+    { year: 1892, rating: 4.8, name: 'Corridor trains and steam heat', blurb: 'A corridor from end to end, lavatories, and electric light.' },
+    { year: 1904, rating: 5.3, name: 'High-capacity wagons and vestibuled trains', blurb: 'Bogie wagons of thirty and forty tons, where the collieries can be got to load them.' },
   ],
   shops: [
     { year: 1830, rating: 1, name: 'Engine sheds and water cranes', blurb: 'A shed at each end, and water and coke along the way.' },
@@ -79,6 +90,11 @@ const BRITISH: Record<TechPart, Generation[]> = {
     { year: 1845, rating: 2, name: 'The electric telegraph', blurb: 'Cooke and Wheatstone\'s needles let the stations warn each other of trains on the line.' },
     { year: 1847, rating: 2.3, name: 'Central works and goods depots', blurb: 'Works like Crewe and Swindon that build engines, and depots with hydraulic cranes.' },
     { year: 1855, rating: 2.8, name: 'Block working and great goods yards', blurb: 'One train to a section at a time, and yards for marshaling long goods trains.' },
+    { year: 1865, rating: 3.3, name: 'Interlocked signals', blurb: 'Messrs. Saxby and Farmer\'s frame, where a signal cannot be pulled off until the points are right.' },
+    { year: 1873, rating: 3.9, name: 'Steel works and hump yards', blurb: 'Rails rolled at Crewe from the company\'s own steel, and wagons sorted by gravity at Edge Hill.' },
+    { year: 1883, rating: 4.4, name: 'Standard parts', blurb: 'Engines built from parts that fit one another, in a day and a night if somebody is watching.' },
+    { year: 1895, rating: 4.8, name: 'Track circuits and power signaling', blurb: 'Compressed air pulls the signals, and the rails themselves tell the signalman where the train is.' },
+    { year: 1907, rating: 5.3, name: 'Train control', blurb: 'A man with a telephone and a map knows where every coal train on the line is, for the first time.' },
   ],
 };
 

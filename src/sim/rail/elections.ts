@@ -45,7 +45,7 @@ export function presidentYear(year: number): boolean {
 }
 
 /** Britain's general elections, year and month, from the Mania on. */
-export const GENERAL_ELECTIONS: [number, number][] = [[1847, 8], [1852, 7], [1857, 4], [1859, 5], [1865, 7], [1868, 11], [1874, 2], [1880, 4]];
+export const GENERAL_ELECTIONS: [number, number][] = [[1847, 8], [1852, 7], [1857, 4], [1859, 5], [1865, 7], [1868, 11], [1874, 2], [1880, 4], [1885, 12], [1886, 7], [1892, 7], [1895, 8], [1900, 10], [1906, 2], [1910, 2], [1910, 12]];
 
 const generalElectionNow = (state: RailGameState) => (isGermany(state.scenarioId)
   ? PRUSSIAN_ELECTIONS.some((e) => e.year === state.year && e.month === state.month)
