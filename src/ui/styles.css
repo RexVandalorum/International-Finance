@@ -2876,14 +2876,14 @@ ul.plain.pairing-tiles { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0
 .office-tool select { max-width: 11.5em; font: inherit; font-size: 0.85rem; padding: 3px 6px; border: 1px solid var(--ink); border-radius: 4px; background: var(--paper); color: var(--ink); }
 .office-step { display: inline-flex; align-items: center; gap: 4px; }
 .office-step output { min-width: 11.4em; text-align: center; font-size: 0.82rem; font-variant-numeric: tabular-nums; }
-.office-body { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 9fr) minmax(0, 12fr); gap: 0 20px; }
+.office-body { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 11fr); gap: 0 18px; }
 .office-body.alone { grid-template-columns: minmax(0, 900px); }
 .office-left { min-height: 0; overflow-y: auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; padding-right: 4px; }
 .office-right { min-height: 0; overflow: auto; }
 .office-figure p { margin: 0; }
 .office-sum { font-family: var(--font-display); font-size: 2.1rem; line-height: 1.15; }
 .office-change { font-size: 0.88rem; }
-.office .office-facts { margin: 0; grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); }
+.office .office-facts { margin: 0; grid-template-columns: repeat(auto-fit, minmax(102px, 1fr)); }
 .office .office-facts { background: none; }
 .office .office-facts > .fin-tile { box-shadow: 0 0 0 1px var(--rule); }
 .office .office-facts > .fin-tile:last-child { grid-column: auto; }
@@ -2926,8 +2926,8 @@ button.office-bar-row:hover { background: var(--paper-row); }
 .office-hit.opens { cursor: pointer; }
 .office-tag { position: absolute; bottom: calc(100% - 6px); z-index: 4; transform: translateX(-50%); display: grid; padding: 4px 9px; border: 1px solid var(--ink); border-radius: 3px; background: var(--paper); font-size: 0.78rem; white-space: nowrap; pointer-events: none; box-shadow: 0 2px 8px rgb(var(--shade) / 0.18); }
 .office-table { font-size: 0.85rem; }
-.office-table th, .office-table td { padding: 5px 7px; }
-.office-table th[scope='row'], .office-table thead th:first-child { min-width: 12em; }
+.office-table th, .office-table td { padding: 5px 6px; }
+.office-table th[scope='row'], .office-table thead th:first-child { min-width: 10.5em; }
 .office-table thead th { position: sticky; top: 0; z-index: 2; background: var(--paper); }
 .office-table tbody th { font-weight: normal; }
 .office-table tr.opens { cursor: pointer; }

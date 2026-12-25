@@ -64,9 +64,11 @@ function columnsOf(page: OfficePage, moneyRow: boolean): Col[] {
   }
   if (page.traffic) {
     const from = page.costsFrom ? `. Hauling costs are kept from ${page.costsFrom}, so choose a period that starts there to see them` : '';
+    // An older game has no hauling costs for a while, and a column of dashes says no more than the tile does.
+    const costed = page.cost !== undefined || page.parts.some((p) => p.cost !== undefined);
     if (page.spending) cols.push({ id: 'earned', label: 'Earned', tip: 'What the traffic paid', value: (p) => p.earned, show: (p) => sum(p.earned) });
-    else cols.push({ id: 'cost', label: 'Cost to haul', tip: `Running the trains for it, with the wear on the track. Keeping up the line itself is not in it${from}`, value: (p) => p.cost, show: (p) => sum(p.cost) });
-    cols.push({ id: 'cleared', label: 'Cleared', tip: `What it paid less what it cost to haul${from}`, value: (p) => p.cleared, show: (p) => sum(p.cleared), tone: (p) => ((p.cleared ?? 0) < 0 ? 'down' : '') });
+    else if (costed) cols.push({ id: 'cost', label: 'Cost to haul', tip: `Running the trains for it, with the wear on the track. Keeping up the line itself is not in it${from}`, value: (p) => p.cost, show: (p) => sum(p.cost) });
+    if (costed) cols.push({ id: 'cleared', label: 'Cleared', tip: `What it paid less what it cost to haul${from}`, value: (p) => p.cleared, show: (p) => sum(p.cleared), tone: (p) => ((p.cleared ?? 0) < 0 ? 'down' : '') });
     if (page.parts.some((p) => p.tons || p.riders)) cols.push({ id: 'carried', label: 'Carried', tip: 'Tons of freight, or passengers', value: (p) => (p.tons ?? 0) || (p.riders ?? 0) || undefined, show: (p) => <span data-tip={carriedTip(p)}>{carried(p)}</span> });
   }
   if (moneyRow && total > 0 && page.parts.every((p) => p.main >= 0)) cols.push({ id: 'share', label: 'Share', tip: 'Of the whole page', value: (p) => p.main / total, show: (p) => formatPct(p.main / total) });
