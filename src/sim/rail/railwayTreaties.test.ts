@@ -5,16 +5,16 @@ import { electionsMonth, GENERAL_ELECTIONS } from './elections';
 import { gaugesFor, gaugeUpkeep, regaugeProblem, regaugeQuote } from './gauge';
 import { interestMonth } from './interest';
 import { absorb } from './merger';
-import { gaugesMeet, pathOn } from './network';
+import { gaugesMeet, pathOn, railroadsAt } from './network';
 import { houseOf, PARTIES } from './parties';
 import { newRailGame, railStep, worldOf, type RailGameState, type RailNews } from './railGame';
 import { benchTilt, railwayMembers } from './railwayMembers';
-import { billOdds, endPower, inClearing, powerOwners, powersMonth, powersOf, powerProblem, powerTerms, powerWays, seekPower, tollRates } from './runningPowers';
+import { answerAsk, billOdds, endPower, inClearing, powerOwners, powersMonth, powersOf, powerProblem, powerTerms, powerWays, seekPower, tollRates } from './runningPowers';
 import { makeSave, readSave } from './saveGame';
 import { BRITISH_FOUNDINGS, BRITISH_GAUGE_CHANGES } from './scenarios/britishCalendar';
 import { ELECTION_NOTES, INTEREST_PARLIAMENT } from './scenarios/britishParliament';
 import { BRITISH_POWERS, BRITISH_TREATIES } from './scenarios/britishTreaties';
-import { allied, breakTreaty, moveTreaty, signTreaty, treatiesMonth, treatiesOf, treatyOffer, treatyPartners, treatyProblem } from './treaties';
+import { allied, breakTreaty, moveTreaty, signTreaty, slighted, treatiesMonth, treatiesOf, treatyOffer, treatyPartners, treatyProblem } from './treaties';
 import { Rng } from '../rng';
 
 const ID = 'railway-interest-1848';
@@ -180,6 +180,43 @@ describe('Treaties and running powers in the Railway Interest', () => {
     expect(p.toll).toBeCloseTo(0.58);
     expect(p.least).toBe(130_000);
     expect(news.some((n) => n.pop === 'toll')).toBe(true);
+  });
+
+  it('brings a neighbor to ask for your line, and lets you answer', () => {
+    const g = in1850();
+    chair(g, 'london-north-western');
+    g.interest!.askedAt = 0;
+    const news: RailNews[] = [];
+    for (let i = 0; i < 80 && !g.interest!.asks; i++) {
+      g.year = 1900 + i;
+      powersMonth(g, news);
+    }
+    const a = g.interest!.asks![0]!;
+    expect(a.over).toBe('london-north-western');
+    expect(news.some((n) => n.pop === 'powers')).toBe(true);
+    answerAsk(g, a.id, true, news);
+    expect(g.interest!.asks).toEqual([]);
+    expect(powersOf(g).some((p) => p.road === a.road && p.over === a.over && p.to === a.to)).toBe(true);
+    for (const n of news) plain(n.text);
+  });
+
+  it('counts a line of yours into another company\'s only town as an invasion, once', () => {
+    const g = in1850();
+    chair(g, 'midland');
+    const { network } = worldOf(g);
+    const mine = new Set(network.railroads.get('midland')!.segments.flatMap((s) => [s.from, s.to]));
+    const alone = [...network.cities.values()].map((c) => ({ c, by: railroadsAt(network, c.id) })).find(({ c, by }) => c.population > 60_000 && by.length === 1 && !mine.has(c.id) && g.companies[by[0]!.id]?.controller !== PLAYER)!;
+    const owner = alone.by[0]!.id;
+    const news: RailNews[] = [];
+    powersMonth(g, []);
+    g.built = [...g.built, { railroad: 'midland', from: [...mine][0]!, to: alone.c.id, miles: 30, opened: 1850 }];
+    powersMonth(g, news);
+    const said = news.filter((n) => n.railroad === owner || n.railroad === 'midland');
+    expect(said.length).toBe(1);
+    expect(slighted(g, 'midland', owner)).toBe(true);
+    plain(said[0]!.text);
+    powersMonth(g, news);
+    expect(news.filter((n) => n.railroad === owner || n.railroad === 'midland').length).toBe(1);
   });
 
   it('carries treaties and powers over when one company takes another', () => {

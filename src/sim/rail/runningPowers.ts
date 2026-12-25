@@ -96,7 +96,7 @@ export const BILL_MONTHS = 5;
 export const CLEARING_FEE = 5_000;
 const ASK_MONTHS = 3;
 const ASK_REST = 24;
-const ASK_ODDS = 0.04;
+const ASK_ODDS = 0.06;
 /** A town this large, on one company's line alone, is worth fighting for. */
 const DISTRICT_TOWN = 40_000;
 
