@@ -1,6 +1,6 @@
 import type { Rng } from '../rng';
 import { openShare, variableWinters } from './winter';
-import { isGermany, isMania, isPacific } from './era';
+import { isGermany, isBritain, isPacific } from './era';
 import { coin } from './money';
 import { findRoute, type Network } from './network';
 import { RIVERS } from './rivers';
@@ -387,7 +387,7 @@ export function riverSystemOf(c: City): string | null {
   return best?.sys ?? null;
 }
 
-const coastOf = (scenarioId: string): ForeignPort['coast'] => (isMania(scenarioId) ? 'britain' : isGermany(scenarioId) ? 'germany' : isPacific(scenarioId) ? 'pacific' : 'atlantic');
+const coastOf = (scenarioId: string): ForeignPort['coast'] => (isBritain(scenarioId) ? 'britain' : isGermany(scenarioId) ? 'germany' : isPacific(scenarioId) ? 'pacific' : 'atlantic');
 
 /** Which waters a port is on for a kind of line, or null if such a line cannot use it. */
 export function watersOf(c: City, kind: LineKind): string | null {
@@ -418,7 +418,7 @@ export function homePorts(state: Book, network: Network, kind: LineKind): City[]
 
 /** Ports off the map open to a line on these waters this year: abroad for the ocean, the far ends of the western rivers. */
 export function foreignPorts(state: Pick<RailGameState, 'scenarioId' | 'year'>, network: Network, waters: string): ForeignPort[] {
-  const coast = waters === 'sea' ? coastOf(state.scenarioId) : waters === 'western' && !isMania(state.scenarioId) ? 'western' : null;
+  const coast = waters === 'sea' ? coastOf(state.scenarioId) : waters === 'western' && !isBritain(state.scenarioId) ? 'western' : null;
   if (!coast) return [];
   return FOREIGN_PORTS.filter((f) => f.coast === coast && (!f.from || state.year >= f.from) && (!f.until || state.year < f.until) && !(f.unless && network.cities.has(f.unless)));
 }

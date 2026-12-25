@@ -3,7 +3,7 @@ import { earlyWordBackground } from './backgrounds';
 import { panicIn } from './broker';
 import { eventsDue } from './events';
 import { exchangeOf, shocksDue } from './exchange';
-import { isMania, inNation, isGermany } from './era';
+import { isBritain, inNation, isGermany } from './era';
 import type { RailGameState, RailNews } from './railGame';
 import { coin } from './money';
 import { targetOf } from './schemes';
@@ -45,7 +45,7 @@ export function tipsFor(state: RailGameState): string[] {
       if (s.style === 'bear' && p) out.push(`${s.name} is short of ${targetOf(state, p.market, p.asset)?.name ?? 'something'} at ${coin(p.cost, 2)}. Push it a third higher and he must buy at any price.`);
     }
   }
-  if (w && (w.panics || state.agentJobs?.some((j) => j.job === 'gold')) && panicIn(state, state.year, state.month)) out.push(isGermany(state.scenarioId) ? 'The Royal Bank will not discount this month. Money will vanish from the Exchange, and a panic is coming.' : isMania(state.scenarioId) ? 'The Bank will not discount this month. Money will vanish, and a panic is coming.' : 'The Treasury will not help this month. Money will vanish from the Street, and a panic is coming.');
+  if (w && (w.panics || state.agentJobs?.some((j) => j.job === 'gold')) && panicIn(state, state.year, state.month)) out.push(isGermany(state.scenarioId) ? 'The Royal Bank will not discount this month. Money will vanish from the Exchange, and a panic is coming.' : isBritain(state.scenarioId) ? 'The Bank will not discount this month. Money will vanish, and a panic is coming.' : 'The Treasury will not help this month. Money will vanish from the Street, and a panic is coming.');
   return out;
 }
 
@@ -58,7 +58,7 @@ export function newsEdgeMonth(state: RailGameState, news: RailNews[]): void {
     delete state.agents!.wire;
     state.notoriety = Math.min(100, state.notoriety + CLERK_CAUGHT_NOTORIETY);
     news.push({ kind: 'personal', text: id === 'clerk'
-      ? (isGermany(state.scenarioId) ? 'The state telegraph finds its clerk out, copying messages for you. He is dismissed, and the Exchange talks of nothing else.' : isMania(state.scenarioId) ? 'The Electric Telegraph Company finds its clerk out, copying messages for you. He is dismissed, and the City talks of nothing else.' : 'Western Union finds its clerk out, copying the barons\' messages for you. He is dismissed, and the Street talks of nothing else.')
+      ? (isGermany(state.scenarioId) ? 'The state telegraph finds its clerk out, copying messages for you. He is dismissed, and the Exchange talks of nothing else.' : isBritain(state.scenarioId) ? 'The Electric Telegraph Company finds its clerk out, copying messages for you. He is dismissed, and the City talks of nothing else.' : 'Western Union finds its clerk out, copying the barons\' messages for you. He is dismissed, and the Street talks of nothing else.')
       : `Your friend ${inNation(state.scenarioId, 'in the Treasury', 'at the Bank', 'in the Finance Ministry')} is found out and resigns. The papers print your name beside his.` });
     return;
   }

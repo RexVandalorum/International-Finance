@@ -6,9 +6,9 @@ import { marketAccess } from './access';
 import { townPeopleFromWorks } from './capitalists';
 import { hash } from './executives';
 import { ARRIVALS, CENSUS, CENSUS_YEARS, LANDING_PLACE, LANDINGS, SETTLERS } from './growthData';
-import { isSouth, nationOf, isGermany } from './era';
+import { isSouth, nationOf, isGermany, isInterest } from './era';
 import { cottonDraw, cottonMix } from './cotton';
-import { growthFactor } from './operations';
+import { BRITISH_TRADE, growthFactor } from './operations';
 import { wageDraw } from './regionWages';
 import type { City, Freight } from './types';
 import { onMapCities } from './edgeTowns';
@@ -72,7 +72,7 @@ export interface CityGrowthState {
 /** Births over deaths a year. */
 const NATURAL = { us: 0.011, gb: 0.01, de: 0.009 };
 /** Traffic per head grows as the country gets richer and trades more. Set so the network's traffic grows about as it did before cities grew one by one. */
-export const PER_CAPITA = { us: 0.007, gb: 0.015, de: 0.012 };
+export const PER_CAPITA = { us: 0.007, gb: BRITISH_TRADE, de: 0.012 };
 /** Average immigrants and settlers, for random growth and for years past the tables. */
 const MEAN_ARRIVALS = { us: 330, gb: 80, de: 85 };
 /** A place no railroad reaches draws only this share of the newcomers it would. */
@@ -118,6 +118,8 @@ function censusRate(scenarioId: string, city: string, year: number): number | nu
 
 /** A town growing this fast by the census is a boom town. */
 const BOOM = 0.15;
+/** Over sixty-six years a slower one is too. */
+const LONG_BOOM = 0.02;
 /** It may run this far ahead of its census before the boom begins to slacken. */
 const BOOM_AHEAD = 1.3;
 
@@ -128,10 +130,10 @@ const BOOM_AHEAD = 1.3;
  * ten years.
  */
 function boomRoom(state: RailGameState, city: City, people: number, year: number): number {
-  if (!isSouth(state.scenarioId)) return 1;
+  if (!isSouth(state.scenarioId) && !isInterest(state.scenarioId)) return 1;
   const years = CENSUS_YEARS[state.scenarioId];
   const row = CENSUS[state.scenarioId]?.[city.id];
-  if (!years || !row || (censusRate(state.scenarioId, city.id, year) ?? 0) < BOOM) return 1;
+  if (!years || !row || (censusRate(state.scenarioId, city.id, year) ?? 0) < (isInterest(state.scenarioId) ? LONG_BOOM : BOOM)) return 1;
   const start = worldOf(state).scenario.startYear;
   const level = (city.population * along(years, row, year)) / along(years, row, start);
   return Math.min(1, (level * BOOM_AHEAD) / Math.max(1, people));

@@ -1337,7 +1337,7 @@ kbd { padding: 1px 6px; border: 1px solid var(--ink-soft); border-bottom-width: 
 /* A boss sold to a rival: who has him, and the bids to buy him back. */
 .popup90 .defect { margin-top: 8px; display: grid; gap: 6px; }
 .popup90 .defect-swap { margin: 0; text-align: center; font-weight: bold; }
-.popup90 .defect-bids { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.popup90 .defect-bids { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
 .popup90 .defect-bids .bevel { padding: 4px 8px; font-size: 0.82rem; }
 .popup90 .defect-bids .bevel:disabled { opacity: 0.45; cursor: default; }
 .popup90 .defect-bids .quiet { color: #d8c79c; }

@@ -1,7 +1,8 @@
+import { CallAnswers, CommitteeAnswers } from './InterestPanel';
 import { LaskerInquiry } from './LaskerInquiry';
 import { SaleLetter } from './SalePanel';
 import { AbroadOffer, SultanTerms, SyndicateOffer } from './VenturesPanel';
-import { inNation, isGermany, eraOf, isMania } from '../../sim/rail/era';
+import { inNation, isGermany, eraOf, isBritain } from '../../sim/rail/era';
 import { NpcPortrait } from '../paint/NpcPortrait';
 import { readPaintedPortrait } from '../../sim/rail/portraitDesign';
 import { useEffect, useState } from 'react';
@@ -49,6 +50,7 @@ export const POPS: Record<PopId, Pop> = {
   warrant: { group: 'law', scene: 'warrant', title: 'A Warrant', headline: 'Wanted by the sheriff', mine: true },
   arrest: { group: 'law', scene: 'jail', title: 'Arrested', headline: 'A week in Ludlow Street', mine: true },
   inquiry: { group: 'law', scene: 'hearing', title: 'The Inquiry', headline: 'Called before the committee', mine: true },
+  call: { group: 'business', scene: 'margin', title: 'A Call', headline: 'The directors want their money', mine: true },
   shot: { group: 'law', scene: 'shot', title: 'Shot', headline: 'Murder on the hotel stairs', mine: true },
   expelled: { group: 'business', scene: 'hearing', title: 'Out of the Pool', headline: 'The commissioner shuts his books to you', mine: true },
   exposed: { group: 'law', scene: 'papers', title: 'In the Papers', headline: 'Your name on every front page', mine: true },
@@ -108,7 +110,7 @@ const GERMAN_POPS: Partial<Record<PopId, { title?: string; headline?: string }>>
   receiver: { headline: 'The court puts in a manager' },
   panic: { headline: 'The Exchange in a panic' },
 };
-const popOf = (id: PopId): Pop => (isGermany(eraOf()) ? { ...POPS[id], ...GERMAN_POPS[id] } : isMania(eraOf()) && id === 'panic' ? { ...POPS[id], headline: 'The City in a panic' } : POPS[id]);
+const popOf = (id: PopId): Pop => (isGermany(eraOf()) ? { ...POPS[id], ...GERMAN_POPS[id] } : isBritain(eraOf()) && id === 'panic' ? { ...POPS[id], headline: 'The City in a panic' } : POPS[id]);
 
 export interface PopPrefs {
   /** The master switch: off, no pictures at all, and the news goes only to the Gazette and the tape. */
@@ -224,6 +226,8 @@ export function EventPopup({ queue, onNext, resumeSpeed, morePending = false, on
             </ul>
           ) : null}
           {n.pop === 'inquiry' && <LaskerInquiry game={game} act={act} />}
+          {n.pop === 'inquiry' && n.railroad && <CommitteeAnswers game={game} act={act} railroad={n.railroad} />}
+          {n.pop === 'call' && n.railroad && <CallAnswers game={game} act={act} railroad={n.railroad} />}
           {n.pop === 'stateOffer' && n.railroad && <SaleLetter game={game} act={act} railroad={n.railroad} popup />}
           {n.pop === 'syndicate' && works && <SyndicateOffer game={game} act={act} works={works} />}
           {n.pop === 'abroad' && n.abroad && <AbroadOffer game={game} act={act} id={n.abroad} />}

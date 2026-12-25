@@ -22,3 +22,17 @@ export const BRITISH_RIVERS: River[] = [
   { name: 'Tay', bridge: 400_000, points: [[-2.75, 56.45], [-2.97, 56.45], [-3.2, 56.38], [-3.43, 56.4], [-3.6, 56.5], [-4.0, 56.6]] },
   { name: 'Clyde', bridge: 40_000, points: [[-4.85, 55.95], [-4.75, 55.955], [-4.55, 55.93], [-4.4, 55.9], [-4.25, 55.86], [-4.1, 55.82], [-3.9, 55.72], [-3.75, 55.6]] },
 ];
+
+/**
+ * The open estuaries and firths no railway of 1848 to 1914 was carried over,
+ * at the places it might be tried. The Severn is passable above Cardiff by
+ * the tunnel, and the Forth and the Tay by their bridges.
+ */
+export const BRITISH_STRAITS: { name: string; points: [number, number][] }[] = [
+  { name: 'The Bristol Channel', points: [[-5.2, 51.35], [-3.1, 51.32], [-2.85, 51.5]] },
+  { name: 'The Thames Estuary', points: [[0.42, 51.46], [0.6, 51.5], [1.2, 51.47], [2, 51.5]] },
+  { name: 'The Humber', points: [[-0.4, 53.71], [-0.3, 53.71], [-0.05, 53.62], [0.2, 53.55]] },
+  { name: 'The Moray Firth', points: [[-4.1, 57.55], [-3.3, 57.75], [-2.5, 57.9]] },
+  { name: 'The Solway Firth', points: [[-3.9, 54.75], [-3.4, 54.87], [-3.25, 54.93]] },
+  { name: 'Morecambe Bay', points: [[-3.6, 54.03], [-3.15, 54.05], [-3, 54.06]] },
+];

@@ -5,7 +5,7 @@ import {
 } from '../../sim/rail/player';
 import { routeMiles } from '../../sim/rail/network';
 import { enterScenario } from '../../sim/rail/railGame';
-import { isSouth, inNation, isGermany } from '../../sim/rail/era';
+import { isSouth, inNation, nationOf } from '../../sim/rail/era';
 import { DIFFICULTIES, DIFFICULTY_ORDER, type Difficulty } from '../../sim/rail/difficulty';
 import { BARON_TRAITS, MAX_TRAITS, TRAIT_IDS, TRAITS, type TraitId } from '../../sim/rail/traits';
 import { BACKGROUND_IDS, backgroundsFor, type BackgroundId } from '../../sim/rail/backgrounds';
@@ -105,7 +105,7 @@ function BaronSheet({ scenario, baron, scale = 1 }: { scenario: RailScenario; ba
 }
 
 /** Choose who to play: a baron of history, or one of your own making. */
-const GERMAN_HOMES: Partial<Record<BackgroundId, string>> = { rhinelander: 'cologne', berlinBanker: 'berlin', junker: 'konigsberg' };
+const START_HOMES: Partial<Record<BackgroundId, string>> = { rhinelander: 'cologne', berlinBanker: 'berlin', junker: 'konigsberg', financier: 'london', promoter: 'bradford' };
 
 export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: RailScenario; rules?: SandboxOptions; onStart: (o: NewGameOptions) => void; onCancel?: () => void }) {
   enterScenario(scenario.id);
@@ -118,11 +118,11 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
   const arrival = Math.max(rules?.calendar ?? scenario.startYear, rules?.startYear ?? 0);
   const [born, setBorn] = useState(arrival - 35);
   // The big cities, or in a country of small towns the dozen largest.
-  const bySize = scenario.cities.filter((c) => !isGermany(scenario.id) || !c.edge).sort((a, b) => b.population - a.population);
+  const bySize = scenario.cities.filter((c) => nationOf(scenario.id) === 'us' || !c.edge).sort((a, b) => b.population - a.population);
   const big = bySize.filter((c) => c.population >= 40_000);
   const homes = big.length >= 4 && !isSouth(scenario.id) ? big : bySize.slice(0, isSouth(scenario.id) ? 20 : 12);
-  // Three of the German starts come from somewhere.
-  const homeFor = (id: BackgroundId) => homes.find((c) => c.id === GERMAN_HOMES[id])?.id ?? homes[0]?.id ?? '';
+  // Some of the starts come from somewhere.
+  const homeFor = (id: BackgroundId) => homes.find((c) => c.id === START_HOMES[id])?.id ?? homes[0]?.id ?? '';
   const [home, setHome] = useState(() => homeFor(BACKGROUND_IDS[0]!));
   const [traits, setTraits] = useState<TraitId[]>([]);
   const [background, setBackground] = useState<BackgroundId>(BACKGROUND_IDS[0]!);

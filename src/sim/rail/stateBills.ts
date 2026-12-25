@@ -1,6 +1,6 @@
 import { priced } from './prices';
 import type { Rng } from '../rng';
-import { eraOf, isGermany, isMania, nationOf, onEra, refill } from './era';
+import { eraOf, isGermany, isBritain, nationOf, onEra, refill } from './era';
 import { canalBeaten, canalPassed, canalWanted } from './canalBill';
 import { BILL_CHAMBER, CHAMBER_FROM, GERMAN_BILL_DATES, GERMAN_LAW_TITLES, GERMAN_STATE_BILLS, JUNKER_PURCHASE, JUNKER_SWAY, LORDS_AGAINST, LORDS_FOR, LORDS_FROM } from './germanBills';
 import { applyBillMove, billMoveProblem, SUNSET_MONTHS, type BillTrack, type FederalMove } from './federal';
@@ -307,7 +307,7 @@ export function introduceCost(state: Pick<RailGameState, 'priceDrift'>, body: st
 
 export function introduceProblem(state: RailGameState, body: string, id: StateBillId, repeal?: StateLawId, railroad?: string): string | null {
   if (state.finished) return 'The game is over.';
-  if (isMania(state.scenarioId)) return 'Private bills go before Parliament by petition.';
+  if (isBritain(state.scenarioId)) return 'Private bills go before Parliament by petition.';
   if (isGermany(state.scenarioId) && !takesBills(state, body)) return 'The government here acts by decree, and takes no bills from you.';
   if (!LEGISLATURES[body] || body === CONGRESS) return 'Choose a state.';
   if (!introducible(state, body).some((x) => x.id === id && x.repeal === repeal && x.railroad === railroad)) return repeal ? 'There is no such law there.' : 'That would do nothing there just now.';

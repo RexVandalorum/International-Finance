@@ -1,12 +1,11 @@
+import type { DatedCalendar, DatedMerger, Founding, Opening } from '../datedHistory';
+
 // The railroad calendar of Germany from 1844: the day each line opened, the
 // companies founded after the game begins, and the roads a state took up.
 // Opening dates and lengths follow the published lists of the first German
 // railroads. Where a line opened in short pieces, the date is the last of them.
 
 const M = 1_000_000;
-
-/** A line of history: the road, from, to, its miles, and the year and month its trains began. */
-export type Opening = readonly [road: string, from: string, to: string, miles: number, year: number, month: number];
 
 export const GERMAN_OPENINGS: readonly Opening[] = [
   // Prussia's west.
@@ -269,22 +268,7 @@ export const GERMAN_OPENINGS: readonly Opening[] = [
   ['baden-state', 'konstanz', 'friedrichshafen', 48, 1901, 10],
 ];
 
-/** A company founded after the game begins, on its date. */
-export interface GermanFounding {
-  id: string;
-  name: string;
-  short: string;
-  at: readonly [number, number];
-  stock: number;
-  control: string;
-  insiders: number;
-  blurb: string;
-  news: string;
-  /** A state's own road. */
-  crown?: string;
-}
-
-export const GERMAN_FOUNDINGS: readonly GermanFounding[] = [
+export const GERMAN_FOUNDINGS: readonly Founding[] = [
   {
     id: 'hesse-northern', name: 'Elector Frederick William Northern Railway', short: 'Hesse Northern', at: [1844, 10], stock: 8 * M, control: 'Kassel bankers', insiders: 0.15,
     blurb: 'A long name for a road from Kassel to the Thuringian line at Gerstungen. Its shares are a favorite toy of the Berlin and Frankfurt exchanges.',
@@ -373,13 +357,7 @@ export const GERMAN_FOUNDINGS: readonly GermanFounding[] = [
 ];
 
 /** One company taken up by another, on its date, where neither is yours. */
-export interface GermanMerger {
-  buyer: string;
-  target: string;
-  at: readonly [number, number];
-}
-
-export const GERMAN_MERGERS: readonly GermanMerger[] = [
+export const GERMAN_MERGERS: readonly DatedMerger[] = [
   { buyer: 'rhenish', target: 'bonn-cologne', at: [1857, 1] },
   { buyer: 'bergisch-markisch', target: 'dusseldorf-elberfeld', at: [1857, 1] },
   { buyer: 'bergisch-markisch', target: 'aachen-dusseldorf', at: [1866, 1] },
@@ -440,3 +418,9 @@ export const GERMAN_STATE_BUYS: readonly StateBuy[] = [
     text: 'Bavaria buys the Palatine Railways, the largest private system it had left. They have carried Saar coal to the Rhine at a profit for sixty years.',
   },
 ];
+
+export const GERMAN_CALENDAR: DatedCalendar = {
+  openings: GERMAN_OPENINGS, foundings: GERMAN_FOUNDINGS, mergers: GERMAN_MERGERS,
+  // A mile of good Prussian railroad in thalers, and the priority bonds its boards sold at four and a half.
+  mileCost: 58_000, paidDown: 0.1, asBonds: 0.6, bondRate: 0.045,
+};

@@ -1,11 +1,11 @@
 import { Help } from './Icons';
 import { Tile } from './FinanceTab';
 import { bestRails, plantOf, type RailGameState } from '../../sim/rail/railGame';
-import { STEEL_YEAR } from '../../sim/rail/building';
+import { steelYear } from '../../sim/rail/building';
 import { isMania } from '../../sim/rail/era';
 
 /** When the mills first roll steel rails in this game, or null where they never do. */
-const steelYearOf = (game: RailGameState) => (isMania(game.scenarioId) ? null : STEEL_YEAR);
+const steelYearOf = (game: RailGameState) => (isMania(game.scenarioId) ? null : steelYear());
 import { SINGLE_CAPACITY } from '../../sim/rail/operations';
 import {
   appealFactor, effectiveEngines, typicalCapacity, frontier, generationAt, PART_LABEL, plantGap, RAIL_HEADROOM, RAIL_RATING, TECH_PARTS, type TechPart,

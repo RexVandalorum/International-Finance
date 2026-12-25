@@ -1,5 +1,6 @@
 import { buildingMood, creditFollowsEarnings, rivalTerms, tightness, TOO_DEAR } from './credit';
-import { firstLineToCome, germanNow, willOpen } from './germany';
+import { firstLineToCome, willOpen } from './datedHistory';
+import { germanNow } from './germany';
 import { peaceWith } from './greatBanks';
 import { GENERAL_TO, generalRefuses } from './boom';
 import { reviewChance, strategicBuy, type StrategicReview } from './strategicTrades';
@@ -10,7 +11,7 @@ import { baronRescue } from './lenders';
 import { foundRoad } from './promoters';
 import type { AssocBooks } from './association';
 import { hash } from './executives';
-import { isMania, inNation, isGermany } from './era';
+import { isBritain, inNation, isGermany } from './era';
 import { rateCap } from './politics';
 import { promised } from './endorsements';
 import { BOARD_SEATS } from './board';
@@ -550,7 +551,7 @@ export function startPlan(state: RailGameState, b: Baron, news: RailNews[]): boo
     c.treasury -= CHARTER_COST;
     const states = chartersNeeded(state, rid, from, to);
     state.projects.push({ id: `p${state.nextId++}`, railroad: rid, owner: b.id, from, to, miles: s.miles, cost: s.cost, spent: 0, stage: states.length ? 'charter' : 'building', monthsLeft: states.length ? CHARTER_MONTHS : 0, ...(states.length ? { states } : {}), ...(spec.terminal || inShares ? { spec } : {}) });
-    news.push({ kind: 'building', text: isMania(state.scenarioId) ? `${b.name}'s ${rr.short} deposits a bill in Parliament for a line from ${network.cities.get(from)!.name} to ${network.cities.get(to)!.name}, ${s.miles} miles.` : `${b.name}'s ${rr.short} applies for a ${isGermany(state.scenarioId) ? 'concession' : 'charter'} to build from ${network.cities.get(from)!.name} to ${network.cities.get(to)!.name}, ${s.miles} miles.` });
+    news.push({ kind: 'building', text: isBritain(state.scenarioId) ? `${b.name}'s ${rr.short} deposits a bill in Parliament for a line from ${network.cities.get(from)!.name} to ${network.cities.get(to)!.name}, ${s.miles} miles.` : `${b.name}'s ${rr.short} applies for a ${isGermany(state.scenarioId) ? 'concession' : 'charter'} to build from ${network.cities.get(from)!.name} to ${network.cities.get(to)!.name}, ${s.miles} miles.` });
     return true;
   }
   return false;

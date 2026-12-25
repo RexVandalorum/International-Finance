@@ -29,6 +29,9 @@ import {
 import { orderWork, shareStation, stationShareProblem, workProblem } from '../works';
 import { askFor, deferAsk, fundAsk } from '../worksOfficer';
 import { orderRegauge, regaugeProblem } from '../gauge';
+import { answerCall, callProblem } from '../shareCalls';
+import { actProblem, moveAct } from '../idleActs';
+import { answerCommittee, askCommittee, askProblem, committeeProblem } from '../committees';
 import { coalRateProblem, haulsAtPfennig, setCoalRate } from '../coalRate';
 import { askCrown, crownAskProblem } from '../crownStock';
 import { setWarOrder, warOrderProblem } from '../germanWars';
@@ -167,6 +170,26 @@ export function roadsStep(state: RailGameState, action: RailAction): RailGameSta
       if ((action.answer !== 'settle' && action.answer !== 'stand') || inquiryProblem(state, action.answer)) return state;
       const next = structuredClone(state);
       answerInquiry(next, action.answer, next.news);
+      return next;
+    }
+    case 'answerCall': {
+      if ((action.answer !== 'pay' && action.answer !== 'forfeit') || callProblem(state, action.railroad, action.answer)) return state;
+      const next = structuredClone(state);
+      answerCall(next, action.railroad, action.answer, next.news);
+      return next;
+    }
+    case 'idleAct': {
+      if ((action.move !== 'buy' && action.move !== 'abandon') || actProblem(state, action.railroad, action.key, action.move)) return state;
+      const next = structuredClone(state);
+      moveAct(next, action.railroad, action.key, action.move, next.news);
+      return next;
+    }
+    case 'committee': {
+      if (!['repay', 'stand', 'ask'].includes(action.answer)) return state;
+      if (action.answer === 'ask' ? askProblem(state, action.railroad) : committeeProblem(state, action.railroad, action.answer)) return state;
+      const next = structuredClone(state);
+      if (action.answer === 'ask') askCommittee(next, action.railroad, next.news);
+      else answerCommittee(next, action.railroad, action.answer, next.news);
       return next;
     }
     case 'answerSale': {

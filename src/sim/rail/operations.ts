@@ -1,5 +1,5 @@
 import { citiesServed, type Network } from './network';
-import { isMania, isGermany } from './era';
+import { isBritain, isGermany, isInterest } from './era';
 import { BASE_COST, BASE_RATE, FREIGHTS, routeCost, SEASON, shareRoutes, WATER_SHARE, riversOpen, waterOpen, type Flow, type Rates, type RouteOption } from './traffic';
 import { TOWNS_LOCAL } from './building';
 import { isBulk, loadBulk, type BulkInput, type BulkLot, type BulkMonth } from './bulkFreight';
@@ -343,17 +343,38 @@ export interface LocalOperatingRate {
   wear: number;
 }
 
+/** How much more trade there is each year for each person in Britain. */
+export const BRITISH_TRADE = 0.015;
+
+/**
+ * How a line's local business has grown over a game of sixty-six years, in
+ * which a fishing hamlet becomes Barrow or Barry. Towns count by their people,
+ * so a hamlet's hundredfold does not carry the whole line up with it, and
+ * business follows the root of the people as it does at the start.
+ */
+function steadied(network: Network, towns: readonly string[], growth: (id: string) => number, years: number): number {
+  let before = 0;
+  let now = 0;
+  for (const id of towns) {
+    const people = network.cities.get(id)?.population ?? 0;
+    before += people;
+    now += people * growth(id);
+  }
+  return before > 0 ? Math.sqrt((now / before) * Math.pow(1 + BRITISH_TRADE, years)) : 1;
+}
+
 /** Shared with the full monthly engine; returns the unadjusted local basis. */
 function localBasis(input: LocalRateInput, rr: Railroad, growth: (id: string) => number): { revenue: number; cost: number } {
   const { network, years, year, month, economy, costLevel } = input;
   const now = year + (month - 1) / 12;
   const scale = input.scale ?? 1;
   const served = citiesServed(rr);
-  const avgGrowth = served.length ? served.reduce((s, id) => s + growth(id), 0) / served.length : 1;
+  const longRun = isInterest(network.scenario.id);
+  const avgGrowth = !served.length ? 1 : longRun ? steadied(network, served, growth, years) : served.reduce((s, id) => s + growth(id), 0) / served.length;
   const localMiles = rr.segments.reduce((s, seg) => s + seg.miles * (seg.towns ? TOWNS_LOCAL : 1) * settled(seg, now), 0);
   // The hamlets of a line fare with their region since it opened: its towns' growth over those years, taken as steady.
   const region = (seg: Segment) => {
-    const g = Math.sqrt(growth(seg.from) * growth(seg.to));
+    const g = longRun ? steadied(network, [seg.from, seg.to], growth, years) : Math.sqrt(growth(seg.from) * growth(seg.to));
     const age = Math.max(0, now - (seg.opened ?? now));
     return years > 0 ? g ** Math.min(1, age / years) : 1;
   };
@@ -401,7 +422,7 @@ export function operateMonth(input: OperateInput): MonthTraffic {
     carried[rr.id] = new Map();
   }
   // British canals and the coasting trade run all year: there is no freeze-up to wait for.
-  const open = input.water ?? (isMania(network.scenario.id) || (isGermany(network.scenario.id) ? riversOpen(month) : waterOpen(month)) ? 1 : 0);
+  const open = input.water ?? (isBritain(network.scenario.id) || (isGermany(network.scenario.id) ? riversOpen(month) : waterOpen(month)) ? 1 : 0);
   // Shippers choose routes by price and by how late the trains run.
   const routeRates: Rates = { ...rates };
   for (const [id, d] of Object.entries(input.delay ?? {})) {

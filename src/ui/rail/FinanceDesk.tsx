@@ -12,17 +12,18 @@ import {
 } from '../../sim/rail/directorLoans';
 import { privateLoanProblem, privateOffers } from '../../sim/rail/lenders';
 import { coin } from '../../sim/rail/money';
-import { isMania, inNation, nationOf, isGermany } from '../../sim/rail/era';
+import { isBritain, inNation, nationOf, isGermany } from '../../sim/rail/era';
 import type { StopLevel } from '../../sim/rail/towns';
 import { bestRoute, ROUTE_CHOICES, RouteTiles, useAutoRoute, useRouteEstimates, type RouteEstimates, type RouteTrial } from './RouteTiles';
 import { CharterSheet } from './CharterSheet';
 import { BondTiles, dueWord, Terms } from './BondTiles';
 import { bullets } from './ActionTiles';
+import { IdleActs } from './InterestPanel';
 import { Help, Icon, IconButton, type IconName } from './Icons';
 import { useCallback, useMemo, useState } from 'react';
 import {
   bondSizes, CHARTER_COST, CHARTER_MONTHS, CONTRACTOR_CREDIT, contractorById,
-  DEFAULT_SPEC, GENERAL, MAX_STOCK_ISSUE, payMix, termsFactor, QUALITY, specProblem, STEEL_YEAR, steelPremium, stopLevel, STOCK_ISSUE_DISCOUNT,
+  DEFAULT_SPEC, GENERAL, MAX_STOCK_ISSUE, payMix, termsFactor, QUALITY, specProblem, steelYear, steelPremium, stopLevel, STOCK_ISSUE_DISCOUNT,
   survey, surveyProblem, surveySpur, spurProblem, type BuildQuality, type BuildSpec, type Project, type Survey,
 } from '../../sim/rail/building';
 import { generalProblem } from '../../sim/rail/boom';
@@ -286,7 +287,7 @@ export function BuildDesk({ network, game, railroad, act, from, to, via = [], cl
   const left = buildingLeft(game, railroad);
   const credit = receivershipLimit(c) * CONTRACTOR_CREDIT;
 
-  const mania = isMania(game.scenarioId);
+  const mania = isBritain(game.scenarioId);
   const houseName = (st: string) => (nationOf(game.scenarioId) !== 'us' ? (LEGISLATURES[st]?.name ?? st).replace(/^The /, '') : `${st} legislature`);
   const charterNote = [
     isGermany(game.scenarioId) ? `It has concessions from ${chartered.length ? chartered.join(', ') : 'no government yet'}. A line inside those states starts at once, and one that crosses a new border waits ${CHARTER_MONTHS} months for that government.` : mania ? `Every new line needs its own Act. Its bill goes before the committees for the country it runs in and waits ${CHARTER_MONTHS} months for them.` : `Chartered in ${chartered.length ? chartered.join(', ') : 'no state yet'}. A line inside those states starts at once, and one that crosses into a new state waits ${CHARTER_MONTHS} months for that legislature.`,
@@ -356,6 +357,7 @@ export function BuildDesk({ network, game, railroad, act, from, to, via = [], cl
           Still {formatDollars(left)} to pay.{projects.some((p) => payMix(p.spec).cash > 0) ? ` Contractors paid in cash will carry you to about ${formatDollars(credit)} of floating debt and then stop.` : ' The contractors are taking paper, so they ask no credit.'}
         </p>
       )}
+      <IdleActs network={network} game={game} railroad={railroad} act={act} />
       {setSpur && served.size > 0 && (
         <div className="option-tiles track-kind" role="radiogroup" aria-label="Kind of line">
           <button type="button" role="radio" aria-checked={!spur} className={`option-tile${!spur ? ' active' : ''}`} onClick={() => setSpur(false)} data-tip="A new line from a station the road reaches">
@@ -447,7 +449,7 @@ export function ContractForm({ spec, setSpec, year, game, railroad, total, quote
   bondInterest?: number;
 }) {
   const set = <K extends keyof BuildSpec>(key: K, v: BuildSpec[K]) => setSpec({ ...spec, [key]: v });
-  const steel = year >= STEEL_YEAR;
+  const steel = year >= steelYear();
   const qualities = Object.keys(QUALITY) as BuildQuality[];
   return (
     <fieldset className="contract">
@@ -470,13 +472,13 @@ export function ContractForm({ spec, setSpec, year, game, railroad, total, quote
         <div role="radiogroup" aria-label="Rails" className="build-opts-group">
           <TrackTile on={spec.rail === 'iron'} icon="iron" label="Iron" pick={() => set('rail', 'iron')} tip="Iron rails at the usual cost, the usual rail, worn out in ten years or so under heavy traffic." />
           <TrackTile on={spec.rail === 'steel'} icon="steel" label="Steel" disabled={!steel} pick={() => set('rail', 'steel')}
-            tip={steel ? `Bessemer steel, ${pct(steelPremium(year))} over the usual cost. It outlasts iron three times over and cuts track upkeep.` : `Bessemer steel rails are not made until ${STEEL_YEAR}.`} />
+            tip={steel ? `Bessemer steel, ${pct(steelPremium(year))} over the usual cost. It outlasts iron three times over and cuts track upkeep.` : `Bessemer steel rails are not made until ${steelYear()}.`} />
         </div>
       </div>
       <div className="checks span">
         <label data-tip="A second track costs more and is slower to lay, but trains no longer wait on sidings"><input type="checkbox" checked={spec.double} onChange={(e) => set('double', e.target.checked)} /> Double track</label>
       </div>
-      <RouteTiles level={stopLevel(spec)} pick={pickRoute ?? ((l) => set('stops', l))} estimates={routes} best={best} bondInterest={bondInterest} mania={isMania(game.scenarioId)} />
+      <RouteTiles level={stopLevel(spec)} pick={pickRoute ?? ((l) => set('stops', l))} estimates={routes} best={best} bondInterest={bondInterest} mania={isBritain(game.scenarioId)} />
     </fieldset>
   );
 }

@@ -278,6 +278,24 @@ export const HELP = {
     points: ['The first three years of a guarantee are not counted against a road', 'From 1853 the railroad tax buys the Crown more shares each January, unless the chamber says otherwise', 'The King sells cheaply when he needs money, as he did before the war of 1866', 'To have a road back you must own most of the shares the Crown does not, have friends in Berlin, and repay what it laid out'],
     history: 'The Prussian railroad fund of 1842 paid for the guarantees that built the Cologne and Minden, the Lower Silesian and the Upper Silesian. August von der Heydt, minister of trade from 1848 to 1862, used them to bring one road after another under the state. In July 1865 the Cologne and Minden bought off the Crown\'s right to purchase it for thirteen million thalers, which paid for a war.',
   },
+  calls: {
+    title: 'Calls on shares',
+    game: 'Railway shares were sold for a deposit, and the directors call for the rest as they need it. Whoever holds the share when a call is made owes it. Pay by the end of the month and each share is worth that much more. Give the shares up and the company cancels them, and keeps what was paid. A company that calls for money presses on its own price, because many holders sell to find it.',
+    points: ['The price is for a share with this much paid on it', 'If you do not answer, the call is paid from your cash when there is enough, and the shares are given up when there is not'],
+    history: 'British companies called for some forty million pounds in 1847 and over thirty in 1848, more than the country saved in a year. Families sold carriages and houses to meet them. The Brontë sisters held shares in Hudson\'s York and North Midland.',
+  },
+  committee: {
+    title: 'Committees of inquiry',
+    game: 'From the fall of Hudson in 1849 until the end of 1853 the shareholders of any company may ask for its books. A committee looks for dividends that were never earned and for what the chairman took for himself. If it sits on you, pay back what it finds, or stand on your dignity and let the shareholders vote. If you own shares in a rival\'s company you can move for a committee yourself. When his books are cooked he loses the chair and the shares fall. When they are true the shares rise.',
+    points: ['Each company is examined once', 'More shares in your own hands make it harder to put you out', 'Money paid back goes to the company\'s treasury'],
+    history: 'Robert Prance of the Stock Exchange asked one awkward question about share prices at York in February 1849, and by May Hudson had left every chair. The committees found that he had paid dividends out of capital, sold his own iron to his own companies and kept money meant for landowners. Quilter and Ball\'s accountants did the same for the Eastern Counties, and companies were made to show audited accounts from then on.',
+  },
+  idleActs: {
+    title: 'Acts in hand',
+    game: 'Parliament passed far more lines in the Mania than anybody could pay for. A company that holds one of these Acts can begin the line at once, with no bill and no wait. Lines that were begun and left cost less to finish. From August 1850 a company may give an Act up and have its deposits back, and may sell it for little. An Act nobody uses or gives up runs out at the end of 1853, and the landowners then claim against the company.',
+    points: ['Buying an Act saves the bill and the months before a committee', 'The Acts are for the lines that were really passed and mostly never built, or built years later'],
+    history: 'Parliament authorized some nine and a half thousand miles between 1844 and 1847, and about a third was never built. The Abandonment of Railways Act of 1850 let companies walk away with the consent of three fifths of their shareholders.',
+  },
   founders: {
     title: 'The founders\' years',
     game: 'From June 1870 to October 1873 you can let a whole new line to a general contractor. He asks 60% more than local contractors, and takes all of it in new shares at par, so no cash leaves the treasury. He sells the shares as he gets them, which presses on the price, and your part of the votes shrinks with every one. The track he leaves is poor. While the fever lasts the public overpays for any road that has not opened yet, and after the crash it will hardly have one as a gift. In March 1873 a commission reads the contracts you signed. In October the contractors fail, and what they have not finished must be built for cash.',

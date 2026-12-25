@@ -1,5 +1,5 @@
 import { nextRandom, type Rng } from '../rng';
-import { eraOf, isMania, isPacific, isSouth, inNation, nationOf, type Nation, isGermany, isWorldMap } from './era';
+import { eraOf, isBritain, isPacific, isSouth, inNation, nationOf, type Nation, isGermany, isWorldMap } from './era';
 import { cottonTown } from './cotton';
 import { cityNumber, milesFrom, railroadsAt, roadIn, type Network } from './network';
 import { isBeyond, onMapCities } from './edgeTowns';
@@ -1387,7 +1387,7 @@ export function planWorks(ctx: PlanContext, w: PlanWorks): WorksPlan {
   }
   const capacity = capacityOf(w);
   plan.capacity = capacity;
-  const open = ctx.water ?? (isMania(ctx.scenarioId) || (isGermany(ctx.scenarioId) ? riversOpen(ctx.month) : waterOpen(ctx.month)) ? 1 : 0);
+  const open = ctx.water ?? (isBritain(ctx.scenarioId) || (isGermany(ctx.scenarioId) ? riversOpen(ctx.month) : waterOpen(ctx.month)) ? 1 : 0);
 
   if (s.trade) {
     // Wharves handle what the town's railroads bring to the water, and the boats while they run.

@@ -2,9 +2,10 @@ import { hash } from './executives';
 import { baronActive } from './rivals';
 import type { BackgroundId } from './backgrounds';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
-import { onEra, refill, inNation } from './era';
+import { onEra, refill, inNation, isInterest } from './era';
 import { paintingsOf } from './personal';
 import { GERMAN_ALONE, GERMAN_WITH } from './germanLife';
+import { INTEREST_ALONE, INTEREST_WITH } from './socialInterest';
 import { BRITISH_ALONE, BRITISH_WITH } from './socialBritain';
 
 // How you pass your evenings. Most months something of your private life gets
@@ -28,6 +29,9 @@ export interface Entry {
   standing?: number;
   /** Only for a man who started this way. */
   background?: BackgroundId;
+  /** The first and last years it belongs in. */
+  from?: number;
+  to?: number;
   /** Only while other men's capital is in your hands. */
   backed?: boolean;
 }
@@ -124,8 +128,8 @@ const ALONE: Entry[] = [
 const AMERICAN_WITH = { ...WITH };
 const AMERICAN_ALONE = [...ALONE];
 onEra((id) => {
-  refill(WITH, inNation(id, AMERICAN_WITH, BRITISH_WITH, GERMAN_WITH));
-  refill(ALONE, inNation(id, AMERICAN_ALONE, BRITISH_ALONE, GERMAN_ALONE));
+  refill(WITH, inNation(id, AMERICAN_WITH, isInterest(id) ? INTEREST_WITH : BRITISH_WITH, GERMAN_WITH));
+  refill(ALONE, inNation(id, AMERICAN_ALONE, isInterest(id) ? INTEREST_ALONE : BRITISH_ALONE, GERMAN_ALONE));
 });
 
 const fits = (e: Entry, state: RailGameState) =>
@@ -133,7 +137,8 @@ const fits = (e: Entry, state: RailGameState) =>
   && (!e.needs || (e.needs === 'art' ? !!state.personal && paintingsOf(state.personal).length > 0 : !!state.personal?.owned[e.needs as keyof NonNullable<RailGameState['personal']>['owned']]))
   && (e.married === undefined || e.married === !!state.personal?.spouse)
   && (!e.background || e.background === state.player?.background)
-  && (!e.backed || !!state.backers);
+  && (!e.backed || !!state.backers)
+  && (!e.from || state.year >= e.from) && (!e.to || state.year <= e.to);
 
 /** The month's entry in your diary, if there is one. Mutates the state. */
 export function socialMonth(state: RailGameState, news: RailNews[]): void {

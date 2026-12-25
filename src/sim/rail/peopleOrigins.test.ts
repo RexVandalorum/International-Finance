@@ -4,7 +4,7 @@ import { officerIdentity } from './officerNames';
 import { newOfficerPortrait } from './npcPortraits';
 import { PORTRAIT_CATALOG, type CatalogAge } from './portraitCatalog';
 
-const SCENARIOS = ['railway-mania-1844', 'ny-central-1853', 'trunk-lines-1865', 'indiana-1840', 'gateway-1847', 'south-1865', 'pacific-race-1864', 'germany-1844'];
+const SCENARIOS = ['railway-mania-1844', 'railway-interest-1848', 'ny-central-1853', 'trunk-lines-1865', 'indiana-1840', 'gateway-1847', 'south-1865', 'pacific-race-1864', 'germany-1844'];
 const share = (scenario: string, year: number, origins: Origin[]) => {
   const w = originWeights(scenario, year), total = w.reduce((s, [, n]) => s + n, 0);
   return w.filter(([o]) => origins.includes(o)).reduce((s, [, n]) => s + n, 0) / total;

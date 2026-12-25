@@ -2,7 +2,7 @@ import { notYetArrived } from './arrival';
 import type { BondIssue } from './banks';
 import { BOARD, PLAYER } from './control';
 import { notorietyPremium } from './darkArts';
-import { isMania, isGermany } from './era';
+import { isBritain, isGermany } from './era';
 import { coin } from './money';
 import { BARON_TRAITS } from './traits';
 import { bankOffers, bondTerms, trailing, worldOf, type RailGameState, type RailNews } from './railGame';
@@ -74,7 +74,7 @@ export function housesWill(state: RailGameState, railroad: string, amount: numbe
 export function streetOffer(state: RailGameState, railroad: string, amount: number): PrivateOffer | null {
   const c = state.companies[railroad];
   if (!c || c.receivership > 0 || amount <= 0) return null;
-  const mania = isMania(state.scenarioId);
+  const mania = isBritain(state.scenarioId);
   // What a road can pledge: a quarter of what its line cost, or a sixth of what the market thinks it worth.
   const pledge = Math.max(c.invested * 0.25, c.price * c.shares / 6);
   const max = Math.max(mania ? 25_000 : 100_000, Math.round(pledge / 10_000) * 10_000) - owedTo(state, railroad, STREET);

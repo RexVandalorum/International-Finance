@@ -1,4 +1,4 @@
-import { eraOf, isMania, nationOf, isGermany } from '../../sim/rail/era';
+import { eraOf, isBritain, nationOf, isGermany } from '../../sim/rail/era';
 import { BRITISH_HELP } from './helpBritain';
 import { GERMAN_HELP } from './helpGermany';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
@@ -205,7 +205,7 @@ export function Help({ topic }: { topic: HelpTopic }) {
   const button = useRef<HTMLButtonElement>(null);
   const pop = useRef<HTMLDivElement>(null);
   // In a game of the Mania the notes speak of Britain, and in one of the German states of Germany; where none is written, the American history is left out.
-  const entry: HelpEntry = nationOf(eraOf()) === 'us' ? HELP[topic] : { ...HELP[topic], history: undefined, ...(isMania(eraOf()) ? BRITISH_HELP : GERMAN_HELP)[topic] };
+  const entry: HelpEntry = nationOf(eraOf()) === 'us' ? HELP[topic] : { ...HELP[topic], history: undefined, ...(isBritain(eraOf()) ? BRITISH_HELP : GERMAN_HELP)[topic] };
   // The notes on the game give their sums in dollars; in Germany they are read in marks.
   const said = (t: string) => (isGermany(eraOf()) ? t.replace(/\$([\d,]+)(?: \(£[^)]*\))?/g, (_, n: string) => `ℳ${(Number(n.replace(/,/g, '')) * 3).toLocaleString('en-US')}`) : t);
   useEffect(() => {

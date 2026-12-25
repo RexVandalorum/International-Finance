@@ -1,7 +1,7 @@
 import { trackPrice } from './railPrice';
 import { buildingMood, rivalTerms } from './credit';
 import { bondOffer, CHARTER_COST, CHARTER_MONTHS, MAX_SURVEY_MILES, survey, surveyProblem } from './building';
-import { isMania, isGermany } from './era';
+import { isBritain, isGermany } from './era';
 import { newRoadGauge } from './gaugeDay';
 import { chartersNeeded } from './charters';
 import { BOARD, PLAYER } from './control';
@@ -66,10 +66,10 @@ function bestLine(state: RailGameState, from: City, roadId?: string): { to: stri
 /** A name for a road between two towns, as the promoters of the day would have it. */
 function roadName(state: RailGameState, a: City, b: City): string {
   const taken = new Set([...worldOf(state).network.railroads.values()].map((r) => r.name));
-  const word = isMania(state.scenarioId) ? 'Railway' : 'Railroad';
+  const word = isBritain(state.scenarioId) ? 'Railway' : 'Railroad';
   const forms = isGermany(state.scenarioId)
     ? [`${a.name}-${b.name} Railroad`, `${b.name}-${a.name} Railroad`, `${a.name}-${b.name} Joint Stock Railroad`]
-    : isMania(state.scenarioId)
+    : isBritain(state.scenarioId)
     ? [`${a.name} and ${b.name} Railway`, `${a.name} and ${b.name} Junction Railway`, `${a.name}, ${b.name} and Direct Railway`, `${b.name} and ${a.name} Railway`]
     : [`${a.name} & ${b.name} Railroad`, `${a.name} and ${b.name} Rail Road`, `${a.name}, ${b.name} & Western Railroad`, `${b.name} & ${a.name} Railroad`];
   return forms.find((n) => !taken.has(n)) ?? `${a.name} & ${b.name} ${word} No. ${state.nextId}`;

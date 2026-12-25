@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { isMania } from '../../sim/rail/era';
+import { isBritain } from '../../sim/rail/era';
 import type { Network } from '../../sim/rail/network';
 import { Help, Icon, type IconName } from './Icons';
 import { navigationOpen, type RailAction, type RailGameState } from '../../sim/rail/railGame';
@@ -72,7 +72,7 @@ export function MarketsDrawer({ network, selection, onSelect, game, act, top, on
   /** Open a company of yours in the Industry drawer. */
   onCompany?: (c: CompanyPick) => void;
 }) {
-  const mania = isMania(game.scenarioId);
+  const mania = isBritain(game.scenarioId);
   const tabs: { id: MarketTab; label: string; icon: IconName; tip: string }[] = [
     { id: 'portfolio', label: 'Portfolio', icon: 'yours', tip: 'Everything you hold or are short of, your orders, and the notes you have lent' },
     { id: 'stocks', label: mania ? 'Railways' : 'Railroads', icon: 'engine', tip: mania ? 'Railway shares' : 'Railroad stocks' },

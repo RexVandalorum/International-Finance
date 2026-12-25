@@ -1,0 +1,95 @@
+import { actsMonth, type ActBooks } from './idleActs';
+import { callsMonth, seedCalls, type CallBooks } from './shareCalls';
+import { committeesMonth, type CommitteeBooks } from './committees';
+import { PLAYER } from './control';
+import { calendarNow, datedMergers, foundCompanies, historyOn, monthAt, openLines, type DatedBooks } from './datedHistory';
+import { isInterest } from './era';
+import { worldOf, type RailGameState, type RailNews } from './railGame';
+import { BRITISH_GAUGE_CHANGES, BRITISH_NAMES } from './scenarios/britishCalendar';
+
+// Britain after the Mania. The companies build the lines they built, on their
+// dates, join when they joined and change their names when they did
+// (datedHistory.ts keeps the calendar). What is left of the Mania falls due in
+// the first years: calls on shares that are not paid up (shareCalls.ts), Acts
+// that nobody has the money to use (idleActs.ts), and the accounts of
+// Mr. Hudson and those who kept them the same way (committees.ts).
+
+export interface InterestState extends DatedBooks, CallBooks, ActBooks, CommitteeBooks {}
+
+export function interestOf(state: RailGameState): InterestState {
+  return (state.interest ??= { subscribed: {}, opened: [], done: [], due: [], called: {}, acts: {}, committees: {} });
+}
+
+/** The opening books: the market after the panic of October, and every company with no track yet on paper. Mutates the state. */
+export function seedInterest(state: RailGameState): void {
+  if (!isInterest(state.scenarioId)) return;
+  interestOf(state);
+  if (historyOn(state) && !state.sandbox) {
+    // The Bank's rate has come down from eight percent to four, and nobody wants a share at any price.
+    state.market = MARKET_1848;
+    state.economy = ECONOMY_1848;
+    state.creditCrunch = CRUNCH_1848;
+  }
+  seedCalls(state);
+}
+
+/** How the City stood in January 1848, ten weeks after the panic, against an ordinary year. */
+const MARKET_1848 = 0.9;
+const ECONOMY_1848 = 0.95;
+const CRUNCH_1848 = 5;
+
+/** What the City thought of railway shares, against an ordinary year, until the Mania was forgotten: at the bottom in the autumn of 1849, after Hudson. */
+const GLOOM: [year: number, market: number][] = [[1848, 0.9], [1848.3, 0.8], [1849, 0.8], [1849.8, 0.6], [1850.4, 0.62], [1851.4, 0.8], [1852.2, 1]];
+/** How far the market goes toward that in a month. */
+const GLOOM_PULL = 0.5;
+
+function gloom(state: RailGameState): void {
+  const y = calendarNow(state) / 12;
+  const k = GLOOM.findIndex(([at]) => at > y);
+  if (state.sandbox || k < 1) return;
+  const [a, b] = [GLOOM[k - 1]!, GLOOM[k]!];
+  state.market += GLOOM_PULL * (a[1] + ((b[1] - a[1]) * (y - a[0])) / (b[0] - a[0]) - state.market);
+}
+
+/** Companies take the names history gave them. Mutates the state. */
+function names(state: RailGameState, g: InterestState, news: RailNews[]): void {
+  for (const n of BRITISH_NAMES) {
+    const k = `name-${n.id}-${n.at[0]}`;
+    if (g.done.includes(k) || monthAt(...n.at) > calendarNow(state)) continue;
+    g.done.push(k);
+    if (!state.companies[n.id]) continue;
+    state.renamed = { ...state.renamed, [n.id]: { name: n.name, short: n.short } };
+    news.push({ kind: 'building', railroad: n.id, text: n.text });
+  }
+}
+
+/** Broad gauge companies give it up. Mutates the state. */
+function gauges(state: RailGameState, g: InterestState, news: RailNews[]): void {
+  for (const n of BRITISH_GAUGE_CHANGES) {
+    const k = `gauge-${n.id}`;
+    if (g.done.includes(k) || monthAt(...n.at) > calendarNow(state)) continue;
+    g.done.push(k);
+    const c = state.companies[n.id];
+    // Yours keeps the gauge you give it.
+    if (!c || c.controller === PLAYER || worldOf(state).network.railroads.get(n.id)?.gauge !== 'broad') continue;
+    state.gauges = { ...state.gauges, [n.id]: 'standard' };
+    if (n.text) news.push({ kind: 'building', railroad: n.id, text: n.text });
+  }
+}
+
+/** Britain's month. Mutates the state. */
+export function interestMonth(state: RailGameState, news: RailNews[]): void {
+  if (!isInterest(state.scenarioId) || state.finished) return;
+  const g = interestOf(state);
+  if (historyOn(state)) {
+    foundCompanies(state, news);
+    datedMergers(state, news);
+    names(state, g, news);
+    gauges(state, g, news);
+    openLines(state, news);
+    actsMonth(state, news);
+    committeesMonth(state, news);
+    gloom(state);
+  }
+  callsMonth(state, news);
+}

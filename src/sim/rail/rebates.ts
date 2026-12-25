@@ -5,7 +5,7 @@ import { citiesServed } from './network';
 import { haulTaper, shipperShares, STEADY_COST, type RebateDeal, type RebateMonth } from './operations';
 import { BASE_COST, BASE_RATE, shareRoutes, WATER_SHARE, type Rates, type RouteOption } from './traffic';
 import type { Freight } from './types';
-import { isMania, inNation, isGermany } from './era';
+import { isBritain, inNation, isGermany } from './era';
 import { legalChance } from './difficulty';
 import { pressTerms } from './agents';
 import { trafficGrowth } from './growth';
@@ -83,7 +83,7 @@ export const RUMOUR_MOOD = 0.01;
 export function shipperName(state: Pick<RailGameState, 'scenarioId'>, cityName: string, freight: Freight): string {
   const who: Record<Freight, string> = isGermany(state.scenarioId)
     ? { grain: 'grain dealers', livestock: 'cattle dealers', coal: 'mine owners', iron: 'ironmasters', merchandise: 'forwarding houses', passengers: 'excursion agents' }
-    : isMania(state.scenarioId)
+    : isBritain(state.scenarioId)
     ? { grain: 'corn factors', livestock: 'cattle dealers', coal: 'colliery owners', iron: 'ironmasters', merchandise: 'warehousemen', passengers: 'excursion agents' }
     : { grain: 'elevator men', livestock: 'stockyard men', coal: 'coal operators', iron: 'ironmasters', merchandise: 'wholesale houses', passengers: 'excursion agents' };
   return `the ${cityName} ${who[freight]}`;

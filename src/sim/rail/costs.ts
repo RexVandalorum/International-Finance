@@ -1,4 +1,4 @@
-import { isMania } from './era';
+import { isBritain } from './era';
 import { wageLevel } from './executives';
 import { roadWage } from './wageBook';
 import { benefitsCost, OPERATING_LABOR_SHARE, payrollOf, TRACK_LABOR_SHARE, workforce, type CraftLine, type Department } from './labor';
@@ -28,7 +28,7 @@ export const DEPARTMENT_LABEL: Record<Department, { us: string; uk: string; blur
   general: { us: 'General Expenses', uk: 'General Charges', blurb: 'The officers and the general office, counsel, insurance, rents, and the taxes on the property.' },
 };
 
-export const departmentLabel = (state: Pick<RailGameState, 'scenarioId'>, d: Department) => (isMania(state.scenarioId) ? DEPARTMENT_LABEL[d].uk : DEPARTMENT_LABEL[d].us);
+export const departmentLabel = (state: Pick<RailGameState, 'scenarioId'>, d: Department) => (isBritain(state.scenarioId) ? DEPARTMENT_LABEL[d].uk : DEPARTMENT_LABEL[d].us);
 
 /** How the wage bill in the running costs falls between the departments, for a road of the 1860s, where the labor model has no figures yet. */
 export const RUNNING_WAGE_SPLIT: Record<Exclude<Department, 'way'>, number> = { motive: 0.3, cars: 0.12, transportation: 0.45, general: 0.13 };
@@ -166,7 +166,7 @@ export function costBreakdown(state: RailGameState, railroad: string, months = 1
   const world = worldOf(state);
   const rr = world.network.railroads.get(railroad);
   const recent = c.results.slice(-months);
-  const mania = isMania(state.scenarioId);
+  const mania = isBritain(state.scenarioId);
   const level = wageLevel(c);
   const year = state.year;
 

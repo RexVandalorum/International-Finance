@@ -52,7 +52,12 @@ export function refill<T extends object>(target: T, source: T): void {
 }
 
 export const MANIA = 'railway-mania-1844';
+/** The Railway Interest: Britain from the bust of 1848 to the war of 1914. It keeps the Mania's Parliament, City and money, on a calendar of its own (interest.ts). */
+export const INTEREST = 'railway-interest-1848';
+export const isInterest = (scenarioId: string) => scenarioId === INTEREST;
 export const isMania = (scenarioId: string) => scenarioId === MANIA;
+/** The scenarios set in Great Britain. */
+export const isBritain = (scenarioId: string) => scenarioId === MANIA || scenarioId === INTEREST;
 
 export const INDIANA = 'indiana-1840';
 export const isIndiana = (scenarioId: string) => scenarioId === INDIANA;
@@ -82,10 +87,10 @@ export const isWorldMap = (scenarioId: string) => scenarioId.startsWith('world-'
 
 /** The country a scenario is set in, for whatever goes by countries: prices, people, wages and names. */
 export type Nation = 'us' | 'gb' | 'de';
-export const nationOf = (scenarioId: string): Nation => (isMania(scenarioId) ? 'gb' : isGermany(scenarioId) ? 'de' : 'us');
+export const nationOf = (scenarioId: string): Nation => (isBritain(scenarioId) ? 'gb' : isGermany(scenarioId) ? 'de' : 'us');
 
-/** The scenario whose exchange, banks and brokers a game trades with: the race to the Pacific, the South and the maps of the wider world share the trunk line market, the Gateway to Chicago Railroad Fever's, and every other scenario keeps its own. */
-export const marketOf = (scenarioId: string) => (isPacific(scenarioId) || isSouth(scenarioId) || isWorldMap(scenarioId) ? 'trunk-lines-1865' : isGateway(scenarioId) ? INDIANA : scenarioId);
+/** The scenario whose exchange, banks and brokers a game trades with: the race to the Pacific, the South and the maps of the wider world share the trunk line market, the Gateway to Chicago Railroad Fever's, the Railway Interest the Mania's, and every other scenario keeps its own. */
+export const marketOf = (scenarioId: string) => (isPacific(scenarioId) || isSouth(scenarioId) || isWorldMap(scenarioId) ? 'trunk-lines-1865' : isGateway(scenarioId) ? INDIANA : isInterest(scenarioId) ? MANIA : scenarioId);
 
 /** One of three wordings, or sums, by the country the scenario is set in. */
 export function inNation<T>(scenarioId: string, us: T, gb: T, de: T): T {

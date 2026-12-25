@@ -9,7 +9,7 @@ import { hired, reachIn } from './lobbyist';
 import { callIn, iousIn } from './favours';
 import { governorOf, theHouse } from './stateBills';
 import { senateFactor } from './office';
-import { isGateway, isMania, isPacific, isSouth, onEra, refill, inNation, nationOf, isGermany, isWorldMap } from './era';
+import { isGateway, isBritain, isInterest, isPacific, isSouth, onEra, refill, inNation, nationOf, isGermany, isWorldMap } from './era';
 import { worldMap } from './worldMaps';
 import { newCountry } from './worldMaps/build';
 import { SOUTH_LAND_GRANT_STATES } from './south';
@@ -128,6 +128,40 @@ const BRITISH_BILLS: Record<BillId, BillSpec> = {
     ifPassed: 'No line may charge more than 95% of the tariff, anywhere.',
     from: 1845, good: false, start: -0.05,
     lobby: [{ who: 'The traders and the Radicals', push: 0.025 }, { who: 'The railway members', push: -0.02 }],
+  },
+};
+
+/** The same levers after the Mania, with the causes of the sixty years that followed it. */
+const INTEREST_BILLS: Record<BillId, BillSpec> = {
+  ...BRITISH_BILLS,
+  tariff: {
+    title: 'An end to the timber duties',
+    blurb: 'Baltic timber still pays a duty that Canadian timber does not, and every sleeper and wagon is made of it. The free traders mean to finish what Sir Robert Peel began.',
+    ifPassed: 'New track costs 7% less.',
+    from: 1851, good: true, start: 0,
+    lobby: [{ who: 'The colonial shipowners', push: -0.02 }, { who: 'The free traders', push: 0.025 }],
+  },
+  mail: { ...BRITISH_BILLS.mail, from: 1849 },
+  resumption: {
+    title: 'Registration of railway debentures',
+    blurb: 'Nobody can tell what a railway has borrowed until it fails. The bill would have every company register its debentures at the Joint Stock Office twice a year.',
+    ifPassed: 'Your bonds sell for a little more, at interest a quarter point lower.',
+    from: 1862, good: true, start: 0,
+    lobby: [{ who: 'The contractors with bonds to place', push: -0.02 }, { who: 'The banks', push: 0.02 }],
+  },
+  safety: {
+    title: 'The block, the lock and the brake',
+    blurb: 'The Board of Trade would make every company work its trains by the block, interlock its signals and points, and fit brakes that stop the whole train.',
+    ifPassed: 'Running costs rise 3% on every line.',
+    from: 1871, good: false, start: -0.05,
+    lobby: [{ who: 'The Board of Trade and the coroners', push: 0.025 }, { who: 'The railway interest', push: -0.02 }],
+  },
+  interstate: {
+    title: 'A Railway Commission to hear the traders',
+    blurb: 'Farmers and ironmasters say that foreign goods are carried for less than their own. A court of commissioners would hear them and cut the rates down.',
+    ifPassed: 'No line may charge more than 95% of the tariff, anywhere.',
+    from: 1872, good: false, start: -0.05,
+    lobby: [{ who: 'The traders and the chambers of commerce', push: 0.025 }, { who: 'The railway interest', push: -0.02 }],
   },
 };
 
@@ -286,7 +320,7 @@ const WORLD_MOVES: typeof MOVES = {
 };
 
 onEra((id) => {
-  refill(BILLS, worldMap(id) ? worldBills(newCountry(worldMap(id)!)) : isMania(id) ? BRITISH_BILLS : isGermany(id) ? GERMAN_BILLS : isPacific(id) ? WESTERN_BILLS : isSouth(id) ? SOUTHERN_BILLS : AMERICAN_BILLS);
+  refill(BILLS, worldMap(id) ? worldBills(newCountry(worldMap(id)!)) : isInterest(id) ? INTEREST_BILLS : isBritain(id) ? BRITISH_BILLS : isGermany(id) ? GERMAN_BILLS : isPacific(id) ? WESTERN_BILLS : isSouth(id) ? SOUTHERN_BILLS : AMERICAN_BILLS);
   refill(WESTERN_STATES, worldMap(id) ? newCountry(worldMap(id)!) : isPacific(id) ? WEST_LAND_GRANT_STATES : isGateway(id) ? [...AMERICAN_WESTERN_STATES, 'Iowa'] : isSouth(id) ? SOUTH_LAND_GRANT_STATES : AMERICAN_WESTERN_STATES);
   refill(MOVES, isWorldMap(id) ? WORLD_MOVES : inNation(id, AMERICAN_MOVES, BRITISH_MOVES, GERMAN_MOVES));
 });

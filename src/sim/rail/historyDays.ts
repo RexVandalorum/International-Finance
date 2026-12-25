@@ -38,6 +38,14 @@ const DAYS: Record<string, number> = {
   'de-ruhr-strike': 17, 'de-kopenick': 18, 'de-hamburg-station': 6, 'de-reichstag-1907': 26, 'de-crisis-1907': 9, 'de-young-turks': 25, 'de-echterdingen': 6,
   'de-daily-telegraph': 11, 'de-ferry': 7, 'de-bethmann': 15, 'de-bitterfeld': 19, 'de-agadir': 2, 'de-september-1911': 11, 'de-reichstag-1912': 13, 'de-ruhr-1912': 12,
   'de-balkan': 14, 'de-jubilee': 16, 'de-leipzig-monument': 18, 'de-zabern': 5, 'de-baghdad-agreement': 16, 'de-sarajevo': 29, 'de-july': 28,
+  // Britain after the Mania.
+  'gb-paris': 28, 'gb-chartists': 10, 'gb-stephenson-dies': 12, 'gb-prance': 20, 'gb-navigation': 26, 'gb-high-level': 28, 'gb-britannia': 18, 'gb-abandonment': 14, 'gb-crimea': 28, 'gb-cardwell': 10,
+  'gb-gold-robbery': 16, 'gb-limited': 14, 'gb-peace-1856': 30, 'gb-panic-1857': 12, 'gb-brunel-dies': 15, 'gb-cobden': 23, 'gb-clayton': 25, 'gb-metropolitan': 10, 'gb-staplehurst': 9,
+  'gb-overend': 11, 'gb-companies-act': 20, 'gb-abergele': 20, 'gb-suez': 17, 'gb-telegraphs': 5, 'gb-french-war': 19, 'gb-bank-holiday': 7, 'gb-commission': 21, 'gb-shipton': 24,
+  'gb-jubilee-darlington': 27, 'gb-turks': 6, 'gb-abbots-ripton': 21, 'gb-city-of-glasgow': 2, 'gb-tay-bridge': 28, 'gb-great-snow': 18, 'gb-cheap-trains': 20, 'gb-unemployed': 8,
+  'gb-armagh': 12, 'gb-forth-bridge': 4, 'gb-baring': 15, 'gb-last-broad': 23, 'gb-rates-frozen': 25, 'gb-race-1895': 23, 'gb-motor-cars': 14, 'gb-diamond-jubilee': 22, 'gb-boer-war': 11,
+  'gb-queen-dies': 22, 'gb-taff-vale': 22, 'gb-truro': 9, 'gb-trade-disputes': 21, 'gb-1907': 7, 'gb-budget': 29, 'gb-king-dies': 20, 'gb-strike-1911': 19, 'gb-nur': 29,
+  'gb-sarajevo': 28, 'gb-crisis-1914': 31, 'gb-war': 5,
   // The country at large, in a sandbox.
   'us-specie-circular': 11, 'us-panic-1837': 10, 'us-suspension-1839': 9, 'us-tariff-1842': 30, 'us-mexican-war': 13,
   'us-walker-tariff': 30, 'us-panic-1857': 24, 'us-secession': 20, 'us-civil-war': 15, 'us-greenbacks': 25,

@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { isMania, isSouth, onEra, isGermany } from '../../sim/rail/era';
+import { isBritain, isSouth, onEra, isGermany } from '../../sim/rail/era';
 import { worldMap } from '../../sim/rail/worldMaps';
 import type { Network } from '../../sim/rail/network';
 
@@ -62,5 +62,5 @@ export const GAUGE_LABEL: Record<string, string> = {
 onEra((id) => {
   const own = worldMap(id)?.gauge;
   GAUGE_LABEL.standard = own?.standardLabel ?? 'Standard, 4 ft 8½ in';
-  GAUGE_LABEL.broad = own ? own.broadLabel : isSouth(id) ? 'Southern, 5 ft' : isMania(id) ? 'Broad, 7 ft' : isGermany(id) ? 'Baden, 5 ft 3 in' : 'Broad, 6 ft';
+  GAUGE_LABEL.broad = own ? own.broadLabel : isSouth(id) ? 'Southern, 5 ft' : isBritain(id) ? 'Broad, 7 ft' : isGermany(id) ? 'Baden, 5 ft 3 in' : 'Broad, 6 ft';
 });

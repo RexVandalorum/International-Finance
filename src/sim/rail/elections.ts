@@ -4,7 +4,7 @@ import { bossRaceLift } from './bossData';
 import type { Rng } from '../rng';
 import { OFFICIALS, type Temper } from './charters';
 import { CONGRESS, LEGISLATURES } from './politics';
-import { isMania, isGermany, isWorldMap } from './era';
+import { isBritain, isGermany, isWorldMap } from './era';
 import { officialName } from './worldMaps/officials';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 import { playerStates } from './lobbying';
@@ -45,7 +45,7 @@ export function presidentYear(year: number): boolean {
 }
 
 /** Britain's general elections, year and month, from the Mania on. */
-export const GENERAL_ELECTIONS: [number, number][] = [[1847, 8], [1852, 7], [1857, 4], [1859, 5], [1865, 7], [1868, 11], [1874, 2], [1880, 4]];
+export const GENERAL_ELECTIONS: [number, number][] = [[1847, 8], [1852, 7], [1857, 4], [1859, 5], [1865, 7], [1868, 11], [1874, 2], [1880, 4], [1885, 12], [1886, 7], [1892, 7], [1895, 8], [1900, 10], [1906, 2], [1910, 2], [1910, 12]];
 
 const generalElectionNow = (state: RailGameState) => (isGermany(state.scenarioId)
   ? PRUSSIAN_ELECTIONS.some((e) => e.year === state.year && e.month === state.month)
@@ -82,7 +82,7 @@ export function nextElection(state: RailGameState): { year: number; governor: bo
     const next = PRUSSIAN_ELECTIONS.find((e) => e.year * 12 + e.month >= state.year * 12 + state.month);
     return { year: next?.year ?? state.year + 3, governor: false, president: false };
   }
-  if (isMania(state.scenarioId)) {
+  if (isBritain(state.scenarioId)) {
     const next = GENERAL_ELECTIONS.find(([y, m]) => y * 12 + m >= state.year * 12 + state.month);
     return { year: next?.[0] ?? state.year + 5, governor: false, president: false };
   }
@@ -241,7 +241,7 @@ export function electionsMonth(state: RailGameState, rng: Rng, news: RailNews[])
     }
     return;
   }
-  const britain = isMania(state.scenarioId);
+  const britain = isBritain(state.scenarioId);
   if (!britain && state.legislatures && state.month === RACE_MONTH && legislatureYear(state.year)) drawRaces(state, rng);
   if (!state.legislatures || (britain ? !generalElectionNow(state) : state.month !== ELECTION_MONTH || !legislatureYear(state.year))) return;
   const backedAny = Object.keys(state.campaigns ?? {}).length > 0;

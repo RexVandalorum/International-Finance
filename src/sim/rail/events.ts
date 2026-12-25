@@ -11,6 +11,7 @@ import { PLAYER } from './control';
 import { hash, wageLevel, wagePressure, wreckFactor } from './executives';
 import { plantOf, worldOf, type RailGameState, type RailNews } from './railGame';
 import { coin } from './money';
+import { BRITISH_TIMELINE } from './eventsBritain';
 import { GERMAN_TIMELINE } from './eventsGermany';
 import { INDIANA_TIMELINE } from './eventsIndiana';
 import { NATIONAL_TIMELINE } from './eventsNational';
@@ -368,6 +369,7 @@ const TIMELINE: TimelineEvent[] = [
   },
   ...MANIA_TIMELINE,
   ...GERMAN_TIMELINE,
+  ...BRITISH_TIMELINE,
   ...INDIANA_TIMELINE,
   ...NEW_YORK_TIMELINE,
   ...PACIFIC_TIMELINE,

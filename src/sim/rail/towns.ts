@@ -1,9 +1,10 @@
 import type { Network } from './network';
-import { eraOf, isGateway, isGermany, isIndiana, isMania, isPacific, isSouth, onEra, refill, isWorldMap } from './era';
+import { eraOf, isGateway, isGermany, isIndiana, isBritain, isPacific, isSouth, onEra, refill, isWorldMap, isInterest } from './era';
 import { FEVER_CUT_TOWNS, indiana1840 } from './scenarios/indiana1840';
 import { gateway1847 } from './scenarios/gateway1847';
 import { south1865 } from './scenarios/south1865';
 import { germany1844 } from './scenarios/germany1844';
+import { railwayInterest1848 } from './scenarios/railwayInterest1848';
 import { railwayMania1844 } from './scenarios/railwayMania1844';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
 import { NY_CENTRAL_1853, nyCentral1853 } from './scenarios/nyCentral1853';
@@ -674,6 +675,7 @@ const index = (into: Map<string, Town[]>, towns: Town[]) => {
 };
 index(BY_NAME, TOWNS);
 let britain: typeof AMERICA | undefined;
+let interest: typeof AMERICA | undefined;
 
 // The villages of Railroad Fever: the American ones that are not towns of the game in 1840, and the county seats and river landings of Indiana.
 const INDIANA_VILLAGES: { name: string; at: Pt }[] = [
@@ -694,10 +696,10 @@ const INDIANA_VILLAGES: { name: string; at: Pt }[] = [
 ];
 let indiana: typeof AMERICA | undefined;
 // The British villages that are not towns of the game.
-function britishTowns(): typeof AMERICA {
-  const taken = stationAt(railwayMania1844.cities);
+function britishTowns(cities: City[]): typeof AMERICA {
+  const taken = stationAt(cities);
   const villages = BRITISH_VILLAGES.filter((v) => !taken(v));
-  return { places: BRITISH_PLACES, villages, towns: townsOf(villages, railwayMania1844.cities) };
+  return { places: BRITISH_PLACES, villages, towns: townsOf(villages, cities) };
 }
 function indianaTowns(): typeof AMERICA {
   const taken = stationAt(indiana1840.cities);
@@ -741,7 +743,7 @@ function germanTowns(): typeof AMERICA {
   return { places: [], villages, towns: townsOf(villages, germany1844.cities) };
 }
 onEra((id) => {
-  const g = isWorldMap(id) ? { places: [], villages: [], towns: [] } : isMania(id) ? (britain ??= britishTowns())
+  const g = isWorldMap(id) ? { places: [], villages: [], towns: [] } : isInterest(id) ? (interest ??= britishTowns(railwayInterest1848.cities)) : isBritain(id) ? (britain ??= britishTowns(railwayMania1844.cities))
     : isGermany(id) ? (germany ??= germanTowns())
     : isPacific(id) ? (west ??= { places: WEST_PLACES, villages: WEST_VILLAGES, towns: townsOf(WEST_VILLAGES, pacificRace1864.cities) })
     : isIndiana(id) ? (indiana ??= indianaTowns())

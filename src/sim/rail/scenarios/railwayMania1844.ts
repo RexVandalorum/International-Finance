@@ -18,7 +18,8 @@ import { edgeLinesOf, edgeTownsOf } from './edgeTowns';
 
 const M = 1_000_000;
 
-const listed: City[] = [
+/** The towns, before the scenario scales what they ship. The Railway Interest starts from the same list (britishTowns.ts). */
+export const listed: City[] = [
   // London and the South
   { id: 'london', name: 'London', state: 'England', lat: 51.51, lon: -0.12, population: 1_950_000, port: 'sea', note: 'The greatest city in the world, the money market of the world, and the end of every line worth having. Each company has its own terminus, at Euston Square, Paddington, Nine Elms, London Bridge, Shoreditch.', ships: { merchandise: 1100, passengers: 4200 }, draws: { grain: 7, livestock: 6, coal: 5 }, water: 'canal' },
   { id: 'reading', name: 'Reading', state: 'England', lat: 51.46, lon: -0.97, population: 19_000, note: 'Biscuits, beer and the Thames valley corn trade. The Great Western\'s first great station out of London.', ships: { merchandise: 30, passengers: 160, grain: 40 }, water: 'canal' },
@@ -181,7 +182,7 @@ const listed: City[] = [
  * did in the forties: the best lines grossed about an eighth of their capital
  * a year and paid eight or ten per cent.
  */
-const TRAFFIC = 0.3;
+export const TRAFFIC = 0.3;
 const cities: City[] = listed.map((c) => (c.ships ? { ...c, ships: Object.fromEntries(Object.entries(c.ships).map(([k, v]) => [k, Math.round((v ?? 0) * TRAFFIC)])) } : c));
 
 

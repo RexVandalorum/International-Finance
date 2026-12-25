@@ -1,7 +1,7 @@
 import { LaskerInquiry } from './LaskerInquiry';
 import { PurchasePanel } from './SalePanel';
 import { useState, type ReactNode } from 'react';
-import { isMania, inNation, nationOf, isGermany, eraOf } from '../../sim/rail/era';
+import { isBritain, inNation, nationOf, isGermany, eraOf } from '../../sim/rail/era';
 import { Help } from './Icons';
 import { nextElection, nextReichstag } from '../../sim/rail/elections';
 import { BILL_ORDER, BILLS, federalProblem, MOVE_ORDER, moveCost, moveLabel, MOVES, movePush, passed, type BillId, type BillTrack, type FederalMove } from '../../sim/rail/federal';
@@ -49,7 +49,7 @@ export function LegislaturesBody({ network, game, act, onSelect }: {
 }) {
   const next = nextElection(game);
   const reich = nextReichstag(game);
-  const election = isGermany(game.scenarioId) ? `Prussia chooses its next chamber in ${next.year}${reich ? `, and the next Reichstag is elected in ${reich}` : '. Nobody else here votes on railroads'}` : isMania(game.scenarioId)
+  const election = isGermany(game.scenarioId) ? `Prussia chooses its next chamber in ${next.year}${reich ? `, and the next Reichstag is elected in ${reich}` : '. Nobody else here votes on railroads'}` : isBritain(game.scenarioId)
     ? `Next general election in ${next.year}`
     : `Next election in November ${next.year}, for legislatures and Congress${next.governor ? ', and governors' : ''}${next.president ? ', and the President' : ''}`;
   const head = (

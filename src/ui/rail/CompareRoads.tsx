@@ -1,7 +1,7 @@
 import { Fragment } from 'react';
 import type { Network } from '../../sim/rail/network';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
-import { isMania } from '../../sim/rail/era';
+import { isBritain } from '../../sim/rail/era';
 import { creditFollowsEarnings } from '../../sim/rail/credit';
 import { col, type ColId } from './shareColumns';
 import { addCompare, MAX_COMPARE, removeCompare, useCompare } from './compare';
@@ -31,7 +31,7 @@ export function CompareRoads({ network, game, act, onSelect }: {
 }) {
   const { ids: kept } = useCompare();
   const ids = kept.filter((id) => network.railroads.has(id) && game.companies[id]);
-  const british = isMania(game.scenarioId);
+  const british = isBritain(game.scenarioId);
   const word = british ? 'railway' : 'railroad';
   const others = [...network.scenario.railroads].filter((r) => !ids.includes(r.id) && game.companies[r.id] && !game.companies[r.id]!.crown).sort((a, b) => a.short.localeCompare(b.short));
   const ctx = (id: string) => ({ game, network, r: network.railroads.get(id)!, c: game.companies[id]!, act });

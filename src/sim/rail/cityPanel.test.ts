@@ -12,7 +12,7 @@ const sum = (rows: { share: number }[]) => rows.reduce((s, r) => s + r.share, 0)
 
 describe('who lives in a town', () => {
   it('splits every town on every map into shares that add up', () => {
-    for (const id of [TRUNK, 'railway-mania-1844', 'germany-1844', 'south-1865', 'pacific-race-1864']) {
+    for (const id of [TRUNK, 'railway-mania-1844', 'railway-interest-1848', 'germany-1844', 'south-1865', 'pacific-race-1864']) {
       const g = newRailGame(id, 3);
       for (const c of worldOf(g).network.cities.values()) {
         for (const rows of [originsOf(g, c), occupationsOf(g, c), wealthOf(g, c)]) {

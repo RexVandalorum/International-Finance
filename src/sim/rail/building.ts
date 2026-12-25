@@ -1,6 +1,6 @@
 import { buildingCredit, coverOf, coverWanted, creditParts, quoted, yieldWanted, type RoadCredit } from './creditRule';
 import { defaultStops, normalizeStops, pointMiles, STOP_RULES, stopsSurveyBetween, type StopLevel, type StopsSurvey } from './towns';
-import { eraOf, isIndiana, onEra, inNation } from './era';
+import { eraOf, isIndiana, isInterest, onEra, inNation } from './era';
 import type { Network } from './network';
 import { seaBetween, bridgeBarred, bridgeFactor, bridgeOpens, isMajorRiver, RIVERS, riversCrossed, type River } from './rivers';
 import type { City, Railroad } from './types';
@@ -71,6 +71,10 @@ export const REORGANISATION_RATE = 0.06;
 
 /** Steel rails are rolled in America from this year. */
 export const STEEL_YEAR = 1867;
+/** Sheffield rolled them first, for Mr. Webb's experiment at Crewe station. */
+export const BRITISH_STEEL_YEAR = 1862;
+/** The first year steel rails can be had in the country in hand. */
+export const steelYear = () => (isInterest(eraOf()) ? BRITISH_STEEL_YEAR : STEEL_YEAR);
 /** Rails are about this share of what a mile of railroad costs. */
 export const RAIL_SHARE = 0.25;
 /** A second track costs this much more than the first: the grading is shared. */
@@ -236,7 +240,7 @@ export function stopLevel(spec: BuildSpec | undefined): StopLevel {
 /** Steel against iron rails, as extra on the whole cost of a line: costly at first, then cheaper every year. */
 export function steelPremium(year: number): number {
   // Steel rails cost twice iron in 1867 and about 1.37 times by 1880.
-  const t = Math.min(1, Math.max(0, (year - STEEL_YEAR) / (1880 - STEEL_YEAR)));
+  const t = Math.min(1, Math.max(0, (year - steelYear()) / (1880 - steelYear())));
   return RAIL_SHARE * (2 - 0.63 * t - 1);
 }
 
@@ -245,7 +249,7 @@ export function specProblem(spec: BuildSpec, year: number): string | null {
   const t = termsProblem(spec);
   if (t) return t;
   if (!(spec.quality in QUALITY)) return 'Unknown standard.';
-  if (spec.rail === 'steel' && year < STEEL_YEAR) return `No mill here rolls Bessemer steel rails until ${STEEL_YEAR}.`;
+  if (spec.rail === 'steel' && year < steelYear()) return `No mill here rolls Bessemer steel rails until ${steelYear()}.`;
   for (const [river, type] of Object.entries(spec.crossings ?? {})) {
     if (!(type in BRIDGE_TYPES)) return 'Unknown kind of crossing.';
     if (!bridgeTypeOpen(type, year)) return `No one can build ${BRIDGE_TYPES[type].label.toLowerCase()} over the ${river} until about ${BRIDGE_TYPES[type].from}.`;
@@ -328,7 +332,7 @@ export type Upgrade = 'double' | 'steel' | 'stop';
 
 /** Steel rails against iron, by price a ton: twice as costly in 1867, about 1.37 times by 1880. */
 export function steelRatio(year: number): number {
-  const t = Math.min(1, Math.max(0, (year - STEEL_YEAR) / (1880 - STEEL_YEAR)));
+  const t = Math.min(1, Math.max(0, (year - steelYear()) / (1880 - steelYear())));
   return 2 - 0.63 * t;
 }
 
