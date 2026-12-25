@@ -475,7 +475,7 @@ export function worksMonth(state: RailGameState, news: RailNews[], billing: Bill
       const paid = Object.entries(w.paid ?? {});
       const members = paid.length ? { [w.railroad]: Math.max(0, w.spent - paid.reduce((s, [, v]) => s + v, 0)), ...Object.fromEntries(paid) } : undefined;
       (state.facilities ??= []).push({ railroad: w.railroad, city: w.city, kind: w.kind, ...(members ? { members } : {}) });
-      news.push({ kind: 'building', text: `The ${rr.short} opens its ${label} at ${where}.` });
+      news.push({ kind: 'building', text: `The ${rr.short} opens its ${label.replace(/^an? /, '')} at ${where}.` });
     } else keep.push(w);
   }
   state.works = keep;

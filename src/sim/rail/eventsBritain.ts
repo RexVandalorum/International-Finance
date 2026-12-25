@@ -61,11 +61,11 @@ export const BRITISH_TIMELINE: BritishEvent[] = [
   say('gb-stephenson-dies', 1848, 8, 'George Stephenson is dead at Tapton House, at sixty-seven. He could not read until he was eighteen. There are five thousand miles of railway in the country and he lived to call most of them too steep.'),
   at('gb-prance', 1849, 2, (s, news) => {
     hit(s, 0.9, 'york-newcastle-berwick', 'york-north-midland', 'midland', 'eastern-counties');
-    news.push({ kind: 'scandal', text: 'At the York, Newcastle and Berwick\'s meeting a Mr. Prance of the Stock Exchange asks why the company paid Mr. Hudson twenty-three pounds ten for shares that never sold above twenty-one. Mr. Hudson says that he may have made a mistake. There is to be a committee.' });
+    news.push({ kind: 'scandal', text: 'At the York, Newcastle and Berwick\'s meeting a Mr. Prance of the Stock Exchange asks why the company paid so far above the market for some thousands of shares, and who it was that sold them. It was Mr. Hudson. He says that he may have made a mistake. There is to be a committee.' });
   }),
   say('gb-navigation', 1849, 6, 'The Navigation Acts are repealed after two hundred years. Any ship of any flag may bring anything to a British port, and the railways that end at a quay are pleased to hear it.', 'politics'),
   say('gb-high-level', 1849, 9, 'The Queen opens the High Level Bridge at Newcastle, trains above and carts below, a hundred and twenty feet over the Tyne. Mr. Hudson, who began it, was not asked to come.'),
-  say('gb-britannia', 1850, 3, 'The last tube of the Britannia Bridge is in its place, and Mr. Stephenson has driven a train through it over the Menai Strait. Each of the great tubes was floated out on the tide and lifted a hundred feet by a press. The Irish Mail will run to the ship\'s side.'),
+  say('gb-britannia', 1850, 3, 'The first line of tubes is through the Britannia Bridge, and trains run over the Menai Strait. Each of the great tubes was floated out on the tide and lifted a hundred feet by a press. The Irish Mail will run to the ship\'s side.'),
   say('gb-abandonment', 1850, 8, 'The Abandonment of Railways Act is law. A company that cannot build a line it was authorized to build may ask the Commissioners to let it off, have its deposits back and pay the landowners for their trouble. There is a queue.', 'politics'),
   at('gb-exhibition', 1851, 5, (s, news) => {
     trend(s, 1.04, 1.05, 8);
@@ -214,7 +214,7 @@ export const BRITISH_TIMELINE: BritishEvent[] = [
     news.push({ pop: 'panic', kind: 'event', text: 'Baring Brothers cannot meet its bills. The house that lent to kings has twenty-one millions out and most of it in the drains of Buenos Ayres. The Governor of the Bank has gone round the City in a cab with a list, and by Saturday it is guaranteed, and the public learns of the panic on the day that there is not going to be one.' });
   }),
   say('gb-last-broad', 1892, 5, 'The last broad gauge train for Penzance leaves Paddington on Friday the twentieth, and people put pennies on the line for it to run over. By Monday morning four thousand men have moved one hundred and seventy miles of rail two feet four and a quarter inches to the left. At Swindon there are fifteen miles of engines waiting to be broken up.', 'building'),
-  at('gb-coal-lockout', 1893, 8, (s, news) => {
+  at('gb-coal-lockout', 1893, 9, (s, news) => {
     s.economy = Math.max(0.78, s.economy - 0.03);
     trend(s, 0.95, 0.96, 7);
     hit(s, 0.93, 'midland', 'manchester-sheffield', 'lancashire-yorkshire', 'south-yorkshire', 'hull-barnsley');

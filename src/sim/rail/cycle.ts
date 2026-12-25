@@ -168,7 +168,7 @@ const SIGNALS: { at: number; text: (state: RailGameState, rate: number) => strin
 const CITY_SIGNALS: typeof SIGNALS = [
   { at: 0.3, text: (_s, rate) => `Money is in good demand. Bills are discounted at ${rate} percent in Lombard Street, and the banks are lending freely on railway scrip.` },
   { at: 0.45, text: () => 'Gold is leaving the Bank. The bullion office paid out half a million this week, and the reserve is lower than a year ago.' },
-  { at: 0.58, text: (_s, rate) => `Money is tight at ${rate} percent. The Economist counts the calls that will fall due on the lines authorized this session and asks where the money is to come from.` },
+  { at: 0.58, text: (_s, rate) => `Money is tight at ${rate} percent. The Economist counts the calls that will fall due on the lines now building and asks where the money is to come from.` },
   { at: 0.7, text: () => 'A country bank in Cornwall stops payment, and a great house in Mark Lane is said to be carrying more bills than it can meet. The Bank sees no cause for alarm.' },
   { at: 0.85, text: (_s, rate) => `Bills are refused at ${rate} percent. The Bank will discount nothing beyond a month, two share brokers have failed to settle on the account day, and prudent men are selling.` },
 ];
@@ -268,7 +268,7 @@ const BRITISH_SHOCKS: Shock[] = [
     run: (s, c, news) => {
       s.market *= 0.91;
       c.strain = clamp(c.strain + 0.08, 0, 1);
-      news.push({ kind: 'event', text: 'A war scare. The French are building steam warships at Cherbourg, the Duke of Wellington writes to the papers about the undefended coast, and Consols fall.' });
+      news.push({ kind: 'event', text: 'A war scare. The French are building steam warships at Cherbourg, the generals write to the papers about the undefended coast, and Consols fall.' });
     },
   },
   {

@@ -128,6 +128,7 @@ type Region = 'britain' | 'germany' | 'northeast' | 'midwest' | 'south' | 'west'
 
 const SCENARIOS: Record<string, { region: Region; start: number }> = {
   'railway-mania-1844': { region: 'britain', start: 1844 },
+  'railway-interest-1848': { region: 'britain', start: 1848 },
   'ny-central-1853': { region: 'northeast', start: 1853 },
   'trunk-lines-1865': { region: 'northeast', start: 1865 },
   'indiana-1840': { region: 'midwest', start: 1840 },

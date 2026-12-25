@@ -12,6 +12,7 @@ const SIDES: Record<string, Record<string, string>> = {
   'trunk-lines-1865': { 'edge-kansas-city': 'west', 'edge-omaha': 'west', 'edge-st-paul': 'west', 'edge-nashville': 'south', 'edge-quebec': 'north' },
   'ny-central-1853': { 'edge-philadelphia': 'south', 'edge-chicago': 'west', 'edge-montreal': 'north' },
   'railway-mania-1844': { 'edge-dublin': 'west', 'edge-paris': 'east', 'edge-aberdeen': 'north' },
+  'railway-interest-1848': { 'edge-belfast': 'west', 'edge-dublin': 'west', 'edge-paris': 'east' },
   'pacific-race-1864': { 'edge-new-york': 'east' },
   'south-1865': { 'edge-philadelphia': 'north', 'edge-new-york': 'northeast', 'edge-chicago': 'north', 'edge-monterrey': 'south' },
   'indiana-1840': { 'edge-new-york': 'east', 'edge-baltimore': 'east', 'edge-st-louis': 'west', 'edge-nashville': 'south' },

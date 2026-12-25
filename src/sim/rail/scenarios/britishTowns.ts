@@ -221,7 +221,7 @@ function shipsFor(people: number): Partial<Record<Freight, number>> {
 
 /** The most a town of this many people sends off, before the scenario scales it. */
 const MOST: Partial<Record<Freight, (people: number) => number>> = {
-  grain: () => 60, livestock: () => 60, coal: () => 1200, merchandise: (p) => p / 250, passengers: (p) => p / 120,
+  grain: () => 60, livestock: () => 60, coal: () => 5000, merchandise: (p) => p / 250, passengers: (p) => p / 120,
 };
 
 /**

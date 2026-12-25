@@ -159,7 +159,7 @@ import { publicFinds, type Find } from './resources';
 import { rivalShipments, type RivalWorks } from './capitalists';
 import { lotsWorth, type LotHolding } from './townLots';
 import { promotedCities, type PromotedTown } from './promotion';
-import { eraOf, isFever, isGateway, isBritain, isMania, isSouth, marketOf, setEra, nationOf, inNation, isGermany } from './era';
+import { eraOf, isFever, isGateway, isBritain, isMania, isSouth, marketOf, setEra, nationOf, inNation, isGermany, isInterest } from './era';
 import { type CorpKind, type CorpPost } from './corpOfficers';
 import type { FirmKind, ShareDeal } from './companyShares';
 import type { IndustryCo } from './worksCompany';
@@ -2215,6 +2215,10 @@ function roundResult(r: MonthResult): MonthResult {
   };
 }
 
+/** What a British board keeps in the bank for each share, and how much of the rest it hands out each half-year. */
+const IDLE_PURSE = 15;
+const IDLE_PAID = 0.08;
+
 /** After June and December: publish the half-year's accounts and declare a dividend. */
 export function closeHalf(state: RailGameState, news: RailNews[]): void {
   const half: 1 | 2 = state.month === 6 ? 1 : 2;
@@ -2233,6 +2237,8 @@ export function closeHalf(state: RailGameState, news: RailNews[]): void {
       const tight = state.creditCrunch > 0 || state.economy < 0.96 ? HARD_TIMES_COVER : 0;
       if (cover < THIN_COVER + tight) dividend = 0;
       else if (cover < SLIM_COVER + tight) dividend = Math.floor(dividend) / 2;
+      // English shareholders live on their dividends and will not see a company sit on its money for sixty years.
+      if (isInterest(state.scenarioId) && dividend > 0) dividend += Math.floor(Math.max(0, c.treasury / c.shares - dividend - IDLE_PURSE) * IDLE_PAID * 2) / 2;
     }
     if (c.guaranteed) dividend = makeGood(state, rr.id, dividend);
     c.treasury -= dividend * c.shares;

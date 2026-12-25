@@ -1,8 +1,8 @@
 // The rivers new track has to bridge. Boats on them also compete for the
 // traffic of the river towns (see City.water). Points are [longitude, latitude].
 
-import { eraOf, isGateway, isGermany, isIndiana, isBritain, isPacific, isSouth, onEra, refill } from './era';
-import { BRITISH_RIVERS } from './riversBritain';
+import { eraOf, isGateway, isGermany, isIndiana, isInterest, isBritain, isPacific, isSouth, onEra, refill } from './era';
+import { BRITISH_RIVERS, BRITISH_STRAITS } from './riversBritain';
 import { WESTERN_RIVERS } from './riversWest';
 import { GERMAN_RIVERS, GERMAN_RULES } from './riversGermany';
 import { SOUTHERN_RIVERS, SOUTHERN_RULES } from './riversSouth';
@@ -237,7 +237,7 @@ export function riversCrossed(a: Pt, b: Pt): River[] {
 
 /** The water a straight line between two places would have to cross where no bridge can be built: a strait, or the open sea. */
 export function seaBetween(a: { id: string; lon: number; lat: number }, b: { id: string; lon: number; lat: number }): string | null {
-  const w = worldWaters(eraOf());
+  const w = worldWaters(eraOf()) ?? (isInterest(eraOf()) ? { straits: BRITISH_STRAITS, apart: [] } : undefined);
   if (!w) return null;
   const from: Pt = [a.lon, a.lat];
   const to: Pt = [b.lon, b.lat];
