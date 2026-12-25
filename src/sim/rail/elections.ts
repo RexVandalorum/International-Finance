@@ -297,7 +297,7 @@ export function electionsMonth(state: RailGameState, rng: Rng, news: RailNews[])
     news.push({
       ...(backedAny || seats.backed ? { pop: 'election' as const } : {}),
       kind: 'politics',
-      text: `${note ? `The general election is over. ${note}` : `A general election. The hustings, the beer and the bribery are over, and a new Parliament is returned.${flips.length ? ` ${flipWords(flips)}` : ''}`}${seats.backed ? ` Of the ${seats.backed} railway ${seats.backed === 1 ? 'man' : 'men'} you backed, ${seats.won} ${seats.won === 1 ? 'has' : 'have'} been returned.` : ''}${warmer.length ? ` ${list(warmer)} turn friendlier to the railways.` : ''}${cooler.length ? ` ${list(cooler)} turn cooler.` : ''}${reform > 0.1 ? ' Candidates who ran against the railway kings did well.' : ''} Any members you had bought must be bought again.`,
+      text: `${note ? `The general election is over. ${note}` : `A general election. The hustings, the beer and the bribery are over, and a new Parliament is returned.${flips.length ? ` ${flipWords(flips)}` : ''}`}${seats.backed ? ` Of the ${seats.backed} railway ${seats.backed === 1 ? 'man' : 'men'} you backed, ${seats.won} ${seats.won === 1 ? 'has' : 'have'} been returned.` : ''}${warmer.length ? ` ${list(warmer)} ${warmer.length > 1 ? 'turn' : 'turns'} friendlier to the railways.` : ''}${cooler.length ? ` ${list(cooler)} ${cooler.length > 1 ? 'turn' : 'turns'} cooler.` : ''}${reform > 0.1 ? ' Candidates who ran against the railway kings did well.' : ''} Any members you had bought must be bought again.`,
     });
     return;
   }

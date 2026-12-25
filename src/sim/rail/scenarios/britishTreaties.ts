@@ -75,7 +75,7 @@ export interface DatedPower {
   until?: Month;
   /** The part of the takings over those rails that goes to the owner. */
   toll: number;
-  /** And at least this much a year. */
+  /** And at least this much a year. The Midland paid £20,000, when the companies' earnings were about an eighth of what they are in the game. */
   least?: number;
   text?: string;
 }
@@ -84,7 +84,7 @@ export const BRITISH_POWERS: readonly DatedPower[] = [
   { road: 'great-northern', over: 'york-north-midland', from: 'doncaster', to: 'york', at: [1850, 9], toll: 0.55, text: 'Great Northern trains run to York over the York and North Midland. It was to have had a line of its own, and has saved itself a million by borrowing one.' },
   { road: 'birkenhead-lancashire', over: 'london-north-western', from: 'warrington', to: 'manchester', at: [1851, 1], toll: 0.6 },
   { road: 'great-northern', over: 'manchester-sheffield', from: 'lincoln', to: 'manchester', at: [1857, 8], toll: 0.5, text: 'The Great Northern and the Sheffield are friends, and are to be so for fifty years. King\'s Cross to Manchester takes five hours and twenty minutes, by the longer road and in the shorter time.' },
-  { road: 'midland', over: 'great-northern', from: 'hitchin', to: 'london', at: [1858, 2], until: [1868, 7], toll: 0.5, least: 20_000, text: 'The Midland is in London. Its trains run over the Great Northern from Hitchin to King\'s Cross, for twenty thousand pounds a year at the least. They are to wait whenever a Great Northern train wants the line.' },
+  { road: 'midland', over: 'great-northern', from: 'hitchin', to: 'london', at: [1858, 2], until: [1868, 7], toll: 0.5, least: 160_000, text: 'The Midland is in London. Its trains run over the Great Northern from Hitchin to King\'s Cross, for half of what they earn and a round sum besides. They are to wait whenever a Great Northern train wants the line.' },
   { road: 'york-newcastle-berwick', over: 'north-british', from: 'berwick', to: 'edinburgh', at: [1862, 7], toll: 0.5, text: 'The North British wanted to reach Newcastle, and has had to pay for it. The North Eastern may run its own engines through from Berwick to Edinburgh.' },
   { road: 'london-north-western', over: 'shrewsbury-hereford', from: 'shrewsbury', to: 'hereford', at: [1862, 7], toll: 0.5 },
   { road: 'north-british', over: 'caledonian', from: 'montrose', to: 'aberdeen', at: [1881, 5], toll: 0.5, text: 'The North British has a line to Kinnaber now, and running powers over the Caledonian from there to Aberdeen. There is one signalman at the junction, and it is a Caledonian box.' },

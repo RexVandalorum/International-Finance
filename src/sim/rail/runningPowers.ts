@@ -84,12 +84,16 @@ export const TOLL_MOST = 0.8;
 /** What the owner adds to the toll, and to the least it takes, at each renewal. */
 export const TOLL_RISE = 0.08;
 export const LEAST_RISE = 1.3;
+/** The least an owner takes a year, by the mile, for a town of a hundred thousand, and the bounds of it. */
+const LEAST_A_MILE = 1_500;
+const LEAST_LEAST = 400;
+const LEAST_MOST = 5_000;
 /** The toll Parliament settles. */
 export const TOLL_ACT = 0.4;
-export const BILL_FEE = 6_000;
+export const BILL_FEE = 30_000;
 export const BILL_MONTHS = 5;
 /** What the Clearing House asks of a company that joins. */
-export const CLEARING_FEE = 1_000;
+export const CLEARING_FEE = 5_000;
 const ASK_MONTHS = 3;
 const ASK_REST = 24;
 const ASK_ODDS = 0.04;
@@ -175,7 +179,7 @@ export function powerTerms(state: RailGameState, id: string, over: string, from:
   const friends = allied(state, id, over);
   const toll = Math.round(Math.max(0.4, Math.min(TOLL_MOST, 0.48 + 0.25 * rival + 0.12 * hard - (friends ? 0.1 : 0))) * 100) / 100;
   const town = network.cities.get(to)?.population ?? 0;
-  const least = Math.round((priced(state, miles * Math.min(650, Math.max(60, 250 * Math.sqrt(town / 100_000)))) * (friends ? 0.7 : 1)) / 500) * 500;
+  const least = Math.round((priced(state, miles * Math.min(LEAST_MOST, Math.max(LEAST_LEAST, LEAST_A_MILE * Math.sqrt(town / 100_000)))) * (friends ? 0.7 : 1)) / 500) * 500;
   const who = o.controller === BOARD ? `The board of the ${owner!.short}` : controllerName(scenario, o.controller);
   const refuses = slighted(state, id, over) ? `The ${owner!.short} will not deal with you for the present.`
     : !friends && rival > 0.4 && hard >= 0.55 ? `${who} will not have your trains on the line.` : null;

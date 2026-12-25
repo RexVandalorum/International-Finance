@@ -5,7 +5,7 @@ import { hash } from './executives';
 import { interestOf } from './interest';
 import { roadPair } from './network';
 import { priced } from './prices';
-import { competitors, relativeRate } from './rivals';
+import { competition, competitors, relativeRate } from './rivals';
 import { canManage, standardRate, worldOf, type RailGameState, type RailNews } from './railGame';
 import { rateCap } from './politics';
 import { BRITISH_TREATIES } from './scenarios/britishTreaties';
@@ -62,7 +62,7 @@ export const TREATY_YEARS = [5, 10, 14] as const;
 export const SHUT_MILES = 40;
 export const NOTICE_MONTHS = 6;
 /** What an arbitrator costs, how long he takes, and how often he will come. */
-export const ARBITER_FEE = 1_500;
+export const ARBITER_FEE = 10_000;
 export const ARBITER_MONTHS = 3;
 export const ARBITER_REST = 24;
 /** How far he moves the parts toward what each has carried. */
@@ -111,9 +111,11 @@ export function cutRates(state: RailGameState, id: string, to = CUT, months = CU
 
 /** The part of a company's traffic the others in a treaty could take, leaving out any it already shares under an older one. */
 export function treatyWeight(state: RailGameState, id: string, members: readonly string[], older: readonly Treaty[] = []): number {
-  return Math.min(1, competitors(state, id)
-    .filter((k) => members.includes(k.id) && !older.some((t) => t.members.includes(id) && t.members.includes(k.id)))
-    .reduce((s, k) => s + k.weight, 0));
+  // Every road between them counts, however little it carries, and whether or not the two ever meet.
+  const { network, flows } = worldOf(state);
+  let all = 0;
+  for (const [k, w] of competition(network, flows).get(id) ?? []) if (members.includes(k) && !older.some((t) => t.members.includes(id) && t.members.includes(k))) all += w;
+  return Math.min(1, all);
 }
 
 function takings(state: RailGameState, id: string, members: readonly string[], older: readonly Treaty[] = []): number {
@@ -326,8 +328,15 @@ function settle(state: RailGameState, t: Treaty, older: readonly Treaty[]): void
   const took = Object.fromEntries(t.members.map((m) => [m, takings(state, m, t.members, older)]));
   const all = total(took);
   t.last = {};
+  // One that carried nothing when the parts were struck, and does now, is given what it carries.
+  if (all > 0) for (const m of t.members) if ((t.parts[m] ?? 0) < 0.005 && took[m]! > 0) {
+    t.parts[m] = took[m]! / all;
+    t.parts = level(t.parts);
+  }
+  // And one with nothing left to carry is owed nothing for it.
+  const due = level(Object.fromEntries(t.members.map((m) => [m, took[m]! > 0 ? t.parts[m] ?? 0 : 0])));
   for (const m of t.members) {
-    const paid = Math.round(-(took[m]! - (t.parts[m] ?? 0) * all) * OVER_PAID);
+    const paid = Math.round(-(took[m]! - (due[m] ?? 0) * all) * OVER_PAID);
     state.companies[m]!.treasury += paid;
     t.last[m] = { carried: Math.round(took[m]!), paid };
     t.carried[m] = Math.round((t.carried[m] ?? 0) + took[m]!);

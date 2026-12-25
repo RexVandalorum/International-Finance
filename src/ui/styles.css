@@ -230,6 +230,9 @@ table.accounts .num { text-align: right; font-variant-numeric: tabular-nums; whi
 .pool-card:first-of-type { border-top: 0; }
 .pool-actions { display: flex; gap: 8px; margin-top: 6px; }
 .pool-actions button { flex: 1; }
+.treaty-part { display: flex; gap: 8px; align-items: center; }
+.treaty-part input { flex: 1; }
+.clearing-line { margin-top: 8px; }
 .rates-line { margin: 6px 0; }
 
 /* The back room */

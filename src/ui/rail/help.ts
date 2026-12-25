@@ -296,6 +296,18 @@ export const HELP = {
     points: ['Buying an Act saves the bill and the months before a committee', 'The Acts are for the lines that were really passed and mostly never built, or built years later'],
     history: 'Parliament authorized some nine and a half thousand miles between 1844 and 1847, and about a third was never built. The Abandonment of Railways Act of 1850 let companies walk away with the consent of three fifths of their shareholders.',
   },
+  treaties: {
+    title: 'Treaties',
+    game: 'Two companies that could carry the same traffic can agree what part of it each is to have. Whoever carries more than its part pays half of the excess to the others, so nothing is won by cutting. Members keep to the full tariff. When you have carried more than your part for two years, send for an arbitrator, who goes by what each has carried. You may also agree to shut a third company out, and refuse to hand traffic to it. That works well until it is in the newspapers.',
+    points: ['Give six months\' notice to leave in good standing', 'Break a treaty and the others cut their rates and sign nothing with you for three years', 'Building into a town that is another company\'s alone breaks a treaty with it, and it cuts its rates', 'Cutting below the tariff, or paying secret rebates, is a breach if it is found out'],
+    history: 'Mark Huish of the North Western brought four companies to Euston Square in 1850 to keep traffic from the Great Northern. The Octuple Agreement of 1851 divided the traffic to Yorkshire and Scotland, with Gladstone as arbitrator, and his award of 1857 ran for fourteen years. The courts would not enforce most of these papers and nobody was surprised.',
+  },
+  runningPowers: {
+    title: 'Running powers',
+    game: 'Run your trains on over another company\'s rails, and reach a town without building to it. The owner takes a part of what they earn on the way, and often a least sum each year. If the owner refuses, or asks too much, a bill in Parliament can force the line open on easier terms, and makes an enemy. An agreement is for seven years, and each renewal costs more, until it is cheaper to build your own way in. Companies in the Clearing House pass traffic between them more easily, and more of it comes to them.',
+    points: ['Your trains must be able to use the rails, so the gauge has to suit', 'Men you help into the Commons at a general election vote for your bills', 'Other companies may ask for powers over your line, and may go to Parliament if you refuse'],
+    history: 'The Midland ran into King\'s Cross over the Great Northern from February 1858, and its coal trains waited in sidings for days. In 1862 it was turned out of the yards. Its own line to St. Pancras opened in 1868. The North Western gave it the same treatment on the way to Scotland, and the Midland built from Settle to Carlisle.',
+  },
   founders: {
     title: 'The founders\' years',
     game: 'From June 1870 to October 1873 you can let a whole new line to a general contractor. He asks 60% more than local contractors, and takes all of it in new shares at par, so no cash leaves the treasury. He sells the shares as he gets them, which presses on the price, and your part of the votes shrinks with every one. The track he leaves is poor. While the fever lasts the public overpays for any road that has not opened yet, and after the crash it will hardly have one as a gift. In March 1873 a commission reads the contracts you signed. In October the contractors fail, and what they have not finished must be built for cash.',

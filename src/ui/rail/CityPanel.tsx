@@ -120,7 +120,7 @@ export function CityPanel({ network, game, city, act, onSelect, onShares }: Prop
     const byRoad = new Map<string, MapRoad>();
     for (const e of network.edges.get(city.id) ?? []) {
       const to = network.cities.get(e.to);
-      if (!to) continue;
+      if (!to || e.over) continue;
       const via = e.segment.via;
       const toward: [number, number] = via?.length ? (e.segment.from === city.id ? via[0]! : via[via.length - 1]!) : [to.lon, to.lat];
       const id = e.railroad.id;

@@ -215,6 +215,7 @@ export function actionCashLabel(a: RailAction, names: (railroad: string) => stri
     case 'sellShort': case 'coverShort': case 'shortRail': case 'coverRail': return 'Short sales';
     case 'tradeBonds': case 'retireBonds': case 'buyBondBlock': case 'sellDirectorNote': return 'Bought and sold railroad bonds';
     case 'repayMargin': return 'Paid down your broker\'s loan';
+    case 'treaty': case 'signTreaty': case 'seekPower': case 'endPower': case 'answerPower': case 'clearing': return 'Treaties with other companies';
     case 'answerCall': return `Paid the call on the ${names(a.railroad)}`;
     case 'committee': return `The committee on the ${names(a.railroad)}`;
     case 'takeLoan': case 'borrowPrivately': return 'Borrowed';

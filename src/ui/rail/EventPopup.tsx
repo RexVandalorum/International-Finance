@@ -1,4 +1,5 @@
 import { CallAnswers, CommitteeAnswers } from './InterestPanel';
+import { PowerAnswers } from './TreatyPanel';
 import { LaskerInquiry } from './LaskerInquiry';
 import { SaleLetter } from './SalePanel';
 import { AbroadOffer, SultanTerms, SyndicateOffer } from './VenturesPanel';
@@ -235,6 +236,7 @@ export function EventPopup({ queue, onNext, resumeSpeed, morePending = false, on
           {n.pop === 'inquiry' && <LaskerInquiry game={game} act={act} />}
           {n.pop === 'inquiry' && n.railroad && <CommitteeAnswers game={game} act={act} railroad={n.railroad} />}
           {n.pop === 'call' && n.railroad && <CallAnswers game={game} act={act} railroad={n.railroad} />}
+          {n.pop === 'powers' && n.railroad && <PowerAnswers game={game} act={act} railroad={n.railroad} />}
           {n.pop === 'stateOffer' && n.railroad && <SaleLetter game={game} act={act} railroad={n.railroad} popup />}
           {n.pop === 'syndicate' && works && <SyndicateOffer game={game} act={act} works={works} />}
           {n.pop === 'abroad' && n.abroad && <AbroadOffer game={game} act={act} id={n.abroad} />}
