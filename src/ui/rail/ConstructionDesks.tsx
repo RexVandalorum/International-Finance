@@ -2,8 +2,9 @@ import { useMemo, useState } from 'react';
 import { termsFactor, type ContractTerms, type Upgrade } from '../../sim/rail/building';
 import { BRIDGE_TYPES } from '../../sim/rail/bridges';
 import { gaugeDayWord } from '../../sim/rail/gaugeDay';
-import { GAUGE_NAME, regaugeProblem, regaugeQuote, regaugeTerms } from '../../sim/rail/gauge';
-import { citiesServed, routeMiles, type Network } from '../../sim/rail/network';
+import { BROAD_COSTS, BROAD_COSTS_FROM, MIXED_UPKEEP, GAUGE_NAME, gaugesFor, regaugeProblem, regaugeQuote, regaugeTerms } from '../../sim/rail/gauge';
+import { isInterest } from '../../sim/rail/era';
+import { citiesServed, gaugesMeet, routeMiles, type Network } from '../../sim/rail/network';
 import { delayAt, segmentLoad, STEEL_UPKEEP, UPKEEP_DOUBLE, UPKEEP_PER_MILE } from '../../sim/rail/operations';
 import { plantOf, stopOptions, stopProblem, trailing, upgradeProblem, upgradeQuote, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { CHARACTER_WORD, TRADE_WORD } from '../../sim/rail/towns';
@@ -12,7 +13,7 @@ import { steelTrainGain } from '../../sim/rail/steelGain';
 import { SHELL_MARKUPS } from '../../sim/rail/building';
 import { WORK_KINDS, WORKS, workCost, worksGain, workProblem, type WorkKind } from '../../sim/rail/works';
 import { worksBudget, worksBudgetLevel, worksOfficer, WORKS_BUDGET_LABEL, WORKS_BUDGET_SHARE } from '../../sim/rail/worksOfficer';
-import { formatDollars, formatDollarsCompact } from '../format';
+import { formatDollars, formatDollarsCompact, formatPct } from '../format';
 import { mixProblem, termsAction } from './ContractTerms';
 import { OptionTiles } from './FinanceDesk';
 import { Help, IconButton } from './Icons';
@@ -331,17 +332,17 @@ function VillageStops({ network, game, railroad, act, terms }: { network: Networ
 /** The gauges as tiles, the one the road runs on marked, each other with the cost of changing to it. */
 export function GaugeTiles({ network, game, railroad, terms, gauge, setGauge }: { network: Network; game: RailGameState; railroad: string; terms: ContractTerms; gauge: Gauge | ''; setGauge: (g: Gauge) => void }) {
   const rr = network.railroads.get(railroad)!;
-  const cost = round(regaugeQuote(game, railroad) * termsFactor(terms));
-  const neighbours = (g: Gauge) => [...network.railroads.values()].filter((o) => o.id !== railroad && o.gauge === g && o.segments.some((s) => rr.segments.some((t) => t.from === s.from || t.from === s.to || t.to === s.from || t.to === s.to))).map((o) => o.short);
-  const gauges = Object.keys(GAUGE_LABEL) as Gauge[];
+  const cost = (g: Gauge) => round(regaugeQuote(game, railroad, g) * termsFactor(terms));
+  const neighbours = (g: Gauge) => [...network.railroads.values()].filter((o) => o.id !== railroad && gaugesMeet(o.gauge, g) && o.segments.some((s) => rr.segments.some((t) => t.from === s.from || t.from === s.to || t.to === s.from || t.to === s.to))).map((o) => o.short);
+  const gauges = gaugesFor(game.scenarioId);
   const word = gaugeDayWord(game, railroad);
   return (
     <OptionTiles label="Gauge" value={gauge || rr.gauge} set={(g) => g !== rr.gauge && setGauge(g)} options={gauges.map((g) => {
       const joins = neighbours(g);
       return {
         id: g, icon: 'gauge', label: GAUGE_LABEL[g]!.split(',')[0]!, current: g === rr.gauge,
-        cost: g === rr.gauge ? 'now' : formatDollarsCompact(cost),
-        tip: `${GAUGE_LABEL[g]}. ${g === rr.gauge ? 'The road runs on it now.' : `${formatDollars(cost)} to change ${routeMiles(rr).toLocaleString('en-US')} miles.`} ${joins.length ? `Cars run straight through to the ${joins.join(', ')}.` : 'No road it meets runs on it.'}${g === 'standard' && word ? ` ${word}` : ''}`,
+        cost: g === rr.gauge ? 'now' : formatDollarsCompact(cost(g)),
+        tip: `${GAUGE_LABEL[g]}. ${g === rr.gauge ? 'The road runs on it now.' : `${formatDollars(cost(g))} to ${g === 'mixed' ? 'lay a third rail on' : 'change'} ${routeMiles(rr).toLocaleString('en-US')} miles.`} ${joins.length ? `Cars run straight through to the ${joins.join(', ')}.` : 'No road it meets runs on it.'}${g === 'standard' && word ? ` ${word}` : ''}${g !== 'standard' && isInterest(game.scenarioId) ? ` ${g === 'mixed' ? `Three rails add ${formatPct(MIXED_UPKEEP - 1, 0)} to the upkeep.` : `From ${BROAD_COSTS_FROM} the broad gauge adds ${formatPct(BROAD_COSTS, 0)} to the upkeep every year.`}` : ''}`,
       };
     })} />
   );
@@ -353,7 +354,7 @@ export function GaugeOrder({ network, game, railroad, act, terms, gauge }: { net
   const going = game.regauges?.find((r) => r.railroad === railroad);
   if (going) return <p className="small">Changing to {GAUGE_NAME[going.gauge]}{regaugeTerms(going).contractor === 'shell' ? ', by your own company' : ''}: see Under Way above.</p>;
   const target = gauge && gauge !== rr.gauge ? gauge : '';
-  const cost = round(regaugeQuote(game, railroad) * termsFactor(terms));
+  const cost = round(regaugeQuote(game, railroad, target || undefined) * termsFactor(terms));
   const problem = target ? mixProblem(terms) ?? regaugeProblem(game, railroad, target, terms.contractor === 'shell' ? terms.markup : undefined) : 'Pick a gauge to change to.';
   return (
     <>

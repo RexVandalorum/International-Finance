@@ -1,3 +1,4 @@
+import './britishParties';
 import { actsMonth, type ActBooks } from './idleActs';
 import { callsMonth, seedCalls, type CallBooks } from './shareCalls';
 import { committeesMonth, type CommitteeBooks } from './committees';
@@ -5,6 +6,8 @@ import { PLAYER } from './control';
 import { calendarNow, datedMergers, foundCompanies, historyOn, monthAt, openLines, type DatedBooks } from './datedHistory';
 import { isInterest } from './era';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
+import { powersMonth, seedClearing, type PowerBooks } from './runningPowers';
+import { treatiesMonth, type TreatyBooks } from './treaties';
 import { BRITISH_GAUGE_CHANGES, BRITISH_NAMES } from './scenarios/britishCalendar';
 
 // Britain after the Mania. The companies build the lines they built, on their
@@ -12,9 +15,14 @@ import { BRITISH_GAUGE_CHANGES, BRITISH_NAMES } from './scenarios/britishCalenda
 // (datedHistory.ts keeps the calendar). What is left of the Mania falls due in
 // the first years: calls on shares that are not paid up (shareCalls.ts), Acts
 // that nobody has the money to use (idleActs.ts), and the accounts of
-// Mr. Hudson and those who kept them the same way (committees.ts).
+// Mr. Hudson and those who kept them the same way (committees.ts). After that
+// they fight over one another's districts, sign treaties (treaties.ts), and
+// run their trains over one another's rails (runningPowers.ts).
 
-export interface InterestState extends DatedBooks, CallBooks, ActBooks, CommitteeBooks {}
+export interface InterestState extends DatedBooks, CallBooks, ActBooks, CommitteeBooks, TreatyBooks, PowerBooks {
+  /** Railway men you put into the House of Commons at the last general election. */
+  seats?: number;
+}
 
 export function interestOf(state: RailGameState): InterestState {
   return (state.interest ??= { subscribed: {}, opened: [], done: [], due: [], called: {}, acts: {}, committees: {} });
@@ -31,6 +39,7 @@ export function seedInterest(state: RailGameState): void {
     state.creditCrunch = CRUNCH_1848;
   }
   seedCalls(state);
+  seedClearing(state);
 }
 
 /** How the City stood in January 1848, ten weeks after the panic, against an ordinary year. */
@@ -63,16 +72,17 @@ function names(state: RailGameState, g: InterestState, news: RailNews[]): void {
   }
 }
 
-/** Broad gauge companies give it up. Mutates the state. */
+/** Broad gauge companies lay a third rail, and give the broad gauge up. Mutates the state. */
 function gauges(state: RailGameState, g: InterestState, news: RailNews[]): void {
   for (const n of BRITISH_GAUGE_CHANGES) {
-    const k = `gauge-${n.id}`;
+    const k = `gauge-${n.id}-${n.at[0]}`;
     if (g.done.includes(k) || monthAt(...n.at) > calendarNow(state)) continue;
     g.done.push(k);
     const c = state.companies[n.id];
     // Yours keeps the gauge you give it.
-    if (!c || c.controller === PLAYER || worldOf(state).network.railroads.get(n.id)?.gauge !== 'broad') continue;
-    state.gauges = { ...state.gauges, [n.id]: 'standard' };
+    const has = worldOf(state).network.railroads.get(n.id)?.gauge;
+    if (!c || c.controller === PLAYER || !has || has === 'standard') continue;
+    if (has !== n.to) state.gauges = { ...state.gauges, [n.id]: n.to };
     if (n.text) news.push({ kind: 'building', railroad: n.id, text: n.text });
   }
 }
@@ -92,4 +102,6 @@ export function interestMonth(state: RailGameState, news: RailNews[]): void {
     gloom(state);
   }
   callsMonth(state, news);
+  powersMonth(state, news);
+  treatiesMonth(state, news);
 }

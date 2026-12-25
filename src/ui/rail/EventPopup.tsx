@@ -81,6 +81,7 @@ export const POPS: Record<PopId, Pop> = {
   opened: { group: 'business', scene: 'opened', title: 'The Line Is Open', headline: 'The first train runs', mine: true },
   gaugeDay: { group: 'business', scene: 'opened', title: 'The Change of Gauge', headline: 'The South moves one rail', mine: true },
   morgan: { group: 'business', scene: 'hearing', title: 'Mr. Morgan\'s Terms', headline: 'Pay, or be wiped out', mine: true },
+  powers: { group: 'business', scene: 'hearing', title: 'Running Powers', headline: 'Trains on another man\'s rails', mine: true },
   receiver: { group: 'business', scene: 'court', title: 'Receivership', headline: 'A receiver takes your road', mine: true },
   wreck: { group: 'business', scene: 'wreck', title: 'A Wreck', headline: 'Disaster on your line', mine: true },
   strike: { group: 'business', scene: 'strike', title: 'The Men Are Out', headline: 'Strike on your road', mine: true },
@@ -111,7 +112,12 @@ const GERMAN_POPS: Partial<Record<PopId, { title?: string; headline?: string }>>
   receiver: { headline: 'The court puts in a manager' },
   panic: { headline: 'The Exchange in a panic' },
 };
-const popOf = (id: PopId): Pop => (isGermany(eraOf()) ? { ...POPS[id], ...GERMAN_POPS[id] } : isBritain(eraOf()) && id === 'panic' ? { ...POPS[id], headline: 'The City in a panic' } : POPS[id]);
+/** And in Britain. */
+const BRITISH_POPS: Partial<Record<PopId, { title?: string; headline?: string; mine?: boolean }>> = {
+  panic: { headline: 'The City in a panic' },
+  gaugeDay: { title: 'The Last Broad Gauge', headline: 'Four thousand men move one rail', mine: false },
+};
+const popOf = (id: PopId): Pop => (isGermany(eraOf()) ? { ...POPS[id], ...GERMAN_POPS[id] } : isBritain(eraOf()) && BRITISH_POPS[id] ? { ...POPS[id], ...BRITISH_POPS[id] } : POPS[id]);
 
 export interface PopPrefs {
   /** The master switch: off, no pictures at all, and the news goes only to the Gazette and the tape. */

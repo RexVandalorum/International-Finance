@@ -6,6 +6,7 @@ import { CONGRESS, LEGISLATURES } from './politics';
 import { campaignLift } from './elections';
 import type { RailGameState, RailNews } from './railGame';
 import type { StateBillId } from './stateBills';
+import { benchTilt } from './railwayMembers';
 
 // The parties in every house. Each legislature has its seats, party by party,
 // as the record has them for the year (partyRecord.ts), moved a little by the
@@ -325,7 +326,7 @@ export const PARTY_WEIGHT = 0.6;
 /** How the parties in a house move its feeling for the railroads. */
 export function partyTilt(state: RailGameState, body: string): number {
   if (!houseOf(state, body)) return 0;
-  return Math.max(-0.3, Math.min(0.3, (leanOn(state, body, 'rail') - PARTY_NEUTRAL) * PARTY_WEIGHT));
+  return Math.max(-0.3, Math.min(0.3, (leanOn(state, body, 'rail') - PARTY_NEUTRAL) * PARTY_WEIGHT + benchTilt(state)));
 }
 
 /** The share of a house held by the reform parties: Grangers, Greenbackers, Populists and their heirs. */

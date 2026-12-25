@@ -27,6 +27,7 @@ import { takeOvers } from './types';
 import { bondRoom, buildingLeft, RATE_RANGE, standardRate, trailing, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
 import { isBeyond } from './edgeTowns';
 import { passBlocks } from './worksCompany';
+import { allied } from './treaties';
 
 // The rival barons. Each month every baron still in the game looks after
 // their lines: answering rate cuts, starting rate wars, buying into other
@@ -281,7 +282,7 @@ function setRates(state: RailGameState, scenario: RailScenario, rng: Rng, news: 
   for (const b of scenario.barons) {
     if (!b.aims || !baronActive(state, b) || !rng.chance(b.aims.aggression * 0.025 * hunger)) continue;
     const lines = Object.keys(state.companies).filter((id) => state.companies[id]!.controller === b.id && !poolOf(state, id));
-    const fights = lines.flatMap((id) => competitors(state, id).filter((k) => state.companies[k.id]!.controller !== b.id).map((k) => ({ id, foe: k.id, w: k.weight })));
+    const fights = lines.flatMap((id) => competitors(state, id).filter((k) => state.companies[k.id]!.controller !== b.id && !allied(state, id, k.id)).map((k) => ({ id, foe: k.id, w: k.weight })));
     const pick = fights.sort((x, y) => y.w - x.w)[0];
     if (!pick) continue;
     const c = state.companies[pick.id]!;
@@ -313,7 +314,7 @@ function setRates(state: RailGameState, scenario: RailScenario, rng: Rng, news: 
     const holding = (c.warHold ?? 0) > 0;
     if (holding) c.warHold! -= 1;
     const under = competitors(state, id)
-      .filter((k) => state.companies[k.id]!.controller !== c.controller)
+      .filter((k) => state.companies[k.id]!.controller !== c.controller && !allied(state, id, k.id))
       .map((k) => ({ id: k.id, rel: relativeRate(state, k.id) }))
       .filter((k) => k.rel < rel * UNDERCUT)
       .sort((a, b) => a.rel - b.rel)[0];

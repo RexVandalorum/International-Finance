@@ -1,3 +1,4 @@
+import { gaugesMeet } from './network';
 import { notYetArrived } from './arrival';
 import { BOARD, PLAYER } from './control';
 import { mergersOnDates } from './datedHistory';
@@ -76,7 +77,7 @@ function deals(state: RailGameState): Deal[] {
     const b = state.companies[a.id]!;
     if (!active.has(b.controller)) continue;
     for (const z of roads) {
-      if (z.id === a.id || z.gauge !== a.gauge || !touches(a, z)) continue;
+      if (z.id === a.id || !gaugesMeet(z.gauge, a.gauge) || !touches(a, z)) continue;
       const t = state.companies[z.id]!;
       // Only the larger road buys, and only a road it can digest.
       if (cap(state, a.id) < cap(state, z.id) * 1.3) continue;

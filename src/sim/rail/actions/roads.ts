@@ -30,6 +30,8 @@ import { orderWork, shareStation, stationShareProblem, workProblem } from '../wo
 import { askFor, deferAsk, fundAsk } from '../worksOfficer';
 import { orderRegauge, regaugeProblem } from '../gauge';
 import { answerCall, callProblem } from '../shareCalls';
+import { moveTreaty, signTreaty, treatyMoveProblem, treatyProblem } from '../treaties';
+import { answerAsk, askAnswerProblem, clearingProblem, endPower, endPowerProblem, joinClearing, powerProblem, seekPower } from '../runningPowers';
 import { actProblem, moveAct } from '../idleActs';
 import { answerCommittee, askCommittee, askProblem, committeeProblem } from '../committees';
 import { coalRateProblem, haulsAtPfennig, setCoalRate } from '../coalRate';
@@ -182,6 +184,42 @@ export function roadsStep(state: RailGameState, action: RailAction): RailGameSta
       if ((action.move !== 'buy' && action.move !== 'abandon') || actProblem(state, action.railroad, action.key, action.move)) return state;
       const next = structuredClone(state);
       moveAct(next, action.railroad, action.key, action.move, next.news);
+      return next;
+    }
+    case 'treaty': {
+      if (!['join', 'refuse', 'notice', 'break', 'arbitrate'].includes(action.move) || treatyMoveProblem(state, action.railroad, action.treaty, action.move)) return state;
+      const next = structuredClone(state);
+      moveTreaty(next, action.railroad, action.treaty, action.move, next.news);
+      return next;
+    }
+    case 'signTreaty': {
+      if (treatyProblem(state, action.railroad, action.other, action.share, action.years, action.shut)) return state;
+      const next = structuredClone(state);
+      signTreaty(next, action.railroad, action.other, action.share, action.years, action.shut, next.news);
+      return next;
+    }
+    case 'seekPower': {
+      if ((action.how !== 'agree' && action.how !== 'act') || powerProblem(state, action.railroad, action.over, action.from, action.to, action.how)) return state;
+      const next = structuredClone(state);
+      seekPower(next, action.railroad, action.over, action.from, action.to, action.how, next.news);
+      return next;
+    }
+    case 'endPower': {
+      if (endPowerProblem(state, action.id)) return state;
+      const next = structuredClone(state);
+      endPower(next, action.id, next.news);
+      return next;
+    }
+    case 'answerPower': {
+      if (askAnswerProblem(state, action.id)) return state;
+      const next = structuredClone(state);
+      answerAsk(next, action.id, action.yes === true, next.news);
+      return next;
+    }
+    case 'clearing': {
+      if (clearingProblem(state, action.railroad)) return state;
+      const next = structuredClone(state);
+      joinClearing(next, action.railroad, next.news);
       return next;
     }
     case 'committee': {

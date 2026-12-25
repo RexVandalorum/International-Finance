@@ -1,3 +1,4 @@
+import { gaugesMeet } from './network';
 import { directorRepaid } from './directorLoans';
 import { askConsent, consentPending } from './stateBills';
 import { retireBonds, bondLedger, RETIRE_PREMIUM } from './banks';
@@ -464,7 +465,7 @@ export function mergeTargets(state: RailGameState, id: string): string[] {
   if (!a) return [];
   const mine = new Set(a.segments.flatMap((s) => [s.from, s.to]));
   return [...network.railroads.values()]
-    .filter((z) => z.id !== id && z.gauge === a.gauge && state.companies[z.id] && state.companies[z.id]!.receivership === 0)
+    .filter((z) => z.id !== id && gaugesMeet(z.gauge, a.gauge) && state.companies[z.id] && state.companies[z.id]!.receivership === 0)
     .filter((z) => z.segments.some((s) => mine.has(s.from) || mine.has(s.to)))
     .filter((z) => !state.projects.some((p) => p.railroad === z.id && p.stage === 'charter'))
     .map((z) => z.id);

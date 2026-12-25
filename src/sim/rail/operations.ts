@@ -140,6 +140,8 @@ export interface MonthTraffic {
   through?: Record<string, Record<string, number>>;
   /** And what the road that carried it over the edge earned on the same traffic, by the road that handed it on. */
   handed?: Record<string, Record<string, number>>;
+  /** Where one company runs over another's rails: what it paid for them, by tollKey. */
+  tolls?: Record<string, number>;
   /** On maps with regional markets: the grain, coal and iron wanted, carried and left waiting. */
   bulk?: BulkMonth;
 }
@@ -223,7 +225,12 @@ function keysOf(leg: RouteLeg): string[] {
   let keys = legKeys.get(leg);
   if (!keys) {
     keys = [];
-    for (let i = 1; i < leg.cities.length; i++) keys.push(densityKey(leg.railroad, leg.cities[i - 1]!, leg.cities[i]!));
+    for (let i = 1; i < leg.cities.length; i++) {
+      const [a, b] = [leg.cities[i - 1]!, leg.cities[i]!];
+      // Trains with running powers crowd the line they run on, not their own company's.
+      const over = leg.over?.find((o) => (o.from === a && o.to === b) || (o.from === b && o.to === a));
+      keys.push(densityKey(over?.road ?? leg.railroad, a, b));
+    }
     legKeys.set(leg, keys);
   }
   return keys;
@@ -256,6 +263,11 @@ export function largestCarriedFlows(flows: Iterable<CarriedFlow>, factor: (freig
   }
   return best;
 }
+
+/** The key of one company's running powers over another's rails. */
+export const tollKey = (road: string, over: string): string => `${road}>${over}`;
+/** What is paid for another company's rails when nothing has been agreed. */
+export const TOLL_USUAL = 0.5;
 
 export function densityKey(railroad: string, a: string, b: string): string {
   return `${railroad}|${pairKey(a, b)}`;
@@ -327,6 +339,8 @@ export interface OperateInput {
   water?: number;
   /** Roads whose every shipment is wanted, not only the largest. */
   detail?: ReadonlySet<string>;
+  /** Of what a company earns over another's rails, the part it pays for them, by tollKey. */
+  tolls?: Record<string, number>;
   /** On maps with regional markets, how grain, coal and iron answer to them and to the room on the track. */
   bulk?: BulkInput;
 }
@@ -448,6 +462,7 @@ export function operateMonth(input: OperateInput): MonthTraffic {
   const edges = network.scenario.cities.some((c) => c.edge);
   const through: Record<string, Record<string, number>> = {};
   const handed: Record<string, Record<string, number>> = {};
+  const tolls: Record<string, number> = {};
   const revenueFactor = (road: string, f: Freight) => (input.disruption?.[road] ?? 1) * (input.service?.[road] ?? 1) * (input.boost?.[road]?.[f] ?? 1);
   // Only the current settlement's rates and factors are used. Resolve
   // these once per road instead of looking them up on each route leg.
@@ -472,6 +487,7 @@ export function operateMonth(input: OperateInput): MonthTraffic {
         if (!rr) continue;
         const res = rr.result;
         const v = loaded ? moved / rr.disruption : moved;
+        let paidOver = 0;
         let revenue = (v * leg.miles * BASE_RATE[f] * rr.rate * taper) / 100;
         if (slices) for (const sl of slices) {
           if (deals[sl.idx]!.railroad !== rr.id) continue;
@@ -479,6 +495,16 @@ export function operateMonth(input: OperateInput): MonthTraffic {
           revenue *= 1 - sl.cut;
           if (sl.kept) rawKept[sl.idx]! += revenue;
         }
+        if (leg.over) for (const o of leg.over) {
+          const owner = roadWork.get(o.road);
+          if (!owner) continue;
+          const k = tollKey(rr.id, o.road);
+          const toll = revenue * (o.miles / leg.miles) * (input.tolls?.[k] ?? TOLL_USUAL);
+          paidOver += toll;
+          owner.result.revenue[f] = (owner.result.revenue[f] ?? 0) + toll;
+          tolls[k] = (tolls[k] ?? 0) + toll * rr.disruption;
+        }
+        revenue -= paidOver;
         res.revenue[f] = (res.revenue[f] ?? 0) + revenue;
         if (over && over !== rr.id) (through[rr.id] ??= {})[over] = (through[rr.id]![over] ?? 0) + revenue * revenueFactor(rr.id, f);
         else if (over) overRevenue += revenue * revenueFactor(rr.id, f);
@@ -589,5 +615,5 @@ export function operateMonth(input: OperateInput): MonthTraffic {
       return { paid: rawPaid[i]! * k, kept: rawKept[i]! * k };
     })
     : undefined;
-  return { results, topFlows, density, ...(input.detail ? { flows: all } : {}), ...(rebates ? { rebates } : {}), ...(edges ? { through, handed } : {}), ...(loads ? { bulk: loads } : {}) };
+  return { results, topFlows, density, ...(input.detail ? { flows: all } : {}), ...(rebates ? { rebates } : {}), ...(edges ? { through, handed } : {}), ...(Object.keys(tolls).length ? { tolls } : {}), ...(loads ? { bulk: loads } : {}) };
 }

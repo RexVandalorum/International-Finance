@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { isBritain, isSouth, onEra, isGermany } from '../../sim/rail/era';
+import { isBritain, isInterest, isSouth, onEra, isGermany } from '../../sim/rail/era';
 import { worldMap } from '../../sim/rail/worldMaps';
 import type { Network } from '../../sim/rail/network';
 
@@ -57,10 +57,11 @@ export const GAUGE_LABEL: Record<string, string> = {
   standard: 'Standard, 4 ft 8½ in',
   broad: 'Broad, 6 ft',
   provincial: 'Canadian, 5 ft 6 in',
+  mixed: 'Mixed, three rails',
 };
 // The South's broad gauge was five feet, and Brunel's seven.
 onEra((id) => {
   const own = worldMap(id)?.gauge;
-  GAUGE_LABEL.standard = own?.standardLabel ?? 'Standard, 4 ft 8½ in';
+  GAUGE_LABEL.standard = own?.standardLabel ?? (isInterest(id) ? 'Narrow, 4 ft 8½ in' : 'Standard, 4 ft 8½ in');
   GAUGE_LABEL.broad = own ? own.broadLabel : isSouth(id) ? 'Southern, 5 ft' : isBritain(id) ? 'Broad, 7 ft' : isGermany(id) ? 'Baden, 5 ft 3 in' : 'Broad, 6 ft';
 });

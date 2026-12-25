@@ -107,7 +107,7 @@ const segmentFields: Fields = { from: str, to: str, miles: nonneg, via: optional
   towns: optional(bool), rail: optional(oneOf('iron', 'steel')),
   junction: optional(shape({ on: strings, at: point, along: point })),
 };
-const railroad = shape({ id: str, name: str, short: str, gauge: oneOf('standard', 'broad', 'provincial'), chartered: num, control: str, stock: nonneg, bonds: nonneg, segments: array(shape(segmentFields)), blurb: str });
+const railroad = shape({ id: str, name: str, short: str, gauge: oneOf('standard', 'broad', 'provincial', 'mixed'), chartered: num, control: str, stock: nonneg, bonds: nonneg, segments: array(shape(segmentFields)), blurb: str });
 const project = shape({ id: str, railroad: str, from: str, to: str, miles: nonneg, cost: nonneg, spent: nonneg, stage: oneOf('charter', 'building'), monthsLeft: num, workCarry: optional(nonneg), stockCarry: optional(nonneg), workReview: optional(count), spec: optional(obj) });
 const bond = shape({ face: nonneg, cost: num, of: optional(nonneg) });
 const position = shape({ proceeds: nonneg, deposit: num, shares: shareCount });
@@ -207,7 +207,14 @@ const stateShape = shape({
     canal: optional(shape({ kind: oneOf('whole', 'half'), opens: count })) })),
   interest: optional(shape({ subscribed: record(nonneg), opened: strings, done: strings, called: record(count),
     due: array(shape({ railroad: str, each: nonneg, shares: shareCount, until: count })), acts: record(shape({ by: optional(str), dropped: optional(bool), dead: optional(bool) })),
-    committees: record(shape({ railroad: str, reports: count, yours: optional(bool), dividends: nonneg, taken: nonneg, stood: optional(bool) })), audited: optional(record(count)) })),
+    committees: record(shape({ railroad: str, reports: count, yours: optional(bool), dividends: nonneg, taken: nonneg, stood: optional(bool) })), audited: optional(record(count)), seats: optional(count),
+    treaties: optional(array(shape({ id: str, name: str, members: strings, parts: record(nonneg), since: count, until: count, shut: optional(str), carried: record(nonneg), last: record(shape({ carried: nonneg, paid: num })),
+      asked: optional(record(count)), award: optional(count), awarded: optional(count), leaving: optional(record(count)), dated: optional(str) }))),
+    slighted: optional(record(count)), pairs: optional(record(num)),
+    powers: optional(array(shape({ id: str, road: str, over: str, from: str, to: str, toll: nonneg, least: optional(nonneg), since: count, until: optional(count), act: optional(bool), paid: optional(array(num)) }))),
+    bills: optional(array(shape({ id: str, road: str, over: str, from: str, to: str, until: count }))),
+    asks: optional(array(shape({ id: str, road: str, over: str, from: str, to: str, toll: nonneg, until: count }))),
+    askedAt: optional(count), clearing: optional(strings), looked: optional(count) })),
   gaugeDay: optional(shape({ done: optional(bool), saved: record(count), late: record(count) })),
   holdingCos: optional(record(shape({ status: oneOf('buying', 'holding', 'selling', 'failed'), shares: shareCount, price: nonneg, mine: count, cost: nonneg, bonds: nonneg,
     bid: optional(shape({ railroad: str, premium: nonneg, since: count, raises: count, hostile: optional(bool) })), sale: optional(shape({ railroad: str, discount: nonneg, until: count })),
@@ -221,7 +228,7 @@ const stateShape = shape({
   ...opts('race legal federal stateBills favours office candidacy bosses officeholders press rebates agents agentAfter exchangeBan railCorner shortfall cycle chanceHistory backers wageWarning indiana trunks aidTally', obj),
   ...opts('lobbyGains stateLaws houses routeBills routeAsks', record(obj)),
   ...opts('cut charters stayOut', record(strings)),
-  merged: optional(record(str)), gauges: optional(record(oneOf('standard', 'broad', 'provincial'))), renamed: optional(record(shape({ name: str, short: str }))),
+  merged: optional(record(str)), gauges: optional(record(oneOf('standard', 'broad', 'provincial', 'mixed'))), renamed: optional(record(shape({ name: str, short: str }))),
   lobbyManual: optional(record(bool)), backgroundFlags: optional(record(bool)), bondHistory: optional(record(array(num))), roadLog: optional(record(array(obj))),
   marginLoan: optional(nonneg), personalLoan: optional(nonneg), bondsHeld: optional(record(bond)), baronBonds: optional(record(record(bond))), railShorts: optional(record(position)),
   shareBasis: optional(record(shape({ shares: count, cost: num }))), orders: optional(array(order)),
