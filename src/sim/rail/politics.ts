@@ -2,7 +2,7 @@ import { priced } from './prices';
 import { federalRateCap } from './federal';
 import { AID_BOOST, AID_FLOOR, hasGain } from './lobbying';
 import { RAIL_SCENARIOS, standardRate, worldOf, type RailGameState, type RailNews } from './railGame';
-import { isGateway, isIndiana, isMania, isPacific, isSouth, onEra, refill, inNation, isGermany, stageOf } from './era';
+import { isGateway, isIndiana, isBritain, isPacific, isSouth, onEra, refill, inNation, isGermany, stageOf } from './era';
 import { worldMap } from './worldMaps';
 import { worldHouses } from './worldMaps/build';
 import { GERMAN_LEGISLATURES, nationalBody, standing } from './germanPolitics';
@@ -110,7 +110,7 @@ refill(LEGISLATURES, onMap(AMERICA, trunkLines1865.id));
 
 onEra((id) => {
   CONGRESS = inNation(id, 'Congress', 'Parliament', nationalBody(stageOf()));
-  refill(LEGISLATURES, onMap(worldMap(id) ? worldHouses(worldMap(id)!) : isMania(id) ? BRITAIN : isGermany(id) ? standing(GERMAN_LEGISLATURES, stageOf()) : isPacific(id) ? WEST : isIndiana(id) ? FEVER_WEST : isGateway(id) ? GATEWAY_WEST : isSouth(id) ? SOUTH : AMERICA, id));
+  refill(LEGISLATURES, onMap(worldMap(id) ? worldHouses(worldMap(id)!) : isBritain(id) ? BRITAIN : isGermany(id) ? standing(GERMAN_LEGISLATURES, stageOf()) : isPacific(id) ? WEST : isIndiana(id) ? FEVER_WEST : isGateway(id) ? GATEWAY_WEST : isSouth(id) ? SOUTH : AMERICA, id));
 });
 
 /** Months a railroad aid act stays in force. */

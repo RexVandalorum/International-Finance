@@ -88,6 +88,7 @@ import { judgesMonth } from './charters';
 import { regaugeMonth } from './gauge';
 import { mineralRoadsMonth } from './mineralRoads';
 import { germanyMonth } from './germany';
+import { interestMonth } from './interest';
 import { newSouthMonth } from './newSouth';
 import { morganMonth } from './morgan';
 import { cottonMonth } from './cotton';
@@ -228,6 +229,7 @@ export const MONTH_STAGES: readonly MonthStage[] = [
   { name: 'baronMergers', run: ({ next, news }) => baronMergersMonth(next, news) },
   { name: 'rivals', run: ({ next, rng, news }) => rivalsMonth(next, rng, news, baronBuys(next)) },
   { name: 'germany', run: ({ next, news }) => germanyMonth(next, news), book: 'Mergers and foreclosures' },
+  { name: 'interest', run: ({ next, news }) => interestMonth(next, news), book: 'Calls on shares' },
   { name: 'privateAge', run: ({ next, news }) => privateAgeMonth(next, news), book: 'Light railways and shares abroad' },
   { name: 'mineralRoads', run: ({ next, news }) => mineralRoadsMonth(next, news) },
   { name: 'holdings', run: ({ next, news }) => holdingsMonth(next, news), book: 'Holding company shares' },

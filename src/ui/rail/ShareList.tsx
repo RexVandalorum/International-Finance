@@ -6,7 +6,7 @@ import { TradeSizeBar, useTradeSize } from './TradeSize';
 import { roadDrag } from './Dock';
 import { OrderForm } from './Orders';
 import { SchemeDesk } from './SchemeDesk';
-import { isMania } from '../../sim/rail/era';
+import { isBritain } from '../../sim/rail/era';
 import { CharterModal } from './CharterModal';
 import { Help, Icon, IconButton } from './Icons';
 import { controllerName, publicShares } from '../../sim/rail/control';
@@ -105,7 +105,7 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, on
   const hotkeys = useHotkeys();
   const view = shareViews.view;
   const [expanded, setExpanded] = useState(false);
-  const british = isMania(game.scenarioId);
+  const british = isBritain(game.scenarioId);
   // Selling a whole holding takes a second click, a few seconds apart at most: it can give up a road.
   const [armed, setArmed] = useState<string | null>(null);
   useEffect(() => {

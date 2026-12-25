@@ -5,7 +5,7 @@ import { gatewayGoals } from './trunks';
 import { MOBILIZED, yearbookLine } from './privateAge';
 import { germanNow } from './germany';
 import { controlledBy, PLAYER } from './control';
-import { isMania, inNation, isGermany } from './era';
+import { isBritain, inNation, isGermany } from './era';
 import { BILL_ORDER, BILLS, passed } from './federal';
 import { routeMiles } from './network';
 import { giftOf, giftsOf, isGift, ownedItem, paintingsOf, type ItemId } from './personal';
@@ -85,7 +85,7 @@ export function milestoneNews(state: RailGameState, news: RailNews[]): void {
     const top = standings(state).find((s) => !s.gone);
     if (top?.player) {
       done.push('richest');
-      news.push({ pop: 'richest', kind: 'personal', text: isGermany(state.scenarioId) ? 'A Leipzig yearbook prints a list of the great railroad fortunes, with your name at the head of it. You are the richest railroad man in Germany.' : isMania(state.scenarioId) ? 'The Illustrated London News prints a list of the great railway fortunes, with your name at the head of it. You are the richest railway man in England.' : 'The Tribune\'s list of the great fortunes puts your name at the head of it. You are the richest railroad man in America.' });
+      news.push({ pop: 'richest', kind: 'personal', text: isGermany(state.scenarioId) ? 'A Leipzig yearbook prints a list of the great railroad fortunes, with your name at the head of it. You are the richest railroad man in Germany.' : isBritain(state.scenarioId) ? 'The Illustrated London News prints a list of the great railway fortunes, with your name at the head of it. You are the richest railway man in England.' : 'The Tribune\'s list of the great fortunes puts your name at the head of it. You are the richest railroad man in America.' });
     }
   }
 }

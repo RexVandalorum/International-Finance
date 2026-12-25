@@ -1,5 +1,5 @@
 import { routeMiles } from './network';
-import { isGateway, isMania, isPacific, isSouth, onEra, refill, isGermany, stageOf } from './era';
+import { isGateway, isBritain, isPacific, isSouth, onEra, refill, isGermany, stageOf } from './era';
 import { worldMap } from './worldMaps';
 import { worldFacts } from './worldMaps/build';
 import { SOUTH_FACTS } from './south';
@@ -77,7 +77,7 @@ setLeanSource((n) => STATE_FACTS[n]?.lean);
 /** The Reconstruction South: the old states, with the Confederacy and Texas. */
 const SOUTH: Record<string, StateFacts> = { ...AMERICA, ...SOUTH_FACTS };
 
-onEra((id) => refill(STATE_FACTS, worldMap(id) ? worldFacts(worldMap(id)!) : isMania(id) ? BRITAIN : isGermany(id) ? germanFacts(stageOf()) : isPacific(id) ? WEST : isGateway(id) ? GATEWAY : isSouth(id) ? SOUTH : AMERICA));
+onEra((id) => refill(STATE_FACTS, worldMap(id) ? worldFacts(worldMap(id)!) : isBritain(id) ? BRITAIN : isGermany(id) ? germanFacts(stageOf()) : isPacific(id) ? WEST : isGateway(id) ? GATEWAY : isSouth(id) ? SOUTH : AMERICA));
 
 /** The government of the day, for Parliament and every committee of it. */
 function ministry(year: number): Control {

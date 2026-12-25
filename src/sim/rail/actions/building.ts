@@ -34,6 +34,7 @@ import {
   ,
 } from '../technology';
 import { generalProblem } from '../boom';
+import { worksLeft } from '../idleActs';
 import { canManage, worldOf, routeProblem, railStep, PAR, foundingProblem, getRailScenario, shortName, MONTH_NAMES, subscriptionProceeds, YEARLY_RATE_DRIFT, recordDeal, type RailGameState, type RailAction } from '../railGame';
 
 /** The building actions: the new state, the old one when refused, or null for an action not of this kind. */
@@ -51,7 +52,7 @@ export function buildingStep(state: RailGameState, action: RailAction): RailGame
       if (payMix(spec).stock > 0 && state.companies[action.railroad]!.shares === 0) return state;
       const s0 = survey(network, action.from, action.to, spec, state.year, trackPrice(state, 'line', [action.from, action.to]))!;
       const ends = [action.from, action.to].map((c) => network.cities.get(c)?.state ?? '');
-      const s = { ...s0, cost: Math.round((s0.cost * constructionFactor(state.companies[action.railroad]!) * buildCostTrait(state) * rightOfWayFactor(state, ends) * TARIFF_FACTOR[state.tariff ?? 'war']) / 1000) * 1000 };
+      const s = { ...s0, cost: Math.round((s0.cost * constructionFactor(state.companies[action.railroad]!) * buildCostTrait(state) * rightOfWayFactor(state, ends) * worksLeft(state, action.railroad, action.from, action.to) * TARIFF_FACTOR[state.tariff ?? 'war']) / 1000) * 1000 };
       const next = structuredClone(state);
       const states = chartersNeeded(state, action.railroad, action.from, action.to);
       next.companies[action.railroad]!.treasury -= CHARTER_COST * states.length;

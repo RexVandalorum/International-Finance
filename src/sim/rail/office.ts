@@ -1,7 +1,7 @@
 import { noChamber } from './germanPolitics';
 import { priced } from './prices';
 import type { Rng } from '../rng';
-import { isMania, inNation, isGermany } from './era';
+import { isBritain, inNation, isGermany } from './era';
 import { iousIn } from './favours';
 import { governorYear } from './elections';
 import { influence } from './lobbying';
@@ -88,12 +88,12 @@ export function runProblem(state: RailGameState, kind: OfficeKind, body: string)
   if (state.candidacy) return 'You are already standing for office.';
   if (!LEGISLATURES[body] || body === CONGRESS) return 'Choose a state.';
   if (kind === 'governor') {
-    if (isMania(state.scenarioId)) return 'There are no governors in England.';
+    if (isBritain(state.scenarioId)) return 'There are no governors in England.';
     if (isGermany(state.scenarioId)) return 'Ministers are chosen by the crown.';
     if (homeState(state) !== body) return 'You may stand for governor only in the state you live in.';
   }
   if (isGermany(state.scenarioId) && noChamber(body, state.year)) return body === 'Prussia' ? 'Prussia has no elected chamber yet.' : 'Only the Prussian Chamber is worth a railroad man\'s time.';
-  if (isMania(state.scenarioId) && body !== 'England' && body !== 'Scotland' && body !== 'Wales') return 'Choose a country.';
+  if (isBritain(state.scenarioId) && body !== 'England' && body !== 'Scotland' && body !== 'Wales') return 'Choose a country.';
   if (state.legal?.warrants.some((w) => w.state === body)) return `There is a warrant for your arrest in ${body}.`;
   if (state.cash < runCost(state, kind, body)) return `It takes ${coin(runCost(state, kind, body))} to run.`;
   return null;
@@ -109,7 +109,7 @@ export function run(state: RailGameState, kind: OfficeKind, body: string, news: 
   news.push({ kind: 'politics', text: kind === 'senator'
     ? isGermany(state.scenarioId)
       ? `You stand for the Prussian Chamber at the next by-election. The electors dine at your expense, and they choose in January ${when.year}.`
-      : isMania(state.scenarioId)
+      : isBritain(state.scenarioId)
       ? `You stand for Parliament at the next by-election in ${body}. Your agents treat the electors, and the poll is in January ${when.year}.`
       : `You let it be known you want the ${body} Senate seat. Your friends in the legislature begin counting heads, and it chooses in January ${when.year}.`
     : `You stand for governor of ${body}. The election is in November ${when.year}.` });
@@ -141,7 +141,7 @@ export function officeMonth(state: RailGameState, rng: Rng, news: RailNews[]): v
         news.push({ pop: 'won', kind: 'politics', text: c.kind === 'senator'
           ? isGermany(state.scenarioId)
             ? 'The electors return you to the Prussian Chamber. You take your seat among the deputies, and the ministers answer your letters now.'
-            : isMania(state.scenarioId)
+            : isBritain(state.scenarioId)
             ? `You are returned for ${c.body} at the poll. You take your seat in the House of Commons as a railway member, and the committees listen when you speak.`
             : `The ${c.body} legislature sends you to the Senate. Your word carries in Washington now, and the papers watch your roads closer.`
           : `You are elected governor of ${c.body}. Every railroad bill in ${c.body} comes to your desk.` });

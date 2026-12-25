@@ -1,4 +1,4 @@
-import { unpaidShares } from '../../sim/rail/germany';
+import { unpaidShares } from '../../sim/rail/datedHistory';
 import { earningsView } from './whyView';
 import { toggleCompare, useCompare } from './compare';
 import { Help, Icon } from './Icons';

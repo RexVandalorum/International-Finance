@@ -2,7 +2,7 @@ import { PAIRINGS, pairingsOf } from '../../sim/rail/pairings';
 import { pairingTip, UpbringingChips } from './NewGame';
 import { priced } from '../../sim/rail/prices';
 import { useState, type ReactNode } from 'react';
-import { isMania, inNation, nationOf, isGermany } from '../../sim/rail/era';
+import { isBritain, inNation, nationOf, isGermany } from '../../sim/rail/era';
 import { Help, Icon, type IconName } from './Icons';
 import { collateral, LOAN_STEP, loanLimit, loanProblem, loanRate, loanRoom, personalLoan } from '../../sim/rail/loans';
 import {
@@ -132,7 +132,7 @@ export function PersonalPanel({ network, game, act, requestedTab }: { network: N
       </section>
 
       <section className="panel">
-        <h2 data-tip={homeCity?.state === 'District of Columbia' ? 'Congress sits at your door, though no state legislature counts you as its own.' : isMania(game.scenarioId) ? `The committees on ${homeCity?.state === 'England' ? 'English' : homeCity?.state === 'Wales' ? 'Welsh' : 'Scottish'} bills are a little kinder to a man who lives there.` : isGermany(game.scenarioId) ? `The government of ${homeCity?.state} is a little kinder to a man of property who lives there.` : `The ${homeCity?.state} legislature is a little kinder to a magnate who lives in the state.`}>Home<Help topic="home" /></h2>
+        <h2 data-tip={homeCity?.state === 'District of Columbia' ? 'Congress sits at your door, though no state legislature counts you as its own.' : isBritain(game.scenarioId) ? `The committees on ${homeCity?.state === 'England' ? 'English' : homeCity?.state === 'Wales' ? 'Welsh' : 'Scottish'} bills are a little kinder to a man who lives there.` : isGermany(game.scenarioId) ? `The government of ${homeCity?.state} is a little kinder to a man of property who lives there.` : `The ${homeCity?.state} legislature is a little kinder to a magnate who lives in the state.`}>Home<Help topic="home" /></h2>
         <label className="desk-row">
           <span>Move to</span>
           <select value={p.home} onChange={(e) => act({ type: 'moveHome', city: e.target.value })} disabled={game.cash < priced(game, MOVE_COST)} data-tip={game.cash < priced(game, MOVE_COST) ? `Moving costs ${formatDollars(priced(game, MOVE_COST))}` : `Moving costs ${formatDollars(priced(game, MOVE_COST))}, and the ${inNation(game.scenarioId, 'legislature', 'committee', 'government')} of your home ${inNation(game.scenarioId, 'state', 'country', 'state')} is a little kinder`}>
@@ -343,7 +343,7 @@ function FleeDesk({ game, act }: { game: RailGameState; act: (a: RailAction) => 
       <h2>Flee the Country</h2>
       {trouble > 0 && <p className="small"><strong>{trouble} warrant{trouble === 1 ? '' : 's'} or judgment{trouble === 1 ? '' : 's'}</strong> stand against you.</p>}
       {!sure
-        ? <button className="secondary" data-tip={isGermany(game.scenarioId) ? 'Take the night train to Bremen and a berth to New York, as half the debtors of Germany have done before you.' : isMania(game.scenarioId) ? 'Take the night mail to Dover and the packet for Boulogne, where English debtors live cheaply and no writ can follow.' : 'Take the night steamer for Havana and a ship for Spain, as Boss Tweed did.'} onClick={() => setSure(true)}>Flee the country…</button>
+        ? <button className="secondary" data-tip={isGermany(game.scenarioId) ? 'Take the night train to Bremen and a berth to New York, as half the debtors of Germany have done before you.' : isBritain(game.scenarioId) ? 'Take the night mail to Dover and the packet for Boulogne, where English debtors live cheaply and no writ can follow.' : 'Take the night steamer for Havana and a ship for Spain, as Boss Tweed did.'} onClick={() => setSure(true)}>Flee the country…</button>
         : (
           <div className="flee-confirm">
             <p className="small"><strong>This ends the game.</strong> No court can jail you, and your career is summed up with the fortune you take with you. You would leave behind your houses and possessions{left > 0 ? `, worth about ${formatDollars(left)}` : ''}, and passage and a hurried sale would cost about {formatDollars(cost)}.</p>

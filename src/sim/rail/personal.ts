@@ -5,7 +5,7 @@ import { householdBackground } from './backgrounds';
 import { GERMAN_ITEMS, GERMAN_MATCHES, GERMAN_NAMES } from './germanLife';
 import { coin } from './money';
 import { priced } from './prices';
-import { isMania, onEra, refill, inNation } from './era';
+import { isBritain, onEra, refill, inNation } from './era';
 import { CHARITIES, TRIPS, inYear, LEGACY_VARIANT, PAINTINGS, PRICE_SCALE, VARIANTS, type Painting, type Variant, type VariantKind } from './spendingCatalog';
 export { CHARITIES, TRIPS, PAINTINGS, type Charity, type Trip, type Painting, type Variant, type VariantKind } from './spendingCatalog';
 
@@ -537,7 +537,7 @@ export function householdLines(state: RailGameState): { label: string; monthly: 
   if (!p) return [];
   const k = householdBackground(state);
   const lines = livingIn(p).map((id) => ownedItem(p, id)).filter((it) => it.upkeep > 0).map((it) => ({ label: it.label, monthly: priced(state, it.upkeep) * k }));
-  if (showmanCost(state) > 0) lines.push({ label: isMania(state.scenarioId) ? 'Champagne, the opera and the theater' : 'Champagne, the opera and the theater', monthly: priced(state, showmanCost(state)) * k });
+  if (showmanCost(state) > 0) lines.push({ label: isBritain(state.scenarioId) ? 'Champagne, the opera and the theater' : 'Champagne, the opera and the theater', monthly: priced(state, showmanCost(state)) * k });
   if (retainerCost(state) > 0) lines.push({ label: 'Your lawyers\' retainer', monthly: priced(state, retainerCost(state)) * k });
   return lines;
 }

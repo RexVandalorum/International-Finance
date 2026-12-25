@@ -1,3 +1,4 @@
+import { hasAct } from './idleActs';
 import { GERMAN_OFFICIALS, GERMAN_TITLES } from './germanPolitics';
 import { priced } from './prices';
 import { charterTrait } from './traits';
@@ -6,7 +7,7 @@ import type { Project } from './building';
 import { PLAYER } from './control';
 import { charterOddsPenalty } from './darkArts';
 import { effectiveMood, LEGISLATURES } from './politics';
-import { isGateway, isMania, isPacific, isSouth, onEra, refill, inNation, isGermany, isWorldMap } from './era';
+import { isGateway, isBritain, isPacific, isSouth, onEra, refill, inNation, isGermany, isWorldMap } from './era';
 import { worldMap } from './worldMaps';
 import { officialName } from './worldMaps/officials';
 import { hash } from './executives';
@@ -118,7 +119,7 @@ function worldOfficials(id: string): Official[] {
 }
 
 onEra((id) => {
-  refill(OFFICIALS, worldMap(id) ? worldOfficials(id) : isMania(id) ? BRITISH_OFFICIALS : isGermany(id) ? COURTLY_OFFICIALS : isPacific(id) ? WESTERN_OFFICIALS : isGateway(id) ? GATEWAY_OFFICIALS : isSouth(id) ? SOUTH_OFFICERS : AMERICAN_OFFICIALS);
+  refill(OFFICIALS, worldMap(id) ? worldOfficials(id) : isBritain(id) ? BRITISH_OFFICIALS : isGermany(id) ? COURTLY_OFFICIALS : isPacific(id) ? WESTERN_OFFICIALS : isGateway(id) ? GATEWAY_OFFICIALS : isSouth(id) ? SOUTH_OFFICERS : AMERICAN_OFFICIALS);
   refill(OFFICE_TITLE, isWorldMap(id) ? WORLD_TITLES : inNation(id, AMERICAN_TITLES, BRITISH_TITLES, GERMAN_TITLES));
 });
 
@@ -161,7 +162,7 @@ export function chartersNeeded(state: RailGameState, railroad: string, from: str
   const have = charteredStates(state, railroad);
   const want = [...new Set([from, to].map((c) => network.cities.get(c)?.state ?? ''))].filter((s) => s && s !== FEDERAL_DISTRICT);
   // In Britain every line wants an Act of its own, wherever the company already runs.
-  if (isMania(state.scenarioId)) return want;
+  if (isBritain(state.scenarioId)) return hasAct(state, railroad, from, to) ? [] : want;
   return want.filter((s) => !have.has(s));
 }
 

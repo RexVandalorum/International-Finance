@@ -1,4 +1,4 @@
-import { isMania } from '../../sim/rail/era';
+import { isBritain } from '../../sim/rail/era';
 import { loanRate } from '../../sim/rail/loans';
 import type { Network } from '../../sim/rail/network';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
@@ -14,7 +14,7 @@ import { SaleLists } from './SaleLists';
 export function BankerNotice({ network, game, act }: { network: Network; game: RailGameState; act: (a: RailAction) => void }) {
   const short = Math.max(0, -game.cash);
   const loan = overdraftLoan(game);
-  const name = isMania(game.scenarioId) ? 'Coutts and Company' : 'Your banker';
+  const name = isBritain(game.scenarioId) ? 'Coutts and Company' : 'Your banker';
   return (
     <div className="modal-back" role="presentation">
       <div className="modal banker-notice" role="alertdialog" aria-modal="true" aria-labelledby="banker-title">

@@ -2,7 +2,7 @@ import { hash } from './executives';
 import { sellAssets } from './legal';
 import type { RailGameState, RailNews } from './railGame';
 import { coin } from './money';
-import { eraOf, inNation, isGermany, isMania, isSouth, nationOf, onEra, refill } from './era';
+import { eraOf, inNation, isGermany, isBritain, isSouth, nationOf, onEra, refill } from './era';
 import { landIndex, lotRoom } from './townLots';
 import { worldOf } from './railGame';
 import { fortuneScale, roundFortune } from './fortune';
@@ -483,11 +483,11 @@ export function backgroundMonth(state: RailGameState, news: RailNews[]): void {
       state.cash += trustIncome(state);
       if (flags.cutOff) {
         flags.cutOff = false;
-        news.push({ kind: 'personal', text: isMania(state.scenarioId) ? 'The family solicitor writes that your mother is satisfied the talk has died down. The settlement pays again.' : 'The family lawyer writes that your mother is satisfied the talk has died down. The trust pays again.' });
+        news.push({ kind: 'personal', text: isBritain(state.scenarioId) ? 'The family solicitor writes that your mother is satisfied the talk has died down. The settlement pays again.' : 'The family lawyer writes that your mother is satisfied the talk has died down. The trust pays again.' });
       }
     } else if (!flags.cutOff) {
       flags.cutOff = true;
-      news.push({ pop: 'exposed', kind: 'personal', text: `Your mother has read the papers. The family ${isMania(state.scenarioId) ? 'solicitor' : 'lawyer'} calls to say the trustees will pay you nothing more until your name is out of them.` });
+      news.push({ pop: 'exposed', kind: 'personal', text: `Your mother has read the papers. The family ${isBritain(state.scenarioId) ? 'solicitor' : 'lawyer'} calls to say the trustees will pay you nothing more until your name is out of them.` });
     }
     if (state.notoriety >= 60 && !flags.disowned && state.personal) {
       flags.disowned = true;
@@ -522,7 +522,7 @@ export function backgroundMonth(state: RailGameState, news: RailNews[]): void {
     }
     if (state.notoriety >= SCANDAL + bear && !flags.uneasy) {
       flags.uneasy = true;
-      news.push({ kind: 'personal', text: bg.id === 'berlinBanker' ? 'The senior partner comes up from Frankfurt, dines with you, and over the port reads you what the Vossische Zeitung has printed. The partners are uneasy at what they hear, and trust they will hear no more.' : isMania(state.scenarioId) ? 'The London partner of the Paris house asks you to dine, and over the port reads you a letter from Paris. The house is uneasy at what it hears, and trusts it will hear no more.' : 'The New York partner of the London house asks you to dine, and over the port reads you a cable. The house is uneasy at what it hears, and trusts it will hear no more.' });
+      news.push({ kind: 'personal', text: bg.id === 'berlinBanker' ? 'The senior partner comes up from Frankfurt, dines with you, and over the port reads you what the Vossische Zeitung has printed. The partners are uneasy at what they hear, and trust they will hear no more.' : isBritain(state.scenarioId) ? 'The London partner of the Paris house asks you to dine, and over the port reads you a letter from Paris. The house is uneasy at what it hears, and trusts it will hear no more.' : 'The New York partner of the London house asks you to dine, and over the port reads you a cable. The house is uneasy at what it hears, and trusts it will hear no more.' });
     } else if (state.notoriety < SCANDAL + bear - 10) flags.uneasy = false;
   }
   if (state.month % 3 !== 0) return;

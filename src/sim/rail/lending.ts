@@ -1,7 +1,7 @@
 import { creditReport } from './credit';
 import { priced } from './prices';
 import { PLAYER } from './control';
-import { isMania, inNation, isGermany } from './era';
+import { isBritain, inNation, isGermany } from './era';
 import { defaulted, fundamentals, instrument, instrumentsOf, listed } from './exchange';
 import { coin } from './money';
 import { claimName, fileClaim } from './claims';
@@ -103,7 +103,7 @@ export function borrowers(state: RailGameState): Borrower[] {
     const room = round(Math.max(floating * 1.1, (c.shares * PAR) / (c.split ?? 1) * 0.08) - owedBy(state, 'road', rr.id));
     return [{ kind: 'road' as const, id: rr.id, name: rr.name, ceiling, room, risk: strain > 0.5 ? 'In difficulties, and a receiver may take it' : floating > 0 ? 'Carries floating debt' : 'Sound' }];
   });
-  const governments: Borrower[] = Object.keys(LEGISLATURES).filter((n) => state.legislatures?.[n] && (n === CONGRESS || !isMania(state.scenarioId))).map((n) => {
+  const governments: Borrower[] = Object.keys(LEGISLATURES).filter((n) => state.legislatures?.[n] && (n === CONGRESS || !isBritain(state.scenarioId))).map((n) => {
     const federal = n === CONGRESS;
     const ceiling = (federal ? 0.05 : 0.06) + (crunch ? 0.005 : 0);
     const room = round((federal ? 2_000_000 : priced(state, LEGISLATURES[n]!.price * 6)) - owedBy(state, 'government', n));

@@ -1,6 +1,6 @@
 import { agentRosterPortrait } from './npcPortraits';
 import { priced } from './prices';
-import { isGermany, isMania, onEra } from './era';
+import { isGermany, isBritain, onEra } from './era';
 import { coin } from './money';
 import type { RailGameState, RailNews } from './railGame';
 import { hasTrait, TRAITS, type TraitId } from './traits';
@@ -168,8 +168,8 @@ onEra((id) => {
   for (const [k, a] of Object.entries(ALL_AGENTS)) Object.assign(a, told[k]);
 });
 
-export const agentName = (state: Pick<RailGameState, 'scenarioId'>, a: AgentSpec) => (isMania(state.scenarioId) ? a.mania : a.label);
-export const agentSalary = (state: Pick<RailGameState, 'scenarioId' | 'priceDrift'>, a: AgentSpec) => priced(state, isMania(state.scenarioId) ? a.maniaSalary : isGermany(state.scenarioId) ? Math.round(a.salary / 2) : a.salary);
+export const agentName = (state: Pick<RailGameState, 'scenarioId'>, a: AgentSpec) => (isBritain(state.scenarioId) ? a.mania : a.label);
+export const agentSalary = (state: Pick<RailGameState, 'scenarioId' | 'priceDrift'>, a: AgentSpec) => priced(state, isBritain(state.scenarioId) ? a.maniaSalary : isGermany(state.scenarioId) ? Math.round(a.salary / 2) : a.salary);
 
 /** Why this man cannot be hired, or null. */
 export function agentProblem(state: RailGameState, kind: AgentKind, id: string): string | null {

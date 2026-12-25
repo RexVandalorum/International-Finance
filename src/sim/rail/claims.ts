@@ -1,6 +1,6 @@
 import { priced } from './prices';
 import { attorneyOf, detectiveSuits } from './agents';
-import { isMania, inNation, isGermany } from './era';
+import { isBritain, inNation, isGermany } from './era';
 import { counselFactor } from './executives';
 import { instrument } from './exchange';
 import { coin } from './money';
@@ -58,7 +58,7 @@ export function openClaims(state: Pick<RailGameState, 'claims'>): Claim[] {
 
 /** What bringing suit costs: a twentieth of the claim, at least a little. */
 export function suitFee(state: RailGameState, c: Claim): number {
-  const least = isMania(state.scenarioId) ? 400 : 2_000;
+  const least = isBritain(state.scenarioId) ? 400 : 2_000;
   return Math.round(Math.max(priced(state, least), c.amount * 0.05) * (attorneyOf(state) ? 1 : 1.5));
 }
 

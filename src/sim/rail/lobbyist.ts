@@ -8,7 +8,7 @@ import { offence } from './legal';
 import { bringOff, GAIN_ORDER, GAINS, gainApplies, hasGain, NEIGHBORS, playerStates, type GainKind } from './lobbying';
 import { AID_ACT_MONTHS, aidActPays, aidActPerMile, CONGRESS, effectiveMood, LEGISLATURES } from './politics';
 import { charterSupport } from './charters';
-import { isMania, isPacific, isSouth, onEra, refill, inNation, isGermany } from './era';
+import { isBritain, isPacific, isSouth, onEra, refill, inNation, isGermany } from './era';
 import { southLobbyists } from './south';
 import { westLobbyists } from './west';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
@@ -152,7 +152,7 @@ const BRITISH_PRESETS: typeof PRESETS = {
 };
 
 onEra((id) => {
-  refill(LOBBYISTS, (isMania(id) ? BRITISH_LOBBYISTS : isGermany(id) ? GERMAN_LOBBYISTS : isPacific(id) ? westLobbyists(AMERICAN_LOBBYISTS) : isSouth(id) ? southLobbyists(AMERICAN_LOBBYISTS) : AMERICAN_LOBBYISTS) as Record<LobbyistId, Lobbyist>);
+  refill(LOBBYISTS, (isBritain(id) ? BRITISH_LOBBYISTS : isGermany(id) ? GERMAN_LOBBYISTS : isPacific(id) ? westLobbyists(AMERICAN_LOBBYISTS) : isSouth(id) ? southLobbyists(AMERICAN_LOBBYISTS) : AMERICAN_LOBBYISTS) as Record<LobbyistId, Lobbyist>);
   refill(LOBBYIST_ORDER, inNation(id, AMERICAN_ORDER, BRITISH_ORDER, Object.keys(GERMAN_LOBBYISTS) as LobbyistId[]));
   refill(PRESETS, inNation(id, AMERICAN_PRESETS, BRITISH_PRESETS, GERMAN_PRESETS));
 });

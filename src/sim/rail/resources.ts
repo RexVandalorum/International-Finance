@@ -1,6 +1,6 @@
 import type { Rng } from '../rng';
 import { hash } from './executives';
-import { isGermany, isMania, isWorldMap } from './era';
+import { isGermany, isBritain, isWorldMap } from './era';
 import { railroadsAt } from './network';
 import { coin } from './money';
 import { tradeToCome } from './newSouth';
@@ -61,7 +61,7 @@ const TIMBER_US = new Set(['Michigan', 'Wisconsin', 'Minnesota', 'Maine', 'New H
 /** What a town might stand over, most likely first, by where it is. */
 function likely(c: City, scenarioId: string): Deposit[] {
   const out: Deposit[] = [];
-  if (isMania(scenarioId)) {
+  if (isBritain(scenarioId)) {
     // Britain: the coal measures and the ironstone of the hill country, the Cheshire brine.
     const north = c.lat > 52.3;
     if (c.state === 'Wales' || c.state === 'Scotland' || (north && c.hilly)) out.push('coal');

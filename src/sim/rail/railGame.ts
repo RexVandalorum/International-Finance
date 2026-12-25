@@ -57,7 +57,7 @@ import {
 import {
   bondOffer, buildPace, CONTRACTOR_STOCK_PRICE, COST_PER_MILE, HILL_FACTOR, contractorById, DEFAULT_SPEC, GENERAL, QUALITY, stopLevel, CONTRACTOR_CREDIT, FLOATING_RATE,
   MIN_FOUNDING_CAPITAL, MIN_OWNERSHIP, RECEIVERSHIP_LIMIT, RECEIVERSHIP_MONTHS, REORGANISATION_RATE,
-  surveyProblem, STEEL_YEAR, upgradeCost, payMix, termsProblem, type BondOffer, type BuildSpec, type ContractTerms, type PayMix, type Project, type Upgrade,
+  surveyProblem, steelYear, upgradeCost, payMix, termsProblem, type BondOffer, type BuildSpec, type ContractTerms, type PayMix, type Project, type Upgrade,
 } from './building';
 import { buildNetwork, doubleTrackMiles, routeMiles, type Network } from './network';
 import { type Pool, type Raid } from './rivals';
@@ -83,7 +83,12 @@ import type { CartelAnswer } from './syndicate';
 import type { AbroadId, ConcessionAnswer } from './abroad';
 import { warService, type WarOrder } from './germanWars';
 import { generalRefuses, noteGeneral, type InquiryAnswer } from './boom';
-import { fundsTrack, seedGermany, type GermanyState } from './germany';
+import { fundsTrack } from './datedHistory';
+import { seedGermany, type GermanyState } from './germany';
+import { seedInterest, type InterestState } from './interest';
+import type { CallAnswer } from './shareCalls';
+import type { ActMove } from './idleActs';
+import type { CommitteeAnswer } from './committees';
 import { holdingStockWorth, type HoldingCo } from './holding';
 import { aidFor, newLegislatures, TARIFF_FACTOR, type Legislature, type Tariff } from './politics';
 import {
@@ -104,6 +109,7 @@ import { gateway1847 } from './scenarios/gateway1847';
 import { ruinService, seedRuin } from './reconstruction';
 import { south1865 } from './scenarios/south1865';
 import { germany1844 } from './scenarios/germany1844';
+import { railwayInterest1848 } from './scenarios/railwayInterest1848';
 import { townsAt } from './scenarios/germanBorders';
 import { type AidTally, type Pledge } from './pledges';
 import { openingPriceLevel, type IndianaState } from './indiana';
@@ -153,7 +159,7 @@ import { publicFinds, type Find } from './resources';
 import { rivalShipments, type RivalWorks } from './capitalists';
 import { lotsWorth, type LotHolding } from './townLots';
 import { promotedCities, type PromotedTown } from './promotion';
-import { eraOf, isFever, isGateway, isMania, isSouth, marketOf, setEra, nationOf, inNation, isGermany } from './era';
+import { eraOf, isFever, isGateway, isBritain, isMania, isSouth, marketOf, setEra, nationOf, inNation, isGermany } from './era';
 import { type CorpKind, type CorpPost } from './corpOfficers';
 import type { FirmKind, ShareDeal } from './companyShares';
 import type { IndustryCo } from './worksCompany';
@@ -218,7 +224,7 @@ export function rateDrift(state: Pick<RailGameState, 'priceDrift'>, years: numbe
   return state.priceDrift !== undefined ? state.priceDrift * Math.pow(RATE_SQUEEZE, y) : Math.pow(YEARLY_RATE_DRIFT, y);
 }
 
-const SCENARIOS: Record<string, RailScenario> = { [trunkLines1865.id]: trunkLines1865, [railwayMania1844.id]: railwayMania1844, [nyCentral1853.id]: nyCentral1853, [pacificRace1864.id]: pacificRace1864, [indiana1840.id]: indiana1840, [gateway1847.id]: gateway1847, [south1865.id]: south1865, [germany1844.id]: germany1844, ...Object.fromEntries(WORLD_SCENARIOS.map((s) => [s.id, s])) };
+const SCENARIOS: Record<string, RailScenario> = { [trunkLines1865.id]: trunkLines1865, [railwayMania1844.id]: railwayMania1844, [railwayInterest1848.id]: railwayInterest1848, [nyCentral1853.id]: nyCentral1853, [pacificRace1864.id]: pacificRace1864, [indiana1840.id]: indiana1840, [gateway1847.id]: gateway1847, [south1865.id]: south1865, [germany1844.id]: germany1844, ...Object.fromEntries(WORLD_SCENARIOS.map((s) => [s.id, s])) };
 
 export function getRailScenario(id: string): RailScenario {
   const s = SCENARIOS[id];
@@ -912,6 +918,7 @@ export type PopId =
   | 'won' | 'lost' | 'cornered' | 'opened' | 'receiver' | 'wreck' | 'strike'
   | 'defected'
   | 'gaugeDay' | 'morgan'
+  | 'call'
   | 'margin' | 'panic'
   | 'fortune' | 'richest';
 
@@ -999,6 +1006,8 @@ export interface RailGameState {
   merged?: Record<string, string>;
   /** Germany's subscriptions and the lines of its calendar already open (germany.ts). */
   germany?: GermanyState;
+  /** Britain's calls, Acts and committees, and the lines of its calendar already open (interest.ts). */
+  interest?: InterestState;
   /** Roads the courts wound up after a receivership that could not save them: their track is gone from the map. */
   wound?: string[];
   /** Roads that have changed gauge. */
@@ -1436,6 +1445,9 @@ export type RailAction =
   | { type: 'buyLocalWorks'; city: string; kind: WorksKind; co?: number }
   | { type: 'askCrown'; railroad: string; ask: CrownAsk }
   | { type: 'lasker'; answer: InquiryAnswer }
+  | { type: 'answerCall'; railroad: string; answer: CallAnswer }
+  | { type: 'idleAct'; railroad: string; key: string; move: ActMove }
+  | { type: 'committee'; railroad: string; answer: CommitteeAnswer | 'ask' }
   | { type: 'answerSale'; railroad: string; answer: SaleAnswer }
   | { type: 'cartel'; id: number; answer: CartelAnswer }
   | { type: 'houseBank'; railroad: string; bank: HouseId | null }
@@ -1961,7 +1973,7 @@ export function roadDelays(state: RailGameState): Record<string, number> {
 
 /** The best rails to be had this year. */
 export function bestRails(state: RailGameState): number {
-  return railFrontier(state.year, isMania(state.scenarioId) ? null : STEEL_YEAR);
+  return railFrontier(state.year, isMania(state.scenarioId) ? null : steelYear());
 }
 
 /** What each budget does to a road's plant this month, and what it costs. Board roads replace as things wear out, or make do when the till is empty. */
@@ -2312,7 +2324,7 @@ export function moveConditions(state: RailGameState, rng: Rng, news: RailNews[])
   if (state.creditCrunch > 0) state.creditCrunch -= 1;
   if (state.worthHistory.length > 0) {
     if (before >= 0.95 && state.economy < 0.95) news.push({ kind: 'market', text: inNation(state.scenarioId, 'Trade is slackening. Freight offerings are down along the trunk lines.', 'Trade is slackening. There is less in the goods sheds on every line.', 'Trade is slackening. Wagons stand idle in every freight yard.') });
-    if (before <= 1.05 && state.economy > 1.05) news.push({ kind: 'market', text: isGermany(state.scenarioId) ? 'Business is brisk. The freight sheds are full and the roads short of wagons.' : isMania(state.scenarioId) ? 'Business is brisk. The goods sheds are full and the lines short of wagons.' : 'Business is brisk. The freight houses are full and the roads short of cars.' });
+    if (before <= 1.05 && state.economy > 1.05) news.push({ kind: 'market', text: isGermany(state.scenarioId) ? 'Business is brisk. The freight sheds are full and the roads short of wagons.' : isBritain(state.scenarioId) ? 'Business is brisk. The goods sheds are full and the lines short of wagons.' : 'Business is brisk. The freight houses are full and the roads short of cars.' });
   }
 }
 
@@ -2349,7 +2361,7 @@ export function upgradeProblem(state: RailGameState, railroad: string, from: str
   if (!seg) return 'No such stretch of track.';
   if (kind === 'double' && seg.double) return 'Already double track.';
   if (kind === 'steel' && seg.rail === 'steel') return 'Already laid with steel.';
-  if (kind === 'steel' && state.year < STEEL_YEAR) return `No mill here rolls steel rails until ${STEEL_YEAR}.`;
+  if (kind === 'steel' && state.year < steelYear()) return `No mill here rolls steel rails until ${steelYear()}.`;
   if (state.projects.some((p) => p.railroad === railroad && p.upgrade === kind && ((p.from === from && p.to === to) || (p.from === to && p.to === from)))) return 'The work is already under way.';
   return null;
 }
@@ -2808,7 +2820,7 @@ export function buildLines(state: RailGameState, rng: Rng, news: RailNews[]): vo
         if (outcome === 'granted' || outcome === 'conditions') {
           grantCharters(state, p);
           p.stage = 'building';
-          const uk = isMania(state.scenarioId);
+          const uk = isBritain(state.scenarioId);
         news.push({ ...(mine ? { pop: 'charter' as const } : {}), kind: 'building', text: isGermany(state.scenarioId)
           ? (outcome === 'granted'
             ? `The ${rr.name} has its concession from ${sovereigns(p.states)} for its line from ${name(p.from)} to ${name(p.to)}.${p.held ? ' The contracts are not yet let, and work waits on your word.' : ' The surveyors and the gangs go out.'}`
@@ -2822,10 +2834,10 @@ export function buildLines(state: RailGameState, rng: Rng, news: RailNews[]): vo
             : `${where} passes the ${rr.short} charter from ${name(p.from)} to ${name(p.to)}, but with conditions, a depot in every county seat and a tax on gross earnings. The line will cost ${coin(p.cost)}.` });
           keep.push(p);
         } else if (outcome === 'delayed') {
-          news.push({ kind: 'politics', text: `${isGermany(state.scenarioId) ? `The ministry sends the ${rr.short} concession back for another opinion.` : `The committee holds the ${rr.short} ${isMania(state.scenarioId) ? 'bill' : 'charter'} over for hearings.`} ${mine ? 'There are two more months to work the officials.' : 'It will be decided in two months.'}` });
+          news.push({ kind: 'politics', text: `${isGermany(state.scenarioId) ? `The ministry sends the ${rr.short} concession back for another opinion.` : `The committee holds the ${rr.short} ${isBritain(state.scenarioId) ? 'bill' : 'charter'} over for hearings.`} ${mine ? 'There are two more months to work the officials.' : 'It will be decided in two months.'}` });
           keep.push(p);
         } else {
-          news.push({ ...(mine ? { pop: 'charterLost' as const } : {}), kind: 'building', text: isGermany(state.scenarioId) ? `${p.states?.some((st) => jealous(state, st)) ? `${sovereigns(p.states).replace(/^the/, 'The')} will have no private railroad beside the state's own, and refuses` : `${sovereigns(p.states).replace(/^the/, 'The')} refuses`} the ${rr.short} its concession from ${name(p.from)} to ${name(p.to)}.` : isMania(state.scenarioId) ? `The committee throws out the ${rr.short} bill for a line from ${name(p.from)} to ${name(p.to)}. The rival interests had the votes.` : `${where} turns down the ${rr.short} charter from ${name(p.from)} to ${name(p.to)}. The rival interests had the votes.` });
+          news.push({ ...(mine ? { pop: 'charterLost' as const } : {}), kind: 'building', text: isGermany(state.scenarioId) ? `${p.states?.some((st) => jealous(state, st)) ? `${sovereigns(p.states).replace(/^the/, 'The')} will have no private railroad beside the state's own, and refuses` : `${sovereigns(p.states).replace(/^the/, 'The')} refuses`} the ${rr.short} its concession from ${name(p.from)} to ${name(p.to)}.` : isBritain(state.scenarioId) ? `The committee throws out the ${rr.short} bill for a line from ${name(p.from)} to ${name(p.to)}. The rival interests had the votes.` : `${where} turns down the ${rr.short} charter from ${name(p.from)} to ${name(p.to)}. The rival interests had the votes.` });
         }
       }
       continue;
@@ -2972,7 +2984,7 @@ export function seasonNews(month: number, state?: WinterGame): RailNews[] {
     return [];
   }
   // British canals and coasters run all year: only the harvest marks the seasons.
-  if (isMania(eraOf()) && month !== 9) return [];
+  if (isBritain(eraOf()) && month !== 9) return [];
   // The South's rivers do not freeze, and its harvest is the cotton (cotton.ts).
   if (isSouth(eraOf())) return [];
   // Where the winters vary, the ice comes and goes on its own dates.
@@ -3218,6 +3230,7 @@ export function newRailGame(scenarioId: string, seed: number, opts?: NewGameOpti
   }
   capitaliseAtStart(state);
   seedGermany(state);
+  seedInterest(state);
   state.year = scenario.startYear;
   // A scenario may open in spring: the South's begins as the armies go home in May 1865.
   state.month = base.startMonth ?? 1;

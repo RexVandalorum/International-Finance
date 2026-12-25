@@ -13,12 +13,12 @@ import { between } from './gatewayTowns';
 // revivals bring their track over the edge.
 
 type Extra = Partial<Pick<City, 'ships' | 'draws' | 'west' | 'hilly'>>;
-type Row = [id: string, name: string, state: string, lat: number, lon: number, census: [number, number, number, number], note: string, extra?: Extra];
+type Row = [id: string, name: string, state: string, lat: number, lon: number, census: number[], note: string, extra?: Extra];
 
 interface EdgeSet {
   /** The year the scenario's populations stand at, and the census years of its table. */
   year: number;
-  years: [number, number, number, number];
+  years: number[];
   /** What the scenario scales its towns' shipments by. */
   traffic?: number;
   rows: Row[];
@@ -69,6 +69,25 @@ const SETS: Record<string, EdgeSet> = {
       { edge: 'edge-dublin', gate: 'holyhead', miles: 70, by: 'the Holyhead mail packets' },
       { edge: 'edge-paris', gate: 'dover', miles: 210, by: 'the Calais packets and the French roads' },
       { edge: 'edge-aberdeen', gate: 'dundee', miles: 70, by: 'the Aberdeen steamers' },
+    ],
+  },
+  'railway-interest-1848': {
+    year: 1848, years: [1841, 1851, 1861, 1871, 1881, 1891, 1901, 1911], traffic: 0.3,
+    rows: [
+      ['edge-dublin', 'Dublin', 'Ireland', 53.35, -6.24, [233, 258, 254, 246, 250, 245, 291, 305], 'Dublin, by the Liverpool steamers or the Holyhead mail packets to Kingstown. The famine is not over. Those who can find the fare are crossing by the thousand, on the decks of the cattle boats.', { ships: { livestock: 400, grain: 160, merchandise: 120, passengers: 600 }, draws: { merchandise: 1.5, coal: 1.2 } }],
+      ['edge-belfast', 'Belfast', 'Ireland', 54.6, -5.95, [75, 100, 122, 174, 208, 256, 349, 387], 'Belfast, with its linen mills and its new channel to the sea. The Fleetwood and Glasgow steamers come up to the quays.', { ships: { merchandise: 160, livestock: 120, passengers: 200 }, draws: { merchandise: 1, coal: 1.5 } }],
+      ['edge-paris', 'Paris', 'France', 50.1, 1.95, [935, 1053, 1696, 1852, 2269, 2448, 2714, 2888], 'Paris, by the Channel packets. The Northern of France has just opened to Calais by way of Lille, and there is about to be a revolution.', { ships: { merchandise: 220, passengers: 450 }, draws: { coal: 0.6, merchandise: 1 } }],
+    ],
+    lines: [
+      { edge: 'edge-dublin', gate: 'liverpool', miles: 138, by: 'the Dublin steamers' },
+      { edge: 'edge-dublin', gate: 'holyhead', miles: 70, by: 'the Holyhead mail packets' },
+      { edge: 'edge-belfast', gate: 'fleetwood', miles: 128, by: 'the Belfast steamers' },
+      { edge: 'edge-belfast', gate: 'greenock', miles: 110, by: 'the Clyde steamers' },
+      { edge: 'edge-belfast', gate: 'barrow', miles: 135, by: 'the Barrow steamers', opens: [1867, 9], news: 'The new docks at Barrow are opened by the Duke of Devonshire, and the Belfast steamers are to run from them.' },
+      { edge: 'edge-belfast', gate: 'stranraer', miles: 62, by: 'the short sea steamers to Larne', opens: [1872, 7], news: 'The steamer Princess Louise begins to run between Stranraer and Larne, the shortest sea passage there is to Ireland.' },
+      { edge: 'edge-dublin', gate: 'fishguard', miles: 155, by: 'the Rosslare steamers and the Irish roads', opens: [1906, 8], news: 'The new harbor at Fishguard is open. Three turbine steamers leave for Rosslare, and the Great Western sells tickets from Paddington to Killarney.' },
+      { edge: 'edge-paris', gate: 'dover', miles: 210, by: 'the Calais packets and the French roads' },
+      { edge: 'edge-paris', gate: 'newhaven', miles: 190, by: 'the Dieppe steamers', opens: [1849, 6], news: 'The French have finished their railway from Dieppe to Rouen, and there is a cheap way to Paris by Newhaven, for those who are not in a hurry and are never seasick.' },
     ],
   },
   'pacific-race-1864': {

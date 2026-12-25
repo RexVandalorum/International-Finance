@@ -4,7 +4,7 @@ import { bossRaceLift } from './bossData';
 import type { Rng } from '../rng';
 import { OFFICIALS, type Temper } from './charters';
 import { CONGRESS, LEGISLATURES } from './politics';
-import { isMania, isGermany, isWorldMap } from './era';
+import { isBritain, isGermany, isWorldMap } from './era';
 import { officialName } from './worldMaps/officials';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 import { playerStates } from './lobbying';
@@ -82,7 +82,7 @@ export function nextElection(state: RailGameState): { year: number; governor: bo
     const next = PRUSSIAN_ELECTIONS.find((e) => e.year * 12 + e.month >= state.year * 12 + state.month);
     return { year: next?.year ?? state.year + 3, governor: false, president: false };
   }
-  if (isMania(state.scenarioId)) {
+  if (isBritain(state.scenarioId)) {
     const next = GENERAL_ELECTIONS.find(([y, m]) => y * 12 + m >= state.year * 12 + state.month);
     return { year: next?.[0] ?? state.year + 5, governor: false, president: false };
   }
@@ -241,7 +241,7 @@ export function electionsMonth(state: RailGameState, rng: Rng, news: RailNews[])
     }
     return;
   }
-  const britain = isMania(state.scenarioId);
+  const britain = isBritain(state.scenarioId);
   if (!britain && state.legislatures && state.month === RACE_MONTH && legislatureYear(state.year)) drawRaces(state, rng);
   if (!state.legislatures || (britain ? !generalElectionNow(state) : state.month !== ELECTION_MONTH || !legislatureYear(state.year))) return;
   const backedAny = Object.keys(state.campaigns ?? {}).length > 0;

@@ -9,7 +9,7 @@ import { hired, reachIn } from './lobbyist';
 import { callIn, iousIn } from './favours';
 import { governorOf, theHouse } from './stateBills';
 import { senateFactor } from './office';
-import { isGateway, isMania, isPacific, isSouth, onEra, refill, inNation, nationOf, isGermany, isWorldMap } from './era';
+import { isGateway, isBritain, isPacific, isSouth, onEra, refill, inNation, nationOf, isGermany, isWorldMap } from './era';
 import { worldMap } from './worldMaps';
 import { newCountry } from './worldMaps/build';
 import { SOUTH_LAND_GRANT_STATES } from './south';
@@ -286,7 +286,7 @@ const WORLD_MOVES: typeof MOVES = {
 };
 
 onEra((id) => {
-  refill(BILLS, worldMap(id) ? worldBills(newCountry(worldMap(id)!)) : isMania(id) ? BRITISH_BILLS : isGermany(id) ? GERMAN_BILLS : isPacific(id) ? WESTERN_BILLS : isSouth(id) ? SOUTHERN_BILLS : AMERICAN_BILLS);
+  refill(BILLS, worldMap(id) ? worldBills(newCountry(worldMap(id)!)) : isBritain(id) ? BRITISH_BILLS : isGermany(id) ? GERMAN_BILLS : isPacific(id) ? WESTERN_BILLS : isSouth(id) ? SOUTHERN_BILLS : AMERICAN_BILLS);
   refill(WESTERN_STATES, worldMap(id) ? newCountry(worldMap(id)!) : isPacific(id) ? WEST_LAND_GRANT_STATES : isGateway(id) ? [...AMERICAN_WESTERN_STATES, 'Iowa'] : isSouth(id) ? SOUTH_LAND_GRANT_STATES : AMERICAN_WESTERN_STATES);
   refill(MOVES, isWorldMap(id) ? WORLD_MOVES : inNation(id, AMERICAN_MOVES, BRITISH_MOVES, GERMAN_MOVES));
 });

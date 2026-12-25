@@ -1,4 +1,4 @@
-import { eraOf, isGateway, isGermany, isIndiana, isMania, isPacific, isSouth, onEra, refill, stageOf } from '../../sim/rail/era';
+import { eraOf, isGateway, isGermany, isIndiana, isBritain, isPacific, isSouth, onEra, refill, stageOf } from '../../sim/rail/era';
 import { WORLD_GEOGRAPHY } from './worldGeo';
 import { SOUTH_BOUNDS, SOUTH_LABELS, SOUTH_LAKES, SOUTH_MINOR_RIVERS, SOUTH_MOUNTAINS, SOUTH_PRAIRIE, SOUTH_QUIET_STATES, SOUTH_RIVER_LABELS, SOUTH_SEAS, SOUTH_STATE_LINES, SOUTH_STATE_NAMES, SOUTH_TERRAIN_LABELS, SOUTH_WOODS } from './geographySouth';
 import { GERMAN_BOUNDS, GERMAN_LABELS, GERMAN_LAKES, GERMAN_MINOR_RIVERS, GERMAN_MOUNTAINS, GERMAN_PRAIRIE, GERMAN_QUIET_STATES, GERMAN_RIVER_LABELS, GERMAN_SEAS, GERMAN_STATE_LINES, GERMAN_STATE_NAMES, GERMAN_STATE_PARTS, GERMAN_TERRAIN_LABELS, GERMAN_WOODS, germanBorders } from './geographyGermany';
@@ -503,7 +503,7 @@ export function roomy(bounds: typeof BOUNDS, id: string): typeof BOUNDS {
 
 onEra((id) => {
   const world = WORLD_GEOGRAPHY[id];
-  const g = world ?? (isMania(id) ? BRITAIN : isGermany(id) ? GERMAN_MAP : isPacific(id) ? WEST : isSouth(id) ? SOUTH : isIndiana(id) ? INDIANA_MAP : isGateway(id) ? GATEWAY_MAP : AMERICA);
+  const g = world ?? (isBritain(id) ? BRITAIN : isGermany(id) ? GERMAN_MAP : isPacific(id) ? WEST : isSouth(id) ? SOUTH : isIndiana(id) ? INDIANA_MAP : isGateway(id) ? GATEWAY_MAP : AMERICA);
   // A scenario on part of the American map draws only its own corner of it.
   refill(BOUNDS, roomy(RAIL_SCENARIOS.find((s) => s.id === id)?.bounds ?? g.bounds, id));
   refill(LAKES, g.lakes);

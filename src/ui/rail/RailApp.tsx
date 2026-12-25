@@ -9,7 +9,7 @@ import { GOOD_LABEL, hasRegionMarkets } from '../../sim/rail/regionMarkets';
 import { showCompare, useCompare } from './compare';
 import { dateAt } from '../../sim/rail/chronology';
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { isMania, inNation } from '../../sim/rail/era';
+import { isBritain, inNation } from '../../sim/rail/era';
 import { Ticker, useTickerPrefs } from './Ticker';
 import { ReportWindow, useReportEvery, useReportPopUp } from './Report';
 import { reportDue } from '../../sim/rail/report';
@@ -689,7 +689,7 @@ export function RailApp() {
 
   const showDetail = !!selection && selection.kind !== 'railroad';
   const compare = useCompare();
-  const mania = isMania(game.scenarioId);
+  const mania = isBritain(game.scenarioId);
   const jumps = drawer ? jumpsFor(drawer, game.scenarioId) : undefined;
   return (
     <div className="desk map-first">
