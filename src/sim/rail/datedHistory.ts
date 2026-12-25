@@ -76,7 +76,9 @@ const same = (a: { from: string; to: string }, from: string, to: string) => (a.f
 export const lineKey = (o: Opening) => `${o[0]}|${o[1]}|${o[2]}`;
 
 /** Months since year 0, for a date on a calendar. */
-export const monthAt = (year: number, month: number) => year * 12 + month - 1;
+export function monthAt(year: number, month: number): number {
+  return year * 12 + month - 1;
+}
 /** The scenario's own calendar, whatever a sandbox has moved it to. */
 export const calendarNow = (s: Pick<RailGameState, 'year' | 'month' | 'sandbox'>) => monthAt(s.year - (s.sandbox?.shift ?? 0), s.month);
 

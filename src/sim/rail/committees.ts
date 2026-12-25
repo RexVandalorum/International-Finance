@@ -2,7 +2,7 @@ import { BOARD, controllerName, PLAYER } from './control';
 import { calendarNow, monthAt } from './datedHistory';
 import { hash } from './executives';
 import { interestOf } from './interest';
-import { paidInCapital } from './legal';
+import { paidInCapital, PAY_MONTHS } from './legal';
 import { coin } from './money';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 
@@ -198,16 +198,16 @@ function vote(state: RailGameState, q: Committee, news: RailNews[]): void {
   if (!c || c.controller !== PLAYER) return;
   const sum = repaySum(q) + thousands(q.dividends * DIVIDEND_PART);
   const out = hash(`${state.seed}|committee|${id}|${q.reports}`) < ousterOdds(state, id);
-  // Chancery wants all of it, and you have to find it wherever it is.
-  state.cash -= sum;
-  c.treasury += sum;
+  // Chancery gives judgment for the company, to be paid like any other or not at all.
+  const law = (state.legal ??= { suits: [], warrants: [] });
+  (law.judgments ??= []).push({ railroad: id, amount: sum, state: worldOf(state).network.cities.get(worldOf(state).network.railroads.get(id)?.segments[0]?.from ?? '')?.state ?? 'England', cause: 'the committee of inquiry', months: PAY_MONTHS });
   delete c.looted;
   if (out) {
     c.controller = BOARD;
     c.payout = 0.75;
     c.directors = 0;
-    news.push({ pop: 'lost', kind: 'control', railroad: id, text: `The committee's report is read to a full meeting of the ${shortOf(state, id)}, and you are put out of the chair on a show of hands. The company's suit against you is settled for ${coin(sum)}.` });
-  } else news.push({ pop: 'verdict', kind: 'scandal', railroad: id, text: `The committee's report is read, and there is an uproar, but the ${shortOf(state, id)} keeps you. Its solicitor does not. The company's suit against you is settled for ${coin(sum)}.` });
+    news.push({ pop: 'lost', kind: 'control', railroad: id, text: `The committee's report is read to a full meeting of the ${shortOf(state, id)}, and you are put out of the chair on a show of hands. The company has judgment against you for ${coin(sum)}.` });
+  } else news.push({ pop: 'verdict', kind: 'scandal', railroad: id, text: `The committee's report is read, and there is an uproar, but the ${shortOf(state, id)} keeps you. Its solicitor does not. The company has judgment against you for ${coin(sum)}.` });
 }
 
 /** The committee you asked for reports. Mutates the state. */

@@ -177,7 +177,7 @@ const ROWS: Row[] = [
   ['torquay', 'Torquay', 'England', 50.46, -3.53, [6, 11.5, 16.4, 21.7, 24.8, 25.5, 33.6, 38.8], 'Villas and palm trees, for invalids whose doctors have said Madeira and whose purses have said Devon.', { ...SEA, hilly: true, ships: { passengers: 70 } }],
   ['newton-abbot', 'Newton Abbot', 'England', 50.53, -3.61, [4.5, 5, 5.3, 6.1, 8, 10.9, 12.5, 13.7], 'Clay and cider, and the South Devon\'s shops at the foot of the banks.', { hilly: true }],
   // Wales.
-  ['pontypridd', 'Pontypridd and the Rhondda', 'Wales', 51.6, -3.34, [1, 2, 6, 25, 60, 95, 130, 170], 'A chain works and an old bridge, where the two Rhondda valleys come down. They are full of trees. There is steam coal under them, very deep.', { ...COAL(160), hilly: true }],
+  ['pontypridd', 'Pontypridd', 'Wales', 51.6, -3.34, [1, 2, 6, 25, 60, 95, 130, 170], 'A chain works and an old bridge, where the two Rhondda valleys come down. They are full of trees. There is steam coal under them, very deep.', { ...COAL(160), hilly: true }],
   ['barry', 'Barry', 'Wales', 51.4, -3.28, [0.1, 0.1, 0.1, 0.1, 0.5, 13.3, 27, 33.8], 'An island, a creek and seventeen cottages, eight miles down the coast from the Marquess of Bute\'s dock.', { ...SEA, draws: { coal: 8 }, ships: { passengers: 5 } }],
   ['brecon', 'Brecon', 'Wales', 51.95, -3.39, [5.7, 6.1, 5.6, 6.3, 6.6, 5.9, 5.9, 5.9], 'A garrison and a market behind the Beacons.', { hilly: true }],
   ['abergavenny', 'Abergavenny', 'Wales', 51.82, -3.02, [4.2, 4.8, 4.6, 4.8, 6.9, 7.7, 7.8, 8.5], 'A market town at the top of the Usk, with the ironworks of Blaenavon over the hill.', { hilly: true }],

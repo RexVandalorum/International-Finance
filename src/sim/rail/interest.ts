@@ -38,6 +38,19 @@ const MARKET_1848 = 0.9;
 const ECONOMY_1848 = 0.95;
 const CRUNCH_1848 = 5;
 
+/** What the City thought of railway shares, against an ordinary year, until the Mania was forgotten: at the bottom in the autumn of 1849, after Hudson. */
+const GLOOM: [year: number, market: number][] = [[1848, 0.9], [1848.3, 0.8], [1849, 0.8], [1849.8, 0.6], [1850.4, 0.62], [1851.4, 0.8], [1852.2, 1]];
+/** How far the market goes toward that in a month. */
+const GLOOM_PULL = 0.5;
+
+function gloom(state: RailGameState): void {
+  const y = calendarNow(state) / 12;
+  const k = GLOOM.findIndex(([at]) => at > y);
+  if (state.sandbox || k < 1) return;
+  const [a, b] = [GLOOM[k - 1]!, GLOOM[k]!];
+  state.market += GLOOM_PULL * (a[1] + ((b[1] - a[1]) * (y - a[0])) / (b[0] - a[0]) - state.market);
+}
+
 /** Companies take the names history gave them. Mutates the state. */
 function names(state: RailGameState, g: InterestState, news: RailNews[]): void {
   for (const n of BRITISH_NAMES) {
@@ -76,6 +89,7 @@ export function interestMonth(state: RailGameState, news: RailNews[]): void {
     openLines(state, news);
     actsMonth(state, news);
     committeesMonth(state, news);
+    gloom(state);
   }
   callsMonth(state, news);
 }

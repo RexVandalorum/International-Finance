@@ -2,12 +2,13 @@ import { hash } from './executives';
 import { sellAssets } from './legal';
 import type { RailGameState, RailNews } from './railGame';
 import { coin } from './money';
-import { eraOf, inNation, isGermany, isBritain, isSouth, nationOf, onEra, refill } from './era';
+import { eraOf, inNation, isGermany, isBritain, isInterest, isSouth, nationOf, onEra, refill } from './era';
 import { landIndex, lotRoom } from './townLots';
 import { worldOf } from './railGame';
 import { fortuneScale, roundFortune } from './fortune';
 import { BACKGROUND_FX, baronFlag, baronFx } from './baronFx';
 import { PLAYER } from './control';
+import { charterBodies } from './shellFounding';
 
 // Where your money came from. A baron of your own making is an heir, an
 // agent for other men's capital, a war contractor, a railroad contractor, an
@@ -16,7 +17,7 @@ import { PLAYER } from './control';
 // own people to answer to. Other men's capital must earn its return every
 // quarter and can be called home.
 
-export type BackgroundId = 'heir' | 'consortium' | 'foreign' | 'profiteer' | 'contractor' | 'inventor' | 'clerk' | 'broker' | 'speculator' | 'planter' | 'northerner' | 'rhinelander' | 'berlinBanker' | 'junker';
+export type BackgroundId = 'heir' | 'consortium' | 'foreign' | 'profiteer' | 'contractor' | 'inventor' | 'clerk' | 'broker' | 'speculator' | 'planter' | 'northerner' | 'rhinelander' | 'berlinBanker' | 'junker' | 'financier' | 'promoter';
 
 export interface Background {
   id: BackgroundId;
@@ -129,6 +130,9 @@ export const BACKGROUNDS: Record<BackgroundId, Background> = {
     catch: 'Frankfurt takes 4.5% a year, paid each quarter, and wants no scandal. A bad name and the partners call their money home.',
     cast: 'Three partners in Frankfurt, a privy counselor who asks what one ought to buy, and a clerk who has been with the house longer than you have.',
   },
+  // The Railway Interest's own two; their words are in INTEREST_BACKGROUNDS.
+  financier: { id: 'financier', label: 'City Financier', cash: 450_000, money: '', edge: '', catch: '', cast: '' },
+  promoter: { id: 'promoter', label: 'Provincial Promoter', cash: 120_000, money: '', edge: '', catch: '', cast: '' },
   junker: {
     id: 'junker', label: 'Junker', cash: 70_000,
     money: 'ℳ210,000 in cash, and land worth about ℳ600,000 in and around your home town.',
@@ -207,6 +211,39 @@ const BRITISH_BACKGROUNDS: Record<BackgroundId, Background> = {
     cast: 'Your broker, and the men you took the money from.',
   },} as Record<BackgroundId, Background>;
 
+// The three starts of the Railway Interest, and the older ones as they stood in 1848.
+const INTEREST_BACKGROUNDS = {
+  financier: {
+    id: 'financier', label: 'City Financier', cash: 450_000,
+    money: '£450,000, from discounting bills in Lombard Street and staying out of scrip in 1845.',
+    edge: 'The City knows your name. Bankers lend half as much again on your note, a point cheaper, and your debentures sell a quarter point better.',
+    catch: 'The provinces do not. Shareholders at Leeds and Glasgow take you for a London man come to sell them up, and members are cooler to your bills.',
+    cast: 'Your partner in Lombard Street, a jobber who tells you what the House is saying, and a country banker who owes you a favor.',
+  },
+  contractor: {
+    id: 'contractor', label: 'Railway Contractor', cash: 110_000,
+    money: '£110,000, and a construction company of your own with £15,000 in its chest. The rest of what you are owed is in shares nobody will buy.',
+    edge: 'Your gangs of navvies and your plant come with you. New lines and improvements cost 10% less, and your company is ready to take the contract for any line you run.',
+    catch: 'The padded estimates are remembered. You start a little talked about, and proprietors watch you at the half-yearly meetings.',
+    cast: 'Your old ganger, an ironmaster who gives you credit, and a company whose directors say you robbed them.',
+  },
+  promoter: {
+    id: 'promoter', label: 'Provincial Promoter', cash: 120_000,
+    money: '£120,000 from the mill, and £120,000 of land in and around your own town.',
+    edge: 'Your county sends you to speak for it. You start with standing in society, members who know you move a fifth more votes your way, and your own people come to your meetings.',
+    catch: 'Lombard Street has never heard of you. Bankers lend a third less on your note, and a point more costly.',
+    cast: 'Your brother, who runs the mill, a county member who owes you his seat, and the town clerk.',
+  },
+  heir: {
+    ...BRITISH_BACKGROUNDS.heir,
+    cast: 'Your widowed mother, a cousin who has not paid the calls on any of his scrip, and the family solicitor.',
+  },
+} as Partial<Record<BackgroundId, Background>>;
+const INTEREST_IDS: BackgroundId[] = ['financier', 'contractor', 'promoter', 'heir', 'foreign', 'broker', 'inventor', 'clerk', 'speculator'];
+/** What the promoter's land is worth at the start, and what the contractor's company has in its chest. */
+export const PROMOTER_LAND = 120_000;
+export const CONTRACTOR_CHEST = 15_000;
+
 // The trades that any country has, in the Germany of 1844.
 const GERMAN_BACKGROUNDS = {
   contractor: {
@@ -241,8 +278,8 @@ const GERMAN_BACKGROUNDS = {
 const GERMAN_IDS: BackgroundId[] = ['rhinelander', 'berlinBanker', 'junker', 'contractor', 'inventor', 'clerk', 'speculator'];
 const AMERICAN_BACKGROUNDS = Object.fromEntries(Object.entries(BACKGROUNDS).map(([k, v]) => [k, { ...v }])) as Record<BackgroundId, Background>;
 onEra((id) => {
-  refill(BACKGROUNDS, inNation(id, AMERICAN_BACKGROUNDS, BRITISH_BACKGROUNDS, { ...AMERICAN_BACKGROUNDS, ...GERMAN_BACKGROUNDS }));
-  refill(BACKGROUND_IDS, isGermany(id) ? GERMAN_IDS : isSouth(id) ? [...COMMON_IDS, 'planter', 'northerner'] : COMMON_IDS);
+  refill(BACKGROUNDS, inNation(id, AMERICAN_BACKGROUNDS, isInterest(id) ? { ...BRITISH_BACKGROUNDS, ...INTEREST_BACKGROUNDS } : BRITISH_BACKGROUNDS, { ...AMERICAN_BACKGROUNDS, ...GERMAN_BACKGROUNDS }));
+  refill(BACKGROUND_IDS, isGermany(id) ? GERMAN_IDS : isInterest(id) ? INTEREST_IDS : isSouth(id) ? [...COMMON_IDS, 'planter', 'northerner'] : COMMON_IDS);
   TRUST_INCOME = inNation(id, 4_000, 1_000, 1_000);
   CLERK_DEBT = inNation(id, 50_000, 12_000, 12_000);
   CLERK_CREDIT = inNation(id, 500_000, 125_000, 125_000);
@@ -279,8 +316,8 @@ export const PROFITEER_START = 20;
 /** Payments the backers will see missed before they act. */
 export const MISSED_LIMIT = 2;
 
-/** The year the backgrounds are written for: 1865 in America, 1844 in Britain and Germany. */
-const baseYear = () => inNation(eraOf(), 1865, 1844, 1844);
+/** The year the backgrounds are written for: 1865 in America, 1844 in Germany and the Mania, 1848 after it. */
+const baseYear = () => (isInterest(eraOf()) ? 1848 : inNation(eraOf(), 1865, 1844, 1844));
 
 /** How a fortune of the backgrounds' own year compares with one of this year. */
 export const backgroundScale = (year: number) => fortuneScale(baseYear(), year);
@@ -397,11 +434,17 @@ export function applyBackground(state: RailGameState, id: BackgroundId, year?: n
   if (id === 'profiteer') state.notoriety = PROFITEER_START;
   if (id === 'contractor') state.notoriety = CONTRACTOR_START;
   if (id === 'inventor') state.patentEnds = (year ?? state.year) + PATENT_YEARS;
-  if (id === 'junker' && p) {
+  if (id === 'contractor' && isInterest(state.scenarioId)) {
+    const chest = roundFortune(CONTRACTOR_CHEST * (state.backgroundScale ?? 1));
+    const surname = state.player!.name.trim().split(/\s+/).at(-1)!;
+    state.shell = { name: `${surname} and Company`, founded: year ?? state.year, profits: 0, skimmed: {}, exposure: 0, congress: false, charter: charterBodies(state)[0], treasury: chest, capital: chest };
+  }
+  if ((id === 'junker' || id === 'promoter') && p) {
     p.base = 20;
     p.standing = 20;
   }
   if (id === 'junker') grantPlanterLand(state, roundFortune(JUNKER_LAND * (state.backgroundScale ?? 1)));
+  if (id === 'promoter') grantPlanterLand(state, roundFortune(PROMOTER_LAND * (state.backgroundScale ?? 1)));
   if (id === 'planter') grantPlanterLand(state, roundFortune(PLANTER_LAND * (state.backgroundScale ?? 1)));
 }
 

@@ -76,6 +76,14 @@ export const PAIRINGS: Record<string, Pairing> = {
   // Berlin Banker.
   'berlinBanker|banker': P('berlinBanker', 'banker', 'Court Banker', 'The ministry asks your advice on loans.', { bond: -0.0025 }),
   'berlinBanker|secretive': P('berlinBanker', 'secretive', 'Discreet House', 'Your house has kept secrets for three generations.', { darkNotoriety: 0.85 }),
+  // City Financier.
+  'financier|banker': P('financier', 'banker', 'Lombard Street', 'Your name on the back of a bill is as good as the Bank\'s.', { bond: -0.0025 }),
+  'financier|speculator': P('financier', 'speculator', 'Two Doors from the House', 'You bank on one side of the court and deal on the other.', { tradeEdge: 0.0015 }),
+  'financier|secretive': P('financier', 'secretive', 'Sealed Ledgers', 'Nobody has ever seen your books, and nobody likes to ask.', { darkNotoriety: 0.85 }),
+  // Provincial Promoter.
+  'promoter|politician': P('promoter', 'politician', 'Member for the County', 'You sit with the men who sit on the committees.', { lobby: 1.1 }),
+  'promoter|builder': P('promoter', 'builder', 'A Line of Our Own', 'The farmers along the line sell you their land at a farmer\'s price.', { build: 0.97 }),
+  'promoter|paternalist': P('promoter', 'paternalist', 'Mill and Chapel', 'Half your men have worked for your family before.', { strike: 0.8 }),
   // Junker.
   'junker|politician': P('junker', 'politician', 'Party of Order', 'You sit with the men who make the laws.', { lobby: 1.1 }),
   'junker|paternalist': P('junker', 'paternalist', 'Lord of the Manor', 'Your people take your word for things.', { strike: 0.8 }),
