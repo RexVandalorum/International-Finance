@@ -70,7 +70,7 @@ export function wageForecast(state: RailGameState): WageForecast {
 
 /** The banker's name, as he signs his letters. */
 export function bankerName(state: Pick<RailGameState, 'scenarioId'>): string {
-  return inNation(state.scenarioId, 'Your banker', 'Coutts and Company', 'Your banker');
+  return inNation(state.scenarioId, 'Your banker', 'Coutts and Company', 'Your banker', 'Your banker');
 }
 
 /** A note at the banker's big enough to meet the wages, if he will lend it; else 0. */

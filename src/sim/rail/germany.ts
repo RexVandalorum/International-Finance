@@ -77,7 +77,7 @@ export function germanyOf(state: RailGameState): GermanyState {
 }
 
 /** The subscribers of a road you run pay their calls as the work needs them. */
-function calls(state: RailGameState, g: GermanyState, news: RailNews[]): void {
+export function payCalls(state: RailGameState, g: DatedBooks, news: RailNews[]): void {
   for (const [id, left] of Object.entries(g.subscribed)) {
     const c = state.companies[id];
     if (!c || left <= 0 || c.receivership > 0) continue;
@@ -152,5 +152,5 @@ export function germanyMonth(state: RailGameState, news: RailNews[]): void {
   warsMonth(state, news);
   boomMonth(state, news);
   saleMonth(state, news);
-  calls(state, g, news);
+  payCalls(state, g, news);
 }

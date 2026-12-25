@@ -3,7 +3,7 @@ import { COAL_YEAR, costBreakdown } from './costs';
 import { inNation, nationOf } from './era';
 import { disaffection, MAX_DISAFFECTION, SELF_DEALING_LOYALTY, SELF_DEALING_LOYALTY_A_POINT, SELF_DEALING_NOTORIETY, SELF_DEALING_NOTORIETY_A_POINT } from './directorLoans';
 import {
-  capacityOf, CONTRACT_GOODS_OF, contractMarket, SURPLUS_RESALE, earningsBeforeInterest, liveContracts, monthIndex, planContext, roadLink, worksDebt, worksLabel, worksOf,
+  capacityOf, contractMarket, SURPLUS_RESALE, earningsBeforeInterest, liveContracts, monthIndex, planContext, roadLink, worksDebt, worksLabel, worksOf,
   type ContractGood, type Works, type WorksKind,
 } from './industry';
 import { coin } from './money';
@@ -62,7 +62,7 @@ export function worksBondOffer(state: RailGameState, w: Works, amount: number, n
   if (state.finished) return 'The game is over.';
   if (!(amount >= 1000)) return `Name a sum of at least ${money(1000)}.`;
   if (amount > worksBondRoom(w) + 0.5) return worksBondRoom(w) > 0 ? `The houses will take no more than ${money(worksBondRoom(w))} more on a works that cost ${money(w.invested)}.` : 'The works is mortgaged as deep as any house will go.';
-  const premium = (notoriety / 100) * 0.03 + inNation(state.scenarioId, 0, -0.015, -0.0125) + (state.economy < 0.95 ? 0.01 : 0) - corpBondDiscount(staffed(state, w));
+  const premium = (notoriety / 100) * 0.03 + inNation(state.scenarioId, 0, -0.015, -0.0125, 0.02) + (state.economy < 0.95 ? 0.01 : 0) - corpBondDiscount(staffed(state, w));
   const tighten = state.creditCrunch > 0 ? 1.5 : 1;
   const existing = (w.bonds ?? []).reduce((s, b) => s + b.amount * b.rate, 0);
   const earnings = earningsBeforeInterest(w);
@@ -119,10 +119,10 @@ export function retireWorksBonds(state: RailGameState, id: number, bond: number)
 
 /** What each kind of works can sell a railroad, and what the road's books call it. */
 export const CONTRACT_GOODS: Partial<Record<WorksKind, { good: ContractGood; label: string }>> = {
-  colliery: { good: CONTRACT_GOODS_OF.colliery!, label: 'coal for the engines' },
-  rollingmill: { good: CONTRACT_GOODS_OF.rollingmill!, label: 'rails' },
-  sawmill: { good: CONTRACT_GOODS_OF.sawmill!, label: 'ties and bridge timber' },
-  quarry: { good: CONTRACT_GOODS_OF.quarry!, label: 'ballast and bridge stone' },
+  colliery: { good: 'fuel', label: 'coal for the engines' },
+  rollingmill: { good: 'rails', label: 'rails' },
+  sawmill: { good: 'ties', label: 'ties and bridge timber' },
+  quarry: { good: 'ballast', label: 'ballast and bridge stone' },
 };
 
 /** What a works can sell a road in this game and year, or null. */

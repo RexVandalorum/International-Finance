@@ -27,7 +27,7 @@ const REICH_NAME = { name: 'Imperial Railways in Alsace-Lorraine', short: 'Imper
 const BOOKS = ['legislatures', 'lobbyInfluence', 'lobbyGains', 'lobbyManual', 'stateLaws', 'aidActs', 'opinion', 'houses', 'judges', 'partyDrift', 'campaigns'] as const;
 
 /** Move the national body's books to its new name, and drop those of governments that are gone. Mutates the state. */
-function moveBooks(state: RailGameState, was: string, gone: string[]): void {
+export function moveBooks(state: RailGameState, was: string, gone: string[]): void {
   for (const b of BOOKS) {
     const book = state[b] as Record<string, unknown> | undefined;
     if (!book) continue;

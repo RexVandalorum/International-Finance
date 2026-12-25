@@ -1,3 +1,4 @@
+import { JAPANESE_GENERATIONS } from './japaneseWords';
 import { inNation, onEra, refill } from './era';
 import type { Railroad } from './types';
 
@@ -159,7 +160,7 @@ const GERMAN: Record<TechPart, Generation[]> = {
 /** The generations on offer in the country of the game in hand. */
 export const GENERATIONS: Record<TechPart, Generation[]> = { engines: [], cars: [], shops: [] };
 refill(GENERATIONS, AMERICAN);
-onEra((id) => refill(GENERATIONS, inNation(id, AMERICAN, BRITISH, GERMAN)));
+onEra((id) => refill(GENERATIONS, inNation(id, AMERICAN, BRITISH, GERMAN, JAPANESE_GENERATIONS)));
 
 /** Iron and steel rails, on the same scale. */
 export const RAIL_RATING = { iron: 2.5, steel: 4.5 } as const;

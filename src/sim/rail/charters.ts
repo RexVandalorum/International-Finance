@@ -1,3 +1,4 @@
+import { JAPANESE_TITLES } from './japanesePolitics';
 import { hasAct } from './idleActs';
 import { GERMAN_OFFICIALS, GERMAN_TITLES } from './germanPolitics';
 import { priced } from './prices';
@@ -7,7 +8,7 @@ import type { Project } from './building';
 import { PLAYER } from './control';
 import { charterOddsPenalty } from './darkArts';
 import { effectiveMood, LEGISLATURES } from './politics';
-import { isGateway, isBritain, isPacific, isSouth, onEra, refill, inNation, isGermany, isWorldMap } from './era';
+import { isGateway, isBritain, isPacific, isSouth, onEra, refill, inNation, isGermany, isWorldMap, isJapan } from './era';
 import { worldMap } from './worldMaps';
 import { officialName } from './worldMaps/officials';
 import { hash } from './executives';
@@ -120,7 +121,7 @@ function worldOfficials(id: string): Official[] {
 
 onEra((id) => {
   refill(OFFICIALS, worldMap(id) ? worldOfficials(id) : isBritain(id) ? BRITISH_OFFICIALS : isGermany(id) ? COURTLY_OFFICIALS : isPacific(id) ? WESTERN_OFFICIALS : isGateway(id) ? GATEWAY_OFFICIALS : isSouth(id) ? SOUTH_OFFICERS : AMERICAN_OFFICIALS);
-  refill(OFFICE_TITLE, isWorldMap(id) ? WORLD_TITLES : inNation(id, AMERICAN_TITLES, BRITISH_TITLES, GERMAN_TITLES));
+  refill(OFFICE_TITLE, isWorldMap(id) ? WORLD_TITLES : inNation(id, AMERICAN_TITLES, BRITISH_TITLES, GERMAN_TITLES, JAPANESE_TITLES));
 });
 
 /** The officials now in office in a state, after any elections. */
@@ -176,6 +177,25 @@ export function jealous(state: RailGameState, st: string): boolean {
   return Object.values(state.companies).some((c) => c.crown === st);
 }
 
+/** What the Railway Bureau's word takes off the chance of a line beside one of the state's own. */
+const BESIDE_STATE = 1.2;
+
+/** Whether the Japanese government's own trains already run between the two ends of a line, and it would rather nobody else's did. */
+export function besideState(state: RailGameState, p: Pick<Project, 'from' | 'to'>): boolean {
+  if (!isJapan(state.scenarioId)) return false;
+  const { network } = worldOf(state);
+  return Object.entries(state.companies).some(([id, c]) => {
+    if (!c.crown) return false;
+    const segs = network.railroads.get(id)?.segments ?? [];
+    const seen = new Set([p.from]);
+    for (let grew = true; grew;) {
+      grew = false;
+      for (const s of segs) if (seen.has(s.from) !== seen.has(s.to)) { seen.add(s.from).add(s.to); grew = true; }
+    }
+    return seen.has(p.to);
+  });
+}
+
 /** How the charter stands before the legislature: above 0 it passes. */
 export function charterSupport(state: RailGameState, p: Project): number {
   const mine = (p.owner ?? PLAYER) === PLAYER;
@@ -187,6 +207,7 @@ export function charterSupport(state: RailGameState, p: Project): number {
   if (p.bribed === 'block') s -= 0.9;
   if (p.contested) s -= 0.35;
   s -= states.filter((st) => jealous(state, st)).length * (JEALOUSY / Math.max(1, states.length));
+  if (besideState(state, p)) s -= BESIDE_STATE;
   s += (p.support ?? 0) - (p.opposition ?? 0);
   if (mine) s -= charterOddsPenalty(state) - charterTrait(state);
   if (mine && states.some((st) => warrantIn(state, st))) s -= 0.3;

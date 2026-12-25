@@ -219,6 +219,8 @@ const stateShape = shape({
     light: optional(array(shape({ id: count, city: str, miles: positive, gauge: oneOf('narrow', 'standard'), cost: positive, yours: positive, building: count, opened: optional(count), last: optional(num), paid: num }))), nextLight: optional(count),
     abroad: optional(shape({ held: record(shape({ face: nonneg, cost: nonneg, paid: nonneg })), won: record(num), open: optional(shape({ id: oneOf('konya', 'gulf'), until: count })) })),
     canal: optional(shape({ kind: oneOf('whole', 'half'), opens: count })) })),
+  japan: optional(shape({ subscribed: record(nonneg), opened: strings, done: strings, diet: optional(bool),
+    aid: record(shape({ rate: optional(positive), until: optional(count), perMile: optional(positive), miles: optional(nonneg), paid: nonneg })) })),
   interest: optional(shape({ subscribed: record(nonneg), opened: strings, done: strings, called: record(count),
     due: array(shape({ railroad: str, each: nonneg, shares: shareCount, until: count })), acts: record(shape({ by: optional(str), dropped: optional(bool), dead: optional(bool) })),
     committees: record(shape({ railroad: str, reports: count, yours: optional(bool), dividends: nonneg, taken: nonneg, stood: optional(bool) })), audited: optional(record(count)) })),

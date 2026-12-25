@@ -1,3 +1,4 @@
+import { TOKYO_INSTRUMENTS } from './exchangeTokyo';
 import { harvestPriceFactor } from './economy';
 import { noteIncome } from './yearbook';
 import { regionalFactor } from './regionMarkets';
@@ -115,7 +116,7 @@ const NEW_YORK: Instrument[] = [
 ];
 
 /** Every instrument of every scenario; a game deals only in its own (see instrumentsOf). */
-export const INSTRUMENTS: Instrument[] = [...NEW_YORK, ...LONDON_INSTRUMENTS, ...NEW_YORK_1853_INSTRUMENTS, ...INDIANA_INSTRUMENTS, ...BERLIN_INSTRUMENTS];
+export const INSTRUMENTS: Instrument[] = [...NEW_YORK, ...LONDON_INSTRUMENTS, ...NEW_YORK_1853_INSTRUMENTS, ...INDIANA_INSTRUMENTS, ...BERLIN_INSTRUMENTS, ...TOKYO_INSTRUMENTS];
 
 const TRUNK = 'trunk-lines-1865';
 
@@ -201,7 +202,7 @@ export function trueValue(state: RailGameState, i: Instrument): number {
       const [y1, v1] = p[k]!;
       v = v0 + ((v1 - v0) * (y - y0)) / (y1 - y0);
     }
-  } else if (i.drift) v = i.base * (1 + i.drift) ** Math.max(0, y - (i.scenario === 'railway-mania-1844' || i.scenario === 'germany-1844' ? 1844 : 1865));
+  } else if (i.drift) v = i.base * (1 + i.drift) ** Math.max(0, y - (i.scenario === 'railway-mania-1844' || i.scenario === 'germany-1844' ? 1844 : i.scenario === 'japan-1881' ? 1881 : 1865));
   // A big harvest cheapens the crop, a short one dears it.
   const market = v * (1 + (i.market ?? 0) * (state.market - 1));
   // Where the goods have markets of their own, the pit follows what they fetch there. The harvest and the state of trade are in that price already.
@@ -364,6 +365,11 @@ const SHOCKS: { scenario?: string; year: number; month: number; day?: number; id
   { scenario: 'germany-1844', year: 1848, month: 3, day: 18, id: 'de-metalliques', by: -0.25, text: 'Prince Metternich has fled Vienna in a laundry cart. Frankfurt, which holds more Metalliques than anyone, sells them at half what it gave.' },
   { scenario: 'germany-1844', year: 1857, month: 11, day: 23, kind: 'stock', by: -0.12, text: 'Hamburg has stopped paying. In Berlin the new banks\' shares are offered from the opening bell and there are no takers.' },
   { scenario: 'germany-1844', year: 1859, month: 4, day: 29, id: 'de-metalliques', by: -0.25, text: 'The Austrians have crossed into Piedmont and mean to fight France. Metalliques fall to a quarter of their face.' },
+  { scenario: 'japan-1881', year: 1881, month: 10, day: 21, id: 'jp-silver', by: 0, text: 'Count Matsukata has the Finance Ministry, and has begun to burn paper money.' },
+  { scenario: 'japan-1881', year: 1882, month: 7, day: 23, kind: 'stock', by: -0.05, text: 'The legation in Seoul is burned and the minister has got away in an open boat. Kabutocho sells first and asks afterward.' },
+  { scenario: 'japan-1881', year: 1886, month: 1, day: 4, id: 'jp-silver', by: 0, text: 'From today the government\'s paper is paid in silver, yen for yen. Hardly anyone comes to the counter.' },
+  { scenario: 'japan-1881', year: 1889, month: 3, day: 11, id: 'jp-copper', by: -0.25, text: 'The copper syndicate has failed in Paris and its bank with it. Osaka hears by cable and stops the furnaces.' },
+  { scenario: 'japan-1881', year: 1890, month: 1, day: 20, kind: 'stock', by: -0.06, text: 'The new year brings calls on forty new companies at once. Everything in Kabutocho is offered to pay for something else.' },
 ];
 
 const shockKey = (s: typeof SHOCKS[number]) => `exchange-shock:${s.id ?? s.kind}:${s.year}-${s.month}`;

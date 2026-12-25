@@ -1,6 +1,6 @@
 import { priced } from './prices';
 import type { Rng } from '../rng';
-import { eraOf, isGermany, isBritain, nationOf, onEra, refill } from './era';
+import { eraOf, isGermany, isBritain, nationOf, onEra, refill, isJapan } from './era';
 import { canalBeaten, canalPassed, canalWanted } from './canalBill';
 import { BILL_CHAMBER, CHAMBER_FROM, GERMAN_BILL_DATES, GERMAN_LAW_TITLES, GERMAN_STATE_BILLS, JUNKER_PURCHASE, JUNKER_SWAY, LORDS_AGAINST, LORDS_FOR, LORDS_FROM } from './germanBills';
 import { applyBillMove, billMoveProblem, SUNSET_MONTHS, type BillTrack, type FederalMove } from './federal';
@@ -128,12 +128,12 @@ onEra((id) => {
 
 /** The house that votes on a state's bills, as the papers name it. */
 export function theHouse(body: string): string {
-  return isGermany(eraOf()) ? `the ${body === BILL_CHAMBER ? 'Prussian' : body} chamber` : `the ${body} legislature`;
+  return isJapan(eraOf()) ? `the ${body} assembly` : isGermany(eraOf()) ? `the ${body === BILL_CHAMBER ? 'Prussian' : body} chamber` : `the ${body} legislature`;
 }
 
 /** The same body in fewer words, for a tile or a tooltip. */
 export function houseWords(body: string): string {
-  return body === CONGRESS ? CONGRESS : isGermany(eraOf()) ? theHouse(body) : `the ${body} house`;
+  return body === CONGRESS ? CONGRESS : isGermany(eraOf()) || isJapan(eraOf()) ? theHouse(body) : `the ${body} house`;
 }
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -308,6 +308,7 @@ export function introduceCost(state: Pick<RailGameState, 'priceDrift'>, body: st
 export function introduceProblem(state: RailGameState, body: string, id: StateBillId, repeal?: StateLawId, railroad?: string): string | null {
   if (state.finished) return 'The game is over.';
   if (isBritain(state.scenarioId)) return 'Private bills go before Parliament by petition.';
+  if (isJapan(state.scenarioId)) return 'The governor acts by order, and takes no bills from you.';
   if (isGermany(state.scenarioId) && !takesBills(state, body)) return 'The government here acts by decree, and takes no bills from you.';
   if (!LEGISLATURES[body] || body === CONGRESS) return 'Choose a state.';
   if (!introducible(state, body).some((x) => x.id === id && x.repeal === repeal && x.railroad === railroad)) return repeal ? 'There is no such law there.' : 'That would do nothing there just now.';

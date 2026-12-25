@@ -1,9 +1,10 @@
+import { JAPANESE_FAILED } from './japaneseWords';
 import { PLAYER } from './control';
 import { cautionMonth } from './credit';
 import { hash } from './executives';
 import type { RailGameState, RailNews } from './railGame';
 import { founders } from './boom';
-import { isBritain, inNation, isGermany } from './era';
+import { isBritain, inNation, isGermany, isJapan } from './era';
 
 // The business cycle. Good times breed their own end: when trade is brisk,
 // shares are high and every promoter is laying track on borrowed money, the
@@ -120,6 +121,9 @@ function harvest(state: RailGameState, c: Cycle, news: RailNews[]): void {
         : isBritain(state.scenarioId) ? (guess >= 1.08 ? 'The crop reports from the eastern counties are the best in years. The wheat stands thick in Norfolk and the Lothians, and Mark Lane expects a fall.'
         : guess > 0.94 ? 'The June reports find the wheat fair across England and Scotland, neither better nor worse than usual.'
         : 'The June reports are poor. A cold wet spring has left the wheat thin, there is blight in the potatoes, and the corn dealers are buying.')
+        : isJapan(state.scenarioId) ? (guess >= 1.08 ? 'The rains came on their day, the seedlings are set out from Kyushu to Sendai, and the spring cocoons are heavy. The Dojima brokers expect cheap rice.'
+        : guess > 0.94 ? 'The rice is planted and the paddies are full. The prefectures report the fields fair, neither better nor worse than usual.'
+        : 'The rainy season has brought no rain. Villages are fighting over water in the Kinki, frost has taken the mulberry leaves in Joshu, and the rice dealers are buying.')
         : guess >= 1.08 ? 'Crop reports from Illinois and Iowa are the best in years. The wheat stands thick, and the corn is ahead of the season.'
         : guess > 0.94 ? 'The Agricultural Bureau\'s June report finds the wheat in fair condition across the West, neither better nor worse than usual.'
         : 'The June crop reports are poor. There is rust in the Illinois wheat, the chinch bug is in the corn, and the West wants rain.',
@@ -130,6 +134,7 @@ function harvest(state: RailGameState, c: Cycle, news: RailNews[]): void {
     const guess = c.crop + 0.03 * bell(`${state.seed}|august|${year}`);
     if (isGermany(state.scenarioId)) news.push({ kind: 'market', text: `The threshers' returns point to ${cropWord(guess)} of rye and wheat.${c.abroad >= 1.1 ? ' England\'s harvest is spoiled by rain, and Danzig and Stettin are bidding for every load the country can send.' : c.abroad <= 0.93 ? ' England has full barns of its own this year, and the Baltic shippers expect little.' : ''}` });
     else if (isBritain(state.scenarioId)) news.push({ kind: 'market', text: `The harvest returns point to ${cropWord(guess)} of wheat.${c.abroad >= 1.1 ? ' The Baltic and Odessa have little to send this year, and Mark Lane is bidding for every cargo afloat.' : c.abroad <= 0.93 ? ' The foreign ports are full of corn, and prices will be low whatever the English crop.' : ''}` });
+    else if (isJapan(state.scenarioId)) news.push({ kind: 'market', text: `The two hundred and tenth day has passed, when the typhoons come, and the prefectures look for ${cropWord(guess)} of rice.${c.abroad >= 1.1 ? ' Bengal and Saigon are short, and there are foreign buyers for Japanese rice at Kobe.' : c.abroad <= 0.93 ? ' Saigon rice is offered at Yokohama for less than it costs to grow at home.' : ''}` });
     else news.push({ kind: 'market', text: `Threshing returns from the West point to ${cropWord(guess)} of wheat.${c.abroad >= 1.1 ? ' Mark Lane reports the English harvest ruined by rain, and Liverpool is bidding for every cargo America can send.' : c.abroad <= 0.93 ? ' England and France have full barns of their own this year, and the export houses expect little.' : ''}` });
   }
   if (state.month === HARVEST_HOME && c.crop !== undefined) {
@@ -146,6 +151,9 @@ function harvest(state: RailGameState, c: Cycle, news: RailNews[]): void {
         : isBritain(state.scenarioId) ? (c.grain >= 1.1 ? `The harvest is in, ${word}. The barns are full from Kent to the Carse of Gowrie, the corn trains will run heavy all winter, and bread is cheap.`
         : c.grain > 0.92 ? `The harvest is in, ${word}. The corn trade will be about what it was${Math.abs(c.grain - before) > 0.12 ? ', which is a change from last year' : ''}.`
         : `The harvest is in, ${word}. Bread is costly, the mills will buy abroad, and the trade of the country will be the poorer for it.`)
+        : isJapan(state.scenarioId) ? (c.grain >= 1.1 ? `The rice harvest is certain now, ${word}. The storehouses at Osaka and Fukagawa will be full, the rice wagons will run heavy until spring, and rice is cheap.`
+        : c.grain > 0.92 ? `The rice harvest is certain now, ${word}. The rice trade will be about what it was${Math.abs(c.grain - before) > 0.12 ? ', which is a change from last year' : ''}.`
+        : `The rice harvest is certain now, ${word}. Rice will be costly, the farmers will have nothing to spend, and wagons will stand empty this winter.`)
         : c.grain >= 1.1 ? `The harvest is in, ${word}${(c.abroad ?? 1) >= 1.1 ? ', and Europe is short' : ''}. The elevators at Chicago and Milwaukee are full, and the roads east will want every car they own until the spring.`
         : c.grain > 0.92 ? `The harvest is in, ${word}. The grain trade will be about what it was${Math.abs(c.grain - before) > 0.12 ? ', which is a change from last year' : ''}.`
         : `The harvest is in, ${word}${(c.abroad ?? 1) <= 0.93 ? ', and Europe does not want it' : ''}. Grain cars will stand empty this winter, and the country merchants will be slow to pay.`,
@@ -192,7 +200,7 @@ const FAILED = ['Fisk and Hatch', 'Henry Clews and Company', 'the Union Trust Co
 function panic(state: RailGameState, c: Cycle, news: RailNews[]): void {
   const depth = clamp(c.strain, PANIC_STRAIN, 1);
   const city = isBritain(state.scenarioId);
-  const failed = inNation(state.scenarioId, FAILED, CITY_FAILED, BERLIN_FAILED);
+  const failed = inNation(state.scenarioId, FAILED, CITY_FAILED, BERLIN_FAILED, JAPANESE_FAILED);
   const house = failed[Math.floor(hash(`${state.seed}|failed|${state.year}|${state.month}`) * failed.length)]!;
   state.market *= 0.86 - 0.14 * depth;
   state.economy = Math.max(0.72, state.economy - 0.03 - 0.05 * depth);
@@ -203,6 +211,7 @@ function panic(state: RailGameState, c: Cycle, news: RailNews[]): void {
   // With the freight gone, the other roads cut wages to meet their interest, as they did in 1874.
   for (const co of Object.values(state.companies)) if (co.controller !== PLAYER) co.wages = 'cut';
   if (isGermany(state.scenarioId)) news.push({ pop: 'panic', kind: 'event', text: `Panic on the Exchanges of Berlin, Frankfurt and Hamburg. ${house[0]!.toUpperCase()}${house.slice(1)} stops payment, and the run spreads to every house that lent on railroad shares. The Royal Bank discounts only the best bills, priority bonds cannot be placed for any road but the strongest, and the companies cut wages to meet their interest.` });
+  else if (isJapan(state.scenarioId)) news.push({ pop: 'panic', kind: 'event', text: `Panic in Tokyo and Osaka. ${house[0]!.toUpperCase()}${house.slice(1)} stops payment, and the run spreads to every bank that lent on railroad shares. Nobody can pay his next call, bonds cannot be placed for any road but the strongest, and the companies cut wages to meet their interest.` });
   else if (city) news.push({ pop: 'panic', kind: 'event', text: `Panic in the City. ${house[0]!.toUpperCase()}${house.slice(1)} stops payment, and the run spreads to every house that lent on railway scrip. The Bank will discount nothing, debentures cannot be placed for any line but the strongest, and the companies cut wages to meet their interest.` });
   else news.push({ pop: 'panic', kind: 'event', text: `Panic in Wall Street. ${house[0]!.toUpperCase()}${house.slice(1)} cannot meet its engagements and closes its doors, and the run spreads to every house that lent on railroad paper. Call money is not to be had at any price, the bond market is shut to all but the strongest roads, and the trunk lines cut wages by a tenth to meet their interest.` });
 }
@@ -338,6 +347,57 @@ const GERMAN_SHOCKS: Shock[] = [
   },
 ];
 
+/** And in Japan. */
+const JAPANESE_SHOCKS: Shock[] = [
+  {
+    id: 'epizootic',
+    run: (s, _c, news) => {
+      s.economy = Math.max(0.72, s.economy - 0.05);
+      news.push({ kind: 'event', text: 'Cholera has come ashore from the Nagasaki boats and gone up the coast with them. Yellow paper is pasted on the doors, the theaters are shut, travelers are washed in carbolic, and trade goes quiet while it lasts.' });
+    },
+  },
+  {
+    id: 'war-scare',
+    run: (s, c, news) => {
+      s.market *= 0.91;
+      c.strain = clamp(c.strain + 0.08, 0, 1);
+      news.push({ kind: 'event', text: 'Shots in Seoul. Chinese warships are off Inchon and the papers of Tokyo call for ours. Government bonds fall, and every broker has a map of Korea on his wall.' });
+    },
+  },
+  {
+    id: 'defalcation',
+    run: (s, c, news) => {
+      s.market *= 0.93;
+      c.strain = clamp(c.strain + 0.1, 0, 1);
+      news.push({ kind: 'event', text: 'The manager of a national bank in Osaka is found to have lent its notes to himself. He has gone to a temple on Mount Koya and shaved his head. Depositors stand in the street outside banks that have nothing the matter with them.' });
+    },
+  },
+  {
+    id: 'foreign-money',
+    run: (s, c, news) => {
+      s.market *= 1.07;
+      c.strain = clamp(c.strain - 0.12, 0, 1);
+      news.push({ kind: 'event', text: 'Lyon is short of silk and New York wants all it can get. Raw silk is up a third at Yokohama, the silver comes in by every mail steamer, and the silk country has money to put into shares.' });
+    },
+  },
+  {
+    id: 'grasshoppers',
+    run: (_s, c, news) => {
+      c.grain = clamp(c.grain * 0.85, 0.65, 1.4);
+      news.push({ kind: 'event', text: 'The rain has not stopped for twenty days. Rivers are over their banks from the Kiso to the Kitakami, and seedlings that took a village a week to plant are lying on the road.' });
+    },
+  },
+];
+
+/** What a Kabutocho man sees before a crash. */
+const KABUTOCHO_SIGNALS: typeof SIGNALS = [
+  { at: 0.3, text: (_s, rate) => `Money is in good demand. Good bills are discounted at ${rate} percent in Tokyo, and the banks are lending freely on railroad shares.` },
+  { at: 0.45, text: () => 'Silver is going out to pay for rails and spindles. The Bank of Japan holds less than a year ago, and has begun to say so.' },
+  { at: 0.58, text: (_s, rate) => `Money is tight at ${rate} percent. The Tokyo Economist counts the calls that fall due on new shares this year and asks where the money is to come from.` },
+  { at: 0.7, text: () => 'Subscribers in Osaka are selling old shares to pay the calls on new ones, and some do not come when they are called. The promoters see no cause for alarm.' },
+  { at: 0.85, text: (_s, rate) => `Bills are refused at ${rate} percent. The Bank of Japan will discount nothing beyond a month, two brokers have failed to settle in Kabutocho, and prudent men are selling.` },
+];
+
 /** One month of the money market and the crops. Mutates the state. */
 export function cycleMonth(state: RailGameState, news: RailNews[]): void {
   if (state.finished) return;
@@ -347,7 +407,7 @@ export function cycleMonth(state: RailGameState, news: RailNews[]): void {
   // A shock, if this is the year and the month for one.
   const year = `${state.seed}|shock|${state.year}`;
   if (hash(year) < SHOCK_CHANCE && state.month === 1 + Math.floor(hash(`${year}|month`) * 12)) {
-    const fresh = inNation(state.scenarioId, SHOCKS, BRITISH_SHOCKS, GERMAN_SHOCKS).filter((s) => !c.shocks?.includes(s.id) && (s.id !== 'grasshoppers' || (state.month >= 5 && state.month <= 7)));
+    const fresh = inNation(state.scenarioId, SHOCKS, BRITISH_SHOCKS, GERMAN_SHOCKS, JAPANESE_SHOCKS).filter((s) => !c.shocks?.includes(s.id) && (s.id !== 'grasshoppers' || (state.month >= 5 && state.month <= 7)));
     const shock = fresh[Math.floor(hash(`${year}|which`) * fresh.length)];
     if (shock) {
       (c.shocks ??= []).push(shock.id);
@@ -368,9 +428,9 @@ export function cycleMonth(state: RailGameState, news: RailNews[]): void {
     return;
   }
   const city = isBritain(state.scenarioId);
-  const signals = inNation(state.scenarioId, SIGNALS, CITY_SIGNALS, BERLIN_SIGNALS);
+  const signals = inNation(state.scenarioId, SIGNALS, CITY_SIGNALS, BERLIN_SIGNALS, KABUTOCHO_SIGNALS);
   // Money was cheaper in London in the forties than in New York after the war.
-  const rate = Math.round(((city ? 0.035 : isGermany(state.scenarioId) ? 0.045 : 0.07) + strainPremium(state)) * 100);
+  const rate = Math.round(((city ? 0.035 : isGermany(state.scenarioId) ? 0.045 : isJapan(state.scenarioId) ? 0.09 : 0.07) + strainPremium(state)) * 100);
   const next = signals[c.warned + 1];
   if (next && c.strain >= next.at) {
     c.warned += 1;
@@ -380,6 +440,6 @@ export function cycleMonth(state: RailGameState, news: RailNews[]): void {
     c.warned -= 1;
     if (c.warned < 0) news.push({ kind: 'finance', text: 'Money is easy again. The banks have more than they can lend, and good paper passes at low rates.' });
   }
-  // While the founders' fever holds, nobody in Berlin will hear of a panic.
-  if (c.strain > PANIC_STRAIN && founders(state) < 0.3 && hash(`${state.seed}|panic|${state.year}|${state.month}`) < (c.strain - PANIC_STRAIN) * PANIC_CHANCE) panic(state, c, news);
+  // While the founders' fever holds, nobody in Berlin will hear of a panic, and Japan's comes with the calls of January 1890.
+  if (c.strain > PANIC_STRAIN && founders(state) < 0.3 && !(isJapan(state.scenarioId) && !state.sandbox && state.year < 1890) && hash(`${state.seed}|panic|${state.year}|${state.month}`) < (c.strain - PANIC_STRAIN) * PANIC_CHANCE) panic(state, c, news);
 }

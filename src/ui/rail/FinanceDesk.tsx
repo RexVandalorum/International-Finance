@@ -12,7 +12,7 @@ import {
 } from '../../sim/rail/directorLoans';
 import { privateLoanProblem, privateOffers } from '../../sim/rail/lenders';
 import { coin } from '../../sim/rail/money';
-import { isBritain, inNation, nationOf, isGermany } from '../../sim/rail/era';
+import { isBritain, inNation, nationOf, isGermany, isJapan } from '../../sim/rail/era';
 import type { StopLevel } from '../../sim/rail/towns';
 import { bestRoute, ROUTE_CHOICES, RouteTiles, useAutoRoute, useRouteEstimates, type RouteEstimates, type RouteTrial } from './RouteTiles';
 import { CharterSheet } from './CharterSheet';
@@ -290,11 +290,11 @@ export function BuildDesk({ network, game, railroad, act, from, to, via = [], cl
   const mania = isBritain(game.scenarioId);
   const houseName = (st: string) => (nationOf(game.scenarioId) !== 'us' ? (LEGISLATURES[st]?.name ?? st).replace(/^The /, '') : `${st} legislature`);
   const charterNote = [
-    isGermany(game.scenarioId) ? `It has concessions from ${chartered.length ? chartered.join(', ') : 'no government yet'}. A line inside those states starts at once, and one that crosses a new border waits ${CHARTER_MONTHS} months for that government.` : mania ? `Every new line needs its own Act. Its bill goes before the committees for the country it runs in and waits ${CHARTER_MONTHS} months for them.` : `Chartered in ${chartered.length ? chartered.join(', ') : 'no state yet'}. A line inside those states starts at once, and one that crosses into a new state waits ${CHARTER_MONTHS} months for that legislature.`,
+    isGermany(game.scenarioId) ? `It has concessions from ${chartered.length ? chartered.join(', ') : 'no government yet'}. A line inside those states starts at once, and one that crosses a new border waits ${CHARTER_MONTHS} months for that government.` : mania ? `Every new line needs its own Act. Its bill goes before the committees for the country it runs in and waits ${CHARTER_MONTHS} months for them.` : isJapan(game.scenarioId) ? `Licensed in ${chartered.length ? chartered.join(', ') : 'no prefecture yet'}. A line inside those prefectures starts at once, and one that crosses into a new one waits ${CHARTER_MONTHS} months for its governor.` : `Chartered in ${chartered.length ? chartered.join(', ') : 'no state yet'}. A line inside those states starts at once, and one that crosses into a new state waits ${CHARTER_MONTHS} months for that legislature.`,
     needed.length ? `The ${needed.map((st) => `${houseName(st)} ${mania ? 'are' : 'is'} ${moodWord(effectiveMood(game, st))}`).join(' and the ')}. Rivals may fight it. A weak case is held for hearings and passed with costly conditions, and only a bought opposition kills one.` : '',
     served.size > 0 ? 'A new line must start from a city the railroad reaches, or branch from its track as a spur.' : 'A new company can start anywhere.',
   ].filter(Boolean).join(' ');
-  const needsLine = `${inNation(game.scenarioId, 'Needs a charter', 'Needs an Act', 'Needs a concession')} from ${needed.map((st) => `${houseName(st)} ${moodWord(effectiveMood(game, st)).toLowerCase()}`).join(', ')}, taking ${CHARTER_MONTHS} months.`;
+  const needsLine = `${inNation(game.scenarioId, 'Needs a charter', 'Needs an Act', 'Needs a concession', 'Needs a license')} from ${needed.map((st) => `${houseName(st)} ${moodWord(effectiveMood(game, st)).toLowerCase()}`).join(', ')}, taking ${CHARTER_MONTHS} months.`;
   return (
     <div className="build">
       {projects.length > 0 && (

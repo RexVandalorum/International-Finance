@@ -1,9 +1,9 @@
 import { trackPrice } from './railPrice';
 import { buildingMood, rivalTerms } from './credit';
 import { bondOffer, CHARTER_COST, CHARTER_MONTHS, MAX_SURVEY_MILES, survey, surveyProblem } from './building';
-import { isBritain, isGermany } from './era';
+import { isBritain, isGermany, isJapan } from './era';
 import { newRoadGauge } from './gaugeDay';
-import { chartersNeeded } from './charters';
+import { chartersNeeded, besideState } from './charters';
 import { BOARD, PLAYER } from './control';
 import { hash } from './executives';
 import { BOND_INTEREST } from './operations';
@@ -55,6 +55,7 @@ function bestLine(state: RailGameState, from: City, roadId?: string): { to: stri
   const near = onMapCities(network.cities.values()).filter((c) => c.id !== from.id && !linked.has(c.id)).map((c) => ({ c, d: crow(from, c) })).filter((x) => x.d >= 15 && x.d <= MAX_SURVEY_MILES * 0.8).sort((a, b) => a.d - b.d).slice(0, 10);
   for (const { c } of near) {
     if (rr && surveyProblem(network, rr, state.projects, from.id, c.id, state.year)) continue;
+    if (besideState(state, { from: from.id, to: c.id })) continue;
     const s = survey(network, from.id, c.id, undefined, state.year, trackPrice(state, 'line', [from.id, c.id]));
     if (!s || s.barred || s.miles > MAX_SURVEY_MILES) continue;
     const score = Math.sqrt(from.population * c.population) / s.miles;
@@ -66,8 +67,10 @@ function bestLine(state: RailGameState, from: City, roadId?: string): { to: stri
 /** A name for a road between two towns, as the promoters of the day would have it. */
 function roadName(state: RailGameState, a: City, b: City): string {
   const taken = new Set([...worldOf(state).network.railroads.values()].map((r) => r.name));
-  const word = isBritain(state.scenarioId) ? 'Railway' : 'Railroad';
-  const forms = isGermany(state.scenarioId)
+  const word = isBritain(state.scenarioId) || isJapan(state.scenarioId) ? 'Railway' : 'Railroad';
+  const forms = isJapan(state.scenarioId)
+    ? [`${a.name}-${b.name} Railway`, `${b.name}-${a.name} Railway`, `${a.name} and ${b.name} Railway`]
+    : isGermany(state.scenarioId)
     ? [`${a.name}-${b.name} Railroad`, `${b.name}-${a.name} Railroad`, `${a.name}-${b.name} Joint Stock Railroad`]
     : isBritain(state.scenarioId)
     ? [`${a.name} and ${b.name} Railway`, `${a.name} and ${b.name} Junction Railway`, `${a.name}, ${b.name} and Direct Railway`, `${b.name} and ${a.name} Railway`]

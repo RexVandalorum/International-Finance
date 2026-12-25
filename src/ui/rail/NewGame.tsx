@@ -105,7 +105,7 @@ function BaronSheet({ scenario, baron, scale = 1 }: { scenario: RailScenario; ba
 }
 
 /** Choose who to play: a baron of history, or one of your own making. */
-const START_HOMES: Partial<Record<BackgroundId, string>> = { rhinelander: 'cologne', berlinBanker: 'berlin', junker: 'konigsberg', financier: 'london', promoter: 'bradford' };
+const START_HOMES: Partial<Record<BackgroundId, string>> = { rhinelander: 'cologne', berlinBanker: 'berlin', junker: 'konigsberg', financier: 'london', promoter: 'bradford', daimyo: 'jp-tokyo', edoMerchant: 'jp-tokyo', cottonMan: 'jp-osaka' };
 
 export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: RailScenario; rules?: SandboxOptions; onStart: (o: NewGameOptions) => void; onCancel?: () => void }) {
   enterScenario(scenario.id);
@@ -136,7 +136,7 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
   const scale = fortuneScale(scenario.startYear, opens);
   const BACKGROUNDS = backgroundsFor(Math.max(opens, rules?.startYear ?? 0));
   const late = !!rules && mode === 'own' && (rules.startYear ?? 0) > (rules.calendar ?? scenario.startYear);
-  const [filters, setFilters] = useState<CatalogFilters>(DEFAULT_CATALOG_FILTERS);
+  const [filters, setFilters] = useState<CatalogFilters>(nationOf(scenario.id) === 'jp' ? { ...DEFAULT_CATALOG_FILTERS, ancestry: 'East Asian' } : DEFAULT_CATALOG_FILTERS);
   const [face, setFace] = useState<P>(() => ({ ...DEFAULT_PORTRAIT, painted: { ...DEFAULT_P2_PAINTED_PORTRAIT } }));
   const age = portraitAgeAt(arrival, born);
   const matches = filterPortraitCatalog({ ...filters, age });
@@ -184,15 +184,15 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
         ) : (
           <div className="make-own">
             <div className="catalog-identity">
-                <label className="desk-row"><span>Name</span><input value={name} maxLength={40} placeholder={inNation(scenario.id, 'Josiah Q. Harkness', 'Josiah Harkness', 'Johann Harkness')} onChange={(e) => setName(e.target.value)} /></label>
+                <label className="desk-row"><span>Name</span><input value={name} maxLength={40} placeholder={inNation(scenario.id, 'Josiah Q. Harkness', 'Josiah Harkness', 'Johann Harkness', 'Harada Jozaburo')} onChange={(e) => setName(e.target.value)} /></label>
                 <label className="desk-row"><span>Year of birth</span>
                   <select aria-label="Year of birth" value={born} onChange={(e) => setBorn(Number(e.target.value))}>
                     {Array.from({ length: 61 }, (_, i) => arrival - 80 + i).map((y) => <option key={y} value={y}>{y}</option>)}
                   </select>
                 </label>
-                <label className="desk-row" data-tip="You start with no railroad and no wife. Living in a state makes its legislature a little kinder."><span>Hometown</span>
+                <label className="desk-row" data-tip={`You start with no railroad and no wife. ${inNation(scenario.id, 'Living in a state makes its legislature a little kinder.', 'Living in a country makes its committees a little kinder.', 'Living in a state makes its government a little kinder.', 'Living in a prefecture makes its governor a little kinder.')}`}><span>Hometown</span>
                   <select aria-label="Hometown" value={home} onChange={(e) => { setHome(e.target.value); setHomePicked(true); }}>
-                    {homes.map((c) => <option key={c.id} value={c.id}>{c.name}, {c.state}</option>)}
+                    {homes.map((c) => <option key={c.id} value={c.id}>{c.name === c.state ? c.name : `${c.name}, ${c.state}`}</option>)}
                   </select>
                 </label>
                 <label className="desk-row" data-tip={schooling ? fxTip(SCHOOLING[schooling].fx) : 'How you were schooled. Each choice gives a small edge and a small cost.'}><span>Schooling</span>

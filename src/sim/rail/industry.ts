@@ -1,5 +1,5 @@
 import { nextRandom, type Rng } from '../rng';
-import { eraOf, isBritain, isPacific, isSouth, inNation, nationOf, type Nation, isGermany, isWorldMap } from './era';
+import { eraOf, isBritain, isPacific, isSouth, inNation, nationOf, type Nation, isGermany, isWorldMap, isJapan } from './era';
 import { cottonTown } from './cotton';
 import { noteSales, type Sales } from './yearbook';
 import { cityNumber, milesFrom, railroadsAt, roadIn, type Network } from './network';
@@ -566,8 +566,11 @@ export function countryOf(scenarioId: string): Country {
 /** The year steel replaces iron in the rolling mills. */
 export function steelYear(scenarioId: string): number {
   // Krupp blew the first Bessemer steel in Germany in 1862, and sold rails of it from 1864.
-  return inNation(scenarioId, 1867, 1860, 1864);
+  return inNation(scenarioId, 1867, 1860, 1864, 1901);
 }
+
+/** What some of them are called in Japan. */
+const JAPANESE_LABELS: Partial<Record<WorksKind, string>> = { distillery: 'Sake brewery', textile: 'Cotton spinning mill', stockfarm: 'Horse and cattle ranch' };
 
 /** What a works is called in this year and country. Where plant is bought piece by piece, a rolling mill makes steel only once it has the converters. */
 export function worksLabel(kind: WorksKind, year: number, scenarioId: string, plant?: string[]): string {
@@ -576,6 +579,7 @@ export function worksLabel(kind: WorksKind, year: number, scenarioId: string, pl
   if (kind === 'stockfarm' && countryOf(scenarioId) === 'gb') return 'Grazing farm';
   if (kind === 'distillery' && countryOf(scenarioId) === 'gb') return 'Distillery and maltings';
   if (kind === 'distillery' && countryOf(scenarioId) === 'de') return 'Schnapps distillery';
+  if (countryOf(scenarioId) === 'jp' && JAPANESE_LABELS[kind]) return JAPANESE_LABELS[kind]!;
   return WORKS_SPECS[kind].label;
 }
 
@@ -1388,7 +1392,7 @@ export function planWorks(ctx: PlanContext, w: PlanWorks): WorksPlan {
   }
   const capacity = capacityOf(w);
   plan.capacity = capacity;
-  const open = ctx.water ?? (isBritain(ctx.scenarioId) || (isGermany(ctx.scenarioId) ? riversOpen(ctx.month) : waterOpen(ctx.month)) ? 1 : 0);
+  const open = ctx.water ?? (isBritain(ctx.scenarioId) || isJapan(ctx.scenarioId) || (isGermany(ctx.scenarioId) ? riversOpen(ctx.month) : waterOpen(ctx.month)) ? 1 : 0);
 
   if (s.trade) {
     // Wharves handle what the town's railroads bring to the water, and the boats while they run.
@@ -1805,7 +1809,7 @@ export function industryMonth(state: RailGameState, world: Pick<World, 'network'
           w.strike = 1;
           w.morale = Math.max(0.05, moraleOf(w) - 0.08);
           state.notoriety = Math.min(100, state.notoriety + 1);
-          news.push({ pop: 'strikebreakers', kind: 'personal', tab: 'industry', text: `The lodge at ${w.name} calls the hands out. Your ${inNation(state.scenarioId, 'Pinkertons', 'hired constables', 'hired watchmen')} bring in strikebreakers and the works is going again within the month, but there is blood at the gates and the papers say so.` });
+          news.push({ pop: 'strikebreakers', kind: 'personal', tab: 'industry', text: `The lodge at ${w.name} calls the hands out. Your ${inNation(state.scenarioId, 'Pinkertons', 'hired constables', 'hired watchmen', 'hired watchmen')} bring in strikebreakers and the works is going again within the month, but there is blood at the gates and the papers say so.` });
         } else {
           w.strike = 1 + Math.floor(rng.next() * (w.lodge ? 4 : 3));
           news.push({ kind: 'personal', tab: 'industry', text: `The hands at ${w.name} strike for better pay and walk out. ${w.wages === 'low' ? 'Paying the going rate would bring fewer such troubles.' : moraleOf(w) < 0.45 ? 'They are bitter about their hours and their treatment as much as their pay.' : ''}`.trim() });

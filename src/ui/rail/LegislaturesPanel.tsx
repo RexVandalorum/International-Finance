@@ -1,7 +1,7 @@
 import { LaskerInquiry } from './LaskerInquiry';
 import { PurchasePanel } from './SalePanel';
 import { useState, type ReactNode } from 'react';
-import { isBritain, inNation, nationOf, isGermany, eraOf } from '../../sim/rail/era';
+import { isBritain, inNation, nationOf, isGermany, isJapan, eraOf } from '../../sim/rail/era';
 import { Help } from './Icons';
 import { nextElection, nextReichstag } from '../../sim/rail/elections';
 import { BILL_ORDER, BILLS, federalProblem, MOVE_ORDER, moveCost, moveLabel, MOVES, movePush, passed, type BillId, type BillTrack, type FederalMove } from '../../sim/rail/federal';
@@ -25,7 +25,7 @@ export function LegislaturesSection({ network, game, act, onSelect }: {
   const [floating, setFloating] = useLegisFloat();
   return (
     <div className="legislatures">
-      <h3>{inNation(game.scenarioId, 'The Legislatures', 'Parliament', 'The Governments')}<Help topic="legislatures" />
+      <h3>{inNation(game.scenarioId, 'The Legislatures', 'Parliament', 'The Governments', 'The Prefectures')}<Help topic="legislatures" />
         <label className="check legis-float" data-tip="Open the map in its own window over the main map">
           <input type="checkbox" checked={floating} onChange={(e) => setFloating(e.target.checked)} /> Float
         </label>
@@ -51,6 +51,7 @@ export function LegislaturesBody({ network, game, act, onSelect }: {
   const reich = nextReichstag(game);
   const election = isGermany(game.scenarioId) ? `Prussia chooses its next chamber in ${next.year}${reich ? `, and the next Reichstag is elected in ${reich}` : '. Nobody else here votes on railroads'}` : isBritain(game.scenarioId)
     ? `Next general election in ${next.year}`
+    : isJapan(game.scenarioId) ? `Next election in ${next.year}`
     : `Next election in November ${next.year}, for legislatures and Congress${next.governor ? ', and governors' : ''}${next.president ? ', and the President' : ''}`;
   const head = (
     <>
@@ -67,7 +68,7 @@ export function LegislaturesBody({ network, game, act, onSelect }: {
 
 /** His friends in a state, in a word. */
 export function influenceWord(inf: number): string {
-  if (inf >= 2) return inNation(eraOf(), 'the state house is yours', 'the committees are yours', 'the ministry is yours');
+  if (inf >= 2) return inNation(eraOf(), 'the state house is yours', 'the committees are yours', 'the ministry is yours', 'the governor is yours');
   if (inf >= 1) return 'a good many friends';
   if (inf >= 0.4) return 'some friends';
   if (inf > 0.02) return 'a few friends';

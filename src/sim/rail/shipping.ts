@@ -1,6 +1,6 @@
 import type { Rng } from '../rng';
 import { openShare, variableWinters } from './winter';
-import { isGermany, isBritain, isPacific } from './era';
+import { isGermany, isBritain, isPacific, isJapan } from './era';
 import { coin } from './money';
 import { findRoute, type Network } from './network';
 import { RIVERS } from './rivers';
@@ -173,7 +173,7 @@ export interface ForeignPort {
   from?: number;
   until?: number;
   /** The waters it trades on: a map's ocean coast, or a river system. */
-  coast: 'atlantic' | 'pacific' | 'britain' | 'western' | 'germany';
+  coast: 'atlantic' | 'pacific' | 'britain' | 'western' | 'germany' | 'japan';
   /** Left off a map that has this town on it already. */
   unless?: string;
 }
@@ -189,6 +189,12 @@ export const FOREIGN_PORTS: ForeignPort[] = [
   { id: 'abroad:new-york', name: 'New York', lat: 40.7, lon: -74, freight: 500, passengers: 120, coast: 'britain' },
   { id: 'abroad:dublin', name: 'Dublin', lat: 53.35, lon: -6.25, freight: 260, passengers: 160, coast: 'britain' },
   { id: 'abroad:hamburg-gb', name: 'Hamburg and Rotterdam', lat: 53.55, lon: 9.99, freight: 320, passengers: 40, coast: 'britain' },
+  { id: 'abroad:shanghai', name: 'Shanghai', lat: 31.23, lon: 121.47, freight: 300, passengers: 60, coast: 'japan' },
+  { id: 'abroad:hong-kong', name: 'Hong Kong', lat: 22.28, lon: 114.16, freight: 320, passengers: 50, coast: 'japan' },
+  { id: 'abroad:pusan', name: 'Busan and Inchon', lat: 35.1, lon: 129.04, freight: 90, passengers: 45, coast: 'japan' },
+  { id: 'abroad:vladivostok', name: 'Vladivostok', lat: 43.12, lon: 131.89, freight: 70, passengers: 25, coast: 'japan' },
+  { id: 'abroad:san-francisco-jp', name: 'San Francisco', lat: 37.79, lon: -122.42, freight: 220, passengers: 90, coast: 'japan' },
+  { id: 'abroad:london-jp', name: 'London, by Suez', lat: 51.5, lon: 0, freight: 380, passengers: 30, coast: 'japan' },
   { id: 'abroad:hull', name: 'Hull and London', lat: 53.75, lon: -0.33, freight: 420, passengers: 60, coast: 'germany' },
   { id: 'abroad:new-york-de', name: 'New York', lat: 40.7, lon: -74, freight: 380, passengers: 220, coast: 'germany' },
   { id: 'abroad:st-petersburg', name: 'Riga and St. Petersburg', lat: 59.95, lon: 30.3, freight: 200, passengers: 25, coast: 'germany' },
@@ -387,7 +393,7 @@ export function riverSystemOf(c: City): string | null {
   return best?.sys ?? null;
 }
 
-const coastOf = (scenarioId: string): ForeignPort['coast'] => (isBritain(scenarioId) ? 'britain' : isGermany(scenarioId) ? 'germany' : isPacific(scenarioId) ? 'pacific' : 'atlantic');
+const coastOf = (scenarioId: string): ForeignPort['coast'] => (isBritain(scenarioId) ? 'britain' : isGermany(scenarioId) ? 'germany' : isJapan(scenarioId) ? 'japan' : isPacific(scenarioId) ? 'pacific' : 'atlantic');
 
 /** Which waters a port is on for a kind of line, or null if such a line cannot use it. */
 export function watersOf(c: City, kind: LineKind): string | null {

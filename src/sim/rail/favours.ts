@@ -166,6 +166,6 @@ export function favoursMonth(state: RailGameState, rng: Rng, news: RailNews[]): 
     const kind = kinds[Math.floor(rng.next() * kinds.length)]!;
     const member = officerName(state.scenarioId, `member|${body}|${state.year}|${state.month}`, 0, state.year);
     f.asks.push({ id: f.next++, body, member, kind, months: ANSWER_MONTHS });
-    news.push({ kind: 'politics', text: `${member}, ${body === CONGRESS ? inNation(state.scenarioId, 'of the House', 'M.P.', state.germany?.stage ? 'of the Reichstag' : 'a delegate to the customs conference') : inNation(state.scenarioId, `of the ${body} legislature`, `of the ${body} legislature`, `of the chamber in ${/ states$/.test(body) ? 'the ' : ''}${body}`)}, writes to ask a favor (${FAVOURS[kind].label.toLowerCase()}).${FAVOURS[kind].cost ? ` It would cost ${coin(favourCost(state, body, kind))}.` : ''}` });
+    news.push({ kind: 'politics', text: `${member}, ${body === CONGRESS ? inNation(state.scenarioId, 'of the House', 'M.P.', state.germany?.stage ? 'of the Reichstag' : 'a delegate to the customs conference', state.japan?.diet ? 'of the Diet' : 'a councilor of the Cabinet') : inNation(state.scenarioId, `of the ${body} legislature`, `of the ${body} legislature`, `of the chamber in ${/ states$/.test(body) ? 'the ' : ''}${body}`, `of the ${body} assembly`)}, writes to ask a favor (${FAVOURS[kind].label.toLowerCase()}).${FAVOURS[kind].cost ? ` It would cost ${coin(favourCost(state, body, kind))}.` : ''}` });
   }
 }

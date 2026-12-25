@@ -1,3 +1,4 @@
+import { JAPANESE_DOWN, JAPANESE_UP } from './japaneseWords';
 import { roadBondName } from './bondBlocks';
 import { inNation } from './era';
 import { coin } from './money';
@@ -135,7 +136,7 @@ function streetMonth(state: RailGameState, news: RailNews[]): void {
       const push = (0.025 + 0.025 * roll(state, `bond-flow-size-${id}`)) * (up ? 1 : -1);
       t += push;
       if (yours(state, id)) {
-        const list = up ? inNation(state.scenarioId, UP_FLOWS, UP_FLOWS_UK, UP_FLOWS_DE) : inNation(state.scenarioId, DOWN_FLOWS, DOWN_FLOWS_UK, DOWN_FLOWS_DE);
+        const list = up ? inNation(state.scenarioId, UP_FLOWS, UP_FLOWS_UK, UP_FLOWS_DE, JAPANESE_UP) : inNation(state.scenarioId, DOWN_FLOWS, DOWN_FLOWS_UK, DOWN_FLOWS_DE, JAPANESE_DOWN);
         const say = list[Math.floor(roll(state, `bond-flow-say-${id}`) * list.length)]!;
         news.push({ kind: 'market', railroad: id, text: `${say(`the ${roadBondName(state, id)}`)} They go ${up ? 'up' : 'down'} ${Math.round(Math.abs(push) * 100)} points.${youIn(state, id)}` });
       }

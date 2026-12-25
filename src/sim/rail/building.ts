@@ -1,3 +1,4 @@
+import { JAPANESE_CONTRACTORS } from './japaneseWords';
 import { buildingCredit, coverOf, coverWanted, creditParts, quoted, yieldWanted, type RoadCredit } from './creditRule';
 import { defaultStops, normalizeStops, pointMiles, STOP_RULES, stopsSurveyBetween, type StopLevel, type StopsSurvey } from './towns';
 import { eraOf, isIndiana, isInterest, onEra, inNation } from './era';
@@ -124,7 +125,7 @@ export type BuildQuality = 'cheap' | 'standard' | 'first-class';
 
 export const QUALITY: Record<BuildQuality, { label: string; cost: number; condition: number; text: string }> = {
   cheap: { label: 'Cheap and quick', cost: 0.75, condition: 0.45, text: 'Light rail on unballasted dirt, with wooden trestles. It wears out fast and wrecks trains.' },
-  standard: { label: 'Standard', cost: 1, condition: 0.7, get text() { return inNation(eraOf(), 'The usual American road, sound enough, with work left for later.', 'A sound English line, well ballasted, with stone bridges and work left for later.', 'A sound German line, one track on a bed graded for two, with work left for later.'); } },
+  standard: { label: 'Standard', cost: 1, condition: 0.7, get text() { return inNation(eraOf(), 'The usual American road, sound enough, with work left for later.', 'A sound English line, well ballasted, with stone bridges and work left for later.', 'A sound German line, one track on a bed graded for two, with work left for later.', 'The usual Japanese road, one track on a bed of river gravel, with work left for later.'); } },
   'first-class': { label: 'First class', cost: 1.3, condition: 0.92, text: 'Stone ballast, heavy rail and iron bridges, built to the English standard.' },
 };
 
@@ -165,7 +166,7 @@ const GERMAN_CONTRACTOR_WORDS: Record<string, { name: string; blurb: string }> =
   bascom: { name: 'Windig and Partners', blurb: 'The lowest tender in every district. Their bills have a way of growing, and their ballast of shrinking.' },
 };
 onEra((id) => {
-  CONTRACTORS.forEach((c, i) => Object.assign(c, AMERICAN_CONTRACTORS[i], inNation<Record<string, { name: string; blurb: string }>>(id, {}, BRITISH_CONTRACTOR_WORDS, GERMAN_CONTRACTOR_WORDS)[c.id] ?? {}));
+  CONTRACTORS.forEach((c, i) => Object.assign(c, AMERICAN_CONTRACTORS[i], inNation<Record<string, { name: string; blurb: string }>>(id, {}, BRITISH_CONTRACTOR_WORDS, GERMAN_CONTRACTOR_WORDS, JAPANESE_CONTRACTORS)[c.id] ?? {}));
 });
 
 /** Your own construction company: it sublets the work at cost and keeps the markup for you. */

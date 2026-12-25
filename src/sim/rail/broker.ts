@@ -14,7 +14,8 @@ import { marketOf } from './era';
 export type BrokerId = 'fisk' | 'clews' | 'sage' | 'lockwood' | 'drexel' | 'pettibone' | 'mullens' | 'foster' | 'capel' | 'hobbs' | 'pike'
   | 'clark-dodge' | 'vermilye' | 'little' | 'jerome' | 'coddington'
   | 'prime' | 'in-corcoran' | 'in-lanier' | 'groesbeck' | 'shaver'
-  | 'mendelssohn' | 'warschauer' | 'erlanger' | 'haber' | 'krause';
+  | 'mendelssohn' | 'warschauer' | 'erlanger' | 'haber' | 'krause'
+  | 'komuro' | 'itohei' | 'sakai' | 'awajiya' | 'hachiya';
 export type GoodTrait = 'governments' | 'connected' | 'shrewd' | 'bold' | 'cheap';
 export type BadTrait = 'timid' | 'churner' | 'miser' | 'plunger' | 'slow' | 'leaky';
 
@@ -149,6 +150,28 @@ export const BROKERS: Record<BrokerId, BrokerHouse> = {
   krause: {
     scenario: 'germany-1844', id: 'krause', name: 'August Krause, corner broker', good: 'cheap', bad: 'leaky', fee: 0.0025, commission: 0.001, minimum: 500,
     blurb: 'Not sworn, and not admitted to the floor. He deals in a coffee-house under the Stechbahn arcade for clerks, coachmen and lieutenants, and keeps a little of most of them.',
+  },
+  // Kabutocho in Tokyo and Kitahama in Osaka.
+  komuro: {
+    scenario: 'japan-1881', id: 'komuro', name: 'Komuro and Company, of Kabutocho', good: 'governments', bad: 'timid', fee: 0.005, commission: 0.00125, minimum: 5_000,
+    blurb: 'He began by buying pension bonds from samurai at their back doors, politely, and knows the price of every one there is. He does not hold with shares.',
+  },
+  itohei: {
+    scenario: 'japan-1881', id: 'itohei', name: 'Tanaka Heihachi, called Itohei', good: 'bold', bad: 'plunger', fee: 0.0075, commission: 0.0025, minimum: 5_000,
+    blurb: 'Silk, silver, rice, shares, and a bank to pay for them. He signs himself Itohei of All Under Heaven. He has been ruined three times and recommends it.',
+    fails: { year: 1884, month: 6, recovers: 1, text: 'Tanaka Heihachi, who called himself Itohei of All Under Heaven, has died of his lungs at fifty. His books are found to balance, which astonishes everyone, and his customers will be paid in full in six months.' },
+  },
+  sakai: {
+    scenario: 'japan-1881', id: 'sakai', name: 'Sakai Benzo', good: 'connected', bad: 'churner', fee: 0.0075, commission: 0.0025, minimum: 5_000,
+    blurb: 'His cousin is a secretary in the Finance Ministry and his wife\'s brother is another. He dines with them on Tuesdays and trades on Wednesdays, and on the other days too.',
+  },
+  awajiya: {
+    scenario: 'japan-1881', id: 'awajiya', name: 'Awajiya, of Kitahama', good: 'shrewd', bad: 'slow', fee: 0.0075, commission: 0.0025, minimum: 5_000,
+    blurb: 'Five generations in rice at Osaka, with an abacus that belonged to the first of them. He looks at an account once a quarter and is usually right about it.',
+  },
+  hachiya: {
+    scenario: 'japan-1881', id: 'hachiya', name: 'Hachiya, on the corner', good: 'cheap', bad: 'leaky', fee: 0.0025, commission: 0.001, minimum: 200,
+    blurb: 'He deals from a noodle shop opposite the Exchange for apprentices, geisha and off-duty policemen, and keeps a little of most of them.',
   },
   // Wall Street, in the years of the Central.
   'clark-dodge': {

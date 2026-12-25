@@ -195,7 +195,7 @@ function comingsAndGoings(state: RailGameState, scenario: RailScenario, news: Ra
     if (b.cash && baronActive(state, b)) state.baronCash[b.id] ??= b.cash;
     if (b.arrives === state.year && state.month === (b.arrivesMonth ?? 1) && !b.heirOf) {
       const took = b.debut ? debut(state, b, news) : null;
-      if (took !== false) news.push({ kind: 'rivals', text: b.arrivesText ? `${b.arrivesText} ${aimsSaid(state, b)}`.trim() : `${b.name} arrives ${inNation(state.scenarioId, 'on Wall Street', 'in Capel Court', 'on the Exchange')}${took ? ` and buys control of the ${took}` : ''}. ${aimsSaid(state, b)}`.trim() });
+      if (took !== false) news.push({ kind: 'rivals', text: b.arrivesText ? `${b.arrivesText} ${aimsSaid(state, b)}`.trim() : `${b.name} arrives ${inNation(state.scenarioId, 'on Wall Street', 'in Capel Court', 'on the Exchange', 'in Kabutocho')}${took ? ` and buys control of the ${took}` : ''}. ${aimsSaid(state, b)}`.trim() });
     }
     if (b.leaves === state.year && state.month === (b.leavesMonth ?? 8)) {
       // Lines, stakes and money pass to the heir, or to the sitting boards.
@@ -257,7 +257,7 @@ function debut(state: RailGameState, b: Baron, news: RailNews[]): string | false
   }
   const charter: RailNews[] = [];
   if (foundRoad(state, charter, [b], true)) {
-    news.push({ kind: 'rivals', text: `${b.name} arrives ${inNation(state.scenarioId, 'on Wall Street', 'in Capel Court', 'on the Exchange')} with a road of his own in mind. ${aimsSaid(state, b)}`.trim() }, ...charter);
+    news.push({ kind: 'rivals', text: `${b.name} arrives ${inNation(state.scenarioId, 'on Wall Street', 'in Capel Court', 'on the Exchange', 'in Kabutocho')} with a road of his own in mind. ${aimsSaid(state, b)}`.trim() }, ...charter);
     return false;
   }
   return null;

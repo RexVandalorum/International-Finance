@@ -19,8 +19,10 @@ export function eraOf(): string {
 
 /**
  * How far the map of the country in hand has moved since the scenario began.
- * Only Germany's does: 0 is the Germany of 1844, 1 the one Prussia made in
- * 1866, and 2 the Empire of 1871 (germanBorders.ts).
+ * Germany's does: 0 is the Germany of 1844, 1 the one Prussia made in 1866,
+ * and 2 the Empire of 1871 (germanBorders.ts). In Japan it is the government
+ * that moves: 0 is the Cabinet's Japan, and 1 the one with a Diet, from
+ * November 1890 (japan.ts).
  */
 export function stageOf(): number {
   return stage;
@@ -78,6 +80,10 @@ export const isSouth = (scenarioId: string) => scenarioId === SOUTH;
 export const GERMANY = 'germany-1844';
 export const isGermany = (scenarioId: string) => scenarioId === GERMANY;
 
+/** Japan: Rails of the Rising Sun, from the first private railroad of 1881. The map is built the way the maps of the wider world are, and the rest is its own (japan.ts). */
+export const JAPAN = 'japan-1881';
+export const isJapan = (scenarioId: string) => scenarioId === JAPAN;
+
 /**
  * The maps of the wider world, played only in the sandbox (worldMaps/). They
  * run on the American rules, money and market, with their own towns, rivers,
@@ -86,14 +92,20 @@ export const isGermany = (scenarioId: string) => scenarioId === GERMANY;
 export const isWorldMap = (scenarioId: string) => scenarioId.startsWith('world-');
 
 /** The country a scenario is set in, for whatever goes by countries: prices, people, wages and names. */
-export type Nation = 'us' | 'gb' | 'de';
-export const nationOf = (scenarioId: string): Nation => (isBritain(scenarioId) ? 'gb' : isGermany(scenarioId) ? 'de' : 'us');
+export type Nation = 'us' | 'gb' | 'de' | 'jp';
+export const nationOf = (scenarioId: string): Nation => (isBritain(scenarioId) ? 'gb' : isGermany(scenarioId) ? 'de' : isJapan(scenarioId) ? 'jp' : 'us');
 
 /** The scenario whose exchange, banks and brokers a game trades with: the race to the Pacific, the South and the maps of the wider world share the trunk line market, the Gateway to Chicago Railroad Fever's, the Railway Interest the Mania's, and every other scenario keeps its own. */
 export const marketOf = (scenarioId: string) => (isPacific(scenarioId) || isSouth(scenarioId) || isWorldMap(scenarioId) ? 'trunk-lines-1865' : isGateway(scenarioId) ? INDIANA : isInterest(scenarioId) ? MANIA : scenarioId);
 
-/** One of three wordings, or sums, by the country the scenario is set in. */
-export function inNation<T>(scenarioId: string, us: T, gb: T, de: T): T {
+/** One of four wordings, or sums, by the country the scenario is set in. */
+export function inNation<T>(scenarioId: string, us: T, gb: T, de: T, jp: T): T {
   const n = nationOf(scenarioId);
-  return n === 'gb' ? gb : n === 'de' ? de : us;
+  return n === 'gb' ? gb : n === 'de' ? de : n === 'jp' ? jp : us;
+}
+
+/** A man's family name: the last word of his name, or in Japan the first. */
+export function familyName(name: string): string {
+  const words = name.trim().split(/\s+/);
+  return (isJapan(eraOf()) ? words[0] : words.at(-1)) ?? '';
 }

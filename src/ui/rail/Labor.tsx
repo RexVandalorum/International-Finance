@@ -125,7 +125,7 @@ export function LaborRelations({ game, railroad, act }: { game: RailGameState; r
         })}
       </ul>
 
-      <h4>{inNation(game.scenarioId, 'The brotherhoods', 'The brotherhoods', 'The men\'s union')}</h4>
+      <h4>{inNation(game.scenarioId, 'The brotherhoods', 'The brotherhoods', 'The men\'s union', 'The men\'s union')}</h4>
       <p className="quiet small">
         {unions.length
           ? `${unions.length === 1 ? cap(unions[0]!) : `${cap(unions.slice(0, -1).join(', '))} and ${unions.at(-1)}`} ${unions.length === 1 ? 'has' : 'have'} signed up about ${Math.round(org * 100)}% of the men.`

@@ -54,7 +54,7 @@ const namedFor = (state: RailGameState, w: LocalWorks) => NAMED.find((n) => n.to
 /** Whose money is in a town's own works: the town's own men where it is a city of some size, else the nearest big city's. */
 function townOwners(state: RailGameState, city: string): string {
   const c = worldOf(state).network.cities.get(city);
-  return c && c.population >= HOME_MONEY ? `${c.name} ${inNation(state.scenarioId, 'capitalists', 'men', 'merchants')}` : ownersFor(worldOf(state), city);
+  return c && c.population >= HOME_MONEY ? `${c.name} ${inNation(state.scenarioId, 'capitalists', 'men', 'merchants', 'merchants')}` : ownersFor(worldOf(state), city);
 }
 
 /** A name for a company whose works the town has always called by its own. */

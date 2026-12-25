@@ -58,6 +58,12 @@ const SHORT: Record<string, string> = {
   Missouri: 'Mo.', Iowa: 'Ia.', Minnesota: 'Minn.', Kansas: 'Kans.', Nebraska: 'Nebr.', Dakota: 'Dak.', Colorado: 'Colo.', Wyoming: 'Wyo.',
   Utah: 'Utah', Nevada: 'Nev.', California: 'Cal.', Oregon: 'Ore.', Washington: 'Wash.', Idaho: 'Ida.', Montana: 'Mont.', 'New Mexico': 'N.M.',
   Arizona: 'Ariz.', 'Indian Territory': 'I.T.', Delaware: 'Del.', Texas: 'Tex.', Arkansas: 'Ark.', England: 'England', Wales: 'Wales', Scotland: 'Scotland',
+  Hokkaido: 'Hokk.', Aomori: 'Aom.', Iwate: 'Iwa.', Miyagi: 'Miy.', Akita: 'Aki.', Yamagata: 'Ygt.', Fukushima: 'Fsm.', Ibaraki: 'Ibr.',
+  Tochigi: 'Toc.', Gunma: 'Gun.', Saitama: 'Sai.', Chiba: 'Chi.', Tokyo: 'Tok.', Kanagawa: 'Kan.', Niigata: 'Nii.', Toyama: 'Toy.', Ishikawa: 'Ish.',
+  Fukui: 'Fki.', Yamanashi: 'Yns.', Nagano: 'Nag.', Gifu: 'Gif.', Shizuoka: 'Shz.', Aichi: 'Aic.', Mie: 'Mie', Shiga: 'Shg.', Kyoto: 'Kyo.',
+  Osaka: 'Osa.', Hyogo: 'Hyo.', Nara: 'Nar.', Wakayama: 'Wak.', Tottori: 'Tot.', Shimane: 'Shm.', Okayama: 'Oka.', Hiroshima: 'Hir.',
+  Yamaguchi: 'Ygc.', Tokushima: 'Tks.', Kagawa: 'Kag.', Ehime: 'Ehi.', Kochi: 'Koc.', Fukuoka: 'Fkk.', Saga: 'Sag.', Nagasaki: 'Ngs.',
+  Kumamoto: 'Kum.', Oita: 'Oit.', Miyazaki: 'Myz.', Kagoshima: 'Kgs.',
 };
 
 /** Where a small state's name goes instead, as [longitude, latitude]: out to sea, clear of its neighbours. */
@@ -237,7 +243,7 @@ function tipOf(name: string, f: Facts, overlay: Overlay, game: RailGameState): s
 }
 
 function influenceWords(inf: number): string {
-  if (inf >= 2) return inNation(eraOf(), 'the state house is yours', 'the committees are yours', 'the ministry is yours');
+  if (inf >= 2) return inNation(eraOf(), 'the state house is yours', 'the committees are yours', 'the ministry is yours', 'the governor is yours');
   if (inf >= 1) return 'a good many friends';
   if (inf >= 0.4) return 'some friends';
   if (inf > 0.02) return 'a few friends';
@@ -738,7 +744,7 @@ function StateMenu({ network, game, act, body, x, y, facts, onClose, onPage }: {
       )}
       {bosses.length > 0 && (
         <>
-          <h4 className="label">{inNation(game.scenarioId, 'Bosses', 'Election agents', 'Friends at court')}</h4>
+          <h4 className="label">{inNation(game.scenarioId, 'Bosses', 'Election agents', 'Friends at court', 'Friends in office')}</h4>
           <ul className="plain legis-menu-bosses">{bosses.map((b) => <BossRow key={b.id} game={game} act={act} id={b.id} />)}</ul>
         </>
       )}

@@ -6,7 +6,7 @@ import { marketAccess } from './access';
 import { townPeopleFromWorks } from './capitalists';
 import { hash } from './executives';
 import { ARRIVALS, CENSUS, CENSUS_YEARS, LANDING_PLACE, LANDINGS, SETTLERS } from './growthData';
-import { isSouth, nationOf, isGermany, isInterest } from './era';
+import { isSouth, nationOf, isGermany, isInterest, isJapan } from './era';
 import { cottonDraw, cottonMix } from './cotton';
 import { BRITISH_TRADE, growthFactor } from './operations';
 import { wageDraw } from './regionWages';
@@ -70,11 +70,11 @@ export interface CityGrowthState {
 }
 
 /** Births over deaths a year. */
-const NATURAL = { us: 0.011, gb: 0.01, de: 0.009 };
+const NATURAL = { us: 0.011, gb: 0.01, de: 0.009, jp: 0.009 };
 /** Traffic per head grows as the country gets richer and trades more. Set so the network's traffic grows about as it did before cities grew one by one. */
-export const PER_CAPITA = { us: 0.007, gb: BRITISH_TRADE, de: 0.012 };
+export const PER_CAPITA = { us: 0.007, gb: BRITISH_TRADE, de: 0.012, jp: 0.012 };
 /** Average immigrants and settlers, for random growth and for years past the tables. */
-const MEAN_ARRIVALS = { us: 330, gb: 80, de: 85 };
+const MEAN_ARRIVALS = { us: 330, gb: 80, de: 85, jp: 240 };
 /** A place no railroad reaches draws only this share of the newcomers it would. */
 const UNSERVED = 0.5;
 /** A place the railroad has just reached for the first time booms. */
@@ -406,6 +406,8 @@ function censusNews(state: RailGameState): string {
   const atPort = Math.round((thousands * share) / 1000) * 1000;
   const landed = isGermany(state.scenarioId)
     ? `Some ${thousands.toLocaleString('en-US')} Germans took ship for America last year, most of them by ${place ?? 'Bremen'}.`
+    : isJapan(state.scenarioId)
+    ? `Some ${thousands.toLocaleString('en-US')} country people left home for good last year, most of them for ${place ?? 'Tokyo'}.`
     : gb
     ? `Some ${thousands.toLocaleString('en-GB')} Irish crossed last year, most of them by ${place ?? 'Liverpool'}.`
     : `${thousands.toLocaleString('en-US')} immigrants landed last year, ${atPort.toLocaleString('en-US')} of them at ${place ?? 'New York'}.`;
