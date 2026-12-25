@@ -10,6 +10,7 @@ import {
   artMarket, giftsOf, isGift, ownedVariant, paintingPrice, paintingProblem, paintingsOf, paintingValue, swapCost, tripProblem, variantsOf, type Painting, type VariantKind,
 } from '../../sim/rail/personal';
 import { inYear } from '../../sim/rail/spendingCatalog';
+import { adoptProblem, ageOf, agesOn, childKey, deathOdds, heirOf } from '../../sim/rail/succession';
 import { paintingArt, tileArt } from './spendingArt';
 import type { Network } from '../../sim/rail/network';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
@@ -129,6 +130,7 @@ export function PersonalPanel({ network, game, act, requestedTab }: { network: N
         {p.children.length > 0
           ? <p className="small">Your children are {p.children.map((c) => `${c.name} (${game.year - c.born < 1 ? 'an infant' : game.year - c.born})`).join(', ')}.</p>
           : p.spouse && <p className="small quiet">No children yet.</p>}
+        {agesOn(game) && <HeirRow game={game} act={act} />}
       </section>
 
       <section className="panel">
@@ -423,5 +425,37 @@ export function LoanDesk({ game, act, bare }: { game: RailGameState; act: (a: Ra
         </div>
       ) : <p className="quiet small">You owe him nothing.</p>}
     </section>
+  );
+}
+
+/** Your age, the odds of another year, and who inherits. */
+function HeirRow({ game, act }: { game: RailGameState; act: (a: RailAction) => void }) {
+  const p = game.personal!;
+  const age = ageOf(game);
+  const odds = deathOdds(age);
+  const heir = heirOf(game);
+  const why = adoptProblem(game);
+  return (
+    <div className="heir-row small">
+      <p data-tip="The odds of dying within the year. They double every eight years after sixty.">
+        You are {age}. {odds >= 0.01 ? `About one chance in ${Math.max(2, Math.round(1 / odds))} of dying this year.` : 'In good health.'}
+      </p>
+      {p.children.length > 1 && (
+        <label className="desk-row">
+          <span>Heir</span>
+          <select value={heir ? childKey(heir) : ''} onChange={(e) => act({ type: 'chooseHeir', child: e.target.value })}
+            data-tip="A daughter inherits through her husband, who takes the family name">
+            {p.children.map((c) => <option key={childKey(c)} value={childKey(c)}>{c.name}, {game.year - c.born}</option>)}
+          </select>
+        </label>
+      )}
+      {p.children.length === 1 && heir && <p>{heir.name} will inherit.</p>}
+      {!p.children.length && (
+        <p>
+          No heir. The house ends with you.{' '}
+          <button className="link small" disabled={!!why} data-tip={why ?? 'A nephew of twenty or so takes your name and a desk in your office'} onClick={() => act({ type: 'adopt' })}>Adopt an heir</button>
+        </p>
+      )}
+    </div>
   );
 }

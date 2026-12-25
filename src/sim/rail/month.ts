@@ -81,6 +81,7 @@ import { holdingsMonth } from './holding';
 import { stateBillsMonth } from './stateBills';
 import { lobbyistMonth } from './lobbyist';
 import { legalMonth } from './legal';
+import { lifeMonth } from './succession';
 import { adviceMonth } from './advice';
 import { worksOfficerMonth } from './worksOfficer';
 import { marginMonth } from './margin';
@@ -289,6 +290,7 @@ export const MONTH_STAGES: readonly MonthStage[] = [
     book: 'Rebates',
   },
   { name: 'legal', run: ({ next, rng, news }) => legalMonth(next, rng, news), book: 'Lawyers, judges and claims' },
+  { name: 'life', run: ({ next, news }) => lifeMonth(next, news), book: 'Death duties and portions' },
   { name: 'shell', run: ({ next, rng, news }) => shellMonth(next, rng, news), book: 'Your construction company' },
   {
     name: 'industry',
@@ -380,7 +382,7 @@ export function endTurn(state: RailGameState): RailGameState {
   const closingCount = news.length;
   if (next.finished) {
     // Ruined this month: the game ends where it stands.
-  } else if (next.shot || lastMonth(next)) {
+  } else if (next.shot || next.died || lastMonth(next)) {
     next.finished = true;
   } else {
     advance(next);

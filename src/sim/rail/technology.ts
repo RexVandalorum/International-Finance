@@ -3,8 +3,10 @@ import type { Railroad } from './types';
 
 // The machinery of a railroad, and how fast it falls behind. Each road's
 // engines, cars and shops carry a rating, roughly the generation of the plant
-// it runs, on a scale where 1 is the four-wheelers of 1830 and 5 the heavy
-// engines of the 1880s. Its rails are rated from the iron or steel laid in
+// it runs, on a scale where 1 is the four-wheelers of 1830, 5 the heavy
+// engines of the 1880s and 6 the plant of the 1930s. Engines stop at 5.5,
+// which is all that steel rail will bear (RAIL_HEADROOM), so the later ones
+// come in under new names at the same rating. Its rails are rated from the iron or steel laid in
 // its divisions. The builders bring out something better every few years; a
 // road that keeps buying keeps up, and one that makes do falls behind.
 //
@@ -39,6 +41,12 @@ const AMERICAN: Record<TechPart, Generation[]> = {
     { year: 1866, rating: 4, name: 'Moguls and Consolidations', blurb: 'Six and eight driving wheels for freight. A Consolidation hauls twice what an American does, if the rails will bear it.' },
     { year: 1875, rating: 4.5, name: 'Heavy Consolidations and Ten-wheelers', blurb: 'Forty-ton engines with steel boilers and fireboxes, for long trains at a steady pace.' },
     { year: 1885, rating: 5, name: 'Decapods and fast express engines', blurb: 'Ten drivers for the mountain grades and big-wheeled engines for the limiteds.' },
+    { year: 1893, rating: 5.2, name: 'Vauclain compounds and Ten-wheelers', blurb: 'The steam is used twice over, and a seventy-ton engine runs a heavy limited at a mile a minute.' },
+    { year: 1902, rating: 5.35, name: 'Pacifics and Mallets', blurb: 'Wide fireboxes for the expresses, and jointed giants that take a mile of coal up the mountain.' },
+    { year: 1911, rating: 5.5, name: 'Superheated Mikados', blurb: 'Steam heated again on its way to the cylinders, a fifth more work for the coal, and a mechanical stoker for the fireman.' },
+    { year: 1925, rating: 5.5, name: 'Super-power Berkshires', blurb: 'Lima\'s big boilers keep the steam up at speed, and one engine does the work of two on the old rails\' limit.' },
+    { year: 1934, rating: 5.5, name: 'Diesel streamliners', blurb: 'A train of polished steel runs Denver to Chicago without a stop. Oil engines need no water and no coaling, and the shops hate them.' },
+    { year: 1941, rating: 5.5, name: 'Freight diesels', blurb: 'Four units under one man pull what two steam engines did, and they are worked by the hour, not the mile.' },
   ],
   cars: [
     { year: 1835, rating: 1.6, name: 'Four-wheel cars', blurb: 'Little boxes on four wheels, four or five tons to a car.' },
@@ -47,6 +55,10 @@ const AMERICAN: Record<TechPart, Generation[]> = {
     { year: 1868, rating: 4, name: 'Fifteen-ton cars, stock cars and refrigerators', blurb: 'Heavier cars, and special ones for cattle and dressed beef.' },
     { year: 1875, rating: 4.5, name: 'Twenty-ton cars with automatic couplers', blurb: 'The Janney coupler and the air brake, for bigger trains, and fewer brakemen crushed between the cars.' },
     { year: 1885, rating: 5, name: 'Steel-framed cars and vestibuled trains', blurb: 'Thirty tons to a car, and sleeping cars joined end to end for the limiteds.' },
+    { year: 1897, rating: 5.25, name: 'Pressed-steel hoppers', blurb: 'Fifty tons of coal or ore in a car of steel plate, and it empties itself through the floor.' },
+    { year: 1907, rating: 5.5, name: 'All-steel coaches', blurb: 'Coaches that do not splinter and burn in a wreck. The tunnels into New York take nothing else.' },
+    { year: 1920, rating: 5.75, name: 'Fifty-ton steel boxcars', blurb: 'One standard car for every road in the country, built by the thousand.' },
+    { year: 1933, rating: 6, name: 'Lightweight cars and air conditioning', blurb: 'Aluminum and welded steel at half the weight, cooled in summer. Travelers ask for them by name.' },
   ],
   shops: [
     { year: 1835, rating: 1.6, name: 'Wood yards and water tanks', blurb: 'Fuel and water along the line, and a smith\'s shop at the terminus.' },
@@ -55,6 +67,11 @@ const AMERICAN: Record<TechPart, Generation[]> = {
     { year: 1868, rating: 4, name: 'Division shops, coal chutes and yards', blurb: 'Coal tipped straight onto the tender, and yards for making up long trains.' },
     { year: 1876, rating: 4.5, name: 'Interlocking towers and great freight yards', blurb: 'Signals worked from towers, and hump yards that sort a thousand cars a day.' },
     { year: 1885, rating: 5, name: 'Locomotive works of the road\'s own', blurb: 'The road builds and rebuilds its own engines to its own pattern.' },
+    { year: 1895, rating: 5.25, name: 'Automatic block signals', blurb: 'The track circuit sets the signal behind a train by itself, and no tired operator can forget it.' },
+    { year: 1907, rating: 5.5, name: 'Electric interlocking and coaling towers', blurb: 'One man at a lever board sets a whole terminal, and an engine takes on a hundred tons of coal in minutes.' },
+    { year: 1924, rating: 5.75, name: 'Car retarders and hump yards', blurb: 'Brakes in the rails slow the cars down the hump, and the yard needs no riders with clubs.' },
+    { year: 1927, rating: 6, name: 'Centralized traffic control', blurb: 'One dispatcher throws the switches for a hundred miles of single track, and it carries nearly what a double line did.' },
+    { year: 1944, rating: 6.25, name: 'Train radio and diesel shops', blurb: 'The conductor talks to the engineman from the caboose, and clean shops look after engines that run all week.' },
   ],
 };
 
@@ -94,6 +111,8 @@ const GERMAN: Record<TechPart, Generation[]> = {
     { year: 1893, rating: 5, name: 'Compound and eight-coupled engines', blurb: 'The steam is used twice, and eight wheels pull a coal train a kilometer long.' },
     { year: 1902, rating: 5.25, name: 'Garbe\'s superheated engines', blurb: 'Dr. Schmidt of Kassel heats the steam again before it is used, and it does a fifth more work for the same coal.' },
     { year: 1908, rating: 5.5, name: 'The P 8 and the ten-coupled goods engine', blurb: 'Two engines for every job there is, by the thousand. The passenger one will outlast three governments.' },
+    { year: 1925, rating: 5.5, name: 'The Reich\'s standard engines', blurb: 'One set of drawings for the whole Reichsbahn, the 01 for the expresses and the 44 for the coal, built in every works in the country.' },
+    { year: 1933, rating: 5.5, name: 'The Flying Hamburger', blurb: 'Two diesel cars run Berlin to Hamburg at near a hundred miles an hour, faster than anything else on rails.' },
   ],
   cars: [
     { year: 1835, rating: 1.4, name: 'Coach bodies and open trucks', blurb: 'Three classes, and the third has no roof.' },
@@ -104,6 +123,8 @@ const GERMAN: Record<TechPart, Generation[]> = {
     { year: 1880, rating: 4.2, name: 'Standard wagons and continuous brakes', blurb: 'One pattern of wagon for the whole kingdom, and a brake the engineman works for the whole train.' },
     { year: 1892, rating: 5, name: 'Corridor trains and twenty-ton wagons', blurb: 'Bogie coaches joined end to end for the expresses, and coal in wagons of twenty tons.' },
     { year: 1909, rating: 5.5, name: 'Pool wagons and steel coaches', blurb: 'Every goods wagon in Germany belongs to one pool and goes home when it likes. Expresses have steel sides and electric light.' },
+    { year: 1924, rating: 5.75, name: 'The Reich\'s steel wagons', blurb: 'Standard wagons of welded steel and automatic brakes on every goods train.' },
+    { year: 1935, rating: 6, name: 'Light welded coaches', blurb: 'Coaches of welded steel at two thirds the weight, with heat and light from the axle.' },
   ],
   shops: [
     { year: 1835, rating: 1.4, name: 'Engine sheds and water cranes', blurb: 'A shed at each end, coke and water between, and a man on a tower with a basket to signal with.' },
@@ -114,6 +135,8 @@ const GERMAN: Record<TechPart, Generation[]> = {
     { year: 1873, rating: 4, name: 'Siemens block and interlocking', blurb: 'No train may enter a section until the last has left it, and no signal can say otherwise.' },
     { year: 1888, rating: 5, name: 'Electric light and great yards', blurb: 'Yards that work all night, and shops run to a single book of rules.' },
     { year: 1906, rating: 5.5, name: 'Terminal stations and gravity yards', blurb: 'Hamburg\'s one great hall in place of four, and yards on a slope that sort four thousand wagons in a day.' },
+    { year: 1926, rating: 5.75, name: 'Rail brakes and power signal boxes', blurb: 'Retarders in the humps, and one electric box in place of a dozen manned ones.' },
+    { year: 1936, rating: 6, name: 'Automatic train stops', blurb: 'A magnet beside the track stops a train that runs past a signal, whatever the driver is doing.' },
   ],
 };
 
@@ -137,11 +160,18 @@ export function frontier(part: TechPart, year: number): number {
   return best;
 }
 
-/** The generation a rating amounts to: the best one at or below it. */
-export function generationAt(part: TechPart, rating: number): Generation {
+/**
+ * The generation a rating amounts to: the best one at or below it. Several
+ * come out at one rating (engines stop at what steel rail bears), so in a year
+ * given it is the latest of them out by then, and otherwise the first.
+ */
+export function generationAt(part: TechPart, rating: number, year?: number): Generation {
   const gens = GENERATIONS[part];
   let at = gens[0]!;
-  for (const g of gens) if (g.rating <= rating + 1e-9) at = g;
+  for (const g of gens) {
+    if (g.rating > rating + 1e-9) continue;
+    if (g.rating > at.rating + 1e-9 || (year !== undefined && g.year <= year && Math.abs(g.rating - at.rating) < 1e-9)) at = g;
+  }
   return at;
 }
 
@@ -214,12 +244,12 @@ function along(points: [number, number][], r: number): number {
 // Trains of the 1840s carried a hundred tons or so; a heavy American of 1865
 // pulled four or five hundred; a Consolidation on steel rail nearly twice that.
 // Track capacity in operations.ts is set for the plant a typical road ran in 1865, rated 2.85.
-const CAPACITY_CURVE: [number, number][] = [[1, 0.2], [2, 0.42], [2.7, 0.95], [2.85, 1], [3, 1.05], [4, 1.5], [5, 2], [5.5, 2.25]];
+const CAPACITY_CURVE: [number, number][] = [[1, 0.2], [2, 0.42], [2.7, 0.95], [2.85, 1], [3, 1.05], [4, 1.5], [5, 2], [5.5, 2.25], [6, 2.45], [6.5, 2.6]];
 // Miles a road works its trains economically before engines must be changed,
 // coaled and watered at every station: forty or fifty on the first English
 // lines; by 1865 shops at the division points and the telegraph let a road
 // work a through train four or five hundred miles.
-const RANGE_CURVE: [number, number][] = [[1, 25], [2, 60], [2.5, 150], [2.85, 500], [4, 700], [5, 1000], [5.5, 1100]];
+const RANGE_CURVE: [number, number][] = [[1, 25], [2, 60], [2.5, 150], [2.85, 500], [4, 700], [5, 1000], [5.5, 1100], [6, 1200], [6.5, 1300]];
 
 /** What a division carries against the 1865 standard, from the engines, cars and shops. */
 export function capacityFactor(tech: Tech, rails: number): number {

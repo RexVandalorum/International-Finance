@@ -2,8 +2,8 @@ import { PLAYER } from './control';
 import { federal, passed } from './federal';
 import type { RailGameState, RailNews } from './railGame';
 
-// The country's history from Jackson's war on the Bank to the Crash, for a
-// sandbox whose calendar runs wherever you set it. The panics, wars, tariffs
+// The country's history from Jackson's war on the Bank to the end of the
+// Second World War, for a sandbox whose calendar runs wherever you set it. The panics, wars, tariffs
 // and laws that touched every railroad, whatever map it ran on. Where a map's
 // own history tells the same story in its own words, the map's version is
 // the one that runs: `covers` names those.
@@ -321,6 +321,92 @@ export const NATIONAL_TIMELINE: NationalEvent[] = [
     run: (s, news) => {
       panic(s, 1, 60);
       news.push({ pop: 'panic', kind: 'event', text: 'The Crash. Shares fall day after day on volume the ticker cannot keep up with, and the bankers\' pool cannot hold them. Fortunes made on margin are gone by the end of the month.' });
+    },
+  },
+  {
+    id: 'us-bank-failures-1930', year: 1930, month: 12,
+    run: (s, news) => {
+      s.creditCrunch = Math.max(s.creditCrunch, 10);
+      s.economy = Math.max(0.72, s.economy - 0.04);
+      trend(s, 0.9, 0.9, 24);
+      news.push({ kind: 'event', text: 'The Bank of United States closes its doors in New York, with four hundred thousand depositors. Banks fail across the farm states by the hundred, and those still open lend to nobody.' });
+    },
+  },
+  {
+    id: 'us-gold-1931', year: 1931, month: 9,
+    run: (s, news) => {
+      s.market *= 0.85;
+      s.creditCrunch = Math.max(s.creditCrunch, 8);
+      news.push({ kind: 'event', text: 'Britain goes off gold. Europe sells American bonds to raise dollars, railroad bonds among the first, and the Federal Reserve raises its rate to hold the gold in.' });
+    },
+  },
+  {
+    id: 'us-rfc-1932', year: 1932, month: 2,
+    run: (s, news) => {
+      s.creditCrunch = Math.max(0, s.creditCrunch - 4);
+      news.push({ kind: 'politics', text: 'Congress sets up the Reconstruction Finance Corporation to lend to banks and railroads that cannot borrow anywhere else. The roads in receivership line up for its money, and the papers ask who it is really for.' });
+    },
+  },
+  {
+    id: 'us-bank-holiday', year: 1933, month: 3,
+    run: (s, news) => {
+      s.creditCrunch = Math.max(s.creditCrunch, 3);
+      trend(s, 1.04, 1.12, 24);
+      news.push({ pop: 'panic', kind: 'event', text: 'The new President closes every bank in the country for a week. When they open again the people put their money back in, and shares have their best month in memory.' });
+    },
+  },
+  {
+    id: 'us-emergency-railroad-act', year: 1933, month: 6,
+    run: (_s, news) => {
+      news.push({ kind: 'politics', text: 'The Emergency Railroad Transportation Act. A federal coordinator, Joseph Eastman, is to stop waste between the roads, and railroad holding companies come under the Commission. The same month the Securities Act makes every new issue tell the truth in a prospectus.' });
+    },
+  },
+  {
+    id: 'us-securities-exchange-act', year: 1934, month: 6,
+    run: (s, news) => {
+      s.market *= 0.97;
+      news.push({ kind: 'politics', text: 'The Securities Exchange Act. A commission in Washington now polices the Exchange. Pools, wash sales and painted tape are crimes, and the Federal Reserve sets how much a broker may lend on margin.' });
+    },
+  },
+  {
+    id: 'us-holding-company-act', year: 1935, month: 8,
+    run: (_s, news) => {
+      news.push({ kind: 'politics', text: 'The Public Utility Holding Company Act breaks up the pyramids of holding companies, and the Motor Carrier Act puts the trucks under the Commission at last. The roads say it is ten years too late.' });
+    },
+  },
+  {
+    id: 'us-recession-1937', year: 1937, month: 10,
+    run: (s, news) => {
+      panic(s, 0.6, 18);
+      news.push({ pop: 'panic', kind: 'event', text: 'The bottom falls out again. Shares lose a third between August and October, steel mills run at a fifth of capacity, and the roads lay off the men they took on in the recovery.' });
+    },
+  },
+  {
+    id: 'us-transportation-act-1940', year: 1940, month: 9,
+    run: (s, news) => {
+      trend(s, 1.05, 1.03, 18);
+      news.push({ kind: 'politics', text: 'The Transportation Act of 1940 puts the barge lines under the Commission with the trucks and the railroads, and drops the plan to merge every road into a few great systems. Defense orders fill the freight yards.' });
+    },
+  },
+  {
+    id: 'us-pearl-harbor', year: 1941, month: 12,
+    run: (s, news) => {
+      s.market *= 0.9;
+      trend(s, 1.12, 1, 44);
+      news.push({ kind: 'event', text: 'The Japanese attack Pearl Harbor, and the country is at war. The government leaves the roads in their owners\' hands this time. The Office of Defense Transportation tells them what to carry, and the submarines off the coast send the oil trade onto the rails.' });
+    },
+  },
+  {
+    id: 'us-price-control-1942', year: 1942, month: 4,
+    run: (_s, news) => {
+      news.push({ kind: 'politics', text: 'The Office of Price Administration freezes prices at their March level, and the excess profits tax takes most of what the roads earn above their prewar best. The papers count the troop trains.' });
+    },
+  },
+  {
+    id: 'us-war-ends', year: 1945, month: 8,
+    run: (s, news) => {
+      trend(s, 0.94, 1.04, 18);
+      news.push({ kind: 'event', text: 'The war is over. The roads have carried more than ever before, on engines and cars worn out by it, and the airlines and the truckers are waiting for the men coming home.' });
     },
   },
 ];

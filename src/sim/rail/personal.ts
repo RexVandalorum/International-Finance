@@ -118,8 +118,8 @@ const BRITISH_MATCHES: typeof MATCHES = {
 const AMERICAN_MATCHES = { ...MATCHES };
 
 const BRIDES = ['Margaret Livingston', 'Caroline Schermerhorn', 'Louisa Biddle', 'Eleanor Carroll', 'Harriet Lenox', 'Julia Rhinelander', 'Augusta Stuyvesant', 'Clara Jerome'];
-const SONS = ['Cornelius', 'William', 'George', 'Frederick', 'Edward', 'Henry', 'Charles', 'Robert'];
-const DAUGHTERS = ['Florence', 'Emily', 'Margaret', 'Eliza', 'Louisa', 'Alice', 'Helen', 'Anna'];
+export const SONS = ['Cornelius', 'William', 'George', 'Frederick', 'Edward', 'Henry', 'Charles', 'Robert'];
+export const DAUGHTERS = ['Florence', 'Emily', 'Margaret', 'Eliza', 'Louisa', 'Alice', 'Helen', 'Anna'];
 const AMERICAN_NAMES = { brides: [...BRIDES], sons: [...SONS], daughters: [...DAUGHTERS] };
 const BRITISH_NAMES = {
   brides: ['Arabella Fanshawe', 'Lady Caroline Ashcombe', 'Georgiana Pelham-Ross', 'Emily Thornleigh', 'Harriet Clavering', 'Lady Augusta Merrion', 'Louisa Wentworth-Hale', 'Charlotte Brabazon'],
@@ -149,7 +149,9 @@ export interface Personal {
   /** Old Masters in your gallery, by painting. */
   paintings?: string[];
   spouse?: { name: string; match: Match };
-  children: { name: string; born: number }[];
+  children: { name: string; born: number; daughter?: true; adopted?: true }[];
+  /** The child you named to inherit, by name and year born. */
+  heir?: string;
   /** Standing that comes with an old name, whatever you own. */
   base?: number;
   /** When a family last refused your suit. */
@@ -563,7 +565,7 @@ export function personalMonth(state: RailGameState, rng: Rng, news: RailNews[]):
     const son = rng.chance(0.5);
     const list = son ? SONS : DAUGHTERS;
     const name = list[Math.floor(rng.next() * list.length)]!;
-    p.children.push({ name, born: state.year });
+    p.children.push({ name, born: state.year, ...(son ? {} : { daughter: true as const }) });
     news.push({ pop: 'birth', kind: 'personal', text: `${p.spouse.name} gives birth to a ${son ? 'son' : 'daughter'}, ${name}.` });
   }
 }

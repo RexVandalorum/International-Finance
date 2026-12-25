@@ -111,6 +111,7 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
   enterScenario(scenario.id);
   const [mode, setMode] = useState<'baron' | 'own'>('baron');
   const [difficulty, setDifficulty] = useState<Difficulty>('executive');
+  const [oldAge, setOldAge] = useState(true);
   const barons = playableBarons(scenario.barons);
   const [pick, setPick] = useState(barons[0]?.id ?? '');
   const [name, setName] = useState('');
@@ -143,7 +144,7 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
   const selectedFace = selectedDesign ? { ...face, painted: selectedDesign, photo: undefined, sitter: undefined } : undefined;
   const begin = () => {
     if (mode === 'own' && !selectedFace) return;
-    const o: NewGameOptions = mode === 'baron' ? { baron: pick, difficulty, sandbox: rules } : { name, born, home, traits, portrait: selectedFace, background, upbringing: { ...(schooling ? { schooling } : {}), ...(family ? { family } : {}) }, difficulty, sandbox: rules };
+    const o: NewGameOptions = mode === 'baron' ? { baron: pick, difficulty, oldAge, sandbox: rules } : { name, born, home, traits, portrait: selectedFace, background, upbringing: { ...(schooling ? { schooling } : {}), ...(family ? { family } : {}) }, difficulty, oldAge, sandbox: rules };
     if (!late) return onStart(o);
     // Playing out the years before you arrive takes a few seconds, so say so first.
     setBusy(true);
@@ -258,6 +259,9 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
           </div>
           <p className="quiet small">{DIFFICULTIES[difficulty].blurb}</p>
         </fieldset>
+        <label className="check small" data-tip="You grow old and may die. Your heir carries on with the fortune, less death duties and the other children's portions. With no heir the game ends.">
+          <input type="checkbox" checked={oldAge} onChange={(e) => setOldAge(e.target.checked)} /> Old age and heirs
+        </label>
         {rules && (late || (mode !== 'own' && (rules.startYear ?? 0) > (rules.calendar ?? scenario.startYear))) && (
           <p className="quiet small sandbox-note" data-tip={late ? 'The barons play out the years before you arrive, which takes a few seconds.' : 'A baron of history is at his desk from the first. Make your own man to arrive late.'}>
             {late ? `You arrive in January ${rules.startYear}.` : `No head start for a baron of history.`}

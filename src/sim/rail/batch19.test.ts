@@ -27,9 +27,9 @@ describe('a sandbox of your own making', () => {
     expect(on.finished).toBe(false);
   });
 
-  it('keeps the calendar within 1830 to 1930', () => {
+  it('keeps the calendar within 1830 to 1940', () => {
     expect(newRailGame(SCENARIO, 7, { name: 'A. Tester', sandbox: { calendar: 1700 } }).year).toBe(1830);
-    expect(newRailGame(SCENARIO, 7, { name: 'A. Tester', sandbox: { calendar: 2000 } }).year).toBe(1930);
+    expect(newRailGame(SCENARIO, 7, { name: 'A. Tester', sandbox: { calendar: 2000 } }).year).toBe(1940);
   });
 
   it('leaves out the rivals and the roads you do not want', () => {

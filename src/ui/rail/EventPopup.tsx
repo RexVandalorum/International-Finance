@@ -44,6 +44,7 @@ interface Pop {
 export const POPS: Record<PopId, Pop> = {
   wedding: { group: 'personal', scene: 'wedding', title: 'A Wedding', headline: 'Married at Grace Church', mine: true },
   birth: { group: 'personal', scene: 'birth', title: 'A Birth', headline: 'An heir in the nursery', mine: true },
+  death: { group: 'personal', scene: 'papers', title: 'An Obituary', headline: 'The house passes to an heir', mine: true },
   mansion: { group: 'personal', scene: 'mansion', title: 'A Great House', headline: 'Society comes to call', mine: true },
   suit: { group: 'law', scene: 'court', title: 'In Court', headline: 'The shareholders sue', mine: true },
   warrant: { group: 'law', scene: 'warrant', title: 'A Warrant', headline: 'Wanted by the sheriff', mine: true },
