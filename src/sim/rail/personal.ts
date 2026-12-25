@@ -1,3 +1,4 @@
+import { JAPANESE_ITEMS, JAPANESE_MATCHES, JAPANESE_NAMES } from './japaneseLife';
 import type { Rng } from '../rng';
 import type { RailGameState, RailNews } from './railGame';
 import { retainerCost, showmanCost } from './traits';
@@ -128,9 +129,9 @@ const BRITISH_NAMES = {
 };
 
 onEra((id) => {
-  refill(ITEMS, inNation(id, AMERICAN_ITEMS, BRITISH_ITEMS, GERMAN_ITEMS));
-  refill(MATCHES, inNation(id, AMERICAN_MATCHES, BRITISH_MATCHES, GERMAN_MATCHES));
-  const names = inNation(id, AMERICAN_NAMES, BRITISH_NAMES, GERMAN_NAMES);
+  refill(ITEMS, inNation(id, AMERICAN_ITEMS, BRITISH_ITEMS, GERMAN_ITEMS, JAPANESE_ITEMS));
+  refill(MATCHES, inNation(id, AMERICAN_MATCHES, BRITISH_MATCHES, GERMAN_MATCHES, JAPANESE_MATCHES));
+  const names = inNation(id, AMERICAN_NAMES, BRITISH_NAMES, GERMAN_NAMES, JAPANESE_NAMES);
   refill(BRIDES, names.brides);
   refill(SONS, names.sons);
   refill(DAUGHTERS, names.daughters);

@@ -1,5 +1,5 @@
 import { baronFx } from './baronFx';
-import { eraOf, inNation, isGermany } from './era';
+import { eraOf, inNation, isGermany, isJapan } from './era';
 import { priced } from './prices';
 import { officerName } from './officerNames';
 import { noteIllicit } from './illicit';
@@ -145,7 +145,7 @@ export interface ShellOfficer {
 
 export const ROLE_LABEL: Record<ShellRole, string> = { president: 'President', treasurer: 'Treasurer', counsel: 'Counsel' };
 export const ROLE_DUTY: Record<ShellRole, string> = {
-  get president() { return isGermany(eraOf()) ? 'Sees the company\'s shares into the hands of the men who decide for the Customs Union, or later in the Reichstag, where they will do most good. Without him none go to them.' : `Sees the company's shares into the hands of members of ${CONGRESS}, where they will do most good. Without him none go to ${inNation(eraOf(), 'Washington', 'Westminster', 'Berlin')}.`; },
+  get president() { return isJapan(eraOf()) ? 'Sees the company\'s shares into the hands of the men who decide in Tokyo, where they will do most good. Without him none go to them.' : isGermany(eraOf()) ? 'Sees the company\'s shares into the hands of the men who decide for the Customs Union, or later in the Reichstag, where they will do most good. Without him none go to them.' : `Sees the company's shares into the hands of members of ${CONGRESS}, where they will do most good. Without him none go to ${inNation(eraOf(), 'Washington', 'Westminster', 'Berlin', 'Tokyo')}.`; },
   treasurer: 'Keeps two sets of books, so the contracts look above board and reporters find less to print. Without him the talk builds half as fast again.',
   counsel: 'Fights the suits and the committee, keeps you out of jail, and talks the fines and the clawback down. He helps with every suit against you, not only this company\'s.',
 };
@@ -600,8 +600,8 @@ export function shellReasons(s: Shell, lines: string): string[] {
   const { congress, states } = placedIn(s);
   return [
     `${coin(s.profits)} skimmed through ${s.name}${lines ? ` (${lines})` : ''}`,
-    ...(congress > 0 ? [inNation(eraOf(), 'Congressmen held its shares', 'Members of Parliament held its shares', 'Officials held its shares')] : []),
-    ...(states - friendsShare(s) > 1e-9 ? [isGermany(eraOf()) ? 'Councilors held its shares' : 'State legislators held its shares'] : []),
+    ...(congress > 0 ? [inNation(eraOf(), 'Congressmen held its shares', 'Members of Parliament held its shares', 'Officials held its shares', 'Officials held its shares')] : []),
+    ...(states - friendsShare(s) > 1e-9 ? [isJapan(eraOf()) ? 'Governors and assemblymen held its shares' : isGermany(eraOf()) ? 'Councilors held its shares' : 'State legislators held its shares'] : []),
     ...(s.friends ?? []).map((f) => `${friendLabel(f)} held ${Math.round(f.share * 1000) / 10}% of it`),
     ...(s.strikes ? ['A repeat offense'] : []),
   ];
@@ -644,7 +644,7 @@ function expose(state: RailGameState, news: RailNews[], hearing: boolean): void 
   news.push({
     ...(hearing ? { pop: 'inquiry' as const, reasons: shellReasons(s, lines) } : { pop: 'exposed' as const }),
     kind: 'scandal',
-    text: `${inNation(state.scenarioId, 'The Sun', 'The Times', 'The Cologne Gazette')} prints the books of ${s.name} and names you as its owner${s.strikes ? `, behind a straw man. It is the ${s.strikes === 1 ? 'second' : s.strikes === 2 ? 'third' : 'latest'} such company of yours, and the editors are merciless` : ''}. You have taken ${coin(s.profits)} out of the ${lines || 'railroads you run'} through padded construction contracts. ${congress > 0 ? inNation(state.scenarioId, 'Worse, it names the congressmen who took shares, and the House orders an inquiry. ', 'Worse, it names the members who took shares, and the House orders an inquiry. ', 'Worse, it names the officials who took shares, and the minister orders an inquiry. ') : hearing ? inNation(state.scenarioId, 'Congress orders an inquiry. ', 'Parliament orders an inquiry. ', 'The minister orders an inquiry. ') : `It is a sharp practice the papers enjoy for a week, but too small a sum for ${inNation(state.scenarioId, 'Congress', 'Parliament', 'the ministers')} to sit over. `}${(s.friends ?? []).length ? `${friendLabel(s.friends![0]!)}${s.friends!.length > 1 ? ' and others' : ''} are named among its owners. ` : states > 0 ? inNation(state.scenarioId, 'State legislators are on the list too. ', 'Committee members are on the list too. ', 'Councilors are on the list too. ') : ''}${hearing ? 'The shares fall and the shareholders want their money back.' : 'The shares dip.'}`,
+    text: `${inNation(state.scenarioId, 'The Sun', 'The Times', 'The Cologne Gazette', 'The Jiji Shimpo')} prints the books of ${s.name} and names you as its owner${s.strikes ? `, behind a straw man. It is the ${s.strikes === 1 ? 'second' : s.strikes === 2 ? 'third' : 'latest'} such company of yours, and the editors are merciless` : ''}. You have taken ${coin(s.profits)} out of the ${lines || 'railroads you run'} through padded construction contracts. ${congress > 0 ? inNation(state.scenarioId, 'Worse, it names the congressmen who took shares, and the House orders an inquiry. ', 'Worse, it names the members who took shares, and the House orders an inquiry. ', 'Worse, it names the officials who took shares, and the minister orders an inquiry. ', 'Worse, it names the officials who took shares, and the minister orders an inquiry. ') : hearing ? inNation(state.scenarioId, 'Congress orders an inquiry. ', 'Parliament orders an inquiry. ', 'The minister orders an inquiry. ', 'The minister orders an inquiry. ') : `It is a sharp practice the papers enjoy for a week, but too small a sum for ${inNation(state.scenarioId, 'Congress', 'Parliament', 'the ministers', 'the ministers')} to sit over. `}${(s.friends ?? []).length ? `${friendLabel(s.friends![0]!)}${s.friends!.length > 1 ? ' and others' : ''} are named among its owners. ` : states > 0 ? inNation(state.scenarioId, 'State legislators are on the list too. ', 'Committee members are on the list too. ', 'Councilors are on the list too. ', 'Governors are on the list too. ') : ''}${hearing ? 'The shares fall and the shareholders want their money back.' : 'The shares dip.'}`,
   });
 }
 

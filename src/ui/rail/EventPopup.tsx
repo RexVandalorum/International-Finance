@@ -2,7 +2,7 @@ import { CallAnswers, CommitteeAnswers } from './InterestPanel';
 import { LaskerInquiry } from './LaskerInquiry';
 import { SaleLetter } from './SalePanel';
 import { AbroadOffer, SultanTerms, SyndicateOffer } from './VenturesPanel';
-import { inNation, isGermany, eraOf, isBritain } from '../../sim/rail/era';
+import { inNation, isGermany, isJapan, eraOf, isBritain, familyName } from '../../sim/rail/era';
 import { NpcPortrait } from '../paint/NpcPortrait';
 import { readPaintedPortrait } from '../../sim/rail/portraitDesign';
 import { useEffect, useState } from 'react';
@@ -27,7 +27,7 @@ const GROUP_HINT: Record<PopGroup, string> = {
   politics: 'Your charters and consolidations granted or refused, a state\'s offer for your road, a boss of yours sold to a rival, and election day when you have backed candidates.',
   business: 'Winning or losing the chair of a road, a rival cornering your stock, a line opened, a road of yours in receivership, wrecks and strikes on your lines.',
   markets: 'A margin call that sells you out.',
-  get economy() { return `Panics ${inNation(eraOf(), 'on Wall Street', 'in the City', 'on the Exchanges')}.`; },
+  get economy() { return `Panics ${inNation(eraOf(), 'on Wall Street', 'in the City', 'on the Exchanges', 'on the Exchanges')}.`; },
   milestones: 'Your first million, ten millions and fifty, and heading the list of great fortunes.',
 };
 
@@ -111,7 +111,24 @@ const GERMAN_POPS: Partial<Record<PopId, { title?: string; headline?: string }>>
   receiver: { headline: 'The court puts in a manager' },
   panic: { headline: 'The Exchange in a panic' },
 };
-const popOf = (id: PopId): Pop => (isGermany(eraOf()) ? { ...POPS[id], ...GERMAN_POPS[id] } : isBritain(eraOf()) && id === 'panic' ? { ...POPS[id], headline: 'The City in a panic' } : POPS[id]);
+/** And in Japan. */
+const JAPANESE_POPS: typeof GERMAN_POPS = {
+  wedding: { headline: 'Married before the family altar' },
+  arrest: { headline: 'A week in the cells' },
+  warrant: { headline: 'Wanted by the police' },
+  bribery: { headline: 'Money in the ministry' },
+  fraud: { headline: 'Kabutocho cries swindle' },
+  disaster: { headline: 'The public prosecutor asks who is to blame' },
+  charter: { title: 'At the Governor\'s Office', headline: 'Your license is granted' },
+  charterLost: { title: 'At the Governor\'s Office', headline: 'Your license is refused' },
+  consolidated: { title: 'At the Governor\'s Office' },
+  unconsolidated: { title: 'At the Governor\'s Office' },
+  inquiry: { headline: 'Called before the ministers' },
+  defected: { headline: 'Your friend in office changes sides' },
+  receiver: { headline: 'The court puts in a manager' },
+  panic: { headline: 'Kabutocho in a panic' },
+};
+const popOf = (id: PopId): Pop => (isGermany(eraOf()) ? { ...POPS[id], ...GERMAN_POPS[id] } : isJapan(eraOf()) ? { ...POPS[id], ...JAPANESE_POPS[id] } : isBritain(eraOf()) && id === 'panic' ? { ...POPS[id], headline: 'The City in a panic' } : POPS[id]);
 
 export interface PopPrefs {
   /** The master switch: off, no pictures at all, and the news goes only to the Gazette and the tape. */
@@ -167,7 +184,7 @@ function Defection({ game, act, id }: { game: RailGameState; act: (a: RailAction
   if (game.bosses?.mine[id]) return <p className="defect-result good">{b.name} is yours again.</p>;
   if (!sold?.defected) return null;
   const rival = worldOf(game).scenario.barons.find((x) => x.id === sold.baron);
-  if (sold.tried) return <p className="defect-result bad">He stays with {rival?.name.split(' ').pop() ?? 'your rival'}.</p>;
+  if (sold.tried) return <p className="defect-result bad">He stays with {(rival && familyName(rival.name)) ?? 'your rival'}.</p>;
   return (
     <div className="defect">
       <p className="defect-swap small">

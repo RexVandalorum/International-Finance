@@ -1,6 +1,6 @@
 import type { Rng } from '../rng';
 import { hash } from './executives';
-import { isGermany, isBritain, isWorldMap } from './era';
+import { isGermany, isBritain, isWorldMap, isJapan, eraOf } from './era';
 import { railroadsAt } from './network';
 import { coin } from './money';
 import { tradeToCome } from './newSouth';
@@ -76,6 +76,15 @@ function likely(c: City, scenarioId: string): Deposit[] {
     if (within(7.4, 9, 50.3, 51.2) || within(18.3, 19.2, 50.3, 50.7) || within(11.4, 12.2, 49.2, 49.9) || within(10, 11, 51.5, 52.2)) out.push('iron');
     if (within(10.8, 12.2, 51.2, 52.1) || within(12.6, 13.2, 47.5, 47.9) || within(10.2, 10.6, 53.1, 53.4)) out.push('salt');
     if (c.hilly || c.lon > 16.5) out.push('lumber');
+    return out;
+  }
+  if (isJapan(scenarioId)) {
+    // Japan: the Chikuho, Miike, Hizen, Joban and Ishikari fields for coal, the ore of Kamaishi and the steel sand of Izumo, the oil springs of Echigo, and cedar nearly everywhere.
+    const within = (w: number, e: number, s: number, n: number) => c.lon >= w && c.lon <= e && c.lat >= s && c.lat <= n;
+    if (within(130.3, 131.1, 32.9, 34) || within(129.3, 130.2, 32.5, 33.5) || within(140.6, 141.1, 36.7, 37.5) || within(141.4, 142.6, 42.8, 43.9) || within(144, 145, 42.7, 43.2)) out.push('coal');
+    if (within(138.5, 139.3, 37.2, 38)) out.push('oil');
+    if (within(141.2, 142.1, 39, 39.6) || within(132, 133.6, 34.8, 35.5)) out.push('iron');
+    if (c.hilly || c.west) out.push('lumber');
     return out;
   }
   // The wider world: the hills hold whatever hills hold, and the new country has its forests.
@@ -162,11 +171,11 @@ export function survey(state: RailGameState, cityId: string, news: RailNews[]): 
 /** What the papers say of a strike. */
 function strikeNews(d: Deposit, town: string): string {
   switch (d) {
-    case 'oil': return `Oil is struck at ${town}! Derricks go up overnight, the hotels are full of men from Pittsburgh and New York, and lots that sold for a few dollars change hands for hundreds.`;
+    case 'oil': return isJapan(eraOf()) ? `Oil is struck at ${town}! Bamboo derricks go up overnight, every inn is full of men from Tokyo with an American drill in a crate, and paddies change hands at the price of streets.` : `Oil is struck at ${town}! Derricks go up overnight, the hotels are full of men from Pittsburgh and New York, and lots that sold for a few dollars change hands for hundreds.`;
     case 'coal': return `A good seam of coal is opened at ${town}. Mining men are buying up the leases, and the town expects to double.`;
     case 'iron': return `A bed of rich iron ore is proved near ${town}. The ironmasters send their agents, and there is talk of a furnace.`;
     case 'salt': return `Brine springs are found at ${town}, strong enough to boil for salt. The salt men are coming.`;
-    case 'lumber': return `Timber cruisers report great stands of pine round ${town}, and the lumbermen are buying up the land.`;
+    case 'lumber': return `Timber cruisers report great stands of ${isJapan(eraOf()) ? 'cedar' : 'pine'} round ${town}, and the lumbermen are buying up the land.`;
   }
 }
 

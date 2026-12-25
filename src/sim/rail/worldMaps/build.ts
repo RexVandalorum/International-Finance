@@ -28,7 +28,7 @@ export interface WorldStateSource {
   parties: string;
 }
 
-/** A town: id, name, state, latitude, longitude, thousands of people in WORLD_CENSUS_YEARS, what it is known for (see traits below), and a note. */
+/** A town: id, name, state, latitude, longitude, thousands of people in its map's census years, what it is known for (see traits below), and a note. */
 export type WorldCity = [string, string, string, number, number, number[], string, string];
 /** A railroad: id, name, short name, gauge, year chartered, and its lines, as "a>b>c b>d". */
 export type WorldRoad = [string, string, string, 'standard' | 'broad', number, string];
@@ -40,6 +40,8 @@ export interface WorldMapSource {
   region: string;
   startYear: number;
   endYear: number;
+  /** The years its towns are counted for, where they are not WORLD_CENSUS_YEARS. */
+  censusYears?: number[];
   /** What the grain cars carry here. */
   freight: string;
   /** How much people travel, against the American East. */
@@ -72,10 +74,10 @@ function miles(a: City, b: City): number {
 }
 
 /** Thousands of people in a year, drawn between the counts. */
-function peopleAt(row: number[], year: number): number {
+function peopleAt(row: number[], year: number, counts: number[]): number {
   let from = 0;
-  while (from < WORLD_CENSUS_YEARS.length - 2 && WORLD_CENSUS_YEARS[from + 1]! <= year) from++;
-  const t = (year - WORLD_CENSUS_YEARS[from]!) / (WORLD_CENSUS_YEARS[from + 1]! - WORLD_CENSUS_YEARS[from]!);
+  while (from < counts.length - 2 && counts[from + 1]! <= year) from++;
+  const t = (year - counts[from]!) / (counts[from + 1]! - counts[from]!);
   return row[from]! * Math.pow(row[from + 1]! / row[from]!, t);
 }
 
@@ -99,7 +101,7 @@ function waterway(lon: number, lat: number, waters: WorldWaters): string | undef
 
 function city(src: WorldMapSource, waters: WorldWaters, [id, name, state, lat, lon, people, traits, note]: WorldCity): City {
   const c: City = { id: `${src.prefix}-${id}`, name, state, lat, lon, population: 0, note };
-  const k = peopleAt(people, src.startYear);
+  const k = peopleAt(people, src.startYear, src.censusYears ?? WORLD_CENSUS_YEARS);
   c.population = Math.round(k * 1000 / (k < 20 ? 100 : 1000)) * (k < 20 ? 100 : 1000);
   const ships: NonNullable<City['ships']> = {
     merchandise: Math.round(5.5 * Math.pow(k, 0.72)),
@@ -170,20 +172,20 @@ export function worldScenario(src: WorldMapSource, waters: WorldWaters): RailSce
 }
 
 /** The states as the politics desk tells them, with the whole map's under the name of the national body. */
-export function worldFacts(src: WorldMapSource): Record<string, StateFacts> {
+export function worldFacts(src: WorldMapSource, national = 'Congress'): Record<string, StateFacts> {
   const states = Object.entries(src.states);
   const sum = (i: 0 | 1 | 2) => states.reduce((n, [, s]) => n + s.people[i], 0);
   const share = (k: 'foreign' | 'towns') => Math.round(states.reduce((n, [, s]) => n + s[k] * s.people[1], 0) / sum(1));
   return {
     ...Object.fromEntries(states.map(([name, s]) => [name, { people: s.people, foreign: s.foreign, towns: s.towns, trades: s.trades, lean: 0 }])),
-    Congress: { people: [sum(0), sum(1), sum(2)], foreign: share('foreign'), towns: share('towns'), trades: 'Everything on the map', lean: 0 },
+    [national]: { people: [sum(0), sum(1), sum(2)], foreign: share('foreign'), towns: share('towns'), trades: 'Everything on the map', lean: 0 },
   };
 }
 
-export function worldHouses(src: WorldMapSource): Record<string, LegislatureInfo> {
+export function worldHouses(src: WorldMapSource, national: Record<string, LegislatureInfo> = { Congress: src.national }): Record<string, LegislatureInfo> {
   return {
     ...Object.fromEntries(Object.entries(src.states).map(([name, s]) => [name, { name: s.house, price: s.price, base: s.base, ...(s.aid ? { aid: s.aid } : {}) }])),
-    Congress: src.national,
+    ...national,
   };
 }
 

@@ -80,6 +80,19 @@ export function originsOf(state: RailGameState, city: City): Share[] {
       ['Foreign', 0.02],
     ]);
   }
+  if (nation === 'jp') {
+    const big = Math.min(1, Math.log10(Math.max(1000, people) / 1000) / 2.7);
+    const settlers = city.state === 'Hokkaido' ? 0.55 : 0;
+    const country = Math.min(0.85 - settlers, 0.12 + 0.28 * big + (city.industry ? 0.08 : 0));
+    const far = settlers ? 0 : 0.03 + 0.14 * big;
+    const foreign = city.id === 'jp-yokohama' ? 0.045 : city.id === 'jp-kobe' ? 0.02 : 0;
+    return normal([
+      ['Born in the town', 1 - country - far - settlers - foreign],
+      ['Country people from round about', country],
+      ...(settlers ? [['Settlers from the main island', settlers] as [string, number]] : [['From other prefectures', far] as [string, number]]),
+      ...(foreign ? [['Chinese, British and other foreign', foreign] as [string, number]] : []),
+    ]);
+  }
   const foreignBase = FOREIGN_1860[city.state] ?? 0.12;
   // Every January's newcomers from abroad move a growing town toward the foreign-born.
   const growth = state.cityGrowth?.index[city.id] ?? 1;

@@ -917,7 +917,7 @@ export function RailApp() {
           </FloatWindow>
         )}
         {legisFloat && (
-          <FloatWindow title={inNation(game.scenarioId, 'The Legislatures', 'Parliament', 'The Governments')} onClose={() => setLegisFloat(false)} storeKey="legislatures" start={{ x: 40, y: 60 }}>
+          <FloatWindow title={inNation(game.scenarioId, 'The Legislatures', 'Parliament', 'The Governments', 'The Prefectures')} onClose={() => setLegisFloat(false)} storeKey="legislatures" start={{ x: 40, y: 60 }}>
             <LegislaturesBody network={network} game={game} act={act} onSelect={select} />
           </FloatWindow>
         )}
@@ -958,6 +958,6 @@ function notorietyEffects(game: RailGameState): string {
     loyaltyPenalty(game) > 0 && 'shareholders trust you less at meetings',
     game.notoriety > 60 && 'investigators are taking an interest',
   ].filter(Boolean) as string[];
-  return `${Math.round(game.notoriety)} out of 100. ${effects.length ? `For now, ${effects.join(', ')}.` : `Your name is good ${inNation(game.scenarioId, 'on Wall Street and in the legislatures', 'in the City and at Westminster', 'on the Exchange and in the ministries')}.`} It fades slowly if you keep your hands clean.`;
+  return `${Math.round(game.notoriety)} out of 100. ${effects.length ? `For now, ${effects.join(', ')}.` : `Your name is good ${inNation(game.scenarioId, 'on Wall Street and in the legislatures', 'in the City and at Westminster', 'on the Exchange and in the ministries', 'on the Exchange and in the ministries')}.`} It fades slowly if you keep your hands clean.`;
 }
 

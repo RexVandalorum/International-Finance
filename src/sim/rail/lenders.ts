@@ -2,7 +2,7 @@ import { notYetArrived } from './arrival';
 import type { BondIssue } from './banks';
 import { BOARD, PLAYER } from './control';
 import { notorietyPremium } from './darkArts';
-import { isBritain, isGermany } from './era';
+import { isBritain, isGermany, isJapan } from './era';
 import { coin } from './money';
 import { BARON_TRAITS } from './traits';
 import { bankOffers, bondTerms, trailing, worldOf, type RailGameState, type RailNews } from './railGame';
@@ -77,13 +77,13 @@ export function streetOffer(state: RailGameState, railroad: string, amount: numb
   const mania = isBritain(state.scenarioId);
   // What a road can pledge: a quarter of what its line cost, or a sixth of what the market thinks it worth.
   const pledge = Math.max(c.invested * 0.25, c.price * c.shares / 6);
-  const max = Math.max(mania ? 25_000 : 100_000, Math.round(pledge / 10_000) * 10_000) - owedTo(state, railroad, STREET);
+  const max = Math.max(mania ? 25_000 : isJapan(state.scenarioId) ? 50_000 : 100_000, Math.round(pledge / 10_000) * 10_000) - owedTo(state, railroad, STREET);
   if (max <= 0) return null;
   const k = cover(state, railroad, amount, 0.14);
   const rate = round(0.12 + 0.05 * (1 - k) + (c.controller === PLAYER ? notorietyPremium(state) : 0));
   return {
     lender: STREET,
-    name: isGermany(state.scenarioId) ? 'Note brokers on the Exchange' : mania ? 'The bill brokers of Lombard Street' : 'Money-lenders on the Street',
+    name: isJapan(state.scenarioId) ? 'Moneylenders of Kuramae' : isGermany(state.scenarioId) ? 'Note brokers on the Exchange' : mania ? 'The bill brokers of Lombard Street' : 'Money-lenders on the Street',
     blurb: mania
       ? 'They discount anything, at a price. Two years, the whole sum due at the end, and an eighth of it kept back for their trouble.'
       : 'Shavers and note brokers who lend when no bank will. Two years, the whole sum due at the end, and an eighth of it kept back for their trouble.',

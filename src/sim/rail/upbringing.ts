@@ -23,22 +23,22 @@ export interface UpbringingChoice {
   fx: Fx;
 }
 
-const all = (s: string) => ({ us: s, gb: s, de: s });
+const all = (s: string) => ({ us: s, gb: s, de: s, jp: s });
 
 export const SCHOOLING: Record<SchoolingId, UpbringingChoice> = {
   tutors: { label: all('Private Tutors'), fx: { standing: 5, loanRate: -0.0025, strike: 1.15 } },
-  college: { label: { us: 'Academy or College', gb: 'Public School', de: 'Gymnasium' }, fx: { charter: 0.05, lobby: 1.05, household: 1.1 } },
-  cadet: { label: { de: 'Cadet School' }, fx: { standing: 3, lobby: 1.1, running: 1.01 } },
-  townSchool: { label: { us: 'Town School Until 10', gb: 'Village School Until 10', de: 'Town School Until 10' }, fx: { running: 0.99, loanLimit: 0.95 } },
+  college: { label: { us: 'Academy or College', gb: 'Public School', de: 'Gymnasium', jp: 'Keio or the University' }, fx: { charter: 0.05, lobby: 1.05, household: 1.1 } },
+  cadet: { label: { de: 'Cadet School', jp: 'Military Academy' }, fx: { standing: 3, lobby: 1.1, running: 1.01 } },
+  townSchool: { label: { us: 'Town School Until 10', gb: 'Village School Until 10', de: 'Town School Until 10', jp: 'Temple School Until 10' }, fx: { running: 0.99, loanLimit: 0.95 } },
   apprenticed: { label: all('Apprenticed at 12'), fx: { build: 0.97, bond: 0.0025 } },
   none: { label: all('No Formal Schooling'), fx: { tradeEdge: 0.001, legal: 1.15 } },
 };
 
 export const FAMILY: Record<FamilyId, UpbringingChoice> = {
-  oldFamily: { label: { us: 'Old Family', gb: 'Landed Family', de: 'Noble House' }, fx: { standing: 5, bond: -0.0025, fade: 0.9 } },
+  oldFamily: { label: { us: 'Old Family', gb: 'Landed Family', de: 'Noble House', jp: 'Samurai House' }, fx: { standing: 5, bond: -0.0025, fade: 0.9 } },
   merchant: { label: all('Merchant House'), fx: { loanLimit: 1.1, household: 1.05 } },
-  clergy: { label: { us: "Minister's Family", gb: "Parson's Family", de: "Pastor's Family" }, fx: { loyalty: 0.02, darkNotoriety: 1.15 } },
-  farm: { label: { us: 'Farm Family', gb: 'Farm Family', de: 'Peasant Farm' }, fx: { running: 0.99, lobby: 1.05, loanLimit: 0.95 } },
+  clergy: { label: { us: "Minister's Family", gb: "Parson's Family", de: "Pastor's Family", jp: "Priest's Family" }, fx: { loyalty: 0.02, darkNotoriety: 1.15 } },
+  farm: { label: { us: 'Farm Family', gb: 'Farm Family', de: 'Peasant Farm', jp: 'Farm Family' }, fx: { running: 0.99, lobby: 1.05, loanLimit: 0.95 } },
   craft: { label: all("Craftsman's Family"), fx: { build: 0.98, strike: 0.9, loyalty: -0.01 } },
   immigrant: { label: { us: 'Immigrant Parents' }, fx: { strike: 0.85, lobby: 0.95 } },
 };
@@ -74,6 +74,15 @@ export function cleanUpbringing(u: Upbringing | undefined): Upbringing | undefin
  * is silent the choice is left out rather than guessed.
  */
 export const BARON_UPBRINGING: Record<string, Upbringing> = {
+  shibusawa: { schooling: 'tutors', family: 'farm' },
+  iwasaki: { schooling: 'tutors', family: 'oldFamily' },
+  yanosuke: { schooling: 'college', family: 'oldFamily' },
+  yasuda: { schooling: 'townSchool', family: 'farm' },
+  amamiya: { schooling: 'townSchool', family: 'farm' },
+  nakamigawa: { schooling: 'college', family: 'oldFamily' },
+  matsumoto: { schooling: 'apprenticed', family: 'farm' },
+  fujita: { family: 'merchant' },
+  imamura: { schooling: 'apprenticed', family: 'farm' },
   vanderbilt: { schooling: 'townSchool', family: 'farm' },
   richmond: { schooling: 'townSchool', family: 'merchant' },
   drew: { schooling: 'none', family: 'farm' },

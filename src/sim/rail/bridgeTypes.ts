@@ -1,3 +1,4 @@
+import { JAPANESE_BRIDGES } from './japaneseWords';
 import { contractorById } from './building';
 import { onEra, inNation } from './era';
 import { BRIDGE_RULES, bridgeFactor, bridgeTimeFactor, RIVERS, type River } from './rivers';
@@ -73,7 +74,7 @@ const GERMAN_BRIDGES: Partial<Record<BridgeType, Partial<BridgeTypeInfo>>> = {
   steel: { label: 'Steel arches', from: 1880, blurb: 'Steel arches from pier to pier, clear of the boats and the ice.' },
 };
 onEra((id) => {
-  for (const k of BRIDGE_KINDS) Object.assign(BRIDGE_TYPES[k], AMERICAN_BRIDGES[k], inNation(id, {}, BRITISH_BRIDGES, GERMAN_BRIDGES)[k] ?? {});
+  for (const k of BRIDGE_KINDS) Object.assign(BRIDGE_TYPES[k], AMERICAN_BRIDGES[k], inNation(id, {}, BRITISH_BRIDGES, GERMAN_BRIDGES, JAPANESE_BRIDGES)[k] ?? {});
 });
 
 /** Whether the art allows this kind of crossing yet. */

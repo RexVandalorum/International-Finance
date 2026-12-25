@@ -32,7 +32,7 @@ export function jumpsFor(drawer: Drawer, scenarioId: string): Jump[] | undefined
     { icon: 'meeting', label: 'Debates', sel: '.debates' },
     { icon: 'law', label: 'The law', sel: '.legal' },
     { icon: 'lobby', label: 'Lobbying', sel: '.lobbyist' },
-    { icon: 'charter', label: inNation(scenarioId, 'Legislatures', 'Parliament', 'Governments'), sel: '.legislatures' },
+    { icon: 'charter', label: inNation(scenarioId, 'Legislatures', 'Parliament', 'Governments', 'Prefectures'), sel: '.legislatures' },
     { icon: 'join', label: 'Pools', sel: '.pools' },
   ];
   return undefined;

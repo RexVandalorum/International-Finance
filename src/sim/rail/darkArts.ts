@@ -183,7 +183,7 @@ export function applyDarkArt(next: RailGameState, a: DarkArt, rng: Rng): boolean
       recordDeal(next, { side: 'buy', id: a.railroad, qty: n, amount: n * WATER_PRICE });
       raise('waterStock');
       if (rng.chance(legalChance(next, 0.5 * cover(next, a.railroad, 'stock')))) offence(next, rng, next.news, { states: statesOf(next, a.railroad), severity: 0.15, cause: 'watered stock', suit: { railroad: a.railroad, damages: c0Value(next, a.railroad) * 0.05 } });
-      next.news.push({ pop: 'fraud', kind: 'scandal', text: `You vote yourself ${n.toLocaleString('en-US')} new ${name(next, a.railroad)} shares at ${coin(WATER_PRICE)} each, "for construction". The other holders are diluted and ${inNation(next.scenarioId, 'Wall Street', 'the Exchange', 'the Exchange')} calls it watered stock.` });
+      next.news.push({ pop: 'fraud', kind: 'scandal', text: `You vote yourself ${n.toLocaleString('en-US')} new ${name(next, a.railroad)} shares at ${coin(WATER_PRICE)} each, "for construction". The other holders are diluted and ${inNation(next.scenarioId, 'Wall Street', 'the Exchange', 'the Exchange', 'the Exchange')} calls it watered stock.` });
       return true;
     }
     case 'printShares': {
@@ -226,7 +226,7 @@ export function applyDarkArt(next: RailGameState, a: DarkArt, rng: Rng): boolean
       raise('breakStrike');
       const violent = rng.chance(0.35);
       if (violent) next.notoriety = Math.min(100, next.notoriety + 6);
-      next.news.push({ pop: 'strikebreakers', kind: 'scandal', text: `${inNation(next.scenarioId, 'Pinkerton men', 'Hired constables', 'Hired watchmen')} and strikebreakers bring the trains back on your ${name(next, a.railroad)}.${violent ? ' There is shooting at the yards, and the papers print the names of the dead.' : ''}` });
+      next.news.push({ pop: 'strikebreakers', kind: 'scandal', text: `${inNation(next.scenarioId, 'Pinkerton men', 'Hired constables', 'Hired watchmen', 'Hired watchmen')} and strikebreakers bring the trains back on your ${name(next, a.railroad)}.${violent ? ' There is shooting at the yards, and the papers print the names of the dead.' : ''}` });
       return true;
     }
     case 'breakCorner': {

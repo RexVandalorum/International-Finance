@@ -5,6 +5,7 @@
 // often the papers hear from him. The men of history have the tempers, the
 // sayings and the quirks the Street knew them by.
 
+import { JAPANESE_ORIGINS } from './japaneseWords';
 import { type Nation } from './era';
 import type { SpecStyle } from './speculators';
 
@@ -209,10 +210,12 @@ const HABIT: Record<Temper, string> = {
   nervous: 'who sleeps badly and sells at a rumor',
 };
 
+const HABIT_JP: Partial<Record<Temper, string>> = { flash: 'with a rickshaw man in livery and a taste for champagne', pious: 'who goes to the temple before the Exchange opens' };
+
 /** A line on where an invented man comes from and what he is like. */
 export function inventedBio(temper: Temper, draw: number, nation: Nation): string {
-  const list = nation === 'gb' ? ORIGIN_UK : nation === 'de' ? ORIGIN_DE : ORIGIN_US;
-  return `${list[Math.floor(draw * list.length) % list.length]!}, ${HABIT[temper]}.`;
+  const list = nation === 'gb' ? ORIGIN_UK : nation === 'de' ? ORIGIN_DE : nation === 'jp' ? JAPANESE_ORIGINS : ORIGIN_US;
+  return `${list[Math.floor(draw * list.length) % list.length]!}, ${(nation === 'jp' && HABIT_JP[temper]) || HABIT[temper]}.`;
 }
 
 /** What the papers hear from an invented man, by his temper. {n} is his name. */
@@ -228,12 +231,17 @@ const TALK: Record<Temper, string[]> = {
   nervous: ['{n} sold everything on a rumor yesterday, and is buying it back today.', '{n} has heard something, and will not say what, and is selling.'],
 };
 
+const TALK_JP: Partial<Record<Temper, string[]>> = {
+  flash: ['{n} buys a wrestler a new apron, with his own name on it in gold.', '{n} gives a supper for two hundred at {club}, and Kabutocho wonders who is paying.'],
+  pious: ['{n} gives a stone lantern to the Toranomon shrine, and sells short the next morning.', '{n} has had his fortune told at Asakusa, and is buying.'],
+};
+
 /** What a vengeful man says when you are on his list. */
 export const GRUDGE_TALK = ['{n} has not forgotten what you cost him, and is selling whatever you hold.', '{n} tells his friends he will see you broken.'];
 
 export function talkLine(temper: Temper, draw: number, name: string, nation: Nation, grudge = false): string {
-  const list = grudge ? GRUDGE_TALK : TALK[temper];
+  const list = grudge ? GRUDGE_TALK : (nation === 'jp' && TALK_JP[temper]) || TALK[temper];
   return list[Math.floor(draw * list.length) % list.length]!
     .replace('{n}', name)
-    .replace('{club}', nation === 'gb' ? 'the coffee-houses of Capel Court' : nation === 'de' ? 'Kranzler\'s on the Linden' : 'Delmonico\'s');
+    .replace('{club}', nation === 'gb' ? 'the coffee-houses of Capel Court' : nation === 'de' ? 'Kranzler\'s on the Linden' : nation === 'jp' ? 'the Yaozen' : 'Delmonico\'s');
 }

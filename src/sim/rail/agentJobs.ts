@@ -1,7 +1,7 @@
 import { priced } from './prices';
 import { ATTORNEYS, DETECTIVES, SWEEP_LEGAL, type AgentKind } from './agents';
 import { notorietyFloor } from './backgrounds';
-import { inNation, isGermany, onEra } from './era';
+import { inNation, isGermany, onEra, isJapan } from './era';
 import { coin } from './money';
 import { baronActive } from './rivals';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
@@ -80,8 +80,12 @@ const GERMAN_JOBS: typeof AMERICAN_JOBS = {
   gold: { label: 'Watch the silver', blurb: 'For six months his men count the silver in and out of the Royal Bank and the Hamburg vaults. You hear of a panic the month before it breaks.' },
   hunt: { label: JOBS.hunt.label, blurb: 'Two months asking in the beer cellars and the barracks. When the men are found and warned off, the odds of an attempt on you are halved for a year.' },
 };
+const JAPANESE_JOBS: typeof AMERICAN_JOBS = {
+  gold: { label: 'Watch the silver', blurb: 'For six months his men count the silver in and out of the Bank of Japan and the Yokohama Specie Bank. You hear of a panic the month before it breaks.' },
+  hunt: { label: JOBS.hunt.label, blurb: 'Two months asking in the sake shops and the fencing halls. When the men are found and warned off, the odds of an attempt on you are halved for a year.' },
+};
 onEra((id) => {
-  const told = isGermany(id) ? GERMAN_JOBS : AMERICAN_JOBS;
+  const told = isGermany(id) ? GERMAN_JOBS : isJapan(id) ? JAPANESE_JOBS : AMERICAN_JOBS;
   Object.assign(JOBS.gold, told.gold);
   Object.assign(JOBS.hunt, told.hunt);
 });
@@ -109,7 +113,7 @@ const suits = (state: RailGameState) => (state.claims ?? []).filter((c) => c.sui
 /** What a job costs just now. */
 export function jobCost(state: RailGameState, job: JobId): number {
   const base = JOBS[job].cost * (job === 'hasten' ? Math.max(1, suits(state).length) : 1);
-  return priced(state, Math.round(base * inNation(state.scenarioId, 1, 0.2, 0.5)));
+  return priced(state, Math.round(base * inNation(state.scenarioId, 1, 0.2, 0.5, 0.35)));
 }
 
 /** Whether the man for this post is in your pay. */

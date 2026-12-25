@@ -1,3 +1,4 @@
+import { JAPANESE_ALONE, JAPANESE_WITH } from './japaneseLife';
 import { hash } from './executives';
 import { baronActive } from './rivals';
 import type { BackgroundId } from './backgrounds';
@@ -128,8 +129,8 @@ const ALONE: Entry[] = [
 const AMERICAN_WITH = { ...WITH };
 const AMERICAN_ALONE = [...ALONE];
 onEra((id) => {
-  refill(WITH, inNation(id, AMERICAN_WITH, isInterest(id) ? INTEREST_WITH : BRITISH_WITH, GERMAN_WITH));
-  refill(ALONE, inNation(id, AMERICAN_ALONE, isInterest(id) ? INTEREST_ALONE : BRITISH_ALONE, GERMAN_ALONE));
+  refill(WITH, inNation(id, AMERICAN_WITH, isInterest(id) ? INTEREST_WITH : BRITISH_WITH, GERMAN_WITH, JAPANESE_WITH));
+  refill(ALONE, inNation(id, AMERICAN_ALONE, isInterest(id) ? INTEREST_ALONE : BRITISH_ALONE, GERMAN_ALONE, JAPANESE_ALONE));
 });
 
 const fits = (e: Entry, state: RailGameState) =>

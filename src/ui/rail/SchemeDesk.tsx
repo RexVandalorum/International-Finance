@@ -90,7 +90,7 @@ export function SchemesList({ game, act }: { game: RailGameState; act: (a: RailA
 
 const LOCKUPS = [250_000, 500_000, 1_000_000, 2_500_000, 5_000_000];
 
-const lockupName = (game: RailGameState) => inNation(game.scenarioId, SCHEMES.lockup.label, 'Lock up notes', 'Lock up notes');
+const lockupName = (game: RailGameState) => inNation(game.scenarioId, SCHEMES.lockup.label, 'Lock up notes', 'Lock up notes', 'Lock up notes');
 
 /** Your own moves on the whole Street: locking up greenbacks, and a man at the Treasury. */
 export function StreetMoves({ game, act }: { game: RailGameState; act: (a: RailAction) => void }) {
@@ -103,7 +103,7 @@ export function StreetMoves({ game, act }: { game: RailGameState; act: (a: RailA
   const tiles: ActionTile[] = [{
     id: 'lockup', icon: 'lock', title: lockupName(game), done: !!locked, off: !locked && !!lockWhy,
     sub: locked ? formatDollars(locked.stake ?? 0) : `from ${formatDollarsCompact(MIN_LOCKUP)}`,
-    tip: bullets('Sell short first', `Draw ${inNation(game.scenarioId, 'greenbacks', 'notes', 'notes')} out of the banks and sit on them`, `Every stock falls each month, for ${SCHEMES.lockup.months} months`, 'You pay 1% a month interest, and the money comes back', `${inNation(game.scenarioId, 'The Treasury', 'The Bank of England', 'The Bank of Prussia')} may ease money and name you`, lockWhy !== `It wants at least ${formatDollars(MIN_LOCKUP)}.` && !locked && lockWhy),
+    tip: bullets('Sell short first', `Draw ${inNation(game.scenarioId, 'greenbacks', 'notes', 'notes', 'notes')} out of the banks and sit on them`, `Every stock falls each month, for ${SCHEMES.lockup.months} months`, 'You pay 1% a month interest, and the money comes back', `${inNation(game.scenarioId, 'The Treasury', 'The Bank of England', 'The Bank of Prussia', 'The Bank of Japan')} may ease money and name you`, lockWhy !== `It wants at least ${formatDollars(MIN_LOCKUP)}.` && !locked && lockWhy),
     body: locked ? <SchemeLine game={game} act={act} s={locked} /> : (
       <div className="scheme-row">
         <span className="chips" role="group" aria-label="How much to lock up">

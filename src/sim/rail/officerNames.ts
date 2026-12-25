@@ -52,11 +52,11 @@ export interface Identity {
  */
 export function officerIdentity(scenarioId: string, key: string, i: number, year = scenarioStart(scenarioId)): Identity {
   const origin = drawOrigin(scenarioId, year, h(`${key}|${i}|origin`));
-  const { first, last, initial } = ORIGINS[origin];
+  const { first, last, initial, familyFirst } = ORIGINS[origin];
   const f = first[(Math.floor(h(`${key}|${i}|f`) * first.length) + i * 11) % first.length]!;
   const l = last[(Math.floor(h(`${key}|${origin}|l`) * last.length) + i) % last.length]!;
   const m = h(`${key}|${i}|m`);
-  const name = m < initial ? `${f} ${LETTERS[Math.floor((m * 97) % 1 * LETTERS.length)]}. ${l}` : `${f} ${l}`;
+  const name = familyFirst ? `${l} ${f}` : m < initial ? `${f} ${LETTERS[Math.floor((m * 97) % 1 * LETTERS.length)]}. ${l}` : `${f} ${l}`;
   return { name, origin, faceKey: key, slot: i };
 }
 

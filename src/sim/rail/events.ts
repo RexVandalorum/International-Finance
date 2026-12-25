@@ -1,3 +1,4 @@
+import { JAPANESE_TIMELINE } from './eventsJapan';
 import { overloadShare, segmentDensity } from './operations';
 import { strikeTrait } from './traits';
 import { aggrieved, groupLabels, groupPay, laborWreckFactor, scheduleBroken, strikeLength, unionStrikeFactor } from './labor';
@@ -370,6 +371,7 @@ const TIMELINE: TimelineEvent[] = [
   ...MANIA_TIMELINE,
   ...GERMAN_TIMELINE,
   ...BRITISH_TIMELINE,
+  ...JAPANESE_TIMELINE,
   ...INDIANA_TIMELINE,
   ...NEW_YORK_TIMELINE,
   ...PACIFIC_TIMELINE,

@@ -263,7 +263,7 @@ function lawTiles(network: Network, game: RailGameState, act: (a: RailAction) =>
     });
   }
   (l?.suits ?? []).forEach((s, i) => {
-    const venue = s.state ?? 'New York';
+    const venue = s.state ?? inNation(game.scenarioId, 'New York', 'England', 'Prussia', 'Tokyo');
     const win = suitWinChance(game, { ...s, state: venue });
     out.push({
       id: `suit:${i}:${s.railroad}:${s.cause}`, kind: 'suit', icon: 'law', title: `${short(s.railroad)} suit`,
@@ -293,7 +293,7 @@ export function PoliticsTiles({ network, game, act }: { network: Network; game: 
   ];
   return (
     <section className="panel politics-tiles">
-      <h2>{inNation(game.scenarioId, 'The Houses and the Courts', 'Parliament and the Courts', 'The Governments and the Courts')}<Help topic="debates" /><Help topic="law" />{hasEndorsements(game) && <Help topic="stateAid" />}</h2>
+      <h2>{inNation(game.scenarioId, 'The Houses and the Courts', 'Parliament and the Courts', 'The Governments and the Courts', 'The Prefectures and the Courts')}<Help topic="debates" /><Help topic="law" />{hasEndorsements(game) && <Help topic="stateAid" />}</h2>
       <ActionTiles tiles={tiles} label="Bills, favors and the law" className="politics-row" menu />
     </section>
   );

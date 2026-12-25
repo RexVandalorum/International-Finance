@@ -1,3 +1,4 @@
+import { familyName } from './era';
 import { survey, MAX_SURVEY_MILES } from './building';
 import { hash } from './executives';
 import { buildNetwork } from './network';
@@ -45,7 +46,7 @@ function aimsFor(seed: number, id: string): BaronAims {
 /** Barons of no history, for a sandbox with more rivals than its map has: the i-th of them is always the same man for the same seed. */
 export function madeBarons(scenario: RailScenario, count: number, seed: number, year: number): Baron[] {
   const { AMERICAN_FIRST: first, AMERICAN_LAST: last } = NAME_POOLS;
-  const taken = new Set(scenario.barons.map((b) => b.name.split(' ').pop()));
+  const taken = new Set(scenario.barons.map((b) => familyName(b.name)));
   const inks = INKS.filter((c) => !scenario.barons.some((b) => b.color.toLowerCase() === c));
   const out: Baron[] = [];
   for (let i = 0; i < count; i++) {

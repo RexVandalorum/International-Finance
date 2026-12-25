@@ -84,6 +84,17 @@ export const PAIRINGS: Record<string, Pairing> = {
   'promoter|politician': P('promoter', 'politician', 'Member for the County', 'You sit with the men who sit on the committees.', { lobby: 1.1 }),
   'promoter|builder': P('promoter', 'builder', 'A Line of Our Own', 'The farmers along the line sell you their land at a farmer\'s price.', { build: 0.97 }),
   'promoter|paternalist': P('promoter', 'paternalist', 'Mill and Chapel', 'Half your men have worked for your family before.', { strike: 0.8 }),
+  // Former Lord.
+  'daimyo|paternalist': P('daimyo', 'paternalist', 'Three Hundred Retainers', 'Your enginemen\'s fathers carried spears for your father.', { strike: 0.8 }),
+  'daimyo|politician': P('daimyo', 'politician', 'Hall of the Willow Chamber', 'You sat with these men in Edo Castle when it was a matter of which room.', { lobby: 1.1 }),
+  'daimyo|showman': P('daimyo', 'showman', 'The Lord Is Passing', 'People still turn out at the roadside, and it still costs money.', { loyalty: 0.02, showCost: 0.8 }),
+  // Nihonbashi Merchant.
+  'edoMerchant|banker': P('edoMerchant', 'banker', 'House Exchange', 'Your drafts have been good in Osaka since 1691.', { bond: -0.0025 }),
+  'edoMerchant|pennyPincher': P('edoMerchant', 'pennyPincher', 'The Rule Book', 'Article nine of the family code concerns candles.', { household: 0.85 }),
+  'edoMerchant|secretive': P('edoMerchant', 'secretive', 'Behind the Noren', 'What is said in the back of the shop stays there.', { darkNotoriety: 0.85 }),
+  // Osaka Cotton Man.
+  'cottonMan|builder': P('cottonMan', 'builder', 'Smoke Capital', 'Osaka likes a chimney, and sells you the land under it for a fair price.', { build: 0.97 }),
+  'cottonMan|speculator': P('cottonMan', 'speculator', 'Dojima Born', 'You learned to buy and sell what was not there yet before you could write.', { tradeEdge: 0.0015 }),
   // Junker.
   'junker|politician': P('junker', 'politician', 'Party of Order', 'You sit with the men who make the laws.', { lobby: 1.1 }),
   'junker|paternalist': P('junker', 'paternalist', 'Lord of the Manor', 'Your people take your word for things.', { strike: 0.8 }),

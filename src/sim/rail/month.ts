@@ -1,3 +1,4 @@
+import { japanMonth } from './japan';
 import { reporterPortrait } from './npcPortraits';
 import { captureOperatingClose, publishClose, type RoadClose } from './monthClose';
 import { daysIn } from './calendar';
@@ -231,6 +232,7 @@ export const MONTH_STAGES: readonly MonthStage[] = [
   { name: 'baronMergers', run: ({ next, news }) => baronMergersMonth(next, news) },
   { name: 'rivals', run: ({ next, rng, news }) => rivalsMonth(next, rng, news, baronBuys(next)) },
   { name: 'germany', run: ({ next, news }) => germanyMonth(next, news), book: 'Mergers and foreclosures' },
+  { name: 'japan', run: ({ next, news }) => japanMonth(next, news), book: 'Mergers and foreclosures' },
   { name: 'interest', run: ({ next, news }) => interestMonth(next, news), book: 'Calls on shares' },
   { name: 'privateAge', run: ({ next, news }) => privateAgeMonth(next, news), book: 'Light railways and shares abroad' },
   { name: 'mineralRoads', run: ({ next, news }) => mineralRoadsMonth(next, news) },

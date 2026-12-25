@@ -1,6 +1,6 @@
 import { difficultyOf } from './difficulty';
 import { coin } from './money';
-import { eraOf, isGermany, isBritain } from './era';
+import { eraOf, isGermany, isBritain, isJapan } from './era';
 import type { RailGameState } from './railGame';
 import { standingBond, standingCharter, standingFade, standingLobby, standingLoyalty } from './personal';
 import { baronFx } from './baronFx';
@@ -25,13 +25,13 @@ export const TRAITS: Record<TraitId, Trait> = {
   pennyPincher: { id: 'pennyPincher', label: 'Penny-Pincher', good: 'Running costs on your roads 5% lower.', bad: 'The men hate you. Strikes on your roads twice as likely.' },
   speculator: { id: 'speculator', label: 'Speculator', good: 'Your broker lends on a tenth down instead of a fifth.', bad: 'Shareholders trust a stock-jobber less at the annual meetings.' },
   ruthless: { id: 'ruthless', label: 'Ruthless', good: 'The back room costs you a third less in cash.', bad: 'You make enemies. Half again as likely to be shot.' },
-  politician: { id: 'politician', get label() { return isGermany(eraOf()) ? 'Friend at the Ministry' : 'Friend of the Legislature'; }, good: 'Your lobbyist moves half again as many votes, and your charters start with friends.', bad: 'The reform papers watch you. Notoriety fades half as fast.' },
+  politician: { id: 'politician', get label() { return isGermany(eraOf()) || isJapan(eraOf()) ? 'Friend at the Ministry' : 'Friend of the Legislature'; }, good: 'Your lobbyist moves half again as many votes, and your charters start with friends.', bad: 'The reform papers watch you. Notoriety fades half as fast.' },
   upright: { id: 'upright', label: 'Upright', good: 'Notoriety fades twice as fast, and shareholders trust you at meetings.', bad: 'Dirty work sits badly. The back room raises half again as much notoriety.' },
   banker: { id: 'banker', label: 'Friend of the Bankers', good: 'Your roads sell bonds half a point cheaper.', bad: 'Your bankers know your affairs. A bad name costs you twice as much in the bond market.' },
-  showman: { id: 'showman', label: 'Showman', good: 'The public loves a show. Its votes lean your way at annual meetings.', get bad() { return `Champagne, the opera and the theater cost you ${coin(isBritain(eraOf()) ? 500 : 2_000)} a month.`; } },
+  showman: { id: 'showman', label: 'Showman', good: 'The public loves a show. Its votes lean your way at annual meetings.', get bad() { return `Champagne, the opera and the theater cost you ${coin(isBritain(eraOf()) ? 500 : isJapan(eraOf()) ? 700 : 2_000)} a month.`; } },
   railroader: { id: 'railroader', label: 'Railroader', get good() { return `You came up through the shops and the yards. Your ${isBritain(eraOf()) ? 'lines' : 'roads'} earn 3% more.`; }, bad: 'No feel for the Exchange. Every purchase and sale of shares goes a quarter point worse for you.' },
   paternalist: { id: 'paternalist', label: 'Friend of the Working Man', get good() { return `Your men are well treated. Strikes on your ${isBritain(eraOf()) ? 'lines' : 'roads'} half as likely.`; }, get bad() { return `Good wages cost money. Running costs on your ${isBritain(eraOf()) ? 'lines' : 'roads'} 2% higher.`; } },
-  litigious: { id: 'litigious', label: 'Litigious', good: 'A lawyer at your elbow. Exposure and warrants a third less likely.', get bad() { return `The retainer costs you ${coin(isBritain(eraOf()) ? 250 : 1_000)} a month.`; } },
+  litigious: { id: 'litigious', label: 'Litigious', good: 'A lawyer at your elbow. Exposure and warrants a third less likely.', get bad() { return `The retainer costs you ${coin(isBritain(eraOf()) ? 250 : isJapan(eraOf()) ? 350 : 1_000)} a month.`; } },
   secretive: { id: 'secretive', label: 'Secretive', good: 'You leave no papers. The back room raises a third less notoriety.', bad: 'The press invents what you will not tell it. Notoriety fades a quarter slower.' },
 };
 
@@ -136,8 +136,8 @@ export const premiumTrait = (s: RailGameState) => baronFx(s, 'premium');
 /** Share of the price you put up when buying on margin. */
 export const marginDownTrait = (s: RailGameState) => Math.min(0.2, baronFx(s, 'marginDown'));
 /** Monthly cost of your amusements. */
-export const showmanCost = (s: RailGameState) => (hasTrait(s, 'showman') ? (isBritain(s.scenarioId) ? 500 : 2_000) * baronFx(s, 'showCost') : 0);
+export const showmanCost = (s: RailGameState) => (hasTrait(s, 'showman') ? (isBritain(s.scenarioId) ? 500 : isJapan(s.scenarioId) ? 700 : 2_000) * baronFx(s, 'showCost') : 0);
 /** Monthly retainer to a litigious man's lawyers. */
-export const retainerCost = (s: RailGameState) => (hasTrait(s, 'litigious') ? (isBritain(s.scenarioId) ? 250 : 1_000) * baronFx(s, 'retainerCost') : 0);
+export const retainerCost = (s: RailGameState) => (hasTrait(s, 'litigious') ? (isBritain(s.scenarioId) ? 250 : isJapan(s.scenarioId) ? 350 : 1_000) * baronFx(s, 'retainerCost') : 0);
 /** Multiplier on the earnings of your roads. */
 export const revenueTrait = (s: RailGameState) => baronFx(s, 'revenue');

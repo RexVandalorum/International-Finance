@@ -1,0 +1,157 @@
+import type { Baron, Railroad, RailScenario } from '../types';
+import { japan } from '../worldMaps/japan';
+import { japanWaters } from '../worldMaps/japanWaters';
+import { worldScenario } from '../worldMaps/build';
+
+// Rails of the Rising Sun: Japan from November 1881.
+//
+// Japan has ninety-odd miles of railroad and the government owns every one.
+// It has spent its money putting down a rebellion, and the lords who were
+// paid off for their provinces have theirs in bonds that lose a little more
+// every month. Prince Iwakura has put the two together. This is the part of
+// the story up to 1892: Matsukata's deflation, the boom that followed it, the
+// crash of 1890, the first Diet, and the companies that built two thirds of
+// the country's railroads while the government built the rest.
+//
+// Money is in yen, a silver dollar more or less. Mileages are close to the
+// lines as they ran. Capital is approximate, chosen to show each company's
+// size against the others. The lines and companies still to come are in
+// japaneseCalendar.ts. Names of people go family name first.
+
+const M = 1_000_000;
+
+const railroads: Railroad[] = [
+  {
+    id: 'jp-state', name: 'Imperial Government Railways', short: 'Imperial', gauge: 'standard', chartered: 1870, crown: 'Japan',
+    control: 'Inoue Masaru, chief of the Railway Bureau', stock: 9 * M, bonds: 0, insiders: 1, condition: 0.9,
+    segments: [
+      { from: 'jp-tokyo', to: 'jp-yokohama', miles: 18, double: true, stops: ['Shinagawa', 'Omori', 'Kawasaki', 'Tsurumi', 'Kanagawa'] },
+      { from: 'jp-kobe', to: 'jp-osaka', miles: 20 }, { from: 'jp-osaka', to: 'jp-kyoto', miles: 27 }, { from: 'jp-kyoto', to: 'jp-otsu', miles: 11 },
+    ],
+    blurb: 'Eighteen miles at Tokyo and fifty-eight behind Kobe, built by Englishmen with money from London, on a gauge of three feet six that somebody chose one afternoon. Its chief learned mining in London, carries a brandy flask, and believes that no private man should own a railroad.',
+  },
+  {
+    id: 'jp-horonai', name: 'Horonai Railway', short: 'Horonai', gauge: 'standard', chartered: 1879, crown: 'Japan',
+    control: 'The Hokkaido Colonization Office', stock: 1.2 * M, bonds: 0, insiders: 1, condition: 0.75,
+    segments: [{ from: 'jp-otaru', to: 'jp-sapporo', miles: 22 }],
+    blurb: 'An American colonel built it with American engines, so it has bells, cowcatchers and a stove in every car. It is going to the coal at Horonai.',
+  },
+  {
+    id: 'jp-nippon', name: 'Nippon Railway', short: 'Nippon', gauge: 'standard', chartered: 1881,
+    control: 'Yoshii Tomizane, for Prince Iwakura and the peers', stock: 20 * M, bonds: 0, insiders: 0.12, condition: 1, segments: [],
+    blurb: 'Tokyo to Aomori, five hundred miles, with the money of four hundred and sixty lords. The government builds it, runs it, gives it the land and makes the dividend up to eight percent. All the company has to do is own it.',
+  },
+];
+
+const barons: Baron[] = [
+  {
+    id: 'shibusawa', name: 'Shibusawa Eiichi', born: 1840, color: '#1747a6', cash: 380_000,
+    blurb: 'A farmer\'s son who set out to burn Yokohama, served the last shogun instead, saw Paris, and wrote the new government\'s banking law. He is president of the First National Bank and carries the Analects in his sleeve. He will have a hand in five hundred companies and control of almost none.',
+    aims: {
+      aggression: 0.2, raiding: 0.2, building: 0.75, pooling: 0.9,
+      targets: ['jp-nippon', 'jp-ryomo', 'jp-kansai'],
+      summary: 'Wants a joint stock company for everything the country needs, and other people\'s names on the door.',
+    },
+  },
+  {
+    id: 'iwasaki', name: 'Iwasaki Yataro', born: 1835, color: '#8c1d2a', cash: 900_000, leaves: 1885, leavesMonth: 2, heir: 'yanosuke',
+    leavesText: 'Iwasaki Yataro of Mitsubishi is dead at fifty of a cancer of the stomach. He told his brother from the bed that he had done a third of what he meant to do. Thirty thousand people were given lunch at the funeral. The brother, Yanosuke, has the company.',
+    blurb: 'A country samurai from Tosa so poor that the family had sold its rank. He has the government\'s ships, the army\'s freight and thirty-odd steamers with three red diamonds on them. He does not hold with shareholders, and tells his staff to pour the soy sauce from a small dish.',
+    aims: {
+      aggression: 0.95, raiding: 0.75, building: 0.5, pooling: 0.1,
+      targets: ['jp-nippon'],
+      summary: 'Wants the coast, the coal and the harbors for Mitsubishi, and nobody beside him at the table.',
+    },
+  },
+  {
+    id: 'yanosuke', name: 'Iwasaki Yanosuke', born: 1851, color: '#8c1d2a', heirOf: 'iwasaki',
+    blurb: 'Yataro\'s brother, sixteen years younger, with a year of school in Connecticut. He gave the ships away to make peace and kept the shares, and is buying mines, a shipyard and an empty parade ground in front of the palace.',
+    aims: {
+      aggression: 0.45, raiding: 0.8, building: 0.55, pooling: 0.5,
+      targets: ['jp-sanyo', 'jp-kyushu', 'jp-chikuho', 'jp-nippon'],
+      summary: 'Wants the roads that carry Mitsubishi\'s coal, and buys them quietly.',
+    },
+  },
+  {
+    id: 'yasuda', name: 'Yasuda Zenjiro', born: 1838, color: '#21862f', cash: 450_000,
+    blurb: 'He walked to Edo from Toyama at twenty, sold dried fish, changed money in the street, and bought the new government\'s paper when nobody else would. He lives on rice and pickles, inspects every branch himself, and is the richest man in Japan who takes the omnibus.',
+    aims: {
+      aggression: 0.3, raiding: 0.7, building: 0.4, pooling: 0.6,
+      targets: ['jp-kobu', 'jp-mito-railway', 'jp-ryomo'],
+      summary: 'Wants whatever other men have borrowed on and cannot keep.',
+    },
+  },
+  {
+    id: 'fujita', name: 'Fujita Denzaburo', born: 1841, color: '#d08a00', cash: 330_000,
+    blurb: 'A sake brewer\'s son from Choshu who made the army\'s boots in the rebellion and was arrested in 1879 for forging banknotes, and let go. His friends say it was politics. He builds tunnels and bridges for the government, and has his eye on a silver mine.',
+    aims: {
+      aggression: 0.6, raiding: 0.55, building: 0.8, pooling: 0.4,
+      targets: ['jp-hankai', 'jp-osaka-railway', 'jp-sanyo'],
+      summary: 'Wants the contract, the mine at the end of the line, and an apology from the police.',
+    },
+  },
+  {
+    id: 'matsumoto', name: 'Matsumoto Jutaro', born: 1844, color: '#7a3fa0', cash: 300_000,
+    blurb: 'He came to Osaka from a poor village on the Japan Sea and guessed right about cloth when the samurai cut their hair. He has the Hundred and Thirtieth National Bank, and is president of whatever will be founded next. He says he has never looked back, and his auditors say so too.',
+    aims: {
+      aggression: 0.5, raiding: 0.6, building: 0.95, pooling: 0.4,
+      targets: ['jp-hankai', 'jp-osaka-railway', 'jp-kansai', 'jp-sanyo'],
+      summary: 'Wants Osaka to have a railroad in every direction, all of them out of his own bank.',
+    },
+  },
+  {
+    id: 'amamiya', name: 'Amamiya Keijiro', born: 1846, color: '#0e7c86', cash: 170_000, arrives: 1883, arrivesMonth: 4,
+    arrivesText: 'Amamiya Keijiro is back from Europe, coughing blood, with a steam flour mill to sell to the navy. He has been rich and ruined twice in silk and silver. He tells Kabutocho that in the next country he comes to he will build railroads.',
+    blurb: 'He peddled silkworm eggs out of Kai with a pole on his shoulder, and has made and lost two fortunes at Yokohama. He has weak lungs and no fear of anything. What he buys goes up, and he is usually gone by the time it comes down.',
+    aims: {
+      aggression: 0.7, raiding: 0.95, building: 0.6, pooling: 0.3,
+      targets: ['jp-kobu', 'jp-horonai', 'jp-ryomo', 'jp-kansai'],
+      plans: [['jp-kobu', 'jp-hachioji', 'jp-kofu']],
+      summary: 'Wants the Kobu, the silk of Kai at the end of it, and a rise in the shares on the way.',
+    },
+  },
+  {
+    id: 'imamura', name: 'Imamura Seinosuke', born: 1849, color: '#a0522d', cash: 260_000, arrives: 1886, arrivesMonth: 9,
+    arrivesText: 'Imamura Seinosuke, whose exchange house in Kabutocho has done well out of pension bonds, has read an English book about railroad shares. He says that nobody in Japan understands what they are, and that he intends to buy some before anyone does.',
+    blurb: 'He sold noodles and matches in the streets of Yokohama, then currency, then bonds. He has been to New York to see how it is done, and come back to tell the companies to join together while they are cheap.',
+    aims: {
+      aggression: 0.35, raiding: 0.9, building: 0.4, pooling: 0.8,
+      targets: ['jp-ryomo', 'jp-kansai', 'jp-kyushu', 'jp-nippon'],
+      summary: 'Wants fewer and larger companies, and a seat on the board of each.',
+    },
+  },
+  {
+    id: 'nakamigawa', name: 'Nakamigawa Hikojiro', born: 1854, color: '#3d4d5c', cash: 150_000, arrives: 1887, arrivesMonth: 4,
+    arrivesText: 'Nakamigawa Hikojiro gives up his newspaper to build a railroad. He is Fukuzawa Yukichi\'s nephew, has read every report of the Pennsylvania, and has told the merchants of Kobe that he will do it properly or not at all.',
+    blurb: 'Editor, diplomat and nephew of the great Fukuzawa. He builds for fifty years ahead with money raised for five, quarrels with his directors, and has the best road in Japan to show for it.',
+    aims: {
+      aggression: 0.6, raiding: 0.3, building: 1, pooling: 0.4,
+      targets: ['jp-sanyo'],
+      plans: [['jp-sanyo', 'jp-onomichi', 'jp-hiroshima'], ['jp-sanyo', 'jp-hiroshima', 'jp-tokuyama'], ['jp-sanyo', 'jp-tokuyama', 'jp-shimonoseki']],
+      summary: 'Wants a trunk line down the Inland Sea as good as anything in England, and will not have it cheapened.',
+    },
+  },
+];
+
+const map = worldScenario(japan, japanWaters);
+
+export const japan1881: RailScenario = {
+  id: japan.id,
+  minFlow: 0.55,
+  name: 'Rails of the Rising Sun',
+  region: 'Japan',
+  startYear: 1881,
+  startMonth: 11,
+  endYear: 1892,
+  startingCash: 250_000,
+  // Mitsubishi's steamers and ten thousand junks have always carried the country's rice, and go on carrying it.
+  coasters: { over: 60, share: { grain: 0.8, livestock: 0.6, coal: 0.85, iron: 0.85, merchandise: 0.65, passengers: 0.45 } },
+  currency: '¥',
+  opening: 'The government has spent its money on a rebellion and has none left for railroads. The lords have theirs in bonds nobody wants. Count Matsukata has just been given the treasury, and means to make money scarce.',
+  cities: map.cities,
+  railroads,
+  barons,
+  bounds: { west: 128.9, east: 146, south: 30.9, north: 45.6 },
+  census: 1881,
+  sourceNote: 'Routes, mileages and opening dates follow the lines as they were built. Capital, in yen, is approximate, chosen to show each company\'s size against the others. Populations are rounded from the Home Ministry\'s counts for 1880 and 1890, and a town counts the villages that later joined it. Prefectures have the borders they settled into by 1888.',
+};

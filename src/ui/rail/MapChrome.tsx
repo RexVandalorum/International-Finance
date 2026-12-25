@@ -1,3 +1,4 @@
+import { familyName } from '../../sim/rail/era';
 import { useRef } from 'react';
 import { Icon, type IconName } from './Icons';
 import { worldOf, type RailGameState } from '../../sim/rail/railGame';
@@ -21,7 +22,7 @@ export function MapKey({ game }: { game: RailGameState }) {
   return (
     <ul className="map-key" aria-label="Map key">
       {scenario.barons.filter((b) => baronActive(game, b) && Object.values(game.companies).some((c) => c.controller === b.id)).map((b) => (
-        <li key={b.id}><ColorPick id={b.id} color={baronColor(network, b.id)} own={b.color} name={b.name} />{b.firm?.short ?? b.name.split(' ').slice(-1)[0]}</li>
+        <li key={b.id}><ColorPick id={b.id} color={baronColor(network, b.id)} own={b.color} name={b.name} />{b.firm?.short ?? familyName(b.name)}</li>
       ))}
       <li><ColorPick id="player" color={playerColor()} own={PLAYER_COLOR} name="your roads" />You</li>
       <li><Swatch color={INDEPENDENT_COLOR} />Independent</li>

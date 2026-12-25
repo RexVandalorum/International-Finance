@@ -1,10 +1,11 @@
+import { DIET, DIET_ELECTIONS } from './japanesePolitics';
 import { noChamber, PRUSSIAN_ELECTIONS, REICHSTAG, REICHSTAG_ELECTIONS } from './germanPolitics';
 import { priced } from './prices';
 import { bossRaceLift } from './bossData';
 import type { Rng } from '../rng';
 import { OFFICIALS, type Temper } from './charters';
 import { CONGRESS, LEGISLATURES } from './politics';
-import { isBritain, isGermany, isWorldMap } from './era';
+import { isBritain, isGermany, isWorldMap, isJapan } from './era';
 import { officialName } from './worldMaps/officials';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 import { playerStates } from './lobbying';
@@ -71,16 +72,74 @@ function prussiaVotes(state: RailGameState, rng: Rng, news: RailNews[]): void {
   });
 }
 
+/** How many of the governors the Home Minister moves about when an assembly has been chosen. */
+const GOVERNORS_MOVED = 0.2;
+
+/** Japan's landowners choose half of each assembly in March of every other year, the Home Minister moves his governors about, and the Diet is chosen on its own days. Mutates the state. */
+function japanVotes(state: RailGameState, rng: Rng, news: RailNews[]): void {
+  const houses = state.legislatures;
+  if (!houses) return;
+  const vote = DIET_ELECTIONS.find((e) => e.year === state.year && e.month === state.month);
+  if (vote && houses[DIET]) {
+    const l = houses[DIET]!;
+    const res = seatFromRecord(state, DIET, nowOf(state) + 0.05, true);
+    l.mood = Math.max(-1, Math.min(1, l.mood * 0.5 + LEGISLATURES[DIET]!.base * 0.3 + (rng.next() - 0.5) * 0.4 + campaignLift(state, DIET)));
+    l.bought = 0;
+    delete state.campaigns?.[DIET];
+    news.push({ kind: 'politics', text: `${vote.note}${res?.from ? ` ${flipWords([res])}` : ''}` });
+  }
+  if (state.month !== ASSEMBLY_MONTH || state.year % 2) return;
+  const backed = Object.keys(state.campaigns ?? {}).some((k) => k !== CONGRESS);
+  const reform = state.notoriety >= 50 ? (state.notoriety - 50) / 100 : 0;
+  const warmer: string[] = [];
+  const cooler: string[] = [];
+  const moved: string[] = [];
+  const flips: SeatResult[] = [];
+  for (const [name, l] of Object.entries(houses)) {
+    const info = LEGISLATURES[name];
+    if (!info || name === CONGRESS) continue;
+    const res = seatFromRecord(state, name, nowOf(state) + 0.05, true);
+    if (res?.from) flips.push(res);
+    const before = l.mood;
+    // Half the seats are up, so half the feeling carries over.
+    l.mood = Math.max(-1, Math.min(1, info.base * 0.35 + l.mood * 0.55 + (rng.next() - 0.5) * 0.35 + campaignLift(state, name) - reform + partyTilt(state, name) * 0.5));
+    l.bought = 0;
+    if (l.mood > before + 0.1) warmer.push(name);
+    else if (l.mood < before - 0.1) cooler.push(name);
+    const o = OFFICIALS.find((x) => x.state === name && x.office === 'governor');
+    if (o && rng.chance(GOVERNORS_MOVED)) {
+      const roll = rng.next();
+      (state.officeholders ??= {})[o.id] = { name: newName(state, name, rng), temper: roll < 0.4 ? 'principled' : roll < 0.75 ? 'ambitious' : 'venal' };
+      moved.push(name);
+    }
+  }
+  const diet = state.campaigns?.[CONGRESS];
+  state.campaigns = diet ? { [CONGRESS]: diet } : {};
+  const some = (xs: string[]) => (xs.length > 4 ? `${xs.slice(0, 4).join(', ')} and ${xs.length - 4} more` : xs.join(', '));
+  news.push({
+    ...(backed ? { pop: 'election' as const } : {}),
+    kind: 'politics',
+    text: `The landowners of each prefecture choose half their assembly.${flips.length ? ` ${flipWords(flips.slice(0, 3))}` : ''}${warmer.length ? ` ${some(warmer)} turn friendlier to the railroads.` : ''}${cooler.length ? ` ${some(cooler)} turn cooler.` : ''}${moved.length ? ` The Home Minister sends new governors to ${some(moved)}.` : ''}${reform > 0.1 ? ' Your name is used against every man who took your money.' : ''}`,
+  });
+}
+
 /** The year the Reichstag is next chosen, once there is one. */
 export function nextReichstag(state: RailGameState): number | undefined {
   return state.legislatures?.[REICHSTAG] ? REICHSTAG_ELECTIONS.find(([y, m]) => y * 12 + m >= state.year * 12 + state.month)?.[0] : undefined;
 }
+
+/** The month half the members of a Japanese prefecture's assembly are chosen, every other year. */
+const ASSEMBLY_MONTH = 3;
 
 /** Year and month of the next November election. */
 export function nextElection(state: RailGameState): { year: number; governor: boolean; president: boolean } {
   if (isGermany(state.scenarioId)) {
     const next = PRUSSIAN_ELECTIONS.find((e) => e.year * 12 + e.month >= state.year * 12 + state.month);
     return { year: next?.year ?? state.year + 3, governor: false, president: false };
+  }
+  if (isJapan(state.scenarioId)) {
+    const y = state.year + (state.month > ASSEMBLY_MONTH ? 1 : 0);
+    return { year: y + (y % 2), governor: false, president: false };
   }
   if (isBritain(state.scenarioId)) {
     const next = GENERAL_ELECTIONS.find(([y, m]) => y * 12 + m >= state.year * 12 + state.month);
@@ -188,7 +247,7 @@ export function backRace(state: RailGameState, i: number, news: RailNews[]): voi
 /** A name for a new man in this state. */
 function newName(state: RailGameState, body: string, rng: Rng): string {
   const roll = rng.next();
-  return isWorldMap(state.scenarioId) ? officialName(state.scenarioId, body, roll) : NEW_NAMES[Math.floor(roll * NEW_NAMES.length)]!;
+  return isWorldMap(state.scenarioId) || isJapan(state.scenarioId) ? officialName(state.scenarioId, body, roll) : NEW_NAMES[Math.floor(roll * NEW_NAMES.length)]!;
 }
 
 const ORDINAL = ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eighth', 'Ninth', 'Tenth', 'Eleventh', 'Twelfth'];
@@ -239,6 +298,10 @@ export function electionsMonth(state: RailGameState, rng: Rng, news: RailNews[])
       state.legislatures[REICHSTAG]!.bought = 0;
       delete state.campaigns?.[REICHSTAG];
     }
+    return;
+  }
+  if (isJapan(state.scenarioId)) {
+    japanVotes(state, rng, news);
     return;
   }
   const britain = isBritain(state.scenarioId);

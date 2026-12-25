@@ -1,3 +1,4 @@
+import { JAPANESE_FORTUNES } from './japaneseWords';
 import { notYetArrived } from './arrival';
 import { southGoals } from './morgan';
 import { germanGoals } from './theSale';
@@ -5,7 +6,7 @@ import { gatewayGoals } from './trunks';
 import { MOBILIZED, yearbookLine } from './privateAge';
 import { germanNow } from './germany';
 import { controlledBy, PLAYER } from './control';
-import { isBritain, inNation, isGermany } from './era';
+import { isBritain, inNation, isGermany, isJapan } from './era';
 import { BILL_ORDER, BILLS, passed } from './federal';
 import { routeMiles } from './network';
 import { giftOf, giftsOf, isGift, ownedItem, paintingsOf, type ItemId } from './personal';
@@ -77,7 +78,7 @@ export function milestoneNews(state: RailGameState, news: RailNews[]): void {
   const done = (state.milestones ??= []);
   const start = state.worthHistory[0] ?? 0;
   const worth = railNetWorth(state);
-  for (const [key, at, text] of inNation(state.scenarioId, FORTUNES, BRITISH_FORTUNES, GERMAN_FORTUNES)) {
+  for (const [key, at, text] of inNation(state.scenarioId, FORTUNES, BRITISH_FORTUNES, GERMAN_FORTUNES, JAPANESE_FORTUNES)) {
     if (worth < at || start >= at || done.includes(key)) continue;
     done.push(key);
     news.push({ pop: 'fortune', kind: 'personal', text });
@@ -86,7 +87,7 @@ export function milestoneNews(state: RailGameState, news: RailNews[]): void {
     const top = standings(state).find((s) => !s.gone);
     if (top?.player) {
       done.push('richest');
-      news.push({ pop: 'richest', kind: 'personal', text: isGermany(state.scenarioId) ? 'A Leipzig yearbook prints a list of the great railroad fortunes, with your name at the head of it. You are the richest railroad man in Germany.' : isBritain(state.scenarioId) ? 'The Illustrated London News prints a list of the great railway fortunes, with your name at the head of it. You are the richest railway man in England.' : 'The Tribune\'s list of the great fortunes puts your name at the head of it. You are the richest railroad man in America.' });
+      news.push({ pop: 'richest', kind: 'personal', text: isJapan(state.scenarioId) ? 'A Tokyo printer sells a broadsheet of the great fortunes, set out like the ranking of the wrestlers, with your name in the largest letters on the east side. You are the richest railroad man in Japan.' : isGermany(state.scenarioId) ? 'A Leipzig yearbook prints a list of the great railroad fortunes, with your name at the head of it. You are the richest railroad man in Germany.' : isBritain(state.scenarioId) ? 'The Illustrated London News prints a list of the great railway fortunes, with your name at the head of it. You are the richest railway man in England.' : 'The Tribune\'s list of the great fortunes puts your name at the head of it. You are the richest railroad man in America.' });
     }
   }
 }
@@ -127,7 +128,7 @@ export function exploits(state: RailGameState): { label: string; value: string }
     legal?.judgments?.length ? `${legal.judgments.length} judgment${legal.judgments.length === 1 ? '' : 's'} unpaid` : '',
   ].filter(Boolean);
   out.push({ label: 'With the law', value: troubles.length ? troubles.join(', ') : 'Never troubled' });
-  if (laws.length) out.push({ label: inNation(state.scenarioId, 'Acts of Congress', 'Acts of Parliament', state.germany?.stage ? 'Union and Reichstag measures' : 'Customs Union measures'), value: laws.map((id) => BILLS[id].title.toLowerCase().replace('english', 'English')).join(', ') });
+  if (laws.length) out.push({ label: inNation(state.scenarioId, 'Acts of Congress', 'Acts of Parliament', state.germany?.stage ? 'Union and Reichstag measures' : 'Customs Union measures', state.japan?.diet ? 'Acts of the Diet' : 'Cabinet ordinances'), value: laws.map((id) => BILLS[id].title.toLowerCase().replace('hokkaido', 'Hokkaido').replace('english', 'English')).join(', ') });
   if (isGermany(state.scenarioId) && germanNow(state) >= MOBILIZED && germanNow(state) <= MOBILIZED + 1) out.push({ label: 'In the Yearbook of Millionaires', value: yearbookLine(state) });
   const race = raceSummary(state);
   if (race) out.push(race);

@@ -247,6 +247,7 @@ export function buildFlows(network: Network, known?: RouteBook): Flow[] {
 export function planFlows(network: Network, known?: RouteBook): { flows: Flow[]; book: RouteBook } {
   const cities = network.scenario.cities;
   const minFlow = network.scenario.minFlow ?? MIN_FLOW;
+  const { coasters } = network.scenario;
   const routeCache: RouteBook = new Map();
   const flows: Flow[] = [];
   for (const origin of cities) {
@@ -296,7 +297,8 @@ export function planFlows(network: Network, known?: RouteBook): { flows: Flow[];
       const kept = targets.filter((t) => (supply * t.weight) / total >= minFlow);
       const keptTotal = kept.reduce((s, t) => s + t.weight, 0);
       for (const t of kept) {
-        const volume = (supply * t.weight) / keptTotal;
+        const bySea = coasters && origin.port === 'sea' && t.city.port === 'sea' && t.routes[0]!.miles > coasters.over ? coasters.share[freight] : 0;
+        const volume = ((supply * t.weight) / keptTotal) * (1 - bySea);
         flows.push({
           from: origin.id,
           to: t.city.id,

@@ -237,7 +237,7 @@ function tipOf(name: string, f: Facts, overlay: Overlay, game: RailGameState): s
 }
 
 function influenceWords(inf: number): string {
-  if (inf >= 2) return inNation(eraOf(), 'the state house is yours', 'the committees are yours', 'the ministry is yours');
+  if (inf >= 2) return inNation(eraOf(), 'the state house is yours', 'the committees are yours', 'the ministry is yours', 'the governor is yours');
   if (inf >= 1) return 'a good many friends';
   if (inf >= 0.4) return 'some friends';
   if (inf > 0.02) return 'a few friends';
@@ -738,7 +738,7 @@ function StateMenu({ network, game, act, body, x, y, facts, onClose, onPage }: {
       )}
       {bosses.length > 0 && (
         <>
-          <h4 className="label">{inNation(game.scenarioId, 'Bosses', 'Election agents', 'Friends at court')}</h4>
+          <h4 className="label">{inNation(game.scenarioId, 'Bosses', 'Election agents', 'Friends at court', 'Friends in office')}</h4>
           <ul className="plain legis-menu-bosses">{bosses.map((b) => <BossRow key={b.id} game={game} act={act} id={b.id} />)}</ul>
         </>
       )}

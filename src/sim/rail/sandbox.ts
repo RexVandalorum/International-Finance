@@ -109,9 +109,11 @@ const PEOPLE: Record<Nation, [number, number][]> = {
   gb: [[1831, 24.1], [1841, 26.7], [1851, 27.4], [1861, 28.9], [1871, 31.5], [1881, 35], [1891, 37.7], [1901, 41.5], [1911, 45.2], [1921, 47], [1931, 46], [1951, 50.2]],
   // Within the borders of 1871.
   de: [[1830, 29.5], [1840, 32.8], [1850, 35.4], [1860, 37.7], [1870, 40.8], [1880, 45.2], [1890, 49.4], [1900, 56.4], [1910, 64.9], [1920, 61.8], [1930, 65.1], [1939, 69.3], [1950, 68]],
+  // The home islands.
+  jp: [[1872, 34.8], [1880, 36.6], [1890, 39.9], [1900, 43.8], [1910, 49.2], [1920, 56], [1930, 64.5], [1940, 71.9], [1950, 83.2]],
 };
 /** Growth of what each person produced, a year. */
-const PER_HEAD: Record<Nation, number> = { us: 0.015, gb: 0.01, de: 0.014 };
+const PER_HEAD: Record<Nation, number> = { us: 0.015, gb: 0.01, de: 0.014, jp: 0.018 };
 
 /** The country's people in a year, in millions. */
 export function peopleIn(country: Nation, year: number): number {

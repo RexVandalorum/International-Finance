@@ -1,6 +1,6 @@
 import { agentRosterPortrait } from './npcPortraits';
 import { priced } from './prices';
-import { isGermany, isBritain, onEra } from './era';
+import { isGermany, isBritain, onEra, isJapan } from './era';
 import { coin } from './money';
 import type { RailGameState, RailNews } from './railGame';
 import { hasTrait, TRAITS, type TraitId } from './traits';
@@ -161,15 +161,30 @@ const GERMAN_AGENTS: Record<string, Told> = {
   firm: { label: 'A Cologne advocate and his office', blurb: 'The Rhineland kept Napoleon\'s courts, with juries and speeches, and he learned his trade in them. Your suits go well, and suits against you go better.' },
   counsel: { label: 'A privy counselor of justice', blurb: 'The man the barons send for. The judges were his students, he wins more than he loses, and with a road\'s own counsel beside him he is better still.' },
 };
+// And in Japan, where the newspapers are ten years old and suspended about once a month.
+const JAPANESE_AGENTS: Record<string, Told> = {
+  hack: { label: 'A novelist by the yard', blurb: 'Writes a serial for one little newspaper and scandal for three others. Cheap, and his stories are traced half again as often.' },
+  daily: { label: 'A man on the Tokyo Nichinichi', blurb: 'A writer on a great daily who will put your story in its columns, at the usual price and the usual risk. The Home Ministry reads it too.' },
+  editor: { label: 'The owner of an economic journal', blurb: 'He was at Lombard Street for a year and has been explaining it since. He owns the press and the paper. Stories cost a quarter less and are traced half as often.' },
+  captain: { label: 'A retired police inspector', blurb: 'A Satsuma man who came up with the first constables of Tokyo, and still drinks with the men who keep the files. Your schemes are revealed a little less often.' },
+  pinkerton: { label: 'A former secret agent of the Home Ministry', blurb: 'He sat in the back row of every Liberal meeting for three years, taking notes. His people find the clerk who would talk before he does, and the witness a suit needs. Your schemes are revealed far less often, and your suits go better.' },
+  informers: { label: 'Informers in Kabutocho', blurb: 'Errand boys and teahouse maids around the Tokyo Stock Exchange, who tell you who is asking questions about you.' },
+  courier: { label: 'Signal flags and runners', blurb: 'The rice brokers of Osaka have sent their prices from hill to hill with flags and telescopes for a century, faster than the government\'s wire on a clear day. You hear of great events a month before the papers print them.' },
+  clerk: { label: 'A clerk in the government telegraph', blurb: 'He copies the barons\' messages to their brokers. You hear of their raids and corners the month before they start, and of great events early. If he is caught, it is your name in the papers.' },
+  insider: { label: 'A friend in the Finance Ministry', blurb: 'A secretary who sees the state\'s books before the minister does. All the clerk hears, and a panic the month before it breaks.' },
+  nassau: { label: 'A young advocate', blurb: 'He has passed the new examination and bought a frock coat for it. He can bring a suit for you, though a good firm will run rings round him.' },
+  firm: { label: 'A Kanda law office', blurb: 'French law on one shelf, English on the other, and a school of law on the floor above to pay the rent. Your suits go well, and suits against you go better.' },
+  counsel: { label: 'A barrister of the Middle Temple', blurb: 'He ate his dinners in London and is one of the few men in Tokyo who has argued before an English judge. He wins more than he loses, and with a road\'s own counsel beside him he is better still.' },
+};
 const ALL_AGENTS: Record<string, AgentSpec> = { ...PRESS_MEN, ...DETECTIVES, ...WIRES, ...ATTORNEYS };
 const AMERICAN_AGENTS: Record<string, Told> = Object.fromEntries(Object.entries(ALL_AGENTS).map(([k, a]) => [k, { label: a.label, blurb: a.blurb }]));
 onEra((id) => {
-  const told = isGermany(id) ? GERMAN_AGENTS : AMERICAN_AGENTS;
+  const told = isGermany(id) ? GERMAN_AGENTS : isJapan(id) ? JAPANESE_AGENTS : AMERICAN_AGENTS;
   for (const [k, a] of Object.entries(ALL_AGENTS)) Object.assign(a, told[k]);
 });
 
 export const agentName = (state: Pick<RailGameState, 'scenarioId'>, a: AgentSpec) => (isBritain(state.scenarioId) ? a.mania : a.label);
-export const agentSalary = (state: Pick<RailGameState, 'scenarioId' | 'priceDrift'>, a: AgentSpec) => priced(state, isBritain(state.scenarioId) ? a.maniaSalary : isGermany(state.scenarioId) ? Math.round(a.salary / 2) : a.salary);
+export const agentSalary = (state: Pick<RailGameState, 'scenarioId' | 'priceDrift'>, a: AgentSpec) => priced(state, isBritain(state.scenarioId) ? a.maniaSalary : isGermany(state.scenarioId) ? Math.round(a.salary / 2) : isJapan(state.scenarioId) ? Math.round((a.salary * 0.35) / 10) * 10 : a.salary);
 
 /** Why this man cannot be hired, or null. */
 export function agentProblem(state: RailGameState, kind: AgentKind, id: string): string | null {

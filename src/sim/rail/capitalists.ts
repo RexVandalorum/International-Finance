@@ -187,7 +187,7 @@ export function ownersFor(world: World, cityId: string): string {
     const m = pointMiles([here.lon, here.lat], [c.lon, c.lat]);
     if (m < near) { near = m; best = c; }
   }
-  return `${best.name} ${inNation(world.scenario.id, 'capitalists', 'men', 'merchants')}`;
+  return `${best.name} ${inNation(world.scenario.id, 'capitalists', 'men', 'merchants', 'merchants')}`;
 }
 
 /** A year of what a small works of this kind would earn here, to other men, on the times as they are. */

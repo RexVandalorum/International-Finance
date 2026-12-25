@@ -486,7 +486,9 @@ export function flipWords(flips: SeatResult[]): string {
   const by = new Map<string, string[]>();
   for (const f of flips) by.set(f.to, [...(by.get(f.to) ?? []), f.body]);
   const list = (xs: string[]) => (xs.length < 2 ? xs[0]! : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
-  return [...by.entries()].map(([p, bodies]) => `The ${PARTIES[p]?.plural ?? p} take ${list(bodies)}`).join('. ') + '.';
+  // A national landslide is told by a few of its names.
+  const told = (xs: string[]) => (xs.length > 10 ? `${xs.slice(0, 6).join(', ')} and ${xs.length - 6} more` : list(xs));
+  return [...by.entries()].map(([p, bodies]) => `The ${PARTIES[p]?.plural ?? p} take ${told(bodies)}`).join('. ') + '.';
 }
 
 /** "58 Republican, 41 Democratic, 9 Greenback". */

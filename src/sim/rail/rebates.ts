@@ -5,7 +5,7 @@ import { citiesServed } from './network';
 import { haulTaper, shipperShares, STEADY_COST, type RebateDeal, type RebateMonth } from './operations';
 import { BASE_COST, BASE_RATE, shareRoutes, WATER_SHARE, type Rates, type RouteOption } from './traffic';
 import type { Freight } from './types';
-import { isBritain, inNation, isGermany } from './era';
+import { isBritain, inNation, isGermany, isJapan } from './era';
 import { legalChance } from './difficulty';
 import { pressTerms } from './agents';
 import { trafficGrowth } from './growth';
@@ -81,7 +81,9 @@ export const RUMOUR_MOOD = 0.01;
 
 /** Who the great shipper in a town is, by what he ships. */
 export function shipperName(state: Pick<RailGameState, 'scenarioId'>, cityName: string, freight: Freight): string {
-  const who: Record<Freight, string> = isGermany(state.scenarioId)
+  const who: Record<Freight, string> = isJapan(state.scenarioId)
+    ? { grain: 'rice and silk dealers', livestock: 'horse dealers', coal: 'mine owners', iron: 'iron dealers', merchandise: 'forwarding houses', passengers: 'pilgrim guides' }
+    : isGermany(state.scenarioId)
     ? { grain: 'grain dealers', livestock: 'cattle dealers', coal: 'mine owners', iron: 'ironmasters', merchandise: 'forwarding houses', passengers: 'excursion agents' }
     : isBritain(state.scenarioId)
     ? { grain: 'corn factors', livestock: 'cattle dealers', coal: 'colliery owners', iron: 'ironmasters', merchandise: 'warehousemen', passengers: 'excursion agents' }
@@ -144,7 +146,7 @@ export function recordRebates(state: RailGameState, months: RebateMonth[] | unde
 function townTons(state: RailGameState, city: string, freight: Freight): number {
   const { flows } = worldOf(state);
   const g = trafficGrowth(state);
-  const water = inNation(state.scenarioId, 8, 12, 10) / 12;
+  const water = inNation(state.scenarioId, 8, 12, 10, 10) / 12;
   return flows
     .filter((f) => f.from === city && f.freight === freight)
     .reduce((s, f) => s + f.volume * (state.eraScale ?? 1) * Math.sqrt((g?.[f.from] ?? 1) * (g?.[f.to] ?? 1)) * (f.water ? 1 - WATER_SHARE[freight] * water : 1), 0);
@@ -180,7 +182,7 @@ export function estimateRebate(state: RailGameState, railroad: string, city: str
   if (!rr) return out;
   const rates = ratesOf(state);
   const g = trafficGrowth(state);
-  const water = inNation(state.scenarioId, 8, 12, 10) / 12;
+  const water = inNation(state.scenarioId, 8, 12, 10, 10) / 12;
   const unit = state.costLevel * (rr.costFactor ?? 1);
   let tonMilesBefore = 0;
   let tonMilesAfter = 0;
