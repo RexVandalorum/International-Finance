@@ -933,7 +933,7 @@ export type PopId =
   | 'won' | 'lost' | 'cornered' | 'opened' | 'receiver' | 'wreck' | 'strike'
   | 'defected'
   | 'gaugeDay' | 'morgan'
-  | 'call' | 'powers'
+  | 'call' | 'powers' | 'toll'
   | 'margin' | 'panic'
   | 'fortune' | 'richest';
 

@@ -57,6 +57,8 @@ export interface TreatyBooks {
 
 /** The part of the takings over its share that a company pays in. */
 export const OVER_PAID = 0.5;
+/** The most of a month's gross a settlement gives or takes. */
+export const SETTLED_MOST = 0.08;
 export const TREATY_YEARS = [5, 10, 14] as const;
 /** What it costs, in equivalent miles, to get traffic past a company that has agreed not to take it. */
 export const SHUT_MILES = 40;
@@ -203,6 +205,8 @@ export function treatyProblem(state: RailGameState, id: string, other: string, s
   if (!state.interest || state.finished || !canManage(state, id)) return 'You do not run this company.';
   if (!o || !treatyPartners(state, id).includes(other)) return 'The two do not compete for the same traffic.';
   if (allied(state, id, other)) return 'You have a treaty with it already.';
+  const against = treatiesOf(state).find((t) => (t.shut === other && t.members.includes(id)) || (t.shut === id && t.members.includes(other)));
+  if (against) return `${against.name.replace(/^t/, 'T')} is against ${against.shut === id ? 'you' : 'it'}.`;
   if (o.receivership > 0 || state.companies[id]!.receivership > 0) return 'A company in Chancery can sign nothing.';
   if (slighted(state, id, other)) return `The ${shortOf(state, other)} will sign nothing with you for the present.`;
   if (!(TREATY_YEARS as readonly number[]).includes(years)) return 'Choose how long it is to run.';
@@ -335,8 +339,11 @@ function settle(state: RailGameState, t: Treaty, older: readonly Treaty[]): void
   }
   // And one with nothing left to carry is owed nothing for it.
   const due = level(Object.fromEntries(t.members.map((m) => [m, took[m]! > 0 ? t.parts[m] ?? 0 : 0])));
+  const owed = Object.fromEntries(t.members.map((m) => [m, -(took[m]! - (due[m] ?? 0) * all) * OVER_PAID]));
+  // When the parts are far from what is carried, all the settlements are cut down together until nobody's is out of reason.
+  const cut = Math.min(1, ...t.members.filter((m) => owed[m]).map((m) => (Math.max(0, state.companies[m]!.results.at(-1)?.gross ?? 0) * SETTLED_MOST) / Math.abs(owed[m]!)));
   for (const m of t.members) {
-    const paid = Math.round(-(took[m]! - (due[m] ?? 0) * all) * OVER_PAID);
+    const paid = Math.round(owed[m]! * cut);
     state.companies[m]!.treasury += paid;
     t.last[m] = { carried: Math.round(took[m]!), paid };
     t.carried[m] = Math.round((t.carried[m] ?? 0) + took[m]!);
@@ -385,7 +392,6 @@ function runOut(state: RailGameState, t: Treaty, news: RailNews[]): void {
 
 /** A month of the treaties. Mutates the state. */
 export function treatiesMonth(state: RailGameState, news: RailNews[]): void {
-  if (historyOn(state)) datedTreaties(state, news);
   const now = calendarNow(state);
   for (const t of [...treatiesOf(state)]) {
     for (const [id, until] of Object.entries(t.asked ?? {})) if (until <= now || state.companies[id]?.controller !== PLAYER) delete t.asked![id];
@@ -414,6 +420,7 @@ export function treatiesMonth(state: RailGameState, news: RailNews[]): void {
     }
     if (t.shut && t.dated === undefined && roll(state, `leak-${t.id}`) < LEAK_ODDS) leak(state, t, news);
   }
+  if (historyOn(state)) datedTreaties(state, news);
 }
 
 /** Members who carry for less than they signed for. Mutates the state. */

@@ -102,6 +102,6 @@ export function interestMonth(state: RailGameState, news: RailNews[]): void {
     gloom(state);
   }
   callsMonth(state, news);
-  powersMonth(state, news);
   treatiesMonth(state, news);
+  powersMonth(state, news);
 }

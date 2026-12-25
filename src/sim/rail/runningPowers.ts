@@ -385,6 +385,8 @@ function clearingMonth(state: RailGameState): void {
   if (state.month !== 1) return;
   const { network } = worldOf(state);
   const year = state.year - (state.sandbox?.shift ?? 0);
+  const gone = g.clearing.filter((id) => !state.companies[id]);
+  if (gone.length) g.clearing = g.clearing.filter((id) => !gone.includes(id));
   const more = Object.keys(state.companies).filter((id) => state.companies[id]!.controller !== PLAYER && !g.clearing!.includes(id) && network.railroads.get(id)?.segments.length && clears(id, year));
   if (more.length) g.clearing = [...g.clearing, ...more];
 }
@@ -445,9 +447,8 @@ function billsMonth(state: RailGameState, news: RailNews[]): void {
 export function powersMonth(state: RailGameState, news: RailNews[]): void {
   const g = interestOf(state);
   const now = calendarNow(state);
-  clearingMonth(state);
-  if (historyOn(state)) datedPowers(state, news);
-  billsMonth(state, news);
+  // What only looks at the map comes first, and what changes it last, so that the traffic is planned afresh once and not twice.
+  districts(state, news);
   for (const a of g.asks ?? []) if (a.until <= now || !state.companies[a.road] || state.companies[a.over]?.controller !== PLAYER) {
     if (state.companies[a.road] && state.companies[a.over]?.controller === PLAYER) answerAsk(state, a.id, false, news);
     else g.asks = g.asks!.filter((x) => x !== a);
@@ -477,12 +478,14 @@ export function powersMonth(state: RailGameState, news: RailNews[]): void {
       p.toll = Math.min(TOLL_MOST, Math.round((p.toll + TOLL_RISE) * 100) / 100);
       if (p.least) p.least = Math.round((p.least * LEAST_RISE) / 500) * 500;
       p.until = now + POWER_YEARS * 12;
-      news.push({ pop: 'powers', kind: 'building', railroad: p.road, text: `The paper that lets your ${shortOf(state, p.road)} run from ${cityName(state, p.from)} to ${cityName(state, p.to)} is up for renewal. The ${shortOf(state, p.over)} wants ${Math.round(p.toll * 100)}% of the takings now${p.least ? ` and ${coin(p.least)} a year at the least` : ''}, and points out that you have no line of your own.` });
+      news.push({ pop: 'toll', kind: 'building', railroad: p.road, text: `The paper that lets your ${shortOf(state, p.road)} run from ${cityName(state, p.from)} to ${cityName(state, p.to)} is up for renewal. The ${shortOf(state, p.over)} wants ${Math.round(p.toll * 100)}% of the takings now${p.least ? ` and ${coin(p.least)} a year at the least` : ''}, and points out that you have no line of your own.` });
     } else if (o.controller === PLAYER) p.until = now + POWER_YEARS * 12;
     else g.powers = powersOf(state).filter((x) => x !== p);
   }
   if (g.powers && !g.powers.length) delete g.powers;
-  districts(state, news);
+  billsMonth(state, news);
+  if (historyOn(state)) datedPowers(state, news);
+  clearingMonth(state);
 }
 
 /** One company has gone into another: its powers go with it, and powers between the two are of no use. Mutates the state. */

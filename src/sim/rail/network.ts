@@ -259,8 +259,8 @@ interface NetworkIndex {
   roads: Railroad[];
   /** Edges leaving each numbered city: far city, road number, miles, and the edge itself. */
   out: { to: number; road: number; miles: number; edge: Edge }[][];
-  /** The extra cost of handing freight from one numbered road to another, road * roads + road; missing when there is none. */
-  extra?: Float64Array;
+  /** The cost of handing freight from one numbered road to another, road * roads + road, in equivalent miles. Infinite when it cannot be done. */
+  hand: Float64Array;
 }
 const indexes = new WeakMap<Network, NetworkIndex>();
 
@@ -272,18 +272,25 @@ function indexOf(network: Network): NetworkIndex {
   const roads = [...network.railroads.values(), ...(network.beyond ?? [])];
   const road = new Map(roads.map((r, i) => [r.id, i]));
   const out = ids.map((id) => (network.edges.get(id) ?? []).map((edge) => ({ to: city.get(edge.to)!, road: road.get(edge.railroad.id)!, miles: edge.miles, edge })));
-  let extra: Float64Array | undefined;
+  // Worked out once for each pair, since the search asks for it at every step.
+  const n = roads.length;
+  const hand = new Float64Array(n * n);
+  for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) if (a !== b) {
+    const [x, y] = [roads[a]!, roads[b]!];
+    const meet = gaugesMeet(x.gauge, y.gauge);
+    hand[a * n + b] = network.gaugeShut && !meet ? Infinity
+      : INTERCHANGE_PENALTY + (meet ? 0 : GAUGE_BREAK_PENALTY) - (network.clearing?.has(x.id) && network.clearing.has(y.id) ? CLEARING_SAVES : 0);
+  }
   if (network.interchange) {
-    extra = new Float64Array(roads.length * roads.length);
     for (const [k, v] of Object.entries(network.interchange)) {
       const [a, b] = k.split('|') as [string, string];
       const ia = road.get(a), ib = road.get(b);
       if (ia === undefined || ib === undefined) continue;
-      extra[ia * roads.length + ib] = v;
-      extra[ib * roads.length + ia] = v;
+      hand[ia * n + ib] = Math.max(0, hand[ia * n + ib]! + v);
+      hand[ib * n + ia] = Math.max(0, hand[ib * n + ia]! + v);
     }
   }
-  ix = { city, road, roads, out, ...(extra ? { extra } : {}) };
+  ix = { city, road, roads, out, hand };
   indexes.set(network, ix);
   return ix;
 }
@@ -364,7 +371,7 @@ function routeTree(network: Network, from: string, exclude?: ReadonlySet<string>
   }
   const ix = indexOf(network);
   const roadsN = ix.roads.length + 1;
-  const extra = ix.extra;
+  const hand = ix.hand;
   const roadsCount = ix.roads.length;
   // A state is a city and the road arrived on (0 for none), numbered city * roadsN + road + 1.
   const best = new Float64Array(ix.out.length * roadsN).fill(Infinity);
@@ -395,18 +402,10 @@ function routeTree(network: Network, from: string, exclude?: ReadonlySet<string>
     const on = roadNum[n]!;
     if (tree.reached[here]! < 0) tree.reached[here] = n;
     if (best[here * roadsN + on + 1]! < c) continue;
-    const arrivedOn = on >= 0 ? ix.roads[on]! : null;
     const m = tree.miles[n]!;
     for (const e of ix.out[here]!) {
       if (barred[e.road]) continue;
-      if (network.gaugeShut && arrivedOn && on !== e.road && !gaugesMeet(arrivedOn.gauge, e.edge.railroad.gauge)) continue;
-      let next = c + e.miles;
-      if (arrivedOn && on !== e.road) {
-        next += INTERCHANGE_PENALTY;
-        if (network.clearing?.has(arrivedOn.id) && network.clearing.has(e.edge.railroad.id)) next -= CLEARING_SAVES;
-        if (!gaugesMeet(arrivedOn.gauge, e.edge.railroad.gauge)) next += GAUGE_BREAK_PENALTY;
-        if (extra) next = Math.max(c + e.miles, next + extra[on * roadsCount + e.road]!);
-      }
+      const next = on >= 0 && on !== e.road ? c + e.miles + hand[on * roadsCount + e.road]! : c + e.miles;
       const k = e.to * roadsN + e.road + 1;
       if (next < best[k]!) {
         best[k] = next;
