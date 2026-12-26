@@ -8,10 +8,12 @@ import { worldScenario } from '../worldMaps/build';
 // Japan has ninety-odd miles of railroad and the government owns every one.
 // It has spent its money putting down a rebellion, and the lords who were
 // paid off for their provinces have theirs in bonds that lose a little more
-// every month. Prince Iwakura has put the two together. This is the part of
-// the story up to 1892: Matsukata's deflation, the boom that followed it, the
+// every month. Prince Iwakura has put the two together. This is the story up
+// to the end of 1907: Matsukata's deflation, the boom that followed it, the
 // crash of 1890, the first Diet, and the companies that built two thirds of
-// the country's railroads while the government built the rest.
+// the country's railroads while the government built the rest. Then the law of
+// 1892, two wars fought by timetable, and the act of 1906 that took seventeen
+// companies for the state, the last of them on the first of October 1907.
 //
 // Money is in yen, a silver dollar more or less. Mileages are close to the
 // lines as they ran. Capital is approximate, chosen to show each company's
@@ -91,7 +93,8 @@ const barons: Baron[] = [
     },
   },
   {
-    id: 'matsumoto', name: 'Matsumoto Jutaro', born: 1844, color: '#7a3fa0', cash: 300_000,
+    id: 'matsumoto', name: 'Matsumoto Jutaro', born: 1844, color: '#7a3fa0', cash: 300_000, leaves: 1904, leavesMonth: 6,
+    leavesText: 'The Hundred and Thirtieth National Bank has shut its doors, and Matsumoto Jutaro with it. He had lent to every company he was president of, and he was president of nearly all of them. He has given the creditors his house, his pictures and the clothes he was not wearing.',
     blurb: 'He came to Osaka from a poor village on the Japan Sea and guessed right about cloth when the samurai cut their hair. He has the Hundred and Thirtieth National Bank, and is president of whatever will be founded next. He says he has never looked back, and his auditors say so too.',
     aims: {
       aggression: 0.5, raiding: 0.6, building: 0.95, pooling: 0.4,
@@ -111,7 +114,8 @@ const barons: Baron[] = [
     },
   },
   {
-    id: 'imamura', name: 'Imamura Seinosuke', born: 1849, color: '#a0522d', cash: 260_000, arrives: 1886, arrivesMonth: 9,
+    id: 'imamura', name: 'Imamura Seinosuke', born: 1849, color: '#a0522d', cash: 260_000, arrives: 1886, arrivesMonth: 9, leaves: 1902, leavesMonth: 9,
+    leavesText: 'Imamura Seinosuke is dead at fifty-three. He had told every board he sat on that there were too many boards, and three of them have joined together since.',
     arrivesText: 'Imamura Seinosuke, whose exchange house in Kabutocho has done well out of pension bonds, has read an English book about railroad shares. He says that nobody in Japan understands what they are, and that he intends to buy some before anyone does.',
     blurb: 'He sold noodles and matches in the streets of Yokohama, then currency, then bonds. He has been to New York to see how it is done, and come back to tell the companies to join together while they are cheap.',
     aims: {
@@ -121,7 +125,8 @@ const barons: Baron[] = [
     },
   },
   {
-    id: 'nakamigawa', name: 'Nakamigawa Hikojiro', born: 1854, color: '#3d4d5c', cash: 150_000, arrives: 1887, arrivesMonth: 4,
+    id: 'nakamigawa', name: 'Nakamigawa Hikojiro', born: 1854, color: '#3d4d5c', cash: 150_000, arrives: 1887, arrivesMonth: 4, leaves: 1901, leavesMonth: 10,
+    leavesText: 'Nakamigawa Hikojiro is dead at forty-seven, of the kidneys and of ten years at the Mitsui Bank. He leaves the best track in Japan, a bank that is owed very little, and a great many people who used to owe it more.',
     arrivesText: 'Nakamigawa Hikojiro gives up his newspaper to build a railroad. He is Fukuzawa Yukichi\'s nephew, has read every report of the Pennsylvania, and has told the merchants of Kobe that he will do it properly or not at all.',
     blurb: 'Editor, diplomat and nephew of the great Fukuzawa. He builds for fifty years ahead with money raised for five, quarrels with his directors, and has the best road in Japan to show for it.',
     aims: {
@@ -129,6 +134,27 @@ const barons: Baron[] = [
       targets: ['jp-sanyo'],
       plans: [['jp-sanyo', 'jp-onomichi', 'jp-hiroshima'], ['jp-sanyo', 'jp-hiroshima', 'jp-tokuyama'], ['jp-sanyo', 'jp-tokuyama', 'jp-shimonoseki']],
       summary: 'Wants a trunk line down the Inland Sea as good as anything in England, and will not have it cheapened.',
+    },
+  },
+  {
+    id: 'nezu', name: 'Nezu Kaichiro', born: 1860, color: '#5b7f1f', cash: 420_000, arrives: 1896, arrivesMonth: 6,
+    arrivesText: 'Nezu Kaichiro has come up to Tokyo from Kai with his father\'s money, which was made in sake, land and pawned kimono. He asks the brokers of Kabutocho which companies are in the worst trouble, and writes the names down.',
+    blurb: 'He buys companies that are being buried, sends away the president, sells the carriage, counts the pencils, and pays a dividend. He is tight with everyone but dealers in old tea bowls. The papers call him the scrap merchant of companies, and mean it as an insult.',
+    aims: {
+      aggression: 0.65, raiding: 0.9, building: 0.6, pooling: 0.35,
+      targets: ['jp-tobu', 'jp-kobu', 'jp-boso', 'jp-ryomo', 'jp-ganetsu'],
+      plans: [['jp-tobu', 'jp-kuki', 'jp-ashikaga']],
+      summary: 'Wants a road that everybody else has given up on, cheap.',
+    },
+  },
+  {
+    id: 'sengoku', name: 'Sengoku Mitsugu', born: 1857, color: '#b8543a', cash: 220_000, arrives: 1896, arrivesMonth: 9,
+    arrivesText: 'Sengoku Mitsugu has thrown in his place in the government service to run the Chikuho for its coalowners. Mitsubishi has asked for him by name. He is the only engineer in Japan whom people cross the street to avoid.',
+    blurb: 'An engineer from Tosa with a voice like a foundry. He calls ministers fools to their faces and is usually right. He would have one railroad in Kyushu, laid with heavy rail, and says that dividends are for people who have finished building.',
+    aims: {
+      aggression: 0.55, raiding: 0.35, building: 0.95, pooling: 0.5,
+      targets: ['jp-kyushu', 'jp-chikuho', 'jp-hoshu', 'jp-sanyo'],
+      summary: 'Wants all of Kyushu under one timetable, and an end to arguments about the dividend.',
     },
   },
 ];
@@ -142,7 +168,7 @@ export const japan1881: RailScenario = {
   region: 'Japan',
   startYear: 1881,
   startMonth: 11,
-  endYear: 1892,
+  endYear: 1907,
   startingCash: 250_000,
   // Mitsubishi's steamers and ten thousand junks have always carried the country's rice, and go on carrying it.
   coasters: { over: 60, share: { grain: 0.8, livestock: 0.6, coal: 0.85, iron: 0.85, merchandise: 0.65, passengers: 0.45 } },

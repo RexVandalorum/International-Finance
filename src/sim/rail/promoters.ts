@@ -12,6 +12,7 @@ import { baronActive } from './rivals';
 import type { Baron, City, RailScenario } from './types';
 import { coin } from './money';
 import { onMapCities } from './edgeTowns';
+import { keptForState } from './wantedLines';
 
 // New companies founded by others: the barons put their money into fresh roads, and the towns
 // left off the map get up local companies of their own. Most of all when the map is empty.
@@ -55,7 +56,7 @@ function bestLine(state: RailGameState, from: City, roadId?: string): { to: stri
   const near = onMapCities(network.cities.values()).filter((c) => c.id !== from.id && !linked.has(c.id)).map((c) => ({ c, d: crow(from, c) })).filter((x) => x.d >= 15 && x.d <= MAX_SURVEY_MILES * 0.8).sort((a, b) => a.d - b.d).slice(0, 10);
   for (const { c } of near) {
     if (rr && surveyProblem(network, rr, state.projects, from.id, c.id, state.year)) continue;
-    if (besideState(state, { from: from.id, to: c.id })) continue;
+    if (besideState(state, { from: from.id, to: c.id }) || keptForState(state, roadId ?? '', from.id, c.id)) continue;
     const s = survey(network, from.id, c.id, undefined, state.year, trackPrice(state, 'line', [from.id, c.id]));
     if (!s || s.barred || s.miles > MAX_SURVEY_MILES) continue;
     const score = Math.sqrt(from.population * c.population) / s.miles;

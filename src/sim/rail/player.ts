@@ -171,6 +171,8 @@ export const BARON_PORTRAITS: Record<string, Portrait> = {
   amamiya: { face: 2, skin: 1, hair: 'parted', hairColor: 'black', whiskers: 'mustache', hat: 'none', collar: 'cravat', painted: { version: 2, sitter: '15', backdrop: 'slate', framing: 'bust', mirror: false, fabric: 'slate', ornament: 'none' } },
   imamura: { face: 1, skin: 1, hair: 'parted', hairColor: 'grey', whiskers: 'mustache', hat: 'none', collar: 'cravat', painted: { version: 2, sitter: '27', backdrop: 'boardroom', framing: 'close', mirror: true, fabric: 'charcoal', ornament: 'none' } },
   nakamigawa: { face: 0, skin: 1, hair: 'parted', hairColor: 'black', whiskers: 'none', hat: 'none', collar: 'bowtie', painted: { version: 2, sitter: '34', backdrop: 'works', framing: 'close', mirror: true, fabric: 'warm', ornament: 'none' } },
+  nezu: { face: 2, skin: 1, hair: 'parted', hairColor: 'black', whiskers: 'mustache', hat: 'none', collar: 'cravat', painted: { version: 2, sitter: '05', backdrop: 'olive', framing: 'close', mirror: true, fabric: 'original', ornament: 'none' } },
+  sengoku: { face: 1, skin: 1, hair: 'parted', hairColor: 'black', whiskers: 'mustache', hat: 'none', collar: 'bowtie', painted: { version: 2, sitter: '34', backdrop: 'walnut', framing: 'bust', mirror: false, fabric: 'slate', ornament: 'none' } },
 };
 
 /** Wives and children of the barons you can play, where the record is clear. */
@@ -216,7 +218,7 @@ export const BARON_HOMES: Record<string, string> = {
   huntington: 'richmond-va', 'joe-brown': 'atlanta', plant: 'savannah', 'milton-smith': 'louisville', flagler: 'st-augustine', inman: 'baltimore', morgan: 'baltimore', scott: 'philadelphia',
   hansemann: 'aachen', mevissen: 'cologne', harkort: 'hagen', borsig: 'berlin', krupp: 'essen', bleichroder: 'berlin', strousberg: 'berlin', adolph: 'berlin',
   kirdorf: 'gelsenkirchen', thyssen: 'duisburg', siemens: 'berlin', gwinner: 'berlin', stinnes: 'essen', furstenberg: 'berlin',
-  shibusawa: 'jp-tokyo', iwasaki: 'jp-tokyo', yanosuke: 'jp-tokyo', yasuda: 'jp-tokyo', fujita: 'jp-osaka', matsumoto: 'jp-osaka', amamiya: 'jp-yokohama', imamura: 'jp-tokyo', nakamigawa: 'jp-kobe',
+  shibusawa: 'jp-tokyo', iwasaki: 'jp-tokyo', yanosuke: 'jp-tokyo', yasuda: 'jp-tokyo', fujita: 'jp-osaka', matsumoto: 'jp-osaka', amamiya: 'jp-yokohama', imamura: 'jp-tokyo', nakamigawa: 'jp-kobe', nezu: 'jp-tokyo', sengoku: 'jp-moji',
 };
 
 /** Where a baron lives on a map that leaves his own city off it. */

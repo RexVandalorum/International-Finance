@@ -3,6 +3,7 @@ import { STRATEGIC_DAYS } from '../../sim/rail/strategicTrades';
 import { useEffect, useRef, useState } from 'react';
 import { southGoals } from '../../sim/rail/morgan';
 import { germanGoals } from '../../sim/rail/theSale';
+import { japanGoals } from '../../sim/rail/japanPurchase';
 import { gatewayGoals } from '../../sim/rail/trunks';
 import { Help, Icon, type IconName } from './Icons';
 import { PLAYER } from '../../sim/rail/control';
@@ -221,7 +222,7 @@ export function estimate(n: number): number {
 function BaronsPage({ game, network, onSelect }: { game: RailGameState; network: Network; onSelect?: (s: Selection) => void }) {
   const list = standings(game);
   const top = Math.max(1, ...list.map((s) => s.worth));
-  const goals = [...gatewayGoals(game), ...southGoals(game), ...germanGoals(game)];
+  const goals = [...gatewayGoals(game), ...southGoals(game), ...germanGoals(game), ...japanGoals(game)];
   const nextReview = STRATEGIC_DAYS.find(day => day > game.clock.day);
   const coming = network.scenario.barons.filter((b) => b.id !== game.playingAs && !b.firm && !b.debut && b.arrives && game.year < b.arrives);
   return (

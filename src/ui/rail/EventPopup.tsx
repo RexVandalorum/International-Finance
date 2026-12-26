@@ -2,6 +2,7 @@ import { CallAnswers, CommitteeAnswers } from './InterestPanel';
 import { PowerAnswers } from './TreatyPanel';
 import { LaskerInquiry } from './LaskerInquiry';
 import { SaleLetter } from './SalePanel';
+import { PurchaseLetter, WarLoanBook } from './JapanDiet';
 import { AbroadOffer, SultanTerms, SyndicateOffer } from './VenturesPanel';
 import { inNation, isGermany, isJapan, eraOf, isBritain, familyName } from '../../sim/rail/era';
 import { NpcPortrait } from '../paint/NpcPortrait';
@@ -69,6 +70,8 @@ export const POPS: Record<PopId, Pop> = {
   crownBuy: { group: 'politics', scene: 'charter', title: 'The State', headline: 'The state buys your railroad stock', mine: true },
   stateOffer: { group: 'politics', scene: 'charter', title: 'The State', headline: 'The minister makes your shareholders an offer', mine: true },
   billBeaten: { group: 'politics', scene: 'election', title: 'In the Chamber', headline: 'The purchase bill is beaten', mine: false },
+  leftOut: { group: 'politics', scene: 'election', title: 'In the Diet', headline: 'Your roads are left out of the purchase', mine: true },
+  warLoan: { group: 'politics', scene: 'charter', title: 'The War Loan', headline: 'A minister asks for your name', mine: true },
   crownRuns: { group: 'politics', scene: 'charter', title: 'The State', headline: 'The King\'s officials take over your railroad', mine: true },
   mobilized: { group: 'politics', scene: 'charter', title: 'Mobilization', headline: 'The army takes the railroads', mine: true },
   charterLost: { group: 'politics', scene: 'charter', title: 'In the Legislature', headline: 'Your charter is refused', mine: true },
@@ -135,6 +138,9 @@ const JAPANESE_POPS: typeof GERMAN_POPS = {
   defected: { headline: 'Your friend in office changes sides' },
   receiver: { headline: 'The court puts in a manager' },
   panic: { headline: 'Kabutocho in a panic' },
+  stateOffer: { headline: 'The state will buy your railroad' },
+  crownBuy: { headline: 'The state has your railroad' },
+  mobilized: { headline: 'The army\'s timetable is in force' },
 };
 const popOf = (id: PopId): Pop => (isGermany(eraOf()) ? { ...POPS[id], ...GERMAN_POPS[id] } : isJapan(eraOf()) ? { ...POPS[id], ...JAPANESE_POPS[id] } : isBritain(eraOf()) && BRITISH_POPS[id] ? { ...POPS[id], ...BRITISH_POPS[id] } : POPS[id]);
 
@@ -256,6 +262,8 @@ export function EventPopup({ queue, onNext, resumeSpeed, morePending = false, on
           {n.pop === 'call' && n.railroad && <CallAnswers game={game} act={act} railroad={n.railroad} />}
           {n.pop === 'powers' && n.railroad && <PowerAnswers game={game} act={act} railroad={n.railroad} />}
           {n.pop === 'stateOffer' && n.railroad && <SaleLetter game={game} act={act} railroad={n.railroad} popup />}
+          {n.pop === 'stateOffer' && n.railroad && <PurchaseLetter game={game} act={act} railroad={n.railroad} popup />}
+          {n.pop === 'warLoan' && <WarLoanBook game={game} act={act} />}
           {n.pop === 'syndicate' && works && <SyndicateOffer game={game} act={act} works={works} />}
           {n.pop === 'abroad' && n.abroad && <AbroadOffer game={game} act={act} id={n.abroad} />}
           {n.pop === 'sultan' && <SultanTerms game={game} act={act} popup />}

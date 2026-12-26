@@ -83,6 +83,8 @@ export const BARON_UPBRINGING: Record<string, Upbringing> = {
   matsumoto: { schooling: 'apprenticed', family: 'farm' },
   fujita: { family: 'merchant' },
   imamura: { schooling: 'apprenticed', family: 'farm' },
+  nezu: { schooling: 'tutors', family: 'merchant' },
+  sengoku: { schooling: 'college', family: 'oldFamily' },
   vanderbilt: { schooling: 'townSchool', family: 'farm' },
   richmond: { schooling: 'townSchool', family: 'merchant' },
   drew: { schooling: 'none', family: 'farm' },

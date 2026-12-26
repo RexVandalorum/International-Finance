@@ -82,6 +82,8 @@ import { lightTrade, type LightGauge } from './lightRailways';
 import type { CartelAnswer } from './syndicate';
 import type { AbroadId, ConcessionAnswer } from './abroad';
 import { warService, type WarOrder } from './germanWars';
+import { keptForState } from './wantedLines';
+import type { PurchasePlea } from './japanPurchase';
 import { generalRefuses, noteGeneral, type InquiryAnswer } from './boom';
 import { fundsTrack } from './datedHistory';
 import { seedGermany, type GermanyState } from './germany';
@@ -936,7 +938,7 @@ export type PopId =
   | 'wedding' | 'birth' | 'mansion' | 'death'
   | 'arrest' | 'warrant' | 'suit' | 'inquiry' | 'shot'
   | 'expelled' | 'exposed' | 'bribery' | 'fraud' | 'injunction' | 'verdict' | 'embezzled' | 'disaster' | 'strikebreakers' | 'sabotage' | 'diluted'
-  | 'crownBuy' | 'crownRuns' | 'stateOffer' | 'billBeaten' | 'mobilized' | 'syndicate' | 'bankLeaves' | 'abroad' | 'sultan' | 'charter' | 'charterLost' | 'election' | 'consolidated' | 'unconsolidated'
+  | 'crownBuy' | 'crownRuns' | 'stateOffer' | 'billBeaten' | 'leftOut' | 'warLoan' | 'mobilized' | 'syndicate' | 'bankLeaves' | 'abroad' | 'sultan' | 'charter' | 'charterLost' | 'election' | 'consolidated' | 'unconsolidated'
   | 'won' | 'lost' | 'cornered' | 'opened' | 'receiver' | 'wreck' | 'strike'
   | 'defected'
   | 'gaugeDay' | 'morgan'
@@ -1483,6 +1485,10 @@ export type RailAction =
   | { type: 'buyLocalWorks'; city: string; kind: WorksKind; co?: number }
   | { type: 'askCrown'; railroad: string; ask: CrownAsk }
   | { type: 'askAid'; railroad: string }
+  | { type: 'askLeave'; railroad: string; line: string }
+  | { type: 'warLoan'; face: number }
+  | { type: 'purchasePlea'; railroad: string; plea: PurchasePlea }
+  | { type: 'purchaseBill'; move: FederalMove; side: 1 | -1 }
   | { type: 'lasker'; answer: InquiryAnswer }
   | { type: 'answerCall'; railroad: string; answer: CallAnswer }
   | { type: 'idleAct'; railroad: string; key: string; move: ActMove }
@@ -1698,7 +1704,7 @@ export function routeProblem(state: RailGameState, railroad: string, stops: stri
   if (!rr) return 'No such road.';
   const pending = [...state.projects];
   for (let k = 1; k < stops.length; k++) {
-    const why = surveyProblem(network, rr, pending, stops[k - 1]!, stops[k]!, state.year);
+    const why = surveyProblem(network, rr, pending, stops[k - 1]!, stops[k]!, state.year) ?? keptForState(state, railroad, stops[k - 1]!, stops[k]!);
     if (why) return stops.length > 2 ? `${network.cities.get(stops[k - 1]!)?.name} to ${network.cities.get(stops[k]!)?.name}, ${why}` : why;
     pending.push({ id: `leg${k}`, railroad, from: stops[k - 1]!, to: stops[k]!, miles: 0, cost: 0, spent: 0, stage: 'building', monthsLeft: 0 } as Project);
   }

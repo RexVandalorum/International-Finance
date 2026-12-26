@@ -35,6 +35,7 @@ import {
 } from '../technology';
 import { generalProblem } from '../boom';
 import { worksLeft } from '../idleActs';
+import { keptForState } from '../wantedLines';
 import { canManage, worldOf, routeProblem, railStep, PAR, foundingProblem, getRailScenario, shortName, MONTH_NAMES, subscriptionProceeds, YEARLY_RATE_DRIFT, recordDeal, type RailGameState, type RailAction } from '../railGame';
 
 /** The building actions: the new state, the old one when refused, or null for an action not of this kind. */
@@ -44,7 +45,7 @@ export function buildingStep(state: RailGameState, action: RailAction): RailGame
       if (!canManage(state, action.railroad)) return state;
       const { network } = worldOf(state);
       const rr = network.railroads.get(action.railroad)!;
-      if (surveyProblem(network, rr, state.projects, action.from, action.to, state.year)) return state;
+      if (surveyProblem(network, rr, state.projects, action.from, action.to, state.year) || keptForState(state, action.railroad, action.from, action.to)) return state;
       const spec = withTerminal(network, action.railroad, [action.from, action.to], { ...DEFAULT_SPEC, ...action.spec });
       if (specProblem(spec, state.year) || terminalProblem(state, network, action.railroad, [action.from, action.to], spec)) return state;
       if (spec.contractor === 'shell' && !shellActive(state)) return state;

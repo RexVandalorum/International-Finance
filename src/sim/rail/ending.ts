@@ -2,6 +2,7 @@ import { JAPANESE_FORTUNES } from './japaneseWords';
 import { notYetArrived } from './arrival';
 import { southGoals } from './morgan';
 import { germanGoals } from './theSale';
+import { japanGoals } from './japanPurchase';
 import { gatewayGoals } from './trunks';
 import { MOBILIZED, yearbookLine } from './privateAge';
 import { germanNow } from './germany';
@@ -132,7 +133,7 @@ export function exploits(state: RailGameState): { label: string; value: string }
   if (isGermany(state.scenarioId) && germanNow(state) >= MOBILIZED && germanNow(state) <= MOBILIZED + 1) out.push({ label: 'In the Yearbook of Millionaires', value: yearbookLine(state) });
   const race = raceSummary(state);
   if (race) out.push(race);
-  out.push(...[...gatewayGoals(state), ...southGoals(state), ...germanGoals(state)].map(({ label, value }) => ({ label, value })));
+  out.push(...[...gatewayGoals(state), ...southGoals(state), ...germanGoals(state), ...japanGoals(state)].map(({ label, value }) => ({ label, value })));
   return out;
 }
 

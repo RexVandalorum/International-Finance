@@ -114,6 +114,30 @@ export const JAPANESE_BIOGRAPHIES: Biography[] = [
     accomplishments: ['Built the Sanyo from Kobe to Onomichi, to the best standard in Japan', 'Saved the Mitsui Bank', 'Put the house of Mitsui into industry'],
     scandals: ['The shareholders of the Sanyo thought they had paid for an English railroad and got a Japanese dividend'],
   },
+  {
+    id: 'nezu', scenario: S,
+    born: '1 August 1860, Yamanashi, in Kai', died: '4 January 1940, Tokyo',
+    roads: ['Tobu'],
+    paragraphs: [
+      'The second son of a rich farmer who also sold oil and lent money, Nezu came to Tokyo in his thirties and lost much of what he had brought in the market after the war with China. He took up with Amamiya and Wakao, two other men of Kai, and learned to buy companies when nobody wanted them.',
+      'He became president of the Tobu in 1905. It ran from a suburb to a river it could not afford to cross. He cut everything, borrowed for the bridge, reached the weaving towns in 1907, and went on until it was the longest private railroad in the east of Japan. Beer, flour, insurance and more than a dozen other railroads followed.',
+      'He spent the money on old tea things and Chinese bronzes, and once paid so much for a dish that the newspapers followed him about.',
+    ],
+    accomplishments: ['Made the Tobu', 'Founded the school that is now Musashi University', 'Left the Nezu Museum in Tokyo'],
+    scandals: ['Called the scrap merchant of the business world', 'Tried in the railroad bribery cases of 1929 and in the Teijin affair of 1934, and not convicted'],
+  },
+  {
+    id: 'sengoku', scenario: S,
+    born: '22 July 1857, in Tosa', died: '30 October 1931',
+    roads: ['Chikuho', 'Kyushu'],
+    paragraphs: [
+      'Sengoku learned engineering at the government\'s college in Tokyo, and built railroads in the northeast and at the Railway Bureau. In 1896 the owners of the Chikuho made him its president, and when it joined the Kyushu the next year he went with it and had the whole.',
+      'He laid heavy rail and bought engines, and in 1899 shareholders who wanted dividends rose against him. Count Inoue was brought in to judge, and found mostly for Sengoku. He held the chair until the state bought the road in 1907.',
+      'He sat in the Diet afterward, was twice minister of railways in the 1920s, and ended as president of the South Manchuria Railway. The newspapers called him the Thunderer.',
+    ],
+    accomplishments: ['Joined the railroads of Kyushu into one', 'Minister of railways from 1924 to 1926'],
+    scandals: ['His manners were a matter of public record'],
+  },
 ];
 
 const chain = (...ids: string[]): [string, string][] => ids.slice(1).map((id, i) => [`jp-${ids[i]!}`, `jp-${id}`]);
@@ -145,7 +169,7 @@ export const JAPANESE_RAIL_HISTORIES: RailHistory[] = [
       'Prince Iwakura had watched the lords sell their pension bonds and spend the money. He wanted them to own something that would last. The government lent the land, did the surveys, built the line and promised eight percent, so the lords had only to sign.',
       'It ran first to the silk towns, because silk paid, and then five hundred miles north through country where nothing did. By 1906 it was the largest company in Japan.',
     ],
-    milestones: [['1883', 'Ueno to Kumagaya'], ['1884', 'The silk towns, Takasaki and Maebashi'], ['1885', 'Joined to the government\'s line at Shinagawa'], ['1887', 'Sendai'], ['1891', 'Aomori'], ['1906', 'Bought by the state']],
+    milestones: [['1883', 'Ueno to Kumagaya'], ['1884', 'The silk towns, Takasaki and Maebashi'], ['1885', 'Joined to the government\'s line at Shinagawa'], ['1887', 'Sendai'], ['1891', 'Aomori'], ['1898', 'The coast line to Sendai, and the enginemen\'s strike'], ['1906', 'Bought by the state']],
     eras: [
       { year: 1884, title: 'The silk line', note: 'Across the plain to Takasaki and Maebashi.', links: NIPPON_1884 },
       { year: 1891, title: 'The north', note: 'Through Utsunomiya, Sendai and Morioka to the end of the main island.', links: NIPPON_1891 },
@@ -194,5 +218,32 @@ export const JAPANESE_EPISODES: Episode[] = [
       'The Bank of Japan agreed to discount bills backed by the shares of the better railroads, and that stopped it. The habit lasted for decades. Half the companies of the boom were never heard of again, and the rest were the beginning of industrial Japan.',
     ],
     milestones: [['1886', 'The boom begins'], ['May 1887', 'The Private Railroad Regulations'], ['January 1890', 'Money runs out at Osaka and Tokyo'], ['May 1890', 'The Bank of Japan lends on railroad shares']],
+  },
+  {
+    id: 'jp-army-1894', scenario: S, title: 'Two wars by timetable', years: '1894 to 1905',
+    paragraphs: [
+      'Major Meckel, a Prussian, taught at the staff college in Tokyo from 1885 and asked his pupils how they would get to the ships. In June 1894 the Sanyo reached Hiroshima. In August the war with China began, and everything the army had went down that one track, by a siding to the harbor that was laid in seventeen days.',
+      'Against Russia it was done on a scale nobody in Asia had seen. A special timetable came into force in February 1904 on the government\'s lines and on those of the companies, with every train at one speed so that none need overtake another. On the Tokaido there were fourteen military trains each way a day. The companies were paid half fare and often made to unload their own freight to find the cars.',
+      'About a million men went over by rail and ship. More than eighty thousand did not come back. The officers who had run it wrote that they had dealt with thirty-odd companies, each with its own cars, brakes and rules, and that they would not do so again.',
+    ],
+    milestones: [['June 1894', 'The railroad reaches Hiroshima'], ['August 1894', 'War with China'], ['April 1895', 'Peace at Shimonoseki'], ['February 1904', 'War with Russia, and the special timetable'], ['September 1905', 'Peace at Portsmouth, and the riot at Hibiya']],
+  },
+  {
+    id: 'jp-lunch-war', scenario: S, title: 'The war of the boxed lunches', years: '1902 to 1904',
+    paragraphs: [
+      'From 1898 there were two ways to go by train from Nagoya to Osaka, by the government\'s line through Maibara or by the Kansai through the hills of Iga. They were within a few miles of the same length and charged about the same.',
+      'In August 1902 the Kansai cut its return fare to two yen. The government answered with one yen forty-seven, and the Kansai with one yen fifty and a paper fan. The governor and the members of the Diet made a peace in the autumn. In October 1903 it broke, and the Kansai carried people there and back for one yen twenty and gave them lunch. Its men and the government\'s shouted at travelers through megaphones in the square at Nagoya.',
+      'The war with Russia stopped it, since neither had cars to spare. The Railway Bureau remembered it as a reason for having one railroad.',
+    ],
+    milestones: [['November 1898', 'The Kansai runs through to Osaka'], ['August 1902', 'The first cut'], ['October 1903', 'The lunches'], ['1904', 'A truce for the war'], ['October 1907', 'The state buys the Kansai']],
+  },
+  {
+    id: 'jp-purchase-1906', scenario: S, title: 'The purchase of 1906', years: '1891 to 1907',
+    paragraphs: [
+      'Inoue Masaru of the Railway Bureau had always said that the state should own the railroads. Shareholders agreed with him whenever shares were low. A bill was laid in 1891 and laughed at, the Lower House asked for one in 1899, and the price was always too high.',
+      'After the war with Russia the army wanted it, the Finance Ministry wanted something solid to show to foreign lenders, and the new prime minister, Prince Saionji, had the votes of the Seiyukai. Foreign Minister Kato resigned over it. The Lower House passed the bill with thirty-two roads in it, the Peers struck out fifteen, and the last debate ended in a brawl.',
+      'The price was twenty times the profit of three fair years. The Nippon had a hundred and forty-two million yen and the Kyushu a hundred and nineteen. It was paid in five percent bonds, which fell when they were all issued at once, and many of the owners sold them and put the money into electricity, city railroads and mills. The state owned nine miles in ten from then until 1987.',
+    ],
+    milestones: [['December 1891', 'The first purchase bill fails'], ['February 1899', 'The Lower House asks for another'], ['March 27, 1906', 'The act passes'], ['October 1, 1906', 'The first two roads change hands'], ['October 1, 1907', 'The last two']],
   },
 ];

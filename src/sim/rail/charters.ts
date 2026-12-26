@@ -16,6 +16,7 @@ import { SOUTH_OFFICIALS } from './south';
 import { WEST_OFFICIALS } from './west';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 import { offence, warrantIn } from './legal';
+import { leaveFor, wantedLine } from './wantedLines';
 
 // Charters by state. A railroad chartered in a state may build anywhere in
 // it; crossing into a new state takes that state's charter. A charter takes
@@ -179,6 +180,8 @@ export function jealous(state: RailGameState, st: string): boolean {
 
 /** What the Railway Bureau's word takes off the chance of a line beside one of the state's own. */
 const BESIDE_STATE = 1.2;
+/** What the Diet's leave for one of the lines of the law of 1892 adds. */
+const WITH_LEAVE = 0.8;
 
 /** Whether the Japanese government's own trains already run between the two ends of a line, and it would rather nobody else's did. */
 export function besideState(state: RailGameState, p: Pick<Project, 'from' | 'to'>): boolean {
@@ -208,6 +211,8 @@ export function charterSupport(state: RailGameState, p: Project): number {
   if (p.contested) s -= 0.35;
   s -= states.filter((st) => jealous(state, st)).length * (JEALOUSY / Math.max(1, states.length));
   if (besideState(state, p)) s -= BESIDE_STATE;
+  // The governors do not argue with an act of the Diet.
+  if (leaveFor(state, wantedLine(p.from, p.to)?.id ?? '')?.road === p.railroad) s += WITH_LEAVE;
   s += (p.support ?? 0) - (p.opposition ?? 0);
   if (mine) s -= charterOddsPenalty(state) - charterTrait(state);
   if (mine && states.some((st) => warrantIn(state, st))) s -= 0.3;

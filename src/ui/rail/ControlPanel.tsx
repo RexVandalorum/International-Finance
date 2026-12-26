@@ -6,6 +6,7 @@ import { BoardRoom } from './BoardRoom';
 import { CrownStake, TreasuryAid } from './CrownPanel';
 import { InterestStake } from './InterestPanel';
 import { SaleSection } from './SalePanel';
+import { PurchaseSection } from './JapanDiet';
 import { HouseBankSection } from './VenturesPanel';
 import { BOARD_SEATS, seatTable } from '../../sim/rail/board';
 import { Officers } from './Officers';
@@ -106,6 +107,7 @@ export function ControlPanel({ network, game, railroad, act, part = 'ownership',
       <BoardRoom network={network} game={game} railroad={railroad} act={act} onSelect={onSelect} />
 
       <SaleSection game={game} railroad={railroad} act={act} />
+      <PurchaseSection game={game} railroad={railroad} act={act} />
       <HouseBankSection game={game} railroad={railroad} act={act} />
       <CrownStake game={game} railroad={railroad} act={act} />
       <TreasuryAid game={game} railroad={railroad} act={act} />

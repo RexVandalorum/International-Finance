@@ -118,7 +118,7 @@ function censusRate(scenarioId: string, city: string, year: number): number | nu
 
 /** A town growing this fast by the census is a boom town. */
 const BOOM = 0.15;
-/** Over sixty-six years a slower one is too. */
+/** Over several decades a slower one is too. */
 const LONG_BOOM = 0.02;
 /** It may run this far ahead of its census before the boom begins to slacken. */
 const BOOM_AHEAD = 1.3;
@@ -130,10 +130,11 @@ const BOOM_AHEAD = 1.3;
  * ten years.
  */
 function boomRoom(state: RailGameState, city: City, people: number, year: number): number {
-  if (!isSouth(state.scenarioId) && !isInterest(state.scenarioId)) return 1;
+  const long = isInterest(state.scenarioId) || isJapan(state.scenarioId);
+  if (!isSouth(state.scenarioId) && !long) return 1;
   const years = CENSUS_YEARS[state.scenarioId];
   const row = CENSUS[state.scenarioId]?.[city.id];
-  if (!years || !row || (censusRate(state.scenarioId, city.id, year) ?? 0) < (isInterest(state.scenarioId) ? LONG_BOOM : BOOM)) return 1;
+  if (!years || !row || (censusRate(state.scenarioId, city.id, year) ?? 0) < (long ? LONG_BOOM : BOOM)) return 1;
   const start = worldOf(state).scenario.startYear;
   const level = (city.population * along(years, row, year)) / along(years, row, start);
   return Math.min(1, (level * BOOM_AHEAD) / Math.max(1, people));

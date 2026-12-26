@@ -12,13 +12,13 @@ const prefecture = (name: string, price: number, base: number, people: number, t
   [name, { house: `The Governor of ${name}`, price, base, people: [Math.round(people * 0.89), Math.round(people * 0.93), people], foreign: 0, towns, trades, parties, ...more }];
 
 // The assemblies date from 1879, when landowners first voted, and the parties from 1881.
-const GOVERNOR = '1830 jGV100; 1879 jGV45 jLD55; 1882 jGV40 jLD40 jJI12 jKA8; 1890 jGV30 jLD28 jJI26 jKA16';
-const LIBERAL = '1830 jGV100; 1879 jGV35 jLD65; 1882 jGV30 jLD25 jJI37 jKA8; 1890 jGV22 jLD18 jJI48 jKA12';
-const PROGRESSIVE = '1830 jGV100; 1879 jGV35 jLD65; 1882 jGV30 jLD30 jJI12 jKA28; 1890 jGV22 jLD20 jJI20 jKA38';
-const OFFICIAL = '1830 jGV100; 1879 jGV60 jLD40; 1890 jGV52 jLD30 jJI12 jKA6';
+const GOVERNOR = '1830 jGV100; 1879 jGV45 jLD55; 1882 jGV40 jLD40 jJI12 jKA8; 1890 jGV30 jLD28 jJI26 jKA16; 1900.7 jGV28 jLD22 jSE32 jKA18';
+const LIBERAL = '1830 jGV100; 1879 jGV35 jLD65; 1882 jGV30 jLD25 jJI37 jKA8; 1890 jGV22 jLD18 jJI48 jKA12; 1900.7 jGV20 jLD14 jSE52 jKA14';
+const PROGRESSIVE = '1830 jGV100; 1879 jGV35 jLD65; 1882 jGV30 jLD30 jJI12 jKA28; 1890 jGV22 jLD20 jJI20 jKA38; 1900.7 jGV20 jLD16 jSE26 jKA38';
+const OFFICIAL = '1830 jGV100; 1879 jGV60 jLD40; 1890 jGV52 jLD30 jJI12 jKA6; 1900.7 jGV46 jLD24 jSE22 jKA8';
 
 export const japan: WorldMapSource = {
-  id: 'japan-1881', prefix: 'jp', region: 'Japan', startYear: 1881, endYear: 1892, censusYears: [1880, 1890, 1910, 1930],
+  id: 'japan-1881', prefix: 'jp', region: 'Japan', startYear: 1881, endYear: 1907, censusYears: [1880, 1890, 1910, 1930],
   freight: 'Rice, silk and tea', passengers: 0.75,
   national: { name: 'The Cabinet', price: 90_000, base: 0.35 },
   gauge: { standard: 'the three foot six gauge', broad: 'the light gauge', standardLabel: 'Standard here, 3 ft 6 in', broadLabel: 'Light, 2 ft 9 in' },
@@ -73,6 +73,9 @@ export const japan: WorldMapSource = {
   cities: [
     // Hokkaido
     ['hakodate', 'Hakodate', 'Hokkaido', 41.77, 140.73, [23, 55, 88, 197], 'sea west goods:60', 'Fog, herring and a star-shaped fort, where the last of the shogun\'s men gave up.'],
+    ['yakumo', 'Yakumo', 'Hokkaido', 42.256, 140.24, [1, 2, 6, 11], 'town live:10', 'The lord of Owari sent his retainers here to be farmers. In the winter they carve wooden bears.'],
+    ['oshamambe', 'Oshamambe', 'Hokkaido', 42.52, 140.35, [1, 1, 4, 8], 'town', 'Crabs, and the place where the road from Hakodate must choose which side of the mountains to go.'],
+    ['kutchan', 'Kutchan', 'Hokkaido', 42.9, 140.75, [0.1, 0.3, 9, 15], 'town grain:15 lumber', 'Potatoes and deep snow, under a mountain that people say is Fuji and then look again.'],
     ['otaru', 'Otaru', 'Hokkaido', 43.19, 141.0, [8, 34, 91, 145], 'sea hilly west goods:50', 'Herring by the shipload, and a pier with a railroad on it.'],
     ['sapporo', 'Sapporo', 'Hokkaido', 43.06, 141.35, [4, 16, 88, 169], 'west lumber grain:20', 'Laid out with a ruler ten years ago. It has a brewery, a college and very few people.'],
     ['iwamizawa', 'Iwamizawa', 'Hokkaido', 43.2, 141.78, [1, 4, 20, 32], 'town coal coal:90 west', 'Convicts dig the Horonai coal in the hills behind.'],
@@ -116,8 +119,11 @@ export const japan: WorldMapSource = {
     ['omiya', 'Omiya', 'Saitama', 35.91, 139.63, [2, 4, 12, 31], 'town', 'A long avenue of pines and a very old shrine.'],
     ['kumagaya', 'Kumagaya', 'Saitama', 36.15, 139.38, [7, 11, 18, 31], 'town goods:25 grain:40', 'A post town on the Nakasendo, with a silk market.'],
     ['kawagoe', 'Kawagoe', 'Saitama', 35.92, 139.48, [14, 17, 24, 35], 'goods:30 grain:35', 'Little Edo, with sweet potatoes.'],
+    ['kuki', 'Kuki', 'Saitama', 36.06, 139.67, [3, 3, 5, 8], 'town grain:30', 'Rice, mulberry and a market six times a month.'],
     ['chiba', 'Chiba', 'Chiba', 35.61, 140.12, [6, 21, 34, 49], 'sea grain:35', 'A prefectural office among the peanuts.'],
     ['sakura', 'Sakura', 'Chiba', 35.72, 140.22, [8, 9, 11, 15], 'town grain:30', 'A regiment of infantry, and pilgrims for Narita.'],
+    ['narita', 'Narita', 'Chiba', 35.78, 140.32, [3, 4, 7, 11], 'town goods:12', 'A temple to the god of fire, forty inns and nothing else.'],
+    ['ohara', 'Ohara', 'Chiba', 35.25, 140.39, [6, 7, 9, 12], 'town sea', 'Spiny lobsters and abalone, off the end of a long beach.'],
     ['choshi', 'Choshi', 'Chiba', 35.73, 140.83, [18, 24, 34, 50], 'river sea goods:55', 'Soy sauce and sardines, at the mouth of the Tone.'],
     ['mito', 'Mito', 'Ibaraki', 36.37, 140.47, [19, 25, 38, 50], 'grain:50 goods:20', 'The clan that invented reverence for the Emperor, and tore itself to pieces over it.'],
     ['tsuchiura', 'Tsuchiura', 'Ibaraki', 36.08, 140.2, [9, 11, 14, 23], 'town river grain:50 goods:20', 'Soy sauce and lotus root, by steamboat to Tokyo.'],
@@ -142,6 +148,7 @@ export const japan: WorldMapSource = {
     ['toyama', 'Toyama', 'Toyama', 36.7, 137.21, [54, 58, 58, 75], 'grain:85 goods:30', 'Its peddlers leave medicine in every house in Japan, and come back in a year for the money.'],
     ['takaoka', 'Takaoka', 'Toyama', 36.75, 137.02, [23, 28, 35, 52], 'river grain:70', 'Bronze founders and rice boats.'],
     ['kanazawa', 'Kanazawa', 'Ishikawa', 36.56, 136.65, [108, 94, 111, 157], 'goods:60 grain:55', 'The Maeda, a million koku. The largest castle town of all has been shrinking ever since they left.'],
+    ['nanao', 'Nanao', 'Ishikawa', 37.04, 136.97, [8, 8, 12, 18], 'town sea goods:18', 'A deep harbor behind an island, where the navy has thought of coming and has not come.'],
     ['fukui', 'Fukui', 'Fukui', 36.06, 136.22, [38, 40, 50, 64], 'mills grain:35', 'Its samurai have been put to weaving silk handkerchiefs for New York.'],
     ['tsuruga', 'Tsuruga', 'Fukui', 35.65, 136.07, [11, 13, 19, 28], 'sea goods:35', 'The harbor nearest Kyoto on the Japan Sea, behind a wall of hills.'],
     // The Tokaido
@@ -154,6 +161,7 @@ export const japan: WorldMapSource = {
     ['handa', 'Handa', 'Aichi', 34.89, 136.94, [10, 14, 18, 43], 'sea goods:40', 'Vinegar and sake for Tokyo, and a landing for rails at Taketoyo.'],
     ['gifu', 'Gifu', 'Gifu', 35.42, 136.76, [14, 27, 41, 90], 'goods:35', 'Paper lanterns, umbrellas and cormorant fishing.'],
     ['ogaki', 'Ogaki', 'Gifu', 35.36, 136.61, [17, 19, 24, 38], 'grain:45', 'Rice land below the level of the rivers.'],
+    ['nakatsugawa', 'Nakatsugawa', 'Gifu', 35.49, 137.5, [5, 6, 10, 17], 'town hilly lumber', 'The post town at the foot of the Kiso valley, with the cypress coming down the river behind it.'],
     ['yokkaichi', 'Yokkaichi', 'Mie', 34.97, 136.62, [10, 16, 31, 52], 'sea mills goods:50', 'One man built the harbor and died poor of it.'],
     ['kameyama', 'Kameyama', 'Mie', 34.86, 136.45, [7, 8, 10, 14], 'town goods:15', 'Candles, and the road over Suzuka.'],
     ['tsu', 'Tsu', 'Mie', 34.73, 136.51, [18, 26, 41, 57], 'sea goods:25', 'A name of one letter, and cotton crepe.'],
@@ -165,16 +173,19 @@ export const japan: WorldMapSource = {
     ['kusatsu', 'Kusatsu', 'Shiga', 35.02, 135.96, [3, 4, 5, 8], 'town', 'Where the Tokaido and the Nakasendo part.'],
     ['otsu', 'Otsu', 'Shiga', 35.0, 135.87, [18, 31, 42, 59], 'goods:45', 'The lake port of Kyoto. The first tunnel cut without foreigners is just behind it.'],
     ['kyoto', 'Kyoto', 'Kyoto', 35.01, 135.77, [235, 290, 442, 765], 'mills west goods:140 passengers:130 terminal:130', 'The Emperor left in 1869 and said he would be back. The looms of Nishijin have had to find other customers.'],
+    ['sonobe', 'Sonobe', 'Kyoto', 35.107, 135.47, [3, 3, 5, 6], 'town hilly lumber', 'Timber rafted down the Hozu, and the last castle anybody built.'],
     ['fukuchiyama', 'Fukuchiyama', 'Kyoto', 35.3, 135.13, [6, 7, 12, 27], 'town hilly goods:20', 'Silk, and floods.'],
     ['maizuru', 'Maizuru', 'Kyoto', 35.44, 135.33, [9, 10, 24, 41], 'sea hilly', 'A crooked bay the Navy has noticed.'],
     ['osaka', 'Osaka', 'Osaka', 34.69, 135.5, [340, 475, 1240, 2450], 'sea mills west goods:330 passengers:220 terminal:260', 'Eight hundred and eight bridges, and a merchant on every one. They greet each other by asking if there is money in it.'],
     ['sakai', 'Sakai', 'Osaka', 34.58, 135.48, [44, 48, 67, 120], 'sea mills goods:45', 'Knives, tea masters and carpets. It was richer than Osaka once.'],
     ['kobe', 'Kobe', 'Hyogo', 34.69, 135.19, [63, 137, 388, 788], 'sea west goods:170 passengers:80 terminal:120', 'The other treaty port, with deep water and a wall of hills to keep the north wind off.'],
     ['himeji', 'Himeji', 'Hyogo', 34.83, 134.69, [24, 27, 41, 62], 'goods:30 grain:40', 'The White Heron. It was sold at auction for twenty-three yen, and the buyer could not afford to pull it down.'],
+    ['ikuno', 'Ikuno', 'Hyogo', 35.17, 134.79, [5, 6, 7, 7], 'town hilly goods:22', 'A silver mine the shogun\'s men dug and the French rebuilt, and the government runs.'],
     ['toyooka', 'Toyooka', 'Hyogo', 35.54, 134.82, [6, 7, 10, 15], 'town live:25 goods:15', 'Willow baskets, and cattle for the butchers of Kobe.'],
     ['nara', 'Nara', 'Nara', 34.68, 135.83, [22, 24, 33, 52], 'passengers:55 goods:15', 'The Great Buddha, a thousand deer and a pagoda that nearly went for firewood.'],
     ['oji', 'Oji', 'Nara', 34.6, 135.7, [2, 3, 5, 9], 'town grain:25', 'Where the river leaves the plain of Yamato.'],
     ['takada', 'Takada', 'Nara', 34.51, 135.74, [4, 6, 9, 14], 'town mills', 'Cotton, and the road to the cherry trees of Yoshino.'],
+    ['gojo', 'Gojo', 'Nara', 34.35, 135.69, [5, 6, 8, 10], 'town lumber', 'Persimmons and Yoshino cedar. The first shots against the shogun were fired here, five years too soon.'],
     ['wakayama', 'Wakayama', 'Wakayama', 34.23, 135.17, [55, 57, 77, 117], 'sea mills goods:30', 'Oranges, and cotton flannel for the Army\'s drawers.'],
     ['tanabe', 'Tanabe', 'Wakayama', 33.73, 135.38, [7, 8, 11, 17], 'town sea hilly', 'Pickled plums, on the pilgrims\' way to Kumano.'],
     ['okayama', 'Okayama', 'Okayama', 34.66, 133.93, [33, 48, 93, 139], 'river mills grain:70', 'A black castle and one of the three great gardens.'],
@@ -193,6 +204,7 @@ export const japan: WorldMapSource = {
     ['hamada', 'Hamada', 'Shimane', 34.9, 132.08, [9, 10, 11, 15], 'town sea hilly', 'Paper, sardines and no way in but the sea.'],
     // Shikoku
     ['tokushima', 'Tokushima', 'Tokushima', 34.07, 134.55, [58, 61, 65, 91], 'river goods:55', 'Indigo made it rich, and Germans are working on an indigo of their own.'],
+    ['waki', 'Wakimachi', 'Tokushima', 34.07, 134.15, [5, 6, 7, 8], 'town river goods:15', 'Indigo merchants, and a street of white walls with a wing at every eave to show what they are worth.'],
     ['takamatsu', 'Takamatsu', 'Kagawa', 34.35, 134.05, [33, 33, 43, 80], 'sea goods:35', 'Sugar as white as snow, and a castle with the sea in its moat.'],
     ['marugame', 'Marugame', 'Kagawa', 34.29, 133.8, [15, 16, 23, 28], 'sea goods:15', 'Fans, and the landing for Kompira.'],
     ['kotohira', 'Kotohira', 'Kagawa', 34.19, 133.82, [4, 5, 6, 8], 'town passengers:35', 'Kompira-san, the sailors\' god, at the top of seven hundred and eighty-five steps.'],
@@ -203,9 +215,11 @@ export const japan: WorldMapSource = {
     // Kyushu
     ['moji', 'Moji', 'Fukuoka', 33.94, 130.965, [2, 8, 56, 108], 'town sea hilly west', 'Salt pans and a few boats, on the narrowest water in Japan.'],
     ['kokura', 'Kokura', 'Fukuoka', 33.88, 130.87, [9, 14, 32, 88], 'goods:25', 'A garrison, and a castle its own lord burned.'],
+    ['yukuhashi', 'Yukuhashi', 'Fukuoka', 33.73, 130.98, [4, 5, 10, 14], 'town grain:35', 'Rice on the flat side of the coal hills.'],
     ['yahata', 'Wakamatsu Harbor', 'Fukuoka', 33.9, 130.79, [3, 4, 52, 225], 'town sea coal:30 west', 'Coal boats come down the Onga by the thousand and tip their loads here.'],
     ['nogata', 'Nogata', 'Fukuoka', 33.74, 130.73, [4, 7, 19, 46], 'town river coal coal:150', 'The Chikuho coalfield, dug by anyone with a pick and a lamp.'],
     ['iizuka', 'Iizuka', 'Fukuoka', 33.64, 130.69, [4, 7, 18, 41], 'town coal coal:110', 'Mr. Aso and his neighbors sink their pits by hand.'],
+    ['tagawa', 'Tagawa', 'Fukuoka', 33.64, 130.81, [2, 5, 35, 50], 'town hilly coal coal:55', 'The Ita and Gotoji pits, and the hill they come out of.'],
     ['fukuoka', 'Fukuoka', 'Fukuoka', 33.59, 130.4, [46, 54, 82, 228], 'sea goods:60 grain:55', 'The samurai live on one side of the river, in Fukuoka, and the merchants on the other, in Hakata. They cannot agree what it is called.'],
     ['tosu', 'Tosu', 'Saga', 33.37, 130.51, [3, 4, 7, 15], 'town grain:30', 'Medicine peddlers, where the Nagasaki road turns off.'],
     ['kurume', 'Kurume', 'Fukuoka', 33.32, 130.51, [20, 25, 35, 83], 'river mills grain:55', 'Blue and white kasuri, which a girl of twelve worked out from a faded rag.'],
@@ -222,6 +236,7 @@ export const japan: WorldMapSource = {
     ['miyazaki', 'Miyazaki', 'Miyazaki', 31.91, 131.42, [4, 7, 15, 54], 'hilly lumber', 'Where the first emperor set out from, a long time ago, and in no hurry since.'],
     ['nobeoka', 'Nobeoka', 'Miyazaki', 32.58, 131.67, [8, 9, 12, 45], 'sea hilly', 'Sweetfish and charcoal.'],
     ['kagoshima', 'Kagoshima', 'Kagoshima', 31.59, 130.56, [48, 57, 74, 137], 'sea hilly tobacco goods:45', 'Saigo died on the hill behind the town in 1877. Half the ministers in Tokyo grew up in one of its streets.'],
+    ['kokubu', 'Kokubu', 'Kagoshima', 31.74, 130.76, [6, 7, 9, 12], 'town sea goods:15', 'The best tobacco in Japan, and the bay with a volcano in it.'],
     ['sendai-satsuma', 'Satsuma Sendai', 'Kagoshima', 31.81, 130.3, [6, 7, 10, 15], 'town grain:25', 'Rice and old burial mounds.'],
   ],
   roads: [],
