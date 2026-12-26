@@ -55,7 +55,11 @@ const url=pathToFileURL(path.resolve('playtest/The Iron Barons - Portrait Catalo
   await filter('Ancestry','East Asian');
   assert.ok(await faces.count()>0);
   await filter('Ancestry','Indigenous American');
-  assert.ok(Number(await faces.last().getAttribute('data-sitter'))>262);
+  assert.equal(await next.isDisabled(),false);
+  await next.click();assert.equal(await faces.count(),1);
+  assert.equal(await faces.first().getAttribute('data-sitter'),'301');
+  await filter('Hair color','Brown');assert.equal(await faces.count(),1);
+  assert.equal(await faces.first().getAttribute('data-sitter'),'301');
   await faces.last().click();
   await filter('Backdrop','library');await filter('Cloth tone','charcoal');await filter('Accessory','rosette');await filter('Framing','close');
   await page.getByLabel('Face the other way',{exact:true}).check();

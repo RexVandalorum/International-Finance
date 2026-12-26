@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { ANCESTRIES, PORTRAIT_CATALOG, catalogCoverage, catalogRevisionOne, filterPortraitCatalog, generateCatalogPortrait, pickCatalogFace, portraitAgeAt, selectCatalogPortrait } from './portraitCatalog';
 import { DEFAULT_P2_PAINTED_PORTRAIT, readPaintedPortrait } from './portraitDesign';
 describe('portrait catalog',()=>{
-  it('uses all 291 portraits with unique append-only IDs',()=>{
-    expect(PORTRAIT_CATALOG).toHaveLength(291);
-    expect(new Set(PORTRAIT_CATALOG.map(s=>s.id)).size).toBe(291);
+  it('uses all 326 portraits with unique append-only IDs',()=>{
+    expect(PORTRAIT_CATALOG).toHaveLength(326);
+    expect(new Set(PORTRAIT_CATALOG.map(s=>s.id)).size).toBe(326);
     expect(catalogRevisionOne().map(s=>s.id)).toEqual(Array.from({length:60},(_,i)=>String(i+1).padStart(2,'0')));
-    expect(PORTRAIT_CATALOG.map(s=>s.id)).toEqual(Array.from({length:291},(_,i)=>String(i+1).padStart(2,'0')));
+    expect(PORTRAIT_CATALOG.map(s=>s.id)).toEqual(Array.from({length:326},(_,i)=>String(i+1).padStart(2,'0')));
     expect(ANCESTRIES).toHaveLength(6);
     expect(catalogCoverage()).toHaveLength(36);
   });
@@ -43,7 +43,7 @@ describe('portrait catalog',()=>{
 describe('P4A demographic gap coverage',()=>{
   it('fills all 36 age, gender and ancestry cohorts with at least one face',()=>{
     expect(catalogCoverage().filter(c=>c.count===0)).toEqual([]);
-    expect(filterPortraitCatalog({ancestry:'Indigenous American'})).toHaveLength(48);
+    expect(filterPortraitCatalog({ancestry:'Indigenous American'})).toHaveLength(53);
   });
   it('permits new characters to select the expanded pool while old generators stay frozen',()=>{
     const want={gender:'male',age:'young',ancestries:['Indigenous American']} as const;
@@ -144,5 +144,29 @@ describe('P4B5 production batch',()=>{
         expect(Number(pickCatalogFace(1865,'p4b5-npc',role,want,0,262)?.sitter)).toBeLessThanOrEqual(262);
       }
     }
+  });
+});
+
+
+describe('P4C appearance-filter expansion',()=>{
+  it('maintains demographic coverage and improves sparse visible grooming choices',()=>{
+    expect(catalogCoverage().every(c=>c.count>=8)).toBe(true);
+    for(const [filters,min] of [
+      [{hairStyle:'Bald / shaved'},16], [{hairColor:'Brown'},11], [{facialHair:'Sideburns'},8],
+      [{facialHair:'Handlebar mustache'},13], [{hairColor:'Blond'},10], [{facialHair:'Muttonchops'},10], [{facialHair:'Long beard'},10]
+    ] as const) expect(filterPortraitCatalog(filters).length).toBeGreaterThanOrEqual(min);
+  });
+  it('finds the new intersections without falsely assigning hair colour to shaved heads',()=>{
+    const want={gender:'male',age:'senior',ancestry:'Indigenous American',hairStyle:'Bald / shaved',facialHair:'Clean-shaven'} as const;
+    expect(filterPortraitCatalog(want).map(s=>s.id)).toContain('324');
+    expect(filterPortraitCatalog({...want,hairColor:'Grey'}).map(s=>s.id)).not.toContain('324');
+    expect(filterPortraitCatalog({gender:'male',age:'young',ancestry:'East Asian',hairColor:'Brown',hairStyle:'Side-parted',facialHair:'Handlebar mustache'}).map(s=>s.id)).toContain('312');
+    expect(filterPortraitCatalog({gender:'female',age:'mature',ancestry:'Indigenous American',hairColor:'Brown',hairStyle:'Waved updo'}).map(s=>s.id)).toContain('301');
+  });
+  it('allows new NPCs to use the new options without changing the earlier selection pool',()=>{
+    const want={gender:'male',age:'senior',ancestries:['Indigenous American']} as const;
+    const size=filterPortraitCatalog({gender:'male',age:'senior',ancestry:'Indigenous American'}).length;
+    expect(Array.from({length:size},(_,i)=>pickCatalogFace(1865,'p4c-npc','officer',want,i)?.sitter)).toEqual(expect.arrayContaining(['314','324']));
+    expect(Number(pickCatalogFace(1865,'p4c-npc','officer',want,0,291)?.sitter)).toBeLessThanOrEqual(291);
   });
 });
