@@ -125,7 +125,7 @@ export function spinOff(state: RailGameState, id: string, pairs: string[], share
   c.price = Math.max(1, Math.round(c.price * (1 - terms.share) * 8) / 8);
   state.companies[childId] = {
     shares, price: terms.price, priceHistory: [terms.price], dividend: 0, results: [], accounts: [],
-    rateIndex: c.rateIndex, topFlows: [], controller: PLAYER, stakes, condition: c.condition, maintenance: c.maintenance,
+    rateIndex: c.rateIndex, ...(c.shippers ? { shippers: { ...c.shippers } } : {}), topFlows: [], controller: PLAYER, stakes, condition: c.condition, maintenance: c.maintenance,
     payout: c.payout, meetingMonth: c.meetingMonth, challenge: false, canvassed: false, treasury: cash, bonds: 0, bondInterest: 0,
     constructionBonds: 0, invested, receivership: 0, founded: true,
   };

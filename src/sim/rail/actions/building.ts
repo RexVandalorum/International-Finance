@@ -37,7 +37,7 @@ import {
 import { generalProblem } from '../boom';
 import { worksLeft } from '../idleActs';
 import { keptForState } from '../wantedLines';
-import { canManage, worldOf, routeProblem, railStep, PAR, foundingProblem, getRailScenario, shortName, MONTH_NAMES, subscriptionProceeds, YEARLY_RATE_DRIFT, recordDeal, type RailGameState, type RailAction } from '../railGame';
+import { canManage, worldOf, routeProblem, railStep, PAR, foundingProblem, shortName, MONTH_NAMES, subscriptionProceeds, openingRate, recordDeal, type RailGameState, type RailAction } from '../railGame';
 
 /** The building actions: the new state, the old one when refused, or null for an action not of this kind. */
 export function buildingStep(state: RailGameState, action: RailAction): RailGameState | null {
@@ -133,7 +133,6 @@ export function buildingStep(state: RailGameState, action: RailAction): RailGame
       const next = structuredClone(state);
       const id = `own-${next.nextId++}`;
       const name = action.name.trim().slice(0, 48);
-      const base = getRailScenario(state.scenarioId);
       next.founded.push({
         id, name, short: shortName(name), gauge: action.wide ? 'broad' : newRoadGauge(state), chartered: state.year, control: 'Founded by you', stock: capital, bonds: 0,
         insiders: 0, condition: 1, segments: [], blurb: `A company you chartered in ${MONTH_NAMES[state.month - 1]} ${state.year}, with ${coin(capital)} of your own money.`,
@@ -147,7 +146,7 @@ export function buildingStep(state: RailGameState, action: RailAction): RailGame
       const paid = { side: 'buy' as const, id, qty: mine, amount: capital };
       next.companies[id] = {
         shares, price: PAR, priceHistory: [PAR], dividend: 0, results: [], accounts: [],
-        rateIndex: Math.pow(YEARLY_RATE_DRIFT, state.year - base.startYear), topFlows: [],
+        rateIndex: openingRate(state), topFlows: [],
         controller: PLAYER, stakes: {}, condition: 1, maintenance: 'normal', payout: 0, meetingMonth: state.month,
         challenge: false, canvassed: false, treasury: capital + raised, bonds: 0, bondInterest: 0, constructionBonds: 0, invested: 0, receivership: 0, founded: true, charteredAt: state.year * 12 + state.month - 1, floated: state.market,
         tech: newTech(state.year),

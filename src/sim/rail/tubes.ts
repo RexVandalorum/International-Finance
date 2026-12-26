@@ -6,7 +6,7 @@ import { terminiAt } from './london';
 import { coin } from './money';
 import type { Network } from './network';
 import { buildPrice } from './prices';
-import { PAR, PAYOUT, recordDeal, worldOf, type RailGameState, type RailNews } from './railGame';
+import { openingRate, PAR, PAYOUT, recordDeal, worldOf, type RailGameState, type RailNews } from './railGame';
 import { BRITISH_CALENDAR } from './scenarios/britishCalendar';
 import { inLondon, isElectric, londonTraffic, type LondonPower } from './underground';
 
@@ -204,7 +204,7 @@ export function floatYours(state: RailGameState, news: RailNews[]): void {
   const name = state.player?.name ?? 'You';
   state.founded.push({ id: f.id, name: f.name, short: f.short, gauge: 'standard', chartered: state.year, control: `${name} and Speyer Brothers`, stock: f.stock, bonds: 0, insiders: YOUR_PART, condition: 1, segments: [], blurb: 'Three tubes that had their Acts and no money, until you bought them, with a power station at Chelsea big enough for all of them.' });
   state.companies[f.id] = {
-    shares, price: PAR, priceHistory: [PAR], dividend: 0, results: [], accounts: [], rateIndex: 1, topFlows: [], controller: PLAYER, stakes: {},
+    shares, price: PAR, priceHistory: [PAR], dividend: 0, results: [], accounts: [], rateIndex: openingRate(state), topFlows: [], controller: PLAYER, stakes: {},
     condition: 1, maintenance: 'normal', payout: PAYOUT, meetingMonth: ((state.month + 5) % 12) + 1, challenge: false, canvassed: false, treasury: Math.round(f.stock * BRITISH_CALENDAR.paidDown),
     bonds: 0, bondInterest: 0, constructionBonds: 0, invested: 0, receivership: 0,
   };

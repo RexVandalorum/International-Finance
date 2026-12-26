@@ -62,6 +62,8 @@ const BOARD_AIMS: BaronAims = { aggression: 0.25, raiding: 0, building: 0, pooli
 
 /** Lines whose rates sit below this share of their standard are fighting. */
 const WAR_LEVEL = 0.9;
+/** A line this far over its standard brings its rates down. */
+const OVER = 1.07;
 /** A line counts as undercut when a competitor charges this much less, against each one's standard. */
 const UNDERCUT = 0.93;
 /** Competition worth noticing: the share of a line's traffic another line could take. */
@@ -70,7 +72,7 @@ const COMPETES = 0.25;
 export { standardRate };
 
 /** The standard tariff, or less where a Granger law or the Interstate Commerce Act holds rates down. */
-function lawfulStandard(state: RailGameState, id: string): number {
+export function lawfulStandard(state: RailGameState, id: string): number {
   return Math.min(standardRate(state, id) * revisedLift(state, id), rateCap(state, id));
 }
 
@@ -335,6 +337,9 @@ function setRates(state: RailGameState, scenario: RailScenario, rng: Rng, news: 
       }
     } else if (rel < 1 && !holding) {
       c.rateIndex = Math.min(lawfulStandard(state, id), c.rateIndex * 1.03);
+    } else if (rel > OVER) {
+      // A board that finds itself far over the standard tariff comes down before its shippers leave it.
+      c.rateIndex = Math.max(lawfulStandard(state, id), c.rateIndex * 0.98);
     } else if ((c.warMonths ?? 0) > 12) {
       // A long war wears everyone out.
       c.rateIndex = Math.min(lawfulStandard(state, id), c.rateIndex * 1.01);

@@ -15,6 +15,8 @@ import { floatingDebt, operatingRatio, PAR, trailing, type RailAction, type Rail
 import { formatDollars, formatDollarsCompact, formatPct } from '../format';
 import { Tile } from './FinanceTab';
 import { relativeRate } from '../../sim/rail/rivals';
+import { NAME_TIP, RateOutlook } from './RateOutlook';
+import { nameWord, shippersOf } from '../../sim/rail/shippers';
 import { coin } from '../../sim/rail/money';
 import { dividendTrouble } from '../../sim/rail/scrip';
 import { plantOf } from '../../sim/rail/railGame';
@@ -202,7 +204,7 @@ function Choice({ label, tip, children, game, railroad, lever, act, note }: { la
     <div className="choice" data-lever={lever}>
       <label className="desk-row"><span data-tip={tip}>{label}</span>{children}</label>
       <Holder game={game} railroad={railroad} lever={lever} act={act} />
-      {note && <p className="quiet small">{note}</p>}
+      {note && <div className="quiet small choice-note">{note}</div>}
     </div>
   );
 }
@@ -241,7 +243,8 @@ function PresidentChoices({ game, railroad, act }: { game: RailGameState; railro
   const level = businessLevel(c);
   return (
     <>
-      <Choice label="Rates" tip="Lower rates win traffic from competing routes, and higher rates earn more on what you keep. Rates across the country drift down about 3% a year." game={game} railroad={railroad} lever="rates" act={act}>
+      <Choice label="Rates" tip="Raise them and the road earns more at first, then its trade drains away over a year or so and its shippers think the worse of it. Lower them and it earns less at first, while trade comes. The standard tariff itself drifts down a little each year." game={game} railroad={railroad} lever="rates" act={act}
+        note={<RateOutlook game={game} railroad={railroad} onPick={set(act, railroad, 'rates')} />}>
         <select value={nearest(rates, relativeRate(game, railroad))} onChange={(e) => set(act, railroad, 'rates')(Number(e.target.value))}>
           {rates.map((r) => <option key={r} value={r}>{pctOf(r)} of the standard tariff</option>)}
         </select>
@@ -411,7 +414,7 @@ function ManagementTiles({ game, railroad }: { game: RailGameState; railroad: st
         <Tile label="Share price" value={`${coin(c.price, 2)}`} sub={`Par ${coin(PAR)}`} />
         <Tile label="Dividend" value={c.dividend > 0 ? `${coin(c.dividend, 2)}` : 'None'} sub={c.parRate !== undefined ? `Set at ${pctOf(c.parRate)} on par` : `Pays out ${pctOf(c.payout)} of earnings`} />
         <Tile label="Operating ratio" value={formatPct(operatingRatio(c.results), 0)} sub="Expenses to gross" />
-        <Tile label="Rates" value={`${Math.round(relativeRate(game, railroad) * 100)}%`} sub="Of the standard tariff" />
+        <Tile label="Rates" value={`${Math.round(relativeRate(game, railroad) * 100)}%`} tone={shippersOf(game, railroad).name < -0.3 ? 'down' : undefined} sub={`Of standard, ${nameWord(shippersOf(game, railroad).name).toLowerCase()}`} tip={NAME_TIP} />
         <Tile label="The men" value={(c.strike ?? 0) > 0 ? 'On strike' : moraleWord(morale)} tone={(c.strike ?? 0) > 0 || morale < 0.45 ? 'down' : undefined} sub={`Wages ${signedPct(wage)}`} />
         <Tile label="Track and engines" value={cap(conditionWord(c.condition))} tone={c.condition < 0.55 ? 'down' : undefined} sub={`${Math.round(c.condition * 100)} of 100, upkeep ${pctOf(1 + upkeep)}, engines ${behindWord(frontier('engines', game.year) - tech.engines)}`} />
       </dl>

@@ -42,6 +42,8 @@ import { assignKey, DIGITS, keyOf, useHotkeys } from './hotkeys';
 import { freeDigit } from './Dock';
 import type { IconName } from './Icons';
 import { associationRules } from '../../sim/rail/association';
+import { NAME_TIP } from './RateOutlook';
+import { nameWord } from '../../sim/rail/shippers';
 import { baronActivity, poolOf, relativeRate } from '../../sim/rail/rivals';
 import { comingFor, staysOut } from '../../sim/rail/consolidation';
 import { FREIGHT_LABEL } from '../../sim/rail/traffic';
@@ -266,7 +268,7 @@ function ExecutiveSummary({ game, network, railroad }: { game: RailGameState; ne
       {unpaid > 0 && <Tile label="Still to be called" value={formatDollarsCompact(unpaid)} tip="What the shareholders have signed for and not yet paid. It is called in as the line is built" />}
       {!c.crown && <Tile label="Market value" value={formatDollarsCompact(c.shares * c.price)} sub={`${c.shares.toLocaleString('en-US')} shares`} />}
       <Tile label="Operating ratio" value={t.gross > 0 ? formatPct(ratio, 0) : '—'} tone={ratio > 1 ? 'down' : undefined} tip="Expenses to gross" />
-      <Tile label="Rates" value={`${Math.round(relativeRate(game, railroad) * 100)}%`} tip="Of the standard tariff" />
+      <Tile label="Rates" value={`${Math.round(relativeRate(game, railroad) * 100)}%`} sub={c.shippers ? nameWord(c.shippers.name) : undefined} tone={(c.shippers?.name ?? 0) < -0.3 ? 'down' : undefined} tip={`Of the standard tariff\n${NAME_TIP}`} />
       <Tile label={floating > 0 ? 'Floating debt' : 'Cash in hand'} value={formatDollarsCompact(floating > 0 ? floating : c.treasury)} tone={floating > 0 ? 'down' : undefined} sub={floating > 0 ? 'At 10% a year' : undefined} />
       <Tile label="Debt" value={formatDollarsCompact(debt)} sub={debt > 0 ? `${formatDollarsCompact(c.bonds)} in bonds${floating > 0 ? `, ${formatDollarsCompact(floating)} floating` : ''}` : 'None'} />
       <Tile label="Interest" value={formatDollarsCompact(t.interest)} office={openBooksOf(game, railroad, { k: 'interest' })} sub={c.bonds > 0 ? `Bonds at ${formatPct(c.bondInterest / c.bonds, 1)}` : undefined} tip="Last 12 months" />

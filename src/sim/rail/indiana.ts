@@ -6,7 +6,7 @@ import { hash } from './executives';
 import { absorb, renameRoad } from './merger';
 import { coin } from './money';
 import { BOND_INTEREST } from './operations';
-import { bondRoom, PAR, PAYOUT, receivershipLimit, recordDeal, shortName, trailing, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
+import { bondRoom, openingRate, PAR, PAYOUT, receivershipLimit, recordDeal, shortName, trailing, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
 import { baronActive } from './rivals';
 import { pledge, pledgesMonth, townsVote } from './pledges';
 import { foundRoad } from './promoters';
@@ -376,7 +376,7 @@ function scriptedIn(pack: FeverPack): Set<string> {
 
 function newCompany(state: RailGameState, shares: number, holder: string, stake: number, treasury: number): CompanyState {
   return {
-    shares, price: PAR, priceHistory: [PAR], dividend: 0, results: [], accounts: [], rateIndex: 1, topFlows: [],
+    shares, price: PAR, priceHistory: [PAR], dividend: 0, results: [], accounts: [], rateIndex: openingRate(state), topFlows: [],
     controller: holder, stakes: holder === PLAYER ? {} : { [holder]: stake }, condition: 1, maintenance: 'normal', payout: PAYOUT, meetingMonth: state.month,
     challenge: false, canvassed: false, treasury, bonds: 0, bondInterest: 0, constructionBonds: 0, invested: 0, receivership: 0, founded: true,
   };
@@ -993,6 +993,12 @@ export function priceLevel(year: number, prices: [number, number][] = PRICES): n
 
 /** Undoes most of the yearly fall in rates the trunk line wars were built on. */
 const RATE_EASING = 0.99 / 0.97;
+/** In the fever years rates came down slowly by the calendar, unless the game goes by the country's prices. */
+const easesRates = (state: RailGameState): boolean => !!packOf(state) && historyOn(state) && state.priceDrift === undefined;
+/** How far that has kept the standard tariff up after some years. */
+export function rateEasing(state: RailGameState, years: number): number {
+  return easesRates(state) ? Math.pow(RATE_EASING, Math.max(0, years)) : 1;
+}
 
 /** A month of railroad fever. Mutates the state. */
 export function indianaMonth(state: RailGameState, news: RailNews[]): void {
@@ -1015,7 +1021,7 @@ export function indianaMonth(state: RailGameState, news: RailNews[]): void {
   if (ind.reckoning && ind.reckoning > 0) ind.reckoning -= 1;
   // Wages and iron follow the country's prices, which the war doubled, rather than falling year by year.
   // A game on another calendar follows the country's prices instead (prices.ts).
-  if (state.month === 1 && historyOn(state) && state.priceDrift === undefined) {
+  if (state.month === 1 && easesRates(state)) {
     state.costLevel = Math.round(priceLevel(state.year, pack.prices) * 1000) / 1000;
     // Rates came down slowly in these years, a point a year, not three.
     for (const c of Object.values(state.companies)) c.rateIndex = Math.round((c.rateIndex * RATE_EASING) * 1000) / 1000;

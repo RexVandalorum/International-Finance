@@ -8,7 +8,7 @@ import { absorb } from './merger';
 import { isGermany, isInterest, isJapan } from './era';
 import { BRITISH_CALENDAR } from './scenarios/britishCalendar';
 import { GERMAN_CALENDAR } from './scenarios/germanCalendar';
-import { PAR, PAYOUT, worldOf, type RailGameState, type RailNews } from './railGame';
+import { openingRate, PAR, PAYOUT, worldOf, type RailGameState, type RailNews } from './railGame';
 
 // Railroads that keep their dates. In Germany, Japan and the Britain of the
 // Railway Interest a company builds the lines it built, on the day it opened them,
@@ -169,7 +169,7 @@ export function foundCompanies(state: RailGameState, news: RailNews[], then?: (i
     const holder = f.crown ? CROWN : baron ?? BOARD;
     state.founded.push({ id: f.id, name: f.name, short: f.short, gauge: f.gauge ?? 'standard', chartered: state.year, control: f.control, ...(baron ? { baron } : {}), stock: f.stock, bonds: 0, insiders: f.insiders, condition: 1, segments: [], blurb: f.blurb, ...(f.crown ? { crown: f.crown } : {}) });
     state.companies[f.id] = {
-      shares, price: PAR, priceHistory: [PAR], dividend: 0, results: [], accounts: [], rateIndex: 1, topFlows: [], controller: holder, stakes: { [holder]: stake }, ...(f.crown ? { crown: f.crown } : {}),
+      shares, price: PAR, priceHistory: [PAR], dividend: 0, results: [], accounts: [], rateIndex: openingRate(state), topFlows: [], controller: holder, stakes: { [holder]: stake }, ...(f.crown ? { crown: f.crown } : {}),
       condition: 1, maintenance: 'normal', payout: PAYOUT, meetingMonth: ((state.month + 5) % 12) + 1, challenge: false, canvassed: false, treasury: Math.round(f.stock * 0.03),
       bonds: 0, bondInterest: 0, constructionBonds: 0, invested: 0, receivership: 0,
     };

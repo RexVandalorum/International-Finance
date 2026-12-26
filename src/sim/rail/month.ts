@@ -72,6 +72,7 @@ import { rivalWorks, worksMonth } from './works';
 import { federalMonth } from './federal';
 import { gainsMonth } from './lobbying';
 import { opinionMonth } from './opinion';
+import { shippersMonth } from './shippers';
 import { officeMonth } from './office';
 import { bossesMonth } from './bosses';
 import { favoursMonth } from './favours';
@@ -184,6 +185,7 @@ export const MONTH_STAGES: readonly MonthStage[] = [
   { name: 'elections', run: ({ next, rng, news }) => electionsMonth(next, rng, news) },
   { name: 'office', run: ({ next, rng, news }) => officeMonth(next, rng, news), book: 'Politics' },
   { name: 'operate', run: ({ next, rng }) => operate(next, rng) },
+  { name: 'shippers', run: ({ next, news }) => shippersMonth(next, news) },
   { name: 'leases', run: ({ next, news }) => leasesMonth(next, news) },
   { name: 'plantNews', run: ({ next, news }) => plantNews(next, news) },
   { name: 'timeline', run: ({ next, news }) => timeline(next, news) },

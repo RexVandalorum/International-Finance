@@ -82,7 +82,7 @@ const issue = shape({ bank: str, amount: nonneg, rate: nonneg, ...date, sinking:
 const tape = shape({ base: positive, net: integer, k: positive, external: optional(integer) });
 const company = shape({
   shares: shareCount, price: positive, priceHistory: array(positive), dividend: num,
-  results: array(result), accounts: array(half), rateIndex: positive, topFlows: array(flow), bulk: optional(record(array(nonneg))),
+  results: array(result), accounts: array(half), rateIndex: positive, shippers: optional(shape({ used: positive, name: num })), topFlows: array(flow), bulk: optional(record(array(nonneg))),
   controller: str, stakes: record(count), condition: num, maintenance: oneOf('defer', 'normal', 'improve'), payout: num,
   meetingMonth: month, challenge: bool, canvassed: bool, treasury: num, bonds: nonneg, bondInterest: num,
   constructionBonds: nonneg, invested: nonneg, receivership: count, crown: optional(str), managed: optional(str), guaranteed: optional(positive),

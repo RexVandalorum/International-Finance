@@ -14,6 +14,7 @@ import { routeMiles, type Network } from '../../sim/rail/network';
 import { buyCost, floatingDebt, operatingRatio, sellProceeds, sharesCost, trailing, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { tradeEdge } from '../../sim/rail/backgrounds';
 import { relativeRate } from '../../sim/rail/rivals';
+import { nameWord } from '../../sim/rail/shippers';
 import { FREIGHT_LABEL } from '../../sim/rail/traffic';
 import type { Railroad } from '../../sim/rail/types';
 import { formatDollars, formatDollarsCompact, formatPct } from '../format';
@@ -564,6 +565,7 @@ function RowSummary({ network, game, railroad, onOpen }: { network: Network; gam
         ['Steel rail', `${steel.toLocaleString('en-US')} mi`],
         ['Track and engines', `${Math.round(c.condition * 100)} / 100`],
         ['Rates', `${Math.round(relativeRate(game, railroad.id) * 100)}% of tariff`],
+        ...(c.shippers ? [['Its shippers find it', nameWord(c.shippers.name).toLowerCase()] as [string, string]] : []),
       ]} />
       <div className="ledger-block wide">
         <h4>Biggest Traffic, a Month</h4>
