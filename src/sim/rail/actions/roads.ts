@@ -7,6 +7,8 @@ import { answerBank, bankProblem } from '../bankPanic';
 import { addBuses, busProblem } from '../buses';
 import { HOUSE_MOVES, houseProblem as familyProblem, moveHouse } from '../familyHouse';
 import { answerQuake, quakeProblem } from '../kantoQuake';
+import { answerRaids, raidProblem } from '../airRaids';
+import { answerLetter, answerTaking, letterProblem, takingProblem } from '../warOrders';
 import { orderTerminus, terminusProblem } from '../london';
 import { makePlea, movePurchase, pleaProblem, purchaseMoveProblem } from '../japanPurchase';
 import { subscribeProblem, subscribeWar } from '../warLoans';
@@ -280,6 +282,24 @@ export function roadsStep(state: RailGameState, action: RailAction): RailGameSta
       if (busProblem(state, action.railroad)) return state;
       const next = structuredClone(state);
       addBuses(next, action.railroad, next.news);
+      return next;
+    }
+    case 'warLetter': {
+      if (letterProblem(state, action.answer)) return state;
+      const next = structuredClone(state);
+      answerLetter(next, action.answer, next.news);
+      return next;
+    }
+    case 'warTaking': {
+      if (takingProblem(state, action.answer)) return state;
+      const next = structuredClone(state);
+      answerTaking(next, action.answer, next.news);
+      return next;
+    }
+    case 'raidAnswer': {
+      if (raidProblem(state, action.answer)) return state;
+      const next = structuredClone(state);
+      answerRaids(next, action.answer, next.news);
       return next;
     }
     case 'familyHouse': {

@@ -8,6 +8,7 @@ import { citiesServed, routeMiles, type Network } from './network';
 import type { RevenueSource } from './operations';
 import { buildPrice, priced } from './prices';
 import { HISTORIC_WIRES } from './scenarios/japaneseElectric';
+import { noSteel, warSite } from './warControls';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 
 // Electric roads. A light car every few minutes that stops where people live
@@ -279,6 +280,8 @@ export function siteProblem(state: RailGameState, id: string, kind: SiteKind, ci
   if (!town || town.edge || !citiesServed(rr).includes(city)) return 'The line does not go there.';
   if (!wiredPart(state, network, id)) return 'It wants an electric road.';
   if (calendarNow(state) < spec.from) return 'Nobody has thought of it yet.';
+  const steel = noSteel(state);
+  if (steel) return steel;
   const all = sitesOf(state, id);
   if (all.filter((x) => x.building > 0).length >= SITES_AT_ONCE) return `${SITES_AT_ONCE} are building already.`;
   if (spec.one && all.some((x) => x.kind === kind)) return 'The road has one.';
@@ -353,7 +356,7 @@ function siteMonth(state: RailGameState, s: LineSite): number {
   const times = Math.max(0.3, 1 + spec.swing * (state.economy - 1));
   const y = siteYear(s);
   const dear = s.level ? buildPrice(state) / s.level : 1;
-  let sum = ((y.earns + y.fares) * known * times * dear) / 12;
+  let sum = ((y.earns + y.fares) * known * times * dear * warSite(state, s)) / 12;
   if (s.left && s.left > 0) {
     sum += (s.price ?? 0) / HOUSES_MONTHS;
     s.left -= 1;

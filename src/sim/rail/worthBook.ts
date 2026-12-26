@@ -20,6 +20,7 @@ import { SCHEMES } from './schemes';
 import { cashMonth } from './yearbook';
 import { PANIC_LINE } from './bankPanic';
 import { HOUSE_LINE } from './familyHouse';
+import { frozenWorth } from './warControls';
 
 // The book behind the net worth in the report: what each line of your own
 // account stood at as each month closed, item by item, and where your cash
@@ -120,6 +121,7 @@ export function worthSnap(state: RailGameState, names: (railroad: string) => str
     const owed = (c.issues ?? []).filter(isDirectorLoan).reduce((s, i) => s + i.amount, 0);
     if (owed > 0) add(lent, `director:${id}`, { n: `${names(id)}, a director's loan`, v: owed });
   }
+  if (frozenWorth(state)) add(lent, 'frozen', { n: 'War bonds that may not be sold', v: frozenWorth(state) });
   put('lent', total(lent), lent);
 
   const account: Record<string, WorthItem> = {};
@@ -262,6 +264,8 @@ export function actionCashLabel(a: RailAction, names: (railroad: string) => stri
     case 'buyLots': case 'buyLot': case 'buildHouses': case 'sellLots': return 'Town lots';
     case 'charter': case 'charterSpur': case 'charterRoute': case 'startProject': case 'upgrade': case 'orderWork': case 'shareStation': case 'regauge': case 'fundWork': case 'buildCrossing': return 'Building and charters';
     case 'charity': case 'riceRiot': case 'quakeAnswer': return 'Gifts to charity';
+    case 'raidAnswer': return 'Shelters for your people';
+    case 'warLetter': case 'warTaking': return 'Mergers and foreclosures';
     case 'bankAnswer': return PANIC_LINE;
     case 'familyHouse': return HOUSE_LINE;
     case 'marry': return 'Your marriage';

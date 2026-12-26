@@ -1,5 +1,6 @@
 import type { DatedMerger, Founding, Opening } from '../datedHistory';
 import { CRISIS_NAMES, CRISIS_WIRES } from './japaneseCrisis';
+import { WAR_NAMES, WAR_PURCHASES, WAR_WIRES } from './japaneseWar';
 
 // The railroad calendar of Japan, 1907 to August 1923, joined to the earlier
 // one in japaneseCalendar.ts. The state finishes the Central and Hokuriku
@@ -164,17 +165,18 @@ export const LATER_MERGERS: readonly DatedMerger[] = [
 export const HISTORIC_WIRES: Readonly<Record<string, readonly [number, number] | null>> = {
   'jp-hanshin': null, 'jp-keihin': null, 'jp-minoo': null, 'jp-keihan': null, 'jp-keishin': null, 'jp-daiki': null, 'jp-hyogo': null, 'jp-kobe-himeji': null, 'jp-keisei': null,
   'jp-aichi': null, 'jp-ina-electric': null, 'jp-meguro': null, 'jp-nankai': [1907, 8], 'jp-musashino': [1922, 11],
-  ...CRISIS_WIRES,
+  ...CRISIS_WIRES, ...WAR_WIRES,
 };
 
-/** Private roads the state went on buying after 1907, on their dates, and what each ¥100 of their shares had in bonds. */
-export const LATER_PURCHASES: readonly { id: string; at: readonly [number, number]; pct: number }[] = [
+/** Private roads the state went on buying after 1907, on their dates, and what each ¥100 of their shares had in bonds. Those it took for the war are marked. */
+export const LATER_PURCHASES: readonly { id: string; at: readonly [number, number]; pct: number; war?: true }[] = [
   { id: 'jp-yokohama-railway', at: [1917, 10], pct: 1.25 },
   { id: 'jp-narita', at: [1920, 9], pct: 1.6 },
+  ...WAR_PURCHASES,
 ];
 
-/** Roads that changed their names. */
-export const LATER_NAMES: readonly { id: string; at: readonly [number, number]; name: string; short: string; text: string }[] = [
+/** Roads that changed their names, and those that did it again. */
+export const LATER_NAMES: readonly { id: string; at: readonly [number, number]; name: string; short: string; text: string; again?: true }[] = [
   { id: 'jp-minoo', at: [1918, 2], name: 'Hanshin Kyuko Electric Railway', short: 'Hankyu', text: 'The Minoo Arima Electric Tramway is to be the Hanshin Kyuko Electric Railway, which means that it is fast and that it is going to Kobe. The Hanshin Electric has been going to Kobe for thirteen years and is not pleased about the name. Everyone calls it Hankyu.' },
-  ...CRISIS_NAMES,
+  ...CRISIS_NAMES, ...WAR_NAMES,
 ];

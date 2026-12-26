@@ -2,15 +2,17 @@ import { JAPAN } from './era';
 import { federal } from './federal';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 
-// Fifty years of Japanese history as a railroad man read of it, from the
-// month Count Matsukata was given the treasury to the night the track was blown
-// up at Mukden, with the law of 1892, three wars, five panics and an empire between. The
+// Sixty-four years of Japanese history as a railroad man read of it, from the
+// month Count Matsukata was given the treasury to the Emperor's voice on the
+// wireless, with the law of 1892, the wars, five panics and an empire between. The
 // lines open and the companies are founded on their own calendar
 // (scenarios/japaneseCalendar.ts), the deflation and the booms are told in
 // japan.ts, and the Diet is opened there. The armies move in germanWars.ts, and
 // the act of 1906 is in japanPurchase.ts. The wide gauge has gaugeBill.ts, and
 // the rice riots of 1918 have riceRiots.ts. The earthquake is in kantoQuake.ts,
-// the bank panic and the gold in bankPanic.ts. This is the world around them.
+// the bank panic and the gold in bankPanic.ts. The orders of the war years are in
+// warOrders.ts, the raids in airRaids.ts and the end in japanEnds.ts. This is the
+// world around them.
 
 interface JapaneseEvent {
   scenario: string;
@@ -490,4 +492,107 @@ export const JAPANESE_TIMELINE: JapaneseEvent[] = [
     news.push({ kind: 'market', text: 'On the twenty-first England went off gold. It was England that the whole thing had been copied from. Japan says that it will stay. The Mitsui and the others have begun to buy dollars, a hundred million in a few days, in case it does not. Mr. Inoue goes on selling them. He has the key to the cellar and can hear it emptying.' });
   }),
   say('jp-mukden-1931', 1931, 9, 'At twenty past ten on the night of the eighteenth somebody blew out a yard of the South Manchuria Railway, a little north of Mukden. The express from Changchun went over the place some minutes later, and leaned, and was on time. The army says that it was the Chinese. It had two heavy guns ready in a shed, and by morning it had the city. The cabinet has told it to go no further. Nobody in Tokyo has said how that is to be done.', 'politics'),
+  at('jp-gold-off', 1931, 12, (s, news) => {
+    s.creditCrunch = 0;
+    s.market *= 1.12;
+    mood(s, 0.05, 'the Diet');
+    news.push({ kind: 'market', text: 'The Minseito has gone, and old Mr. Inukai of the Seiyukai has the government. At nine that night, before he had his coat off, Mr. Takahashi stopped the gold again. He is seventy-seven and has done this before. The yen is falling like a stone. Whoever bought dollars has doubled his money, and it is mostly the Mitsui. Young men in the country have been cutting their names out of the newspaper.' });
+  }),
+  at('jp-dan-shot', 1932, 3, (s, news) => {
+    s.market *= 0.96;
+    s.notoriety = Math.min(100, s.notoriety + 2);
+    news.push({ kind: 'event', text: 'Mr. Inoue, who had the gold, was shot dead in February outside a primary school. On the fifth of March Baron Dan, who runs the Mitsui, was shot at the side door of the Mitsui Bank. The two young men are from a village by the sea, where a priest had told each of them to kill one man. There were twenty names on the list. The other eighteen have put steel in the backs of their motor cars.' });
+  }),
+  say('jp-manchukuo', 1932, 3, 'On the first of March there is a new country in Manchuria, with a flag of five colors. The last Emperor of China has been found in Tientsin and put at the head of it. He may see nobody whom the army has not seen first. Thirty million people live there and were not asked. The League of Nations is sending five gentlemen to look at the piece of track.', 'politics'),
+  at('jp-may-fifteen', 1932, 5, (s, news) => {
+    s.market *= 0.93;
+    mood(s, -0.12, 'the Diet');
+    news.push({ kind: 'politics', text: 'On Sunday the fifteenth young officers of the navy, in uniform, walked into the prime minister\'s house. Mr. Inukai said that they should sit down and talk about it. They said that talk was no use, and shot him. It is the end of prime ministers who come from a party. An admiral has the government. A hundred thousand people have written to the court to ask that the officers be let off lightly, and some have sent it their little fingers in a jar.' });
+  }),
+  say('jp-sanriku-wave', 1933, 3, 'At half past two in the morning of the third there was an earthquake off the coast of Iwate, and people went back to bed because it was snowing. Half an hour later the sea came in ninety feet high. Three thousand are dead or not found. It is the same coast as in 1896, when it was a feast day and warm. The stones that were put up then to say how far the water came were a little way above the houses.'),
+  at('jp-league', 1933, 3, (s, news) => {
+    s.market *= 0.98;
+    news.push({ kind: 'politics', text: 'The five gentlemen reported that the army had not been defending itself. At Geneva forty-two countries agreed with them, one did not, and Mr. Matsuoka of the Japanese delegation walked out of the hall with a cigar in his hand. He thought that he had failed, and stayed a while in America so as not to go home. There were thousands at the pier at Yokohama to cheer.' });
+  }),
+  say('jp-thanks', 1934, 1, 'The Mitsui give thirty million yen to the public, for people in need and for hospitals. They have taken their sons off the boards and are selling shares to strangers. The others are doing the same. It is called a change of heart, and there is a policeman at the door while it is going on.', 'market'),
+  say('jp-hachiko', 1934, 4, 'A bronze statue of a dog has been unveiled at Shibuya, where the Toyoko\'s cars come in. The dog was there. He belonged to a professor who died in 1925, and has come to the wicket every evening since to meet his train. The station staff used to kick him. Then the Asahi wrote about it, and now they bring him biscuits.', 'building'),
+  at('jp-muroto', 1934, 9, (s, news) => {
+    s.economy = Math.max(0.7, s.economy - 0.015);
+    const mine = wreck(s, 0.1, 'jp-osaka', 'jp-sakai', 'jp-kobe', 'jp-wakayama');
+    hit(s, 0.95, 'jp-nankai', 'jp-hanwa', 'jp-hanshin', 'jp-keihan');
+    news.push({ kind: 'event', text: `The worst storm that has ever been measured came up over Osaka at eight in the morning of the twenty-first, as the schools were going in. Three thousand people are dead. A quarter of them were children, in wooden schoolhouses. An express was blown off the bridge at Seta onto its side.${mine.length ? ` There are poles and roofs across ${mine.join(' and ')}, and a fishing boat.` : ''}` });
+  }),
+  say('jp-asia', 1934, 11, 'The South Manchuria has a train called the Asia, from Dalian to the new capital, four hundred and thirty-five miles in eight and a half hours. The engine is blue and has the shape of a bullet. The cars are cooled in summer and nobody can open a window. It was all drawn and built by Japanese, and is faster than anything that runs in Japan. Some of the waitresses are Russian. At each station there are soldiers facing outward.', 'building'),
+  say('jp-tanna-open', 1934, 12, 'The Tanna tunnel is open, five miles through the hill behind Atami, and the Tokaido need not climb to Gotemba any more. It was to take seven years and took sixteen. They met boiling mud, a river, and in 1930 an earthquake that moved the two ends of it eight feet apart while they were digging. Sixty-seven men died. The farmers on top have lost their springs, and are to be paid for them.', 'building'),
+  say('jp-chinese-eastern', 1935, 3, 'Russia has sold its railroad across Manchuria, eleven hundred miles of it, to the new country there, for a hundred and forty million yen. A third is in money and paper, and the rest in rice, cement and ships. Moscow would sooner be paid for it than have it taken. The South Manchuria will run it. The rails were five feet apart. At the end of August two thousand men moved one of them over, on a hundred and fifty miles of the line south of Harbin, between five in the morning and eight. They had been given garlic for it.', 'building'),
+  at('jp-feb-26', 1936, 2, (s, news) => {
+    s.creditCrunch = Math.max(s.creditCrunch, 2);
+    s.market *= 0.86;
+    mood(s, -0.12, 'the Diet');
+    news.push({ kind: 'politics', text: 'Before it was light on the twenty-sixth, in deep snow, fourteen hundred soldiers left their barracks and killed Mr. Takahashi in his bed, Viscount Saito, and a general who was in favor of the wrong ones. They got the prime minister\'s brother-in-law by mistake for him. For three days they held the middle of Tokyo. The Emperor said that he would go and put them down himself. A balloon told them that their fathers and mothers were weeping, and they went home. The army has been severe with them, and it will not be necessary for it to do such things again.' });
+  }),
+  at('jp-marco-polo', 1937, 7, (s, news) => {
+    s.market *= 0.93;
+    news.push({ kind: 'politics', text: 'On the night of the seventh some soldiers were at exercise by a bridge outside Peking with a name out of Marco Polo. There were shots, and one man did not answer the roll. He had gone behind a bush. By the end of the month the army had Peking, and three divisions were going to the ports in your sort of train. Prince Konoe, the prime minister, hopes that it will all be settled on the spot. It is not to be called a war. It is an incident.' });
+  }),
+  say('jp-nanjing', 1937, 12, 'There are lanterns in every street, because Nanjing has been taken. The papers print a photograph of a general on a horse. They do not print what comes after it. For six weeks the soldiers have killed prisoners by the thousand at the river, and men, women and children in the houses, and raped women in every quarter of the city. The judges who try it after the war will put the dead at more than two hundred thousand. The foreigners who are there have written it all down. People here will not be told until the winter after the war is over.'),
+  at('jp-mobilization', 1938, 4, (s, news) => {
+    mood(s, -0.05, 'the Diet');
+    news.push({ kind: 'politics', text: 'The Diet has passed a law by which the government may order any person to do anything with any thing, at any price it likes, without asking the Diet. A member who wished to know what was in it was told by a colonel to shut up. In the same week there is a law to put the railroads and the buses in order. The minister may tell two companies to be one. It takes effect in August.' });
+  }),
+  say('jp-charcoal', 1938, 5, 'Gasoline is by ticket. The buses have an iron stove on the back that burns charcoal, or wood, and the engine runs on the smoke. On a hill the passengers get down and push. The railroads have not said anything, and are trying to look sorry.', 'building'),
+  say('jp-olympics', 1938, 7, 'The Olympic Games of 1940 were to be at Tokyo. They have been given back. There is no steel for the stands. The hotels at Hakone had bought a great many forks.'),
+  at('jp-power-state', 1939, 4, (s, news) => {
+    s.market *= 0.98;
+    hit(s, 0.97, 'jp-keihan', 'jp-daiki', 'jp-hyogo', 'jp-ina-electric', 'jp-kyushu-electric');
+    news.push({ kind: 'politics', text: 'All the large power stations and the wires between them belong to one company from the first of April, and the state is the one who gives it orders. The light companies have shares in it for what they gave up. Mr. Matsunaga told a public meeting what he thought of officials. He has had to apologize in the newspapers, and has gone to live in the country and make tea.' });
+  }),
+  say('jp-price-freeze', 1939, 9, 'There is war in Europe, and everyone remembers what that was worth the last time. So on the eighteenth the government has stopped every price where it stood that day, and rents, and wages. Your fares are in it. What you buy is in it also, and has disappeared from the shops.', 'market'),
+  at('jp-nishinari', 1940, 1, (s, news) => {
+    mood(s, -0.02, 'Osaka');
+    news.push({ kind: 'event', text: 'A gasoline car with three hundred people in it, going to the factories by the harbor at Osaka before seven in the morning, was turned over at a switch at Ajikawaguchi on the twenty-ninth, and burned. A hundred and eighty-nine are dead. A man in the signal box had moved the switch while it was still passing. It was made to carry half as many, and it was late. All the trains are late.' });
+  }),
+  say('jp-bullet-train', 1940, 3, 'The Diet has voted five hundred and fifty million yen for a railroad on the wide gauge from Tokyo to Shimonoseki in nine hours, with a tunnel under the sea to Korea to follow, and through cars to Peking. The papers call it the bullet train. There is a man at the ministry called Shima, whose father was for the wide gauge under Baron Goto. They will begin with the tunnels. Whoever will not sell his field for it is to be visited by the army.', 'building'),
+  at('jp-luxury', 1940, 7, (s, news) => {
+    s.economy = Math.max(0.7, s.economy - 0.01);
+    news.push({ kind: 'market', text: 'From the seventh nobody may make or sell anything that is a luxury. That is rings, silk with gold in it, strawberries out of season, and melons of the first class. There are fifteen hundred boards in the streets of Tokyo to say that luxury is the enemy. Somebody has been round at night with a brush and added one character, which makes it say that luxury is lovely. Mr. Kobayashi of the Hankyu is minister of commerce this month, and has his theater to think of.' });
+  }),
+  at('jp-parties-end', 1940, 10, (s, news) => {
+    mood(s, -0.08, 'the Diet');
+    news.push({ kind: 'politics', text: 'The Seiyukai and the Minseito have dissolved themselves this summer, each trying to be first. Everybody is now in the Imperial Rule Assistance Association. Nobody is able to say what it is for. Below it are the associations of the ward, and below them ten households in a ring, which pass a board from door to door with the day\'s orders. Tokyo has a treaty with Berlin and Rome.' });
+  }),
+  say('jp-rice-ration', 1941, 4, 'Rice is by the book in the six large cities, eleven ounces a day for a grown person. It is a good deal less than people are used to. On Sundays every train out of Ueno is full of women with empty rucksacks, and every train back is full of women with potatoes. It is against the law. The conductors have wives too.', 'market'),
+  at('jp-oil-stop', 1941, 8, (s, news) => {
+    s.market *= 0.9;
+    news.push({ kind: 'market', text: 'The army has gone into the south of Indochina. President Roosevelt has shut up every yen that Japan has in America, and from the first of August he sells it no oil. Four barrels in five came from there. The navy has two years of it in tanks and burns four hundred tons an hour. In Kabutocho there was nobody to buy, until a company that the government founded for it came in and bought everything.' });
+  }),
+  at('jp-pearl-harbor', 1941, 12, (s, news) => {
+    s.market *= 1.06;
+    mood(s, 0.04, 'the Diet');
+    news.push({ pop: 'pacificWar', kind: 'event', text: 'At seven in the morning of the eighth the wireless said that the army and navy were in a state of war with the British and American forces in the western Pacific. People stopped where they were on the platforms to hear it again. By night it was known that the fleet had been to Hawaii. Strangers bowed to one another. Some old men who have been in business with Americans for forty years went home without saying anything, and locked the door.' });
+  }),
+  say('jp-doolittle', 1942, 4, 'About noon on the eighteenth some airplanes came over Tokyo very low with a white star on them. People waved. Ninety are dead, and a boy in a schoolyard. The army says that nine were shot down. Nobody has seen one of them.'),
+  say('jp-midway', 1942, 6, 'The navy has won another victory, near an island called Midway, and has lost one carrier. The wireless played the march. It has lost four. The men who were picked up are being kept on an island of their own in the Inland Sea, and their letters have not gone.'),
+  say('jp-kanmon', 1942, 11, 'The tunnel under the strait is open to passengers, and the Fuji runs from Tokyo to Nagasaki without anyone getting out. It is two miles and a quarter and was the first in the world to go under the sea in a steel ring. On the other side the clocks are the same. The freight has been going since July. The coal of Kyushu comes to Osaka by it now, because the ships that used to bring it are on the bottom.', 'building'),
+  say('jp-guadalcanal', 1943, 2, 'The army says that it has finished what it had to do on an island called Guadalcanal, and has advanced in another direction. Thirty-one thousand men went there, and ten thousand have come off it. Most of the others were not shot. There was nothing to eat.'),
+  say('jp-one-exchange', 1943, 6, 'The eleven Exchanges are joined into one, which belongs to the state. Prices may still go up and down, within reason. The hand claps that finished each bargain have been replaced with a form.', 'market'),
+  say('jp-women-crews', 1943, 9, 'From today no man under forty may be a conductor, a ticket clerk, a telephonist or a barber. The girls who take the tickets are seventeen, and there will be a hundred thousand of them on the state\'s lines before it is over. At Hiroshima the streetcar company has a school for them, and they drive.', 'building'),
+  at('jp-konron-maru', 1943, 10, (s, news) => {
+    s.market *= 0.98;
+    news.push({ kind: 'event', text: 'The night boat for Busan, the Konron Maru, was torpedoed on the fifth and went down in a few minutes. Five hundred and eighty-three people were lost, and seventy-two were picked up. From now on the boats go by day. On the twenty-first the students of seventy-seven colleges marched past in the rain at the baseball ground in Tokyo with rifles on their shoulders. They will not finish their courses.' });
+  }),
+  say('jp-rails-up', 1944, 1, 'There is no iron. The ministry has a list of railroads that are not needed and urgent, and gangs are taking up the rails. The second track over Gotemba has gone, and the lines to the hot springs, and the cable cars, all but those that have a temple at the top that prays for the war. The bells of the temples have gone too, and the bronze dog at Shibuya is on the list.', 'building'),
+  say('jp-no-dining', 1944, 4, 'The dining cars, the sleeping cars and the first class are taken off from the first of April. Whoever wants to go more than sixty miles must have a paper from the police to say why. The seats are coming out of the electric cars so that more can stand. A notice in each says that an uncomfortable journey is a contribution.', 'building'),
+  at('jp-saipan', 1944, 7, (s, news) => {
+    s.market *= 0.95;
+    mood(s, -0.04, 'the Diet');
+    news.push({ kind: 'politics', text: 'Saipan is lost. Nearly all of the thirty thousand soldiers are dead, and ten thousand of the Japanese who grew sugar there. General Tojo has had to resign. It is less than fifteen hundred miles from Tokyo, and the Americans are building a very long runway. The schools in the cities are to send away the children from the third grade up. In August four hundred thousand of them go, by train, with a label, a pair of chopsticks and a doll.' });
+  }),
+  say('jp-b29', 1944, 11, 'On the twenty-fourth about a hundred silver airplanes came to Tokyo from the direction of Fuji, six miles up. They were after the engine works at Musashino, beside the railroad. They mostly missed. The army\'s guns do not reach. People stood in the street and said that they were beautiful.'),
+  at('jp-tonankai', 1944, 12, (s, news) => {
+    wreck(s, 0.08, 'jp-nagoya', 'jp-tsu', 'jp-toyohashi', 'jp-hamamatsu');
+    news.push({ kind: 'event', text: 'There was an earthquake on the seventh off the coast of Kii, as large as that of 1923. The paper gives it four lines at the bottom of page three, and says that there was slight damage. Twelve hundred people are dead. Many of them were schoolboys and girls in the airplane factories at Nagoya and Handa, where the walls between the shops had been taken out. The Americans have it on their front pages. It was on every instrument in the world.' });
+  }),
+  say('jp-okinawa', 1945, 6, 'The fighting on Okinawa is over. It took eighty-two days. A quarter of the people who lived there are dead, more than ninety thousand of them, besides the soldiers of both sides. Some were given hand grenades by the army and told what to do with them. There was one railroad, on the light gauge, thirty miles of it. It carried sugar, and then schoolgirls, and then the wounded, and nothing of it is left.'),
+  say('jp-ferries', 1945, 7, 'American carriers were off Aomori on the fourteenth and fifteenth, and in one day eight of the twelve train ferries to Hokkaido were sunk. The coal of Hokkaido came by them. Mines have been dropped by parachute in every harbor from Niigata to Shimonoseki, and nobody can get out. The boats to Korea have stopped. The railroads are all that is left, and nearly everything is on them.', 'building'),
 ];

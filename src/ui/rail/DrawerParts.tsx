@@ -5,6 +5,7 @@ import { PoolsPanel } from './PoolsPanel';
 import { TreatiesPanel } from './TreatyPanel';
 import { MorganPanel } from './MorganPanel';
 import { HousePanel } from './CrisisPanel';
+import { ControlPanel } from './WarPanel';
 import { HoldingsPanel } from './HoldingPanel';
 import { AgentsPanel } from './AgentsPanel';
 import { triggerOn, TRIGGERS, type AlertPrefs, type Drawer } from './alerts';
@@ -42,6 +43,7 @@ export function PoliticsDrawer({ network, game, act, onSelect, onClaims }: {
       <TreatiesPanel network={network} game={game} act={act} onSelect={onSelect} />
       <PoolsPanel network={network} game={game} act={act} onSelect={onSelect} />
       <MorganPanel network={network} game={game} act={act} onSelect={onSelect} />
+      <ControlPanel game={game} act={act} />
       <HousePanel game={game} act={act} />
       <HoldingsPanel network={network} game={game} act={act} onSelect={onSelect} />
     </>

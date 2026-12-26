@@ -105,6 +105,9 @@ import type { BankAnswer } from './bankPanic';
 import { busTrade } from './buses';
 import { houseOwes, houseSaving, type HouseMove } from './familyHouse';
 import type { QuakeAnswer } from './kantoQuake';
+import type { RaidAnswer } from './airRaids';
+import { frozenWorth, lidded, noSteel, warTrade } from './warControls';
+import type { LetterAnswer, TakingAnswer } from './warOrders';
 import type { CallAnswer } from './shareCalls';
 import type { ActMove } from './idleActs';
 import type { CommitteeAnswer } from './committees';
@@ -964,6 +967,7 @@ export type PopId =
   | 'won' | 'lost' | 'cornered' | 'opened' | 'receiver' | 'wreck' | 'strike'
   | 'defected'
   | 'gaugeDay' | 'morgan'
+  | 'mergerOrder' | 'lineTaken' | 'raidWarning' | 'raid' | 'pacificWar' | 'surrender'
   | 'wideGauge' | 'wideWon' | 'rice' | 'quake' | 'bankRun' | 'bankShut' | 'gold'
   | 'call' | 'powers' | 'toll' | 'lloyds' | 'advance'
   | 'rateCase' | 'rates' | 'brakes' | 'greatWork' | 'race' | 'dock' | 'guarantee' | 'electric' | 'tubes' | 'buses' | 'men' | 'tunnel'
@@ -1531,6 +1535,9 @@ export type RailAction =
   | { type: 'quakeAnswer'; answer: QuakeAnswer }
   | { type: 'bankAnswer'; answer: BankAnswer }
   | { type: 'busLine'; railroad: string }
+  | { type: 'warLetter'; answer: LetterAnswer }
+  | { type: 'warTaking'; answer: TakingAnswer }
+  | { type: 'raidAnswer'; answer: RaidAnswer }
   | { type: 'familyHouse'; move: HouseMove }
   | { type: 'lasker'; answer: InquiryAnswer }
   | { type: 'answerCall'; railroad: string; answer: CallAnswer }
@@ -1766,6 +1773,8 @@ export function routeProblem(state: RailGameState, railroad: string, stops: stri
   const { network } = worldOf(state);
   const rr = network.railroads.get(railroad);
   if (!rr) return 'No such road.';
+  const steel = noSteel(state);
+  if (steel) return steel;
   const pending = [...state.projects];
   for (let k = 1; k < stops.length; k++) {
     const why = surveyProblem(network, rr, pending, stops[k - 1]!, stops[k]!, state.year) ?? keptForState(state, railroad, stops[k - 1]!, stops[k]!);
@@ -1931,7 +1940,7 @@ export function shortName(name: string): string {
 export function railNetWorth(state: RailGameState): number {
   let worth = state.cash - (state.marginLoan ?? 0) - (state.personalLoan ?? 0) - (state.interest?.advance ?? 0) - houseOwes(state) - backersCapital(state) + possessionsValue(state);
   for (const [id, n] of Object.entries(state.holdings)) worth += n * (state.companies[id] ? markPrice(state.companies[id]!) : 0);
-  return worth + poolStakes(state) + schemeStakes(state) + exchangeWorth(state) + railShortsWorth(state) + loansOutWorth(state) + directorLoansOwed(state) + brokerWorth(state) + shellWorth(state) + industriesWorth(state) + shippingWorth(state) + otherFirmsWorth(state) + bondsWorth(state) + lotsWorth(state) + holdingStockWorth(state) + ventureWorth(state);
+  return worth + poolStakes(state) + schemeStakes(state) + exchangeWorth(state) + railShortsWorth(state) + loansOutWorth(state) + directorLoansOwed(state) + brokerWorth(state) + shellWorth(state) + industriesWorth(state) + shippingWorth(state) + otherFirmsWorth(state) + bondsWorth(state) + lotsWorth(state) + holdingStockWorth(state) + ventureWorth(state) + frozenWorth(state);
 }
 
 /** The gap between what the dealers bid for a share and what they ask, as a share of the price: half of it is paid on each side. */
@@ -2366,6 +2375,7 @@ export function closeHalf(state: RailGameState, news: RailNews[]): void {
       if (isInterest(state.scenarioId) && dividend > 0) dividend += Math.floor(Math.max(0, c.treasury / c.shares - dividend - IDLE_PURSE) * IDLE_PAID * 2) / 2;
     }
     if (c.guaranteed) dividend = state.japan ? treasuryPays(state, rr.id, dividend) : makeGood(state, rr.id, dividend);
+    if (state.japan) dividend = lidded(state, rr.id, dividend);
     c.treasury -= dividend * c.shares;
     c.accounts.push({ year: state.year, half, gross: t.gross, expenses: t.expenses, interest: t.interest, net: t.net, earningsPerShare: eps, dividend });
     const before = c.dividend;
@@ -2397,7 +2407,8 @@ function newWays(state: RailGameState, network: Network, id: string, boost: Part
   const light = state.germany?.light || state.japan?.light ? lightTrade(state, network, id) : 1;
   const wires = state.japan?.electric ? electricBoost(state, network, id) : null;
   const buses = state.japan ? busTrade(state, network, id) : null;
-  for (const by of [wires, buses]) if (by) boost = { ...boost, ...Object.fromEntries(Object.entries(by).map(([k, v]) => [k, v * (boost[k as RevenueSource] ?? 1)])) };
+  const war = state.japan ? warTrade(state) : null;
+  for (const by of [wires, buses, war]) if (by) boost = { ...boost, ...Object.fromEntries(Object.entries(by).map(([k, v]) => [k, v * (boost[k as RevenueSource] ?? 1)])) };
   const left = canalLeaves(state, network, id);
   if (light === 1 && !left) return boost;
   const all = boomed(boost, light);

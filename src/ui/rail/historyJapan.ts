@@ -398,4 +398,73 @@ export const JAPANESE_EPISODES: Episode[] = [
     ],
     milestones: [['January 18, 1924', 'The city of Tokyo\'s Fords'], ['December 1930', 'The state\'s first bus, from Okazaki'], ['April 1931', 'The motor traffic law'], ['October 1, 1933', 'It comes into force']],
   },
+  {
+    id: 'jp-manchukuo', scenario: S, title: 'Manchukuo and the Asia Express', years: '1931 to 1945',
+    paragraphs: [
+      'On the night of September 18, 1931 officers of the army that guarded the South Manchuria Railway blew up a few feet of its track near Mukden and blamed the Chinese. By the spring the army had all of Manchuria. On March 1, 1932 it was declared a country, with Puyi, who had been the last Emperor of China as a child, at the head of it, and a Japanese vice minister behind every minister. The League of Nations did not recognize it. Japan left the League.',
+      'The South Manchuria Railway was given the running of every railroad in the new country in March 1933. In November 1934 it put on the Asia Express, a blue streamlined train that ran from Dalian to Hsinking, the new capital, at speeds of over eighty miles an hour, with cooled air. In March 1935 the Soviet Union sold its share of the Chinese Eastern Railway, which it had built when it was Russia. More than three thousand miles of new line were laid, most of it for the army, and most of it by Chinese laborers who were badly fed and often not free to go.',
+      'Farmers were moved off their land for settlers from Nagano and Yamagata. At Pingfang outside Harbin the army had a laboratory, known as Unit 731, where it killed some thousands of prisoners in experiments. Many of them were brought there by rail.',
+      'Nissan moved to Manchuria in 1937 at the army\'s invitation and became Manchuria Heavy Industries. Ayukawa Yoshisuke hoped for American capital and did not get it. On August 9, 1945 the Soviet army crossed the border. The army\'s families had left by special train. The settlers had not been told, and tens of thousands of them died on the way out.',
+    ],
+    milestones: [['September 18, 1931', 'Mukden'], ['March 1, 1932', 'Manchukuo is declared'], ['November 1, 1934', 'The Asia Express'], ['March 23, 1935', 'The Chinese Eastern is sold'], ['December 1937', 'Manchuria Heavy Industries'], ['August 9, 1945', 'The Soviet army comes in']],
+  },
+  {
+    id: 'jp-mobilized', scenario: S, title: 'Everything in hand', years: '1937 to 1945',
+    paragraphs: [
+      'The war with China that began in July 1937 was expected to last three months. In April 1938 the National Mobilization Law gave the cabinet power over labor, prices, factories and transport without going to the Diet. Gasoline was rationed that May. In September 1939 all prices, rents and wages were stopped where they were. Dividends were limited, and then the shareholders were told that they had no business giving orders to managers.',
+      'Electricity was the first industry to be taken. Nippon Hassoden had the large power stations from April 1, 1939, and nine distribution companies had everything else from April 1, 1942. For the electric railroads it was a hard blow, since many earned as much from light as from fares.',
+      'The railroads carried more people every year with fewer cars. The ships that had moved the coal were sunk, so the coal went by train too. From 1943 boys and women did the work of the men who had been called up. The women staff of the state\'s railroads went from about eighteen thousand to more than a hundred thousand. In April 1944 first class, sleeping cars and dining cars were taken off, and a long journey needed a permit from the police.',
+    ],
+    milestones: [['July 7, 1937', 'The war with China'], ['April 1, 1938', 'The Mobilization Law'], ['September 18, 1939', 'Prices are stopped'], ['December 8, 1941', 'War with America and Britain'], ['April 1, 1942', 'Nine electric companies'], ['April 1, 1944', 'No more dining cars']],
+  },
+  {
+    id: 'jp-one-road', scenario: S, title: 'One road to a district', years: '1938 to 1949',
+    paragraphs: [
+      'The transport coordination law of 1938 let the Railway Ministry join companies together in any district it named. The first five were Tokyo, Osaka, Toyama, Kagawa and Fukuoka. In Tokyo the subways went to a public authority in July 1941, and the railroads on the surface were to be four.',
+      'Goto Keita did not need telling. He had bought the Keihin and the Odakyu before the ministry asked, and on May 1, 1942 he joined them to his own as the Tokyo Kyuko. The Keio was put in two years later. People called it the Great Tokyu. In February 1944 he became minister of transport himself.',
+      'In Osaka the Kansai Express was made in March 1941 and swallowed the Osaka Railway in 1943. In June 1944 the Nankai was joined to it as the Kinki Nippon, over a good deal of ill feeling. The Keihan was joined to the Hankyu in October 1943, though its own board would have preferred the other neighbor. Tsutsumi Yasujiro of the Musashino refused to sell to anyone. His road was joined to the Seibu, which he had as well, a month after the war was over.',
+      'Most of it came apart again. The Nankai went its own way in 1947, the Odakyu, the Keihin and the Keio in 1948, and the Keihan in 1949. The Kinki Nippon stayed together, and is still the longest private railroad in Japan.',
+    ],
+    milestones: [['August 1938', 'The law comes into force'], ['March 15, 1941', 'The Kansai Express'], ['May 1, 1942', 'The Tokyu'], ['October 1, 1943', 'The Keihanshin'], ['June 1, 1944', 'The Kinki Nippon'], ['June 1, 1948', 'The Great Tokyu is broken up']],
+  },
+  {
+    id: 'jp-taken-lines', scenario: S, title: 'Lines taken for the war', years: '1943 and 1944',
+    paragraphs: [
+      'In 1943 and 1944 the state bought twenty-two private lines. They had coal at the end of them, or cement, limestone or a naval base, or they made a second way round a place that might be bombed. The Ina and the Sanshin went in August 1943, the Miyagi and the Nankai\'s hill line in May 1944, and the Chugoku in June.',
+      'They were paid for in war bonds which could not be sold. The bonds were still there after the war and the money was not. Prices went up about a hundredfold, and what had bought a railroad bought a bicycle.',
+      'The owners had been told that they would have their lines back. They asked for them from 1946 onward and a bill was laid before the Diet. It did not pass. The Miyagi is the Senseki Line today, the Hanwa is the Hanwa Line, and the Ina and the Sanshin are the Iida. One small line at Toyama was given to a local company in 2006, and went to the Toyama railway that had once been its owner in 2020.',
+      'Other lines were not bought but torn up. A list was made of railroads that were not needed or not urgent, and the rails went to lines that were, or to the furnaces. Nearly every cable car in the country was taken down. The one to the temple on Mount Koya was left.',
+    ],
+    milestones: [['August 1, 1943', 'The Ina and the Sanshin'], ['May 1, 1944', 'The Miyagi and the Hanwa'], ['June 1, 1944', 'The Chugoku'], ['2020', 'One of the twenty-two goes home']],
+  },
+  {
+    id: 'jp-forced-labor', scenario: S, title: 'Forced labor', years: '1939 to 1945',
+    paragraphs: [
+      'As men were called up, others were brought to do their work. From 1939 companies were allowed to recruit in Korea, which Japan had ruled since 1910. At first it was called recruitment, then official mediation, and from September 1944 conscription. Village officials and policemen had numbers to fill, and men were taken from fields and from their beds. Several hundred thousand Koreans were brought to Japan in this way. Most went to coal mines, and many to building sites, dams, tunnels and railroads.',
+      'In November 1942 the cabinet decided to bring in Chinese as well. By the count of Japan\'s own Foreign Ministry in 1946, 38,935 men between the ages of eleven and seventy-eight were shipped, many of them prisoners of war and many simply picked up on the road. They were sent to a hundred and thirty-five sites run by thirty-five companies. In less than two years 6,830 of them were dead, more than one in six. At Hanaoka in Akita they rose against their guards on the last night of June 1945. Of the 986 who had been brought there, 418 died.',
+      'Outside Japan it was worse. The army built a railroad of two hundred and fifty-eight miles between Thailand and Burma in fifteen months, and finished it in October 1943. It used more than sixty thousand Allied prisoners of war, of whom about twelve thousand died, and perhaps two hundred thousand laborers from Burma, Malaya, Java and Thailand. Nobody counted those. The usual estimate is that some ninety thousand of them died, of hunger, cholera and beatings.',
+      'Women were taken too, from Korea, China, the Philippines, the Dutch Indies and elsewhere, and held in brothels run for the army. They traveled on the same ships and trains.',
+      'After the war the companies asked the government for compensation for what the Chinese laborers had cost them, and were paid. Of the laborers and their families, few ever had anything. Suits were brought in Japan from the 1990s and in Korea after that, and some companies settled. It is still argued over. In this game nobody can order such labor and nothing in it earns by it. It was there all the same, behind the coal that the trains burned.',
+    ],
+    milestones: [['July 1939', 'Recruiting in Korea begins'], ['November 27, 1942', 'The cabinet decides on Chinese labor'], ['October 1943', 'The Burma railroad is joined up'], ['September 1944', 'Conscription in Korea'], ['June 30, 1945', 'The rising at Hanaoka']],
+  },
+  {
+    id: 'jp-raids', scenario: S, title: 'The raids and the railroads', years: 'November 1944 to August 1945',
+    paragraphs: [
+      'The first large raid on Tokyo was on November 24, 1944, against an aircraft engine works. High explosive from high up did not do much. On the night of March 9, 1945 the Americans came low, with fire bombs, over the most crowded part of the city. Some hundred thousand people died before morning. Nagoya, Osaka and Kobe followed within the week. By the end sixty-seven cities had been burned, and Hiroshima and Nagasaki had been destroyed by atomic bombs. The number most often given for all the dead is about three hundred and thirty thousand. There are higher ones.',
+      'The railroads were seldom the target, and trains went through the ruins within hours. That changed in the summer. On July 14 and 15 carrier aircraft sank eight of the twelve train ferries between Aomori and Hakodate. Fighters shot at trains. On August 5 they caught one at the Yunohana tunnel near Hachioji, and more than fifty people in it were killed.',
+      'At Hiroshima the streetcar company lost about three in ten of its people, killed or hurt. Many of the crews were girls from its own school. On August 9, three days after the bomb, a car ran again between Koi and Nishi-Tenma. Some of those cars were still in service seventy-five years later.',
+    ],
+    milestones: [['November 24, 1944', 'The first raid from the Marianas'], ['March 10, 1945', 'Tokyo'], ['July 14, 1945', 'The ferries at Aomori'], ['August 6, 1945', 'Hiroshima'], ['August 9, 1945', 'Nagasaki, and a streetcar at Hiroshima']],
+  },
+  {
+    id: 'jp-after-war', scenario: S, title: 'What came after', years: '1945 to 1952',
+    paragraphs: [
+      'The trains ran on August 15, 1945. Within weeks they were carrying soldiers home, people with rucksacks looking for food, and Americans in cars with a white stripe that nobody else might enter. Windows were boarded because there was no glass. People rode on the couplings.',
+      'The occupation meant to break the great houses. The Mitsui, the Iwasaki, the Sumitomo, the Yasuda and others had to hand over the shares of their holding companies, which were carried through Tokyo in boxes on army trucks. Then came a levy on capital, on what each person had on March 3, 1946. It took a quarter of anything over a hundred thousand yen and nine tenths of anything over fifteen million. The ten richest families lost five sixths of what they had. The farmland of the landlords was bought from them at prices that inflation turned into nothing, and was sold to the people who worked it.',
+      'The presidents were purged in 1946 and 1947, Goto Keita, Kobayashi Ichizo and Tsutsumi Yasujiro among them. All three were back within five years. The great houses did not come back. The companies they had owned did, without them.',
+      'The private railroads were left in private hands, and they still are. They run trains to houses that they built, from stores that they own, on tracks where Mr. Kobayashi had seen a field and thought about it.',
+    ],
+    milestones: [['August 15, 1945', 'The Emperor speaks'], ['March 3, 1946', 'The levy is reckoned'], ['October 8, 1946', 'The shares are carried away in boxes'], ['June 1, 1949', 'The state\'s railroads become a public corporation'], ['April 28, 1952', 'The occupation ends']],
+  },
 ];

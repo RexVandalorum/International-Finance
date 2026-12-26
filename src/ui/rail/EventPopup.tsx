@@ -8,6 +8,7 @@ import { SaleLetter } from './SalePanel';
 import { PurchaseLetter, WarLoanBook } from './JapanDiet';
 import { RiceAnswers } from './ElectricPanel';
 import { BankAnswers, QuakeAnswers } from './CrisisPanel';
+import { LetterAnswers, RaidAnswers, TakingAnswers } from './WarPanel';
 import { AbroadOffer, SultanTerms, SyndicateOffer } from './VenturesPanel';
 import { inNation, isGermany, isJapan, eraOf, isBritain, familyName } from '../../sim/rail/era';
 import { NpcPortrait } from '../paint/NpcPortrait';
@@ -83,6 +84,12 @@ export const POPS: Record<PopId, Pop> = {
   quake: { group: 'economy', scene: 'wreck', title: 'The Earthquake', headline: 'Tokyo and Yokohama are destroyed', mine: true },
   bankRun: { group: 'economy', scene: 'panic', title: 'A Slip of the Tongue', headline: 'There is a line outside the bank', mine: true },
   bankShut: { group: 'business', scene: 'papers', title: 'Your Bank', headline: 'The bronze doors stay shut', mine: true },
+  mergerOrder: { group: 'politics', scene: 'hearing', title: 'The Ministry Suggests', headline: 'Two railroads ought to be one', mine: true },
+  lineTaken: { group: 'politics', scene: 'charter', title: 'For the War', headline: 'The state has come for your railroad', mine: true },
+  pacificWar: { group: 'economy', scene: 'papers', title: 'December 8, 1941', headline: 'War with America and Britain', mine: false },
+  raidWarning: { group: 'business', scene: 'papers', title: 'The Summer of 1944', headline: 'They will be here before the winter', mine: true },
+  raid: { group: 'economy', scene: 'wreck', title: 'The Raids', headline: 'The cities are burning', mine: true },
+  surrender: { group: 'economy', scene: 'papers', title: 'August 15, 1945', headline: 'The Emperor is on the wireless', mine: true },
   gold: { group: 'economy', scene: 'margin', title: 'The Return to Gold', headline: 'A yen is worth its weight again', mine: false },
   crownRuns: { group: 'politics', scene: 'charter', title: 'The State', headline: 'The King\'s officials take over your railroad', mine: true },
   mobilized: { group: 'politics', scene: 'charter', title: 'Mobilization', headline: 'The army takes the railroads', mine: true },
@@ -305,6 +312,9 @@ export function EventPopup({ queue, onNext, resumeSpeed, morePending = false, on
           {n.pop === 'stateOffer' && n.railroad && <PurchaseLetter game={game} act={act} railroad={n.railroad} popup />}
           {n.pop === 'rice' && <RiceAnswers game={game} act={act} />}
           {n.pop === 'quake' && <QuakeAnswers game={game} act={act} />}
+          {n.pop === 'mergerOrder' && <LetterAnswers game={game} act={act} />}
+          {n.pop === 'lineTaken' && <TakingAnswers game={game} act={act} />}
+          {n.pop === 'raidWarning' && <RaidAnswers game={game} act={act} />}
           {n.pop === 'bankRun' && <BankAnswers game={game} act={act} />}
           {n.pop === 'warLoan' && <WarLoanBook game={game} act={act} />}
           {n.pop === 'syndicate' && works && <SyndicateOffer game={game} act={act} works={works} />}

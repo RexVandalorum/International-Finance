@@ -1,4 +1,5 @@
 import { exploits, playerRank, standings, verdict } from '../../sim/rail/ending';
+import { lastDays } from '../../sim/rail/japanEnds';
 import { saleVerdict } from '../../sim/rail/theSale';
 import { getRailScenario, MONTH_NAMES, type RailGameState } from '../../sim/rail/railGame';
 import type { Network } from '../../sim/rail/network';
@@ -28,6 +29,7 @@ export function EndGame({ network, game, onPlayOn, onNew, onClose }: { network: 
             ? `${name} is dead${game.died ? ', with no heir' : ''}. The estate is valued at ${formatDollars(table.find((s) => s.player)!.worth)}, ${ORDINAL[rank - 1] ?? `number ${rank}`} among the barons of the day.`
             : `${name} finishes ${ORDINAL[rank - 1] ?? `number ${rank}`} of ${table.length} among the railroad barons, with a fortune of ${formatDollars(table.find((s) => s.player)!.worth)}.`}
         </p>
+        {lastDays(game).map((t) => <p key={t}>{t}</p>)}
         <h3>The Career</h3>
         <dl className="exploits">
           {exploits(game).map((e) => (
