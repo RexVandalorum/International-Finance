@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { ANCESTRIES, PORTRAIT_CATALOG, catalogCoverage, filterPortraitCatalog, generateCatalogPortrait, portraitAgeAt, selectCatalogPortrait } from './portraitCatalog';
+import { ANCESTRIES, PORTRAIT_CATALOG, catalogCoverage, catalogRevisionOne, filterPortraitCatalog, generateCatalogPortrait, pickCatalogFace, portraitAgeAt, selectCatalogPortrait } from './portraitCatalog';
 import { DEFAULT_P2_PAINTED_PORTRAIT, readPaintedPortrait } from './portraitDesign';
 describe('portrait catalog',()=>{
-  it('uses all 60 existing portraits with unique IDs',()=>{
-    expect(PORTRAIT_CATALOG).toHaveLength(60);
-    expect(new Set(PORTRAIT_CATALOG.map(s=>s.id)).size).toBe(60);
+  it('uses all 90 portraits with unique append-only IDs',()=>{
+    expect(PORTRAIT_CATALOG).toHaveLength(90);
+    expect(new Set(PORTRAIT_CATALOG.map(s=>s.id)).size).toBe(90);
+    expect(catalogRevisionOne().map(s=>s.id)).toEqual(Array.from({length:60},(_,i)=>String(i+1).padStart(2,'0')));
     expect(ANCESTRIES).toHaveLength(6);
     expect(catalogCoverage()).toHaveLength(36);
   });
@@ -35,5 +36,20 @@ describe('portrait catalog',()=>{
       expect(readPaintedPortrait(p)).toEqual(p);
     }
     expect(generateCatalogPortrait(1,'none','npc',{ancestry:'Indigenous American'})).toBeUndefined();
+  });
+});
+
+describe('P4A demographic gap coverage',()=>{
+  it('fills all 36 age, gender and ancestry cohorts with at least one face',()=>{
+    expect(catalogCoverage().filter(c=>c.count===0)).toEqual([]);
+    expect(filterPortraitCatalog({ancestry:'Indigenous American'})).toHaveLength(15);
+  });
+  it('permits new characters to select the expanded pool while old generators stay frozen',()=>{
+    const want={gender:'male',age:'young',ancestries:['Indigenous American']} as const;
+    const p=pickCatalogFace(1865,'p4a-new','officer',want)!;
+    expect(['61','62','79']).toContain(p.sitter);
+    expect(readPaintedPortrait(p)).toEqual(p);
+    expect(pickCatalogFace(1865,'p4a-new','officer',want,0,60)).toBeUndefined();
+    expect(pickCatalogFace(1865,'p4a-new','officer',want)).toEqual(p);
   });
 });
