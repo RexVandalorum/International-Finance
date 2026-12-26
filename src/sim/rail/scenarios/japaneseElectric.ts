@@ -1,4 +1,5 @@
 import type { DatedMerger, Founding, Opening } from '../datedHistory';
+import { CRISIS_NAMES, CRISIS_WIRES } from './japaneseCrisis';
 
 // The railroad calendar of Japan, 1907 to August 1923, joined to the earlier
 // one in japaneseCalendar.ts. The state finishes the Central and Hokuriku
@@ -163,6 +164,7 @@ export const LATER_MERGERS: readonly DatedMerger[] = [
 export const HISTORIC_WIRES: Readonly<Record<string, readonly [number, number] | null>> = {
   'jp-hanshin': null, 'jp-keihin': null, 'jp-minoo': null, 'jp-keihan': null, 'jp-keishin': null, 'jp-daiki': null, 'jp-hyogo': null, 'jp-kobe-himeji': null, 'jp-keisei': null,
   'jp-aichi': null, 'jp-ina-electric': null, 'jp-meguro': null, 'jp-nankai': [1907, 8], 'jp-musashino': [1922, 11],
+  ...CRISIS_WIRES,
 };
 
 /** Private roads the state went on buying after 1907, on their dates, and what each ¥100 of their shares had in bonds. */
@@ -174,4 +176,5 @@ export const LATER_PURCHASES: readonly { id: string; at: readonly [number, numbe
 /** Roads that changed their names. */
 export const LATER_NAMES: readonly { id: string; at: readonly [number, number]; name: string; short: string; text: string }[] = [
   { id: 'jp-minoo', at: [1918, 2], name: 'Hanshin Kyuko Electric Railway', short: 'Hankyu', text: 'The Minoo Arima Electric Tramway is to be the Hanshin Kyuko Electric Railway, which means that it is fast and that it is going to Kobe. The Hanshin Electric has been going to Kobe for thirteen years and is not pleased about the name. Everyone calls it Hankyu.' },
+  ...CRISIS_NAMES,
 ];

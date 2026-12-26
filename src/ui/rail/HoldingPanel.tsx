@@ -4,6 +4,7 @@ import {
   bidPrice, firmOf, holdingAssets, HOLDING_MAX, holdingOf, holdingRoads, holdingsNow, holdingWorth, isPartner, lower, outbidFor, PARTNER_PREMIUM, PARTNER_SHARE,
   saleOf, SELF_SALE_NOTORIETY, sponsorOf, steerProblem, STOCK_COST, stockDeal, TENDER_PREMIUM, tenderFor, TRUST_RATE, type HoldingStatus,
 } from '../../sim/rail/holding';
+import { coin } from '../../sim/rail/money';
 import type { Network } from '../../sim/rail/network';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { formatDollars, formatDollarsCompact, formatPct } from '../format';
@@ -22,7 +23,7 @@ const STATUS: Record<HoldingStatus, string> = { buying: 'Buying roads', holding:
 const LOTS = [100, 1000, 5000];
 const count = (n: number) => Math.round(n).toLocaleString('en-US');
 /** A price for one share, to the eighth where it has one. */
-const each = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
+const each = (n: number) => coin(n, n % 1 ? 2 : 0);
 
 /** What you can do about a holding company: outbid it, sell to it, buy its block, deal in its stock and name its next road. */
 export function HoldingTiles({ network, game, act, firm }: Omit<Props, 'onSelect'> & { firm: string }) {

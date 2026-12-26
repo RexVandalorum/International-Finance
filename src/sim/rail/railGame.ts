@@ -101,6 +101,10 @@ import { seedInterest, type InterestState } from './interest';
 import { electricBoost, electricSaving, type SiteKind } from './electricRoads';
 import { seedJapan, treasuryPays, type JapanState } from './japan';
 import type { RiceAnswer } from './riceRiots';
+import type { BankAnswer } from './bankPanic';
+import { busTrade } from './buses';
+import { houseOwes, houseSaving, type HouseMove } from './familyHouse';
+import type { QuakeAnswer } from './kantoQuake';
 import type { CallAnswer } from './shareCalls';
 import type { ActMove } from './idleActs';
 import type { CommitteeAnswer } from './committees';
@@ -960,7 +964,7 @@ export type PopId =
   | 'won' | 'lost' | 'cornered' | 'opened' | 'receiver' | 'wreck' | 'strike'
   | 'defected'
   | 'gaugeDay' | 'morgan'
-  | 'wideGauge' | 'wideWon' | 'rice'
+  | 'wideGauge' | 'wideWon' | 'rice' | 'quake' | 'bankRun' | 'bankShut' | 'gold'
   | 'call' | 'powers' | 'toll' | 'lloyds' | 'advance'
   | 'rateCase' | 'rates' | 'brakes' | 'greatWork' | 'race' | 'dock' | 'guarantee' | 'electric' | 'tubes' | 'buses' | 'men' | 'tunnel'
   | 'margin' | 'panic'
@@ -1524,6 +1528,10 @@ export type RailAction =
   | { type: 'gaugeBill'; move: FederalMove; side: 1 | -1 }
   | { type: 'askBranch'; line: string }
   | { type: 'riceRiot'; answer: RiceAnswer }
+  | { type: 'quakeAnswer'; answer: QuakeAnswer }
+  | { type: 'bankAnswer'; answer: BankAnswer }
+  | { type: 'busLine'; railroad: string }
+  | { type: 'familyHouse'; move: HouseMove }
   | { type: 'lasker'; answer: InquiryAnswer }
   | { type: 'answerCall'; railroad: string; answer: CallAnswer }
   | { type: 'idleAct'; railroad: string; key: string; move: ActMove }
@@ -1921,7 +1929,7 @@ export function shortName(name: string): string {
 }
 
 export function railNetWorth(state: RailGameState): number {
-  let worth = state.cash - (state.marginLoan ?? 0) - (state.personalLoan ?? 0) - (state.interest?.advance ?? 0) - backersCapital(state) + possessionsValue(state);
+  let worth = state.cash - (state.marginLoan ?? 0) - (state.personalLoan ?? 0) - (state.interest?.advance ?? 0) - houseOwes(state) - backersCapital(state) + possessionsValue(state);
   for (const [id, n] of Object.entries(state.holdings)) worth += n * (state.companies[id] ? markPrice(state.companies[id]!) : 0);
   return worth + poolStakes(state) + schemeStakes(state) + exchangeWorth(state) + railShortsWorth(state) + loansOutWorth(state) + directorLoansOwed(state) + brokerWorth(state) + shellWorth(state) + industriesWorth(state) + shippingWorth(state) + otherFirmsWorth(state) + bondsWorth(state) + lotsWorth(state) + holdingStockWorth(state) + ventureWorth(state);
 }
@@ -2119,7 +2127,7 @@ function localInputs(state: RailGameState, world: World, plants: Record<string, 
     costLevel: state.costLevel,
     scale: state.eraScale ?? 1,
     rateLevel: rateDrift(state, state.year - scenario.startYear),
-    costMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, conditionCost(c.condition) * wageCostFactor(c) * regionalPay(roadWage(state, id)) * doubleTrackSaving(network.railroads.get(id)!) * runningCostFactor(c) * worksCostFactor(state, id) * federalCostFactor(state) * stateLawCostFactor(state, id) * (c.controller === PLAYER ? runningTrait(state) : 1) * (1 + DELAY_COST * (delay[id] ?? 0)) * fuelFactor(plants[id]!.tech, plants[id]!.rails, scenario.startYear) * ruinService(state, id) * electricSaving(state, network, id)])),
+    costMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, conditionCost(c.condition) * houseSaving(state, id) * wageCostFactor(c) * regionalPay(roadWage(state, id)) * doubleTrackSaving(network.railroads.get(id)!) * runningCostFactor(c) * worksCostFactor(state, id) * federalCostFactor(state) * stateLawCostFactor(state, id) * (c.controller === PLAYER ? runningTrait(state) : 1) * (1 + DELAY_COST * (delay[id] ?? 0)) * fuelFactor(plants[id]!.tech, plants[id]!.rails, scenario.startYear) * ruinService(state, id) * electricSaving(state, network, id)])),
     delay,
     ...(state.interest?.london ? { termini: terminiAt(state) } : {}),
     ...(state.interest?.tubes ? { power: londonPower(state) } : {}),
@@ -2384,11 +2392,12 @@ function pfennigs(state: RailGameState, id: string, boost: Partial<Record<Revenu
   return haulsAtPfennig(state, id) ? { ...boost, coal: (boost.coal ?? 1) * coalReceipts(state, id) } : boost;
 }
 
-/** Light railways bring a road the trade of the villages behind its stations, wires bring it people, and a canal beside it takes some of its coal and grain. */
+/** Light railways bring a road the trade of the villages behind its stations, wires bring it people, buses take some of them away again, and a canal beside it takes some of its coal and grain. */
 function newWays(state: RailGameState, network: Network, id: string, boost: Partial<Record<RevenueSource, number>>): Partial<Record<RevenueSource, number>> {
   const light = state.germany?.light || state.japan?.light ? lightTrade(state, network, id) : 1;
   const wires = state.japan?.electric ? electricBoost(state, network, id) : null;
-  if (wires) boost = { ...boost, ...Object.fromEntries(Object.entries(wires).map(([k, v]) => [k, v * (boost[k as RevenueSource] ?? 1)])) };
+  const buses = state.japan ? busTrade(state, network, id) : null;
+  for (const by of [wires, buses]) if (by) boost = { ...boost, ...Object.fromEntries(Object.entries(by).map(([k, v]) => [k, v * (boost[k as RevenueSource] ?? 1)])) };
   const left = canalLeaves(state, network, id);
   if (light === 1 && !left) return boost;
   const all = boomed(boost, light);

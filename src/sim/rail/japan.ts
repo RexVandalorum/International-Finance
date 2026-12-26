@@ -1,10 +1,13 @@
 import type { Abroad } from './abroad';
+import { bankMonth, goldMonth, type BankBook } from './bankPanic';
 import { sooner } from './branchLines';
+import { busMonth } from './buses';
 import { BOARD, PLAYER } from './control';
 import { crownMonth } from './crown';
 import { calendarNow, datedMergers, foundCompanies, historyOn, monthAt, onPaper, openLines, type DatedBooks } from './datedHistory';
 import { electricMonth, type ElectricRoad } from './electricRoads';
 import { isJapan } from './era';
+import { houseMonth, type House } from './familyHouse';
 import { gaugeMonth, heldForGauge, type GaugePlan } from './gaugeBill';
 import { payCalls } from './germany';
 import { moveBooks } from './germanUnion';
@@ -12,6 +15,7 @@ import { warsMonth, type GermanWar, type Service, type WarId } from './germanWar
 import { DIET_OPENS } from './japanesePolitics';
 import './japaneseParties';
 import { purchaseMonth, type Purchase } from './japanPurchase';
+import { quakeMonth } from './kantoQuake';
 import { laterMonth } from './laterJapan';
 import type { LightRailway } from './lightRailways';
 import { coin } from './money';
@@ -33,7 +37,10 @@ import { PAR, worldOf, type RailGameState, type RailNews } from './railGame';
 // purchase of 1906 (japanPurchase.ts). What is left to private men then is
 // electric roads (electricRoads.ts), light railways, Manchuria, and the two
 // quarrels of the Diet, over the gauge (gaugeBill.ts) and over whose district
-// comes first (branchLines.ts).
+// comes first (branchLines.ts). The earthquake of 1923 (kantoQuake.ts), the bus
+// (buses.ts), the bank panic of 1927 and the gold of 1930 (bankPanic.ts) try
+// what they have made of it, and most of the rich hold what is left through a
+// house of their own (familyHouse.ts).
 
 /** What the treasury does for a road: makes its dividend up to a promised rate, or pays it for every mile it opens. */
 export interface Aid {
@@ -74,6 +81,15 @@ export interface JapanState extends DatedBooks {
   early?: Record<string, number>;
   /** The month by which the streets want an answer (riceRiots.ts). */
   rice?: number;
+  /** The month by which your trains must be told what they are for (kantoQuake.ts), and what you had when the ground moved. */
+  quake?: number;
+  before?: number;
+  /** The highways each road of yours runs buses on (buses.ts). */
+  buses?: Record<string, number>;
+  /** Where your money was in April 1927 (bankPanic.ts). */
+  bank?: BankBook;
+  /** The company you hold your railroads through (familyHouse.ts). */
+  house?: House;
 }
 
 export type AidKind = 'dividend' | 'mile';
@@ -128,7 +144,9 @@ const MONEY: readonly (readonly [year: number, market: number, economy: number])
   [1894.55, 1, 1], [1894.75, 0.86, 0.95], [1895.4, 1.02, 1.01], [1895.9, 1.22, 1.07], [1896.7, 1.14, 1.09], [1897.5, 1, 1.06], [1898.3, 0.84, 0.97], [1899.6, 1.04, 1.04], [1900.4, 0.92, 0.99], [1901.3, 0.76, 0.91],
   [1902.5, 0.86, 0.95], [1903.7, 0.96, 0.99], [1904.15, 0.78, 0.92], [1904.8, 0.86, 0.96], [1905.4, 1, 1.02], [1905.9, 1.06, 1.03], [1906.6, 1.25, 1.1], [1907.04, 1.5, 1.14], [1907.2, 1.08, 1.06], [1907.5, 0.9, 1], [1907.95, 0.78, 0.94], [1908.5, 0.8, 0.94],
   [1909.5, 0.92, 0.97], [1910.3, 1.08, 1.01], [1912, 1.04, 1.03], [1913.6, 0.95, 1], [1914.5, 0.9, 0.97], [1914.75, 0.76, 0.91], [1915.5, 0.86, 0.95], [1915.95, 1.1, 1.03], [1916.92, 1.42, 1.13], [1917.1, 1.15, 1.12],
-  [1917.8, 1.24, 1.16], [1918.6, 1.26, 1.17], [1918.92, 0.98, 1.08], [1919.5, 1.22, 1.12], [1920.1, 1.55, 1.18], [1920.3, 0.95, 1], [1920.6, 0.74, 0.88], [1921.6, 0.88, 0.94], [1922.2, 0.86, 0.94], [1923.2, 0.84, 0.95], [1923.7, 0.86, 0.95],
+  [1917.8, 1.24, 1.16], [1918.6, 1.26, 1.17], [1918.92, 0.98, 1.08], [1919.5, 1.22, 1.12], [1920.1, 1.55, 1.18], [1920.3, 0.95, 1], [1920.6, 0.74, 0.88], [1921.6, 0.88, 0.94], [1922.2, 0.86, 0.94], [1923.2, 0.84, 0.95], [1923.65, 0.86, 0.95],
+  [1923.8, 0.74, 0.88], [1924.3, 0.88, 0.96], [1924.9, 0.8, 0.94], [1926.1, 0.94, 0.97], [1927.15, 0.92, 0.95], [1927.35, 0.68, 0.86], [1928.4, 0.92, 0.95], [1929.2, 0.9, 0.96], [1929.8, 0.76, 0.92],
+  [1930.1, 0.72, 0.89], [1930.45, 0.58, 0.82], [1930.85, 0.44, 0.77], [1931.4, 0.58, 0.8], [1931.75, 0.52, 0.79],
 ];
 /** The years of easy money in the war, and the most that good times strain it. */
 const WAR_GOLD = [1915.6, 1920.1] as const;
@@ -297,5 +315,10 @@ export function japanMonth(state: RailGameState, news: RailNews[]): void {
     laterMonth(state, news);
     gaugeMonth(state, news);
     riceMonth(state, news);
+    quakeMonth(state, news);
+    busMonth(state, news);
+    bankMonth(state, news);
+    goldMonth(state, news);
   }
+  houseMonth(state, news);
 }

@@ -1,6 +1,6 @@
 import type { RoadHistory } from './history';
 
-// The Japanese companies of 1881 to 1923, for the Company History at the head
+// The Japanese companies of 1881 to 1931, for the Company History at the head
 // of a road's log.
 
 export const JAPANESE_HISTORIES: Record<string, RoadHistory> = {
@@ -442,6 +442,122 @@ export const JAPANESE_HISTORIES: Record<string, RoadHistory> = {
       [1923, 'Opens from Meguro to Maruko in March.'],
       [1923, 'Is opened to Kamata on the first of November. By then half of Tokyo is looking for a house outside it.'],
       [1939, 'Becomes the Tokyo Yokohama Electric, and is the Tokyu now.'],
+    ],
+  },
+  'jp-shin-keihan': {
+    founders: 'Ota Mitsuhiro of the Keihan, which owned it.',
+    milestones: [
+      [1928, 'Runs through to a station at the west side of Kyoto in November, in time for the enthronement.'],
+      [1930, 'Taken into the Keihan in September, with its debts.'],
+      [1931, 'Goes under the streets of Kyoto to Omiya in March, by the first tunnel for passengers in western Japan.'],
+      [1943, 'The Keihan is made to join the Hankyu. When they part in 1949 the Hankyu keeps this line, and has it now.'],
+    ],
+  },
+  'jp-miyagi': {
+    founders: 'Yamamoto Toyoji, with the current left over from a zinc works.',
+    milestones: [
+      [1925, 'Opens from Sendai to Shiogama in June. The station at Sendai is under the ground, two years before the subway in Tokyo.'],
+      [1927, 'Reaches the pine islands of Matsushima.'],
+      [1928, 'Reaches Ishinomaki in November.'],
+      [1944, 'Bought by the state for the war. It is the Senseki line now.'],
+    ],
+  },
+  'jp-kyushu-electric': {
+    founders: 'Men of the electric light company at Fukuoka.',
+    milestones: [
+      [1924, 'Opens from Fukuoka to Kurume in April.'],
+      [1939, 'Reaches Omuta.'],
+      [1942, 'Joined with four others in one company, the Nishi-Nippon Railroad, which also runs more buses than anybody.'],
+    ],
+  },
+  'jp-keio': {
+    founders: 'The Keio Electric Tramway and the gentlemen of Hachioji.',
+    milestones: [
+      [1925, 'The Gyokunan opens from Fuchu to Hachioji in March, on a different gauge from the Keio at the other end of the platform.'],
+      [1926, 'Taken into the Keio in December.'],
+      [1928, 'The gauge is changed, and the cars run through from Shinjuku.'],
+      [1944, 'Joined to the Tokyu, and set free in 1948.'],
+    ],
+  },
+  'jp-odakyu': {
+    founders: 'Toshimitsu Tsurumatsu, a lawyer who had gone into water power.',
+    milestones: [
+      [1927, 'Opens from Shinjuku to Odawara on the first of April, all fifty-one miles on one day. The gravel has not settled and there are not enough cars.'],
+      [1929, 'Opens a branch to the beach at Enoshima, with double track the whole way and very few people on it.'],
+      [1941, 'Toshimitsu, whose mines in China have ruined him, gives it up to Goto Keita.'],
+      [1948, 'Set free again.'],
+    ],
+  },
+  'jp-toyoko': {
+    founders: 'Goto Keita, out of the Musashi Electric, which had a license and no railroad.',
+    milestones: [
+      [1926, 'Opens from Maruko to Kanagawa in February.'],
+      [1927, 'Reaches Shibuya in August.'],
+      [1932, 'Runs into the middle of Yokohama.'],
+      [1934, 'Opens a store over the station at Shibuya.'],
+      [1939, 'Joined to the Meguro Kamata, and in 1942 to most of its neighbors, as the Tokyu.'],
+    ],
+  },
+  'jp-nara-electric': {
+    founders: 'Merchants of Fushimi, with help from the Keihan and the Osaka Electric.',
+    milestones: [
+      [1928, 'Opens all the way from Kyoto to Nara in November, in time for the enthronement. Its bridge over the Uji has one span of five hundred and forty feet, because the army practiced in the river.'],
+      [1963, 'Joined to the Kinki Nippon.'],
+    ],
+  },
+  'jp-shonan': {
+    founders: 'Nomura Ryutaro, with the Keihin among the holders.',
+    milestones: [
+      [1930, 'Opens from Yokohama to Uraga in April, with a branch to Zushi.'],
+      [1931, 'Meets the Keihin at Hinodecho in December.'],
+      [1933, 'The cars run through from Tokyo in April, when the Keihin has changed its gauge to suit.'],
+      [1941, 'Taken into the Keihin.'],
+    ],
+  },
+  'jp-hanwa': {
+    founders: 'Cotton spinners of Senshu, with a power company.',
+    milestones: [
+      [1929, 'Opens the first part in July.'],
+      [1930, 'Reaches Wakayama in June.'],
+      [1933, 'Its best train takes forty-five minutes, and is the fastest in Japan until the end of the 1950s.'],
+      [1940, 'Joined to the Nankai, which it was built to beat.'],
+      [1944, 'Bought by the state, which has it still.'],
+    ],
+  },
+  'jp-jomo': {
+    founders: 'The villages below Mount Akagi.',
+    milestones: [
+      [1928, 'Opens from Maebashi to Kiryu in November.'],
+      [1932, 'The Tobu comes in to one of its stations. The rest of what was planned is never built.'],
+      [2005, 'Still running, and carries bicycles for nothing.'],
+    ],
+  },
+  'jp-ise-electric': {
+    founders: 'As the Ise Railway, landowners round Tsu. As the Ise Electric, the banker Kumazawa Kazue.',
+    milestones: [
+      [1911, 'Founded in November.'],
+      [1922, 'Reaches Tsu from Yokkaichi, by steam.'],
+      [1926, 'Changes its name in September, and puts up wires.'],
+      [1930, 'Reaches the Grand Shrines on Christmas Day, eight days after the Sangu Express.'],
+      [1936, 'Taken into the Sangu Express in September, and most of the line to the Shrines is torn up in the war.'],
+    ],
+  },
+  'jp-daitetsu': {
+    founders: 'Landowners of Kawachi, who called it the Kayo.',
+    milestones: [
+      [1898, 'Opens up the valley of the Ishikawa, with steam.'],
+      [1923, 'Comes up to Abeno at the south side of Osaka in April. It is the first in the country to run on fifteen hundred volts.'],
+      [1929, 'Is through to Yoshino by way of Takada, for the cherry blossom.'],
+      [1943, 'Joined to the Kansai Express, which is the Kinki Nippon from the next year.'],
+    ],
+  },
+  'jp-sangu-express': {
+    founders: 'Kanamori Mataichiro and the Osaka Electric.',
+    milestones: [
+      [1927, 'Founded in September.'],
+      [1930, 'Opens over the Aoyama Pass to the Grand Shrines in December, with a tunnel of two miles.'],
+      [1932, 'Its express gets there from Osaka in two hours.'],
+      [1941, 'Joined to its parent as the Kansai Express.'],
     ],
   },
 };

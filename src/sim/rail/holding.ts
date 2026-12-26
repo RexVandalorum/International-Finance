@@ -11,7 +11,9 @@ import { putInReceiver, recordDeal, trailing, worldOf, type CompanyState, type R
 // raises money in New York, buys the control of weak roads at a premium over
 // the market, and holds them. The Pennsylvania's friends had one for the
 // South, the Southern Railway Security Company, in 1871, and the Richmond
-// Terminal followed it in the 1880s on borrowed money.
+// Terminal followed it in the 1880s on borrowed money. In Japan the great
+// families hold their banks and mines the same way, and after the panic of 1927
+// the Yasuda and the power companies gather electric roads.
 //
 // On the map a holding company is a rival like any baron: it sits in the
 // chair of its roads, votes its stock and defends it. It has no aims of its
@@ -120,6 +122,7 @@ export function holdingFirms(state: RailGameState): (Baron & { firm: HoldingRule
 }
 
 export const firmOf = (state: RailGameState, id: string) => holdingFirms(state).find((b) => b.id === id);
+const leastOf = (state: RailGameState, id: string) => firmOf(state, id)?.firm.least ?? LEAST_MILES;
 export const holdingOf = (state: Pick<RailGameState, 'holdingCos'>, id: string): HoldingCo | undefined => state.holdingCos?.[id];
 
 /** The companies in business now. */
@@ -186,7 +189,7 @@ export function bidBar(state: RailGameState, id: string, railroad: string): stri
   if (c.controller === id) return 'It has this road.';
   if (c.controller !== BOARD) return 'A baron holds this road.';
   if (c.receivership > 0 || c.sale || c.lease) return 'The courts or a lessee have this road.';
-  if (milesOf(worldOf(state).network, railroad) < LEAST_MILES) return 'The road is too short to trouble with.';
+  if (milesOf(worldOf(state).network, railroad) < leastOf(state, id)) return 'The road is too short to trouble with.';
   if (boardBlock(c) > c.shares * CLOSED_BLOCK) return 'Its insiders hold more than half, and will not sell.';
   if ((state.holdings[railroad] ?? 0) > c.shares * 0.3) return 'You hold too much of it.';
   if ((co.rested[railroad] ?? 0) > nowOf(state)) return 'It has just let this road go.';
@@ -334,7 +337,7 @@ function openBid(state: RailGameState, f: Baron & { firm: HoldingRules }, news: 
   const yours = Object.keys(state.companies).filter((id) => {
     const c = state.companies[id]!;
     return c.controller === PLAYER && c.receivership === 0 && !c.lease && (co.rested[id] ?? 0) <= now && (state.holdings[id] ?? 0) < c.shares * 0.4
-      && milesOf(worldOf(state).network, id) >= LEAST_MILES && (f.firm.targets.includes(id) || touchesSystem(state, f.id, id))
+      && milesOf(worldOf(state).network, id) >= leastOf(state, f.id) && (f.firm.targets.includes(id) || touchesSystem(state, f.id, id))
       && wants(state, f.id, id) * bidPrice(c, TENDER_PREMIUM) <= holdingPurse(state, f.id);
   }).sort((a, b) => (state.holdings[a] ?? 0) / state.companies[a]!.shares - (state.holdings[b] ?? 0) / state.companies[b]!.shares)[0];
   if (!yours) return;

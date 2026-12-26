@@ -10,15 +10,18 @@ import { edgeLinesOf, edgeTownsOf } from './edgeTowns';
 // It has spent its money putting down a rebellion, and the lords who were
 // paid off for their provinces have theirs in bonds that lose a little more
 // every month. Prince Iwakura has put the two together. This is the story up
-// to August 1923: Matsukata's deflation, the boom that followed it, the
+// to September 1931: Matsukata's deflation, the boom that followed it, the
 // crash of 1890, the first Diet, and the companies that built two thirds of
 // the country's railroads while the government built the rest. Then the law of
 // 1892, two wars fought by timetable, and the act of 1906 that took seventeen
 // companies for the state, the last of them on the first of October 1907. The
 // men who were paid out put the money into wires, and the years after it are
 // those of the electric roads, the light railways, Manchuria, a war fought by
-// other people, and what the war did to the price of rice. It stops at the end
-// of August 1923, one day before noon on the first of September.
+// other people, and what the war did to the price of rice. At noon on the first
+// of September 1923 the ground moves. After it come the suburbs, the buses, the
+// bank panic of 1927, and gold, which the country went back to in the month
+// that everybody else was finding out what it cost. It stops in the last days
+// of September 1931, with a small bang on a railroad outside Mukden.
 //
 // Money is in yen, a silver dollar more or less. Mileages are close to the
 // lines as they ran. Capital is approximate, chosen to show each company's
@@ -219,6 +222,42 @@ const barons: Baron[] = [
       summary: 'Wants every line that leaves Tokyo to the southwest, including the ones that belong to other people.',
     },
   },
+  // The companies that hold other companies, which sit in a road's chair as a baron does (holding.ts).
+  {
+    id: 'toho', name: 'Toho Electric Power', born: 1922, color: '#2f6f73', cash: 0, arrives: 1924, arrivesMonth: 11,
+    arrivesText: 'Matsunaga Yasuzaemon of Toho Electric Power has money that he borrowed in America and more current than he can sell. He says that the best customer for electricity is a railroad, and that the best sort of railroad to sell it to is one\'s own.',
+    blurb: 'One of the five great light companies, which between them have half the lamps in Japan. Matsunaga Yasuzaemon runs it. He is an old friend and partner of Fukuzawa Momosuke. He buys small electric roads for the sake of the wires.',
+    firm: {
+      short: 'Toho', sponsors: ['momosuke'],
+      calls: [
+        { at: [1924, 11], amount: 5 * M },
+        { at: [1928, 5], amount: 4 * M, text: 'Toho Electric Power sells another loan abroad. Mr. Matsunaga has been telling the bankers how many bicycles there are in Nagoya, and they are impressed.' },
+      ],
+      targets: ['jp-kyushu-electric', 'jp-ina-electric', 'jp-aichi', 'jp-nara-electric', 'jp-ise-electric'],
+      dated: [{ railroad: 'jp-kyushu-electric', at: [1925, 1] }],
+      borrows: 0.3, least: 15,
+      until: [1930, 6],
+      stopText: 'Toho Electric Power stops buying. The dollars it borrowed must be paid back in gold, and five companies are cutting each other\'s prices on every street in Nagoya.',
+      discount: 0.25,
+    },
+  },
+  {
+    id: 'hozensha', name: 'The Yasuda Hozensha', born: 1912, color: '#1f5f3a', cash: 0, arrives: 1927, arrivesMonth: 8,
+    arrivesText: 'The Yasuda had eleven banks and made them one in 1923. Since the panic everybody\'s money has gone to five banks, and theirs is the largest. The family\'s holding company has been left shares by a great many people who cannot pay. It has begun to take an interest in them.',
+    blurb: 'The house that old Zenjiro made to hold his banks, so that his sons could not lose them. It lends to railroads, and when they cannot pay it sits down in the president\'s chair, turns off the lamps in the corridor and asks to see the receipts.',
+    firm: {
+      short: 'Yasuda', sponsors: ['yasuda'],
+      calls: [
+        { at: [1927, 8], amount: 9 * M },
+        { at: [1930, 10], amount: 6 * M, text: 'The Yasuda house has six million yen for shares, at the prices of October 1930. It is the only buyer in Kabutocho. The brokers stand up when its man comes in.' },
+      ],
+      targets: ['jp-shonan', 'jp-keihin', 'jp-ise-electric', 'jp-keisei', 'jp-odakyu', 'jp-musashino', 'jp-hanwa', 'jp-nankai'],
+      borrows: 0.4, least: 15,
+      until: [1945, 8],
+      stopText: 'The Yasuda house stops buying.',
+      discount: 0.25,
+    },
+  },
 ];
 
 const map = worldScenario(japan, japanWaters);
@@ -230,8 +269,8 @@ export const japan1881: RailScenario = {
   region: 'Japan',
   startYear: 1881,
   startMonth: 11,
-  endYear: 1923,
-  endMonth: 8,
+  endYear: 1931,
+  endMonth: 9,
   startingCash: 250_000,
   // Mitsubishi's steamers and ten thousand junks have always carried the country's rice, and go on carrying it.
   coasters: { over: 60, share: { grain: 0.8, livestock: 0.6, coal: 0.85, iron: 0.85, merchandise: 0.65, passengers: 0.45 } },
