@@ -5,7 +5,11 @@ import { Help } from './Icons';
 import { Tile } from './FinanceTab';
 import { BillCard } from './LegislaturesPanel';
 import type { Selection } from './selection';
+import { branchesNear, branchKey, branchOdds, branchPresent, branchProblem, sooner, SOONER } from '../../sim/rail/branchLines';
 import { PLAYER } from '../../sim/rail/control';
+import { calendarNow, monthAt } from '../../sim/rail/datedHistory';
+import { THROUGH_CARS } from '../../sim/rail/electricRoads';
+import { heldForGauge, GAUGE_LOBBY, gaugeMoveProblem, gaugePlan, GAUGE_TITLE, ROUNDS, ALL_WIDE, THREE_RAILS, LOCALS_WAIT } from '../../sim/rail/gaugeBill';
 import {
   bondQuote, pleaProblem, PRICE_LESS, PRICE_MORE, PURCHASE_BLURB, PURCHASE_LOBBY, PURCHASE_TITLE, purchaseEach, purchaseMoveProblem, purchaseOdds, purchaseOf, YEARS_PAID, type Fate, type PurchasePlea,
 } from '../../sim/rail/japanPurchase';
@@ -79,7 +83,8 @@ export function PurchaseSection({ game, act, railroad }: Props & { railroad: str
 /** The bill and the list, over the prefectures. */
 export function JapanPurchasePanel({ game, act, onSelect }: Props & { onSelect: (s: Selection) => void }) {
   const p = purchaseOf(game);
-  if (!p) return null;
+  // The last of them changes hands in October 1907.
+  if (!p || calendarNow(game) > monthAt(1907, 12)) return null;
   const { network } = worldOf(game);
   const rows = Object.entries(p.roads).filter(([id]) => game.companies[id] && !game.companies[id]!.crown)
     .sort((a, b) => Number(game.companies[b[0]]!.controller === PLAYER) - Number(game.companies[a[0]]!.controller === PLAYER) || (a[1].due ?? 0) - (b[1].due ?? 0) || purchaseEach(game, b[0]) / parOf(game.companies[b[0]]!) - purchaseEach(game, a[0]) / parOf(game.companies[a[0]]!));
@@ -114,6 +119,53 @@ export function JapanPurchasePanel({ game, act, onSelect }: Props & { onSelect: 
         </table>
       )}
     </div>
+  );
+}
+
+/** The wide gauge before the Diet, and how far the gangs are when it has been carried. */
+export function WideGaugePanel({ game, act }: Props) {
+  const p = gaugePlan(game);
+  if (!p?.bill && p?.won === undefined) return null;
+  if (!p.bill || !p.round) {
+    const next = p.stage === 'wide' ? null : p.won! + (p.stage ? ALL_WIDE : THREE_RAILS);
+    return <p className="small" data-tip={bullets(`Wide electric roads run through to the state's stations, for ${Math.round(THROUGH_CARS * 100)}% more local business`, 'What a narrow road brings is moved over by hand', `The state's new local lines wait ${LOCALS_WAIT / 12} years`)}>{next === null ? 'The state\'s trunk lines are on the wide gauge.' : `The wide gauge is carried. ${p.stage ? 'The old rail is up' : 'Three rails are down'} in ${month(game, next)}.`}</p>;
+  }
+  return (
+    <ul className="plain bills">
+      <BillCard game={game} body={CONGRESS} title={GAUGE_TITLE} blurb={ROUNDS[p.round].blurb} ifPassed="The state's trunk lines go to four feet eight and a half in five years, wide electric roads run their cars through to its stations, its new local lines wait, and narrow roads must shovel their freight over" lobby={GAUGE_LOBBY} track={p.bill} want={-1} staked={{ tag: 'The Seiyukai\'s fight', tip: 'The Seiyukai has staked itself on its branch lines' }}
+        problem={(m) => gaugeMoveProblem(game, m)} onMove={(move, side) => act({ type: 'gaugeBill', move, side })} />
+    </ul>
+  );
+}
+
+/** The state's lines to come that would meet a road of yours, and a word with the party about them. */
+export function BranchLines({ game, act }: Props) {
+  const lines = branchesNear(game);
+  if (!lines.length) return null;
+  const { network } = worldOf(game);
+  const name = (id: string) => network.cities.get(id)?.name ?? id;
+  return (
+    <details className="nation-lines">
+      <summary data-tip="Lines the state means to build to a town on a road of yours. The Seiyukai decides whose comes first">The State's Lines to Your Door <Help topic="branchLines" /></summary>
+      <table className="sale-letters">
+        <thead><tr><th scope="col">Line</th><th scope="col" className="num">Miles</th><th scope="col">Opens</th><th scope="col"><span className="sr-only">Ask</span></th></tr></thead>
+        <tbody>
+          {lines.map((o) => {
+            const key = branchKey(o);
+            const why = branchProblem(game, key);
+            const early = sooner(game, o);
+            return (
+              <tr key={key} className={early ? 'you' : ''}>
+                <td>{name(o[1])} to {name(o[2])}</td>
+                <td className="num">{o[3]}</td>
+                <td>{heldForGauge(game, { ...o }) ? 'Waits' : month(game, o[4] * 12 + o[5] - 1 - early)}</td>
+                <td>{!early && <button className="secondary" disabled={!!why} data-tip={why ?? bullets(`${formatDollars(branchPresent(game, o))} for the party's chest, whatever comes of it`, `${Math.round(branchOdds(game) * 100)}% it opens up to ${SOONER / 12} years sooner`, 'Once a year')} onClick={() => act({ type: 'askBranch', line: key })}>Have a word</button>}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </details>
   );
 }
 

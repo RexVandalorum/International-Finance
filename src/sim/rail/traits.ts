@@ -113,6 +113,11 @@ export const BARON_TRAITS: Record<string, TraitId[]> = {
   amamiya: ['speculator', 'showman'],
   imamura: ['speculator', 'banker'],
   nakamigawa: ['railroader', 'builder'],
+  koyata: ['banker', 'builder'],
+  kobayashi: ['showman', 'builder'],
+  momosuke: ['speculator', 'showman'],
+  tsutsumi: ['ruthless', 'pennyPincher'],
+  goto: ['ruthless', 'railroader'],
   nezu: ['pennyPincher', 'speculator'],
   sengoku: ['railroader', 'litigious'],
 };

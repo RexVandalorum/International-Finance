@@ -1,6 +1,6 @@
 import { bankHelps } from './greatBanks';
-import { isGermany } from './era';
-import { germanNow, germanyOf } from './germany';
+import { calendarNow, monthAt } from './datedHistory';
+import { isGermany, isJapan } from './era';
 import { coin } from './money';
 import { railroadsAt, type Network } from './network';
 import { effectiveMood, stateOf } from './politics';
@@ -15,6 +15,12 @@ import { worldOf, type RailGameState, type RailNews } from './railGame';
 // another part. The public's shares wait for their dividend until yours have
 // had four percent. It brings the sugar beets, the milk and the passengers of
 // twenty villages to a station on the main line, which is where the money is.
+//
+// Japan's law of April 1910 has the same purpose and seven clauses. A company
+// needs one paper where it used to need three, and may lay any gauge it likes.
+// The landowners of the valley take a part of the shares, and from January
+// 1912 the state makes the profit up to five percent on the cost for five
+// years, or ten by the law of 1914.
 
 export type LightGauge = 'narrow' | 'standard';
 
@@ -34,6 +40,21 @@ export interface LightRailway {
   paid: number;
 }
 
+/** The books light railways are kept in, by country. */
+export interface LightBooks { light?: LightRailway[]; nextLight?: number }
+const booksOf = (state: Pick<RailGameState, 'germany' | 'japan'>): LightBooks | undefined => state.germany ?? state.japan;
+
+/** Japan's law came into force in August 1910, the state's five percent in January 1912, and the longer term for it in April 1914. */
+export const LIGHT_LAW_JP = monthAt(1910, 8);
+export const MADE_GOOD_FROM = monthAt(1912, 1);
+export const MADE_GOOD = 0.05;
+const TEN_YEARS_FROM = monthAt(1914, 4);
+/** What the landowners take of the shares, and what their mood does to it. */
+const LANDOWNERS = 0.32;
+const LANDOWNERS_MOOD = 0.12;
+/** Great cities have streetcars. */
+const CITY_JP = 150_000;
+
 /** The law came into force in October 1892, and the state's own fund in April 1895. */
 export const LIGHT_FROM = 1892 * 12 + 9;
 export const LIGHT_FUND = 1895 * 12 + 3;
@@ -41,6 +62,8 @@ export const LIGHT_FUND = 1895 * 12 + 3;
 export const LIGHT_MILES: readonly number[] = [8, 16, 28];
 /** What a mile costs in thalers at the prices of the map's opening year, about sixty thousand marks a kilometer for the one and thirty-five for the other in the nineties. */
 const MILE: Record<LightGauge, number> = { standard: 25_000, narrow: 14_500 };
+/** The same in yen, on the common gauge or on two foot six. */
+const MILE_JP: Record<LightGauge, number> = { standard: 19_000, narrow: 10_500 };
 /** What it brings the railroads it meets in a year, on what it cost. Goods off a narrow line are reloaded by hand, and some of them are not worth it. */
 export const FEEDS: Record<LightGauge, number> = { standard: 0.16, narrow: 0.1 };
 /** The most a road's trade is lifted by them. */
@@ -64,12 +87,23 @@ const BANK_AID = 0.08;
 export const LIGHT_AT_ONCE = 3;
 export const LIGHT_RESALE = 0.8;
 
-export const lightLines = (state: Pick<RailGameState, 'germany'>): LightRailway[] => state.germany?.light ?? [];
+export const lightLines = (state: Pick<RailGameState, 'germany' | 'japan'>): LightRailway[] => booksOf(state)?.light ?? [];
+/** The month the law of the country in hand came in. */
+export const lightFrom = (state: Pick<RailGameState, 'scenarioId'>): number => (isJapan(state.scenarioId) ? LIGHT_LAW_JP : LIGHT_FROM);
+/** The months the state makes a line's profit good for, from its first day. */
+export const madeGoodMonths = (state: RailGameState): number => (calendarNow(state) >= TEN_YEARS_FROM ? 120 : 60);
+const madeGood = (state: RailGameState, l: Pick<LightRailway, 'opened'>): boolean =>
+  isJapan(state.scenarioId) && l.opened !== undefined && calendarNow(state) >= MADE_GOOD_FROM && calendarNow(state) - l.opened < madeGoodMonths(state);
 
 /** The part of the cost the public pays, and who pays it. */
-export function lightAid(state: RailGameState): { part: number; district: number; province: number; fund: number; bank: number } {
+export function lightAid(state: RailGameState, city?: string): { part: number; district: number; province: number; fund: number; bank: number } {
+  if (isJapan(state.scenarioId)) {
+    const at = city ? stateOf(state, city) : undefined;
+    const district = Math.max(AID_LEAST, Math.min(AID_MOST, LANDOWNERS + (at ? effectiveMood(state, at) * LANDOWNERS_MOOD : 0)));
+    return { part: district, district, province: 0, fund: 0, bank: 0 };
+  }
   const mood = effectiveMood(state, 'Prussia') * 0.12;
-  const fund = germanNow(state) >= LIGHT_FUND ? FUND : 0;
+  const fund = calendarNow(state) >= LIGHT_FUND ? FUND : 0;
   const bank = bankHelps(state, 'light') ? BANK_AID : 0;
   const district = Math.max(0.05, DISTRICT + mood);
   return { part: Math.max(AID_LEAST, Math.min(AID_MOST, district + PROVINCE + fund + bank)), district, province: PROVINCE, fund, bank };
@@ -86,7 +120,9 @@ function country(state: RailGameState, network: Network, city: string): number {
 }
 
 /** What a line's profit comes to for you, after the public has had its part. */
-const share = (l: Pick<LightRailway, 'cost' | 'yours'>, net: number) => {
+const share = (state: RailGameState, l: Pick<LightRailway, 'cost' | 'yours'>, net: number) => {
+  // In Japan every share is as good as another.
+  if (isJapan(state.scenarioId)) return net * (l.yours / l.cost);
   const first = Math.min(net, l.yours * FIRST_CLAIM);
   return first + (net - first) * (l.yours / l.cost);
 };
@@ -95,20 +131,23 @@ const profit = (state: RailGameState, l: Pick<LightRailway, 'city' | 'miles' | '
 
 export function lightQuote(state: RailGameState, city: string, miles: number, gauge: LightGauge): LightQuote {
   const { network } = worldOf(state);
-  const cost = priced(state, Math.round(MILE[gauge] * miles * (network.cities.get(city)?.hilly ? 1.2 : 1)));
-  const aid = Math.round(cost * lightAid(state).part);
+  const cost = priced(state, Math.round((isJapan(state.scenarioId) ? MILE_JP : MILE)[gauge] * miles * (network.cities.get(city)?.hilly ? 1.2 : 1)));
+  const aid = Math.round(cost * lightAid(state, city).part);
   const yours = cost - aid;
-  return { cost, aid, yours, months: 4 + Math.round(miles / 3), pays: share({ cost, yours }, profit(state, { city, miles, gauge, cost }, 1)) / yours, feeds: Math.round(cost * FEEDS[gauge]) };
+  return { cost, aid, yours, months: 4 + Math.round(miles / 3), pays: share(state, { cost, yours }, Math.max(isJapan(state.scenarioId) && calendarNow(state) >= MADE_GOOD_FROM ? cost * MADE_GOOD : 0, profit(state, { city, miles, gauge, cost }, 1))) / yours, feeds: Math.round(cost * FEEDS[gauge]) };
 }
 
 /** Why no light railway can be laid out of a town, or null. With no line named, whether the town will do at all. */
 export function lightProblem(state: RailGameState, city: string, miles?: number, gauge?: LightGauge): string | null {
   const { network } = worldOf(state);
   const c = network.cities.get(city);
-  if (!isGermany(state.scenarioId) || !c) return 'No such town.';
+  const jp = isJapan(state.scenarioId);
+  if ((!isGermany(state.scenarioId) && !jp) || !c) return 'No such town.';
   if (state.finished) return 'The game is over.';
-  if (germanNow(state) < LIGHT_FROM) return 'There is no law for it yet.';
-  if (c.edge || stateOf(state, city) !== 'Prussia') return 'The law is a Prussian one.';
+  if (calendarNow(state) < lightFrom(state)) return 'There is no law for it yet.';
+  if (c.edge) return 'The law does not reach so far.';
+  if (!jp && stateOf(state, city) !== 'Prussia') return 'The law is a Prussian one.';
+  if (jp && c.population * (state.cityGrowth?.index[city] ?? 1) > CITY_JP) return 'The city has streetcars.';
   if (!railroadsAt(network, city).length) return 'No railroad comes to the town.';
   if (lightLines(state).some((l) => l.city === city)) return 'You have one here.';
   if (lightLines(state).filter((l) => l.building > 0).length >= LIGHT_AT_ONCE) return `${LIGHT_AT_ONCE} are building already.`;
@@ -120,12 +159,12 @@ export function lightProblem(state: RailGameState, city: string, miles?: number,
 
 /** Lay one out. The caller checks lightProblem. Mutates the state. */
 export function buildLight(state: RailGameState, city: string, miles: number, gauge: LightGauge, news: RailNews[]): void {
-  const g = germanyOf(state);
+  const g = booksOf(state)!;
   const q = lightQuote(state, city, miles, gauge);
   const id = (g.nextLight = (g.nextLight ?? 0) + 1);
   state.cash -= q.yours;
   (g.light ??= []).push({ id, city, miles, gauge, cost: q.cost, yours: q.yours, building: q.months, paid: 0 });
-  news.push({ kind: 'building', tab: 'industry', text: `The district president gives leave for a light railway of ${miles} miles from ${worldOf(state).network.cities.get(city)!.name}. The public puts up ${coin(q.aid)} of it and you put up ${coin(q.yours)}.` });
+  news.push({ kind: 'building', tab: 'industry', text: isJapan(state.scenarioId) ? `The Railway Agency gives leave, on one sheet of paper, for a light railway of ${miles} miles from ${worldOf(state).network.cities.get(city)!.name}. The landowners of the valley put up ${coin(q.aid)} of it and you put up ${coin(q.yours)}.` : `The district president gives leave for a light railway of ${miles} miles from ${worldOf(state).network.cities.get(city)!.name}. The public puts up ${coin(q.aid)} of it and you put up ${coin(q.yours)}.` });
 }
 
 /** What a district pays for one. */
@@ -135,15 +174,16 @@ export function sellLight(state: RailGameState, id: number, news: RailNews[]): b
   if (!l || l.building > 0 || state.finished) return false;
   const got = lightSale(l);
   state.cash += got;
-  state.germany!.light = state.germany!.light!.filter((x) => x !== l);
-  news.push({ kind: 'personal', tab: 'industry', text: `The district buys the light railway at ${worldOf(state).network.cities.get(l.city)?.name ?? l.city} for ${coin(got)}, and keeps the stationmaster.` });
+  const g = booksOf(state)!;
+  g.light = g.light!.filter((x) => x !== l);
+  news.push({ kind: 'personal', tab: 'industry', text: isJapan(state.scenarioId) ? `The landowners buy your shares in the light railway at ${worldOf(state).network.cities.get(l.city)?.name ?? l.city} for ${coin(got)}. They would like it known that they had always meant to.` : `The district buys the light railway at ${worldOf(state).network.cities.get(l.city)?.name ?? l.city} for ${coin(got)}, and keeps the stationmaster.` });
   return true;
 }
 
 /** What they stand at in your books: half of the loss on a sale. */
-export const lightWorth = (state: Pick<RailGameState, 'germany'>): number => lightLines(state).reduce((s, l) => s + (l.building > 0 ? l.yours : lightSale(l)), 0);
+export const lightWorth = (state: Pick<RailGameState, 'germany' | 'japan'>): number => lightLines(state).reduce((s, l) => s + (l.building > 0 ? l.yours : lightSale(l)), 0);
 
-const ramp = (state: RailGameState, l: LightRailway) => (l.opened === undefined ? 0 : 0.4 + 0.6 * Math.min(1, (germanNow(state) - l.opened) / GROWS));
+const ramp = (state: RailGameState, l: LightRailway) => (l.opened === undefined ? 0 : 0.4 + 0.6 * Math.min(1, (calendarNow(state) - l.opened) / GROWS));
 
 /** What the light railways bring a road in a year. */
 export function lightBrings(state: RailGameState, network: Network, id: string): number {
@@ -174,11 +214,11 @@ export function lightMonth(state: RailGameState, news: RailNews[]): void {
     if (l.building > 0) {
       l.building -= 1;
       if (l.building > 0) continue;
-      l.opened = germanNow(state);
-      news.push({ kind: 'building', tab: 'industry', text: `The light railway at ${name(l.city)} opens with a band, a clergyman and a barrel of beer. It has ${l.miles} miles of ${l.gauge === 'narrow' ? 'narrow track' : 'track'}, ${Math.round(l.miles / 1.6)} stopping places and one policeman.` });
+      l.opened = calendarNow(state);
+      news.push({ kind: 'building', tab: 'industry', text: isJapan(state.scenarioId) ? `The light railway at ${name(l.city)} opens with lanterns, a priest and free sake. It has ${l.miles} miles of ${l.gauge === 'narrow' ? 'narrow track, and an engine that the children can keep up with' : 'track, and two engines that the state had finished with'}.` : `The light railway at ${name(l.city)} opens with a band, a clergyman and a barrel of beer. It has ${l.miles} miles of ${l.gauge === 'narrow' ? 'narrow track' : 'track'}, ${Math.round(l.miles / 1.6)} stopping places and one policeman.` });
       continue;
     }
-    l.last = Math.round((share(l, profit(state, l, state.economy) * ramp(state, l))) / 12);
+    l.last = Math.round(share(state, l, Math.max(madeGood(state, l) ? l.cost * MADE_GOOD : 0, profit(state, l, state.economy) * ramp(state, l))) / 12);
     l.paid += l.last;
     state.cash += l.last;
   }

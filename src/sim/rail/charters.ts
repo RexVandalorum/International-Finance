@@ -1,4 +1,5 @@
 import { JAPANESE_TITLES } from './japanesePolitics';
+import { isElectric } from './electricRoads';
 import { hasAct } from './idleActs';
 import { GERMAN_OFFICIALS, GERMAN_TITLES } from './germanPolitics';
 import { priced } from './prices';
@@ -184,8 +185,9 @@ const BESIDE_STATE = 1.2;
 const WITH_LEAVE = 0.8;
 
 /** Whether the Japanese government's own trains already run between the two ends of a line, and it would rather nobody else's did. */
-export function besideState(state: RailGameState, p: Pick<Project, 'from' | 'to'>): boolean {
-  if (!isJapan(state.scenarioId)) return false;
+export function besideState(state: RailGameState, p: Pick<Project, 'from' | 'to'> & { railroad?: string }): boolean {
+  // An electric road is a streetcar under another law, and may go where it likes.
+  if (!isJapan(state.scenarioId) || (p.railroad && isElectric(state, p.railroad))) return false;
   const { network } = worldOf(state);
   return Object.entries(state.companies).some(([id, c]) => {
     if (!c.crown) return false;

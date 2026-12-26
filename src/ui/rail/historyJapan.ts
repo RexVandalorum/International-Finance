@@ -127,6 +127,66 @@ export const JAPANESE_BIOGRAPHIES: Biography[] = [
     scandals: ['Called the scrap merchant of the business world', 'Tried in the railroad bribery cases of 1929 and in the Teijin affair of 1934, and not convicted'],
   },
   {
+    id: 'kobayashi', scenario: S,
+    born: '3 January 1873, Nirasaki, in Kai', died: '25 January 1957, Ikeda',
+    roads: ['Minoo Arima, later Hankyu'],
+    paragraphs: [
+      'Kobayashi was born to a rich merchant house in Kai on the third day of the first month, and was named for it. His mother died that summer. He wanted to be a novelist, had a serial in a newspaper at seventeen, and went into the Mitsui Bank because his friends had found him a place there. He was fourteen years in it and was not thought much of.',
+      'In 1907 he came to Osaka for a job that the crash took away before he had begun it. What was left was an electric road with no subscribers. He took it on his own guarantee, sold houses along it on installments, and gave it a hot spring, an opera of young girls and at last a department store. People said that no one could do that with a railroad, and then every railroad in Japan did it.',
+      'He founded the Toho film and theater company in 1932, was minister of commerce in 1940 and quarreled with his own deputy, and wrote plays for Takarazuka most of his life.',
+    ],
+    accomplishments: ['Built the Hankyu, and the towns along it', 'Founded the Takarazuka opera in 1914', 'Opened the first department store in a railroad terminus in 1929'],
+    scandals: ['The prosecutors held him in the Teijin affair of 1934, and the court found that there had been no affair'],
+  },
+  {
+    id: 'momosuke', scenario: S,
+    born: '13 August 1868, Yoshimi, in Saitama', died: '15 February 1938, Tokyo',
+    roads: ['Aichi Electric'],
+    paragraphs: [
+      'The clever son of a poor family, Momosuke was seen running at a school sports day by the wife of Fukuzawa Yukichi, who liked the lion painted on his shirt. He was adopted, sent to work on the Pennsylvania Railroad, and married to the daughter. He worked for the Hokkaido Colliery until his lungs gave out, and learned to speculate in the hospital.',
+      'He made a great fortune in the boom after the war with Russia and sold out before the crash. Then he turned to water power. He was president of the Nagoya power company, built seven stations on the Kiso River, and put up the dam at Oi in 1924 with bonds sold in New York when the earthquake had shut every bank in Tokyo.',
+      'He lived openly with the actress Sadayakko, and she crossed the gorge at Oi in a bucket on a wire to encourage the workmen.',
+    ],
+    accomplishments: ['Built the first high dam in Japan, at Oi', 'First president of the Aichi Electric Railway'],
+    scandals: ['The great Fukuzawa thought speculation shameful, and his son-in-law did it under his name'],
+  },
+  {
+    id: 'koyata', scenario: S,
+    born: '3 August 1879, Tokyo', died: '2 December 1945, Tokyo',
+    roads: ['Shares in many'],
+    paragraphs: [
+      'The eldest son of Yanosuke read history at Pembroke College, Cambridge, and came back in 1906 with some socialist opinions. His cousin Hisaya handed Mitsubishi over to him in 1916. He was a man of enormous size.',
+      'He cut the house up into companies, shipbuilding, mining, trading, banking and aircraft, sold some of their shares to the public, and ran them all from Marunouchi. He paid for Japan\'s first orchestra and finished his father\'s library.',
+      'When the war came he told his managers that they were not to forget their English and American friends. Mitsubishi built the navy\'s fighter all the same. In 1945 the occupation ordered the great houses to dissolve themselves of their own free will. He said that he had done nothing to be ashamed of and would not say otherwise, and died in the hospital while they waited.',
+    ],
+    accomplishments: ['Made Mitsubishi a group of companies', 'Built the Seikado library, now a museum'],
+    scandals: ['Prisoners of war and conscripted Koreans and Chinese were worked in Mitsubishi\'s mines and yards while he was president'],
+  },
+  {
+    id: 'tsutsumi', scenario: S,
+    born: '7 March 1889, Yagiso, in Omi', died: '26 April 1964, Tokyo',
+    roads: ['Musashino, later Seibu'],
+    paragraphs: [
+      'Tsutsumi was brought up by his grandparents on a farm by Lake Biwa. He sold the land to go to Waseda, where he edited a magazine for Count Okuma and lost money on a post office, an iron works and a pearl farm.',
+      'He began to buy mountain at Karuizawa in 1917 and at Hakone in 1920. He built hotels, roads and a college town, and bought the houses of ruined peers for less than the trees were worth. In the slump he gathered up the Musashino railroad, and joined it to its rival in 1945.',
+      'He was in the lower house for most of forty years and its speaker in 1953. For thirty years his buses fought those of Goto Keita over the road to Lake Ashi, with ticket clerks, barriers and lawyers, and novels were written about it.',
+    ],
+    accomplishments: ['Made Karuizawa and Hakone what they are', 'Founded the Seibu'],
+    scandals: ['He carried the night soil of Tokyo out along his line in the war, in tank wagons, and boasted of it', 'He had many children by several women, and brought the lady he lived with to the palace in place of his wife'],
+  },
+  {
+    id: 'goto', scenario: S,
+    born: '18 April 1882, Aoki, in Shinano', died: '14 August 1959, Tokyo',
+    roads: ['Meguro Kamata, later Tokyu'],
+    paragraphs: [
+      'The second son of a farmer who prayed a great deal, Goto taught in a village school, came late to the Imperial University, and went into the Railway Agency at twenty-nine. He was acting head of a section for so long that he wrote the word acting on every paper he stamped, until his chief gave in.',
+      'He left in 1920 for a private railroad that existed only on paper. Kobayashi recommended him to the garden city of the Shibusawas. The earthquake of 1923 emptied half of Tokyo out along his line, and he used the money to buy his neighbors one after another. The newspapers made a pun on his name, and called him Robber Keita.',
+      'By 1944 he had every private line in the southwest of the city in one company. He was minister of transport that year. The occupation barred him from public life until 1951, and he came back and went on.',
+    ],
+    accomplishments: ['Built the Tokyu and the suburbs along it', 'Gave land to universities so that the students would take the train'],
+    scandals: ['Jailed for six months in 1933 and 1934 over a gift to a candidate for mayor, and cleared', 'Tried to buy the Mitsukoshi store and the subway, and got the subway'],
+  },
+  {
     id: 'sengoku', scenario: S,
     born: '22 July 1857, in Tosa', died: '30 October 1931',
     roads: ['Chikuho', 'Kyushu'],
@@ -245,5 +305,50 @@ export const JAPANESE_EPISODES: Episode[] = [
       'The price was twenty times the profit of three fair years. The Nippon had a hundred and forty-two million yen and the Kyushu a hundred and nineteen. It was paid in five percent bonds, which fell when they were all issued at once, and many of the owners sold them and put the money into electricity, city railroads and mills. The state owned nine miles in ten from then until 1987.',
     ],
     milestones: [['December 1891', 'The first purchase bill fails'], ['February 1899', 'The Lower House asks for another'], ['March 27, 1906', 'The act passes'], ['October 1, 1906', 'The first two roads change hands'], ['October 1, 1907', 'The last two']],
+  },
+  {
+    id: 'jp-electric-roads', scenario: S, title: 'The electric roads', years: '1905 to 1929',
+    paragraphs: [
+      'Nobody could get leave to build a railroad beside the state\'s own. In 1899 the brewers of Nada asked instead for a streetcar line from Osaka to Kobe. The Home Ministry looked after streets and the Ministry of Communications looked after railroads, and they agreed that it was a streetcar if a part of it was in a street. It opened in April 1905 with three miles of nineteen in the road.',
+      'Within ten years there were electric roads out of Osaka, Kyoto, Tokyo, Kobe and Nagoya. Most took the wide gauge, since the law for streetcars let them. The owners of the steam railroads had just been paid off in bonds and were looking for something to buy.',
+      'Kobayashi Ichizo had the poorest of them, from Osaka to a village with a hot spring. He made it pay by building what people would ride to. The first houses went on sale at Ikeda in June 1910, the bath at Takarazuka opened in 1911, and the girls\' opera in 1914.',
+    ],
+    milestones: [['April 12, 1905', 'The Hanshin opens'], ['April 15, 1910', 'The Keihan opens from Osaka to Kyoto'], ['June 1910', 'Houses for sale at Ikeda'], ['April 1, 1914', 'The first night at Takarazuka'], ['July 16, 1920', 'The Hankyu runs to Kobe']],
+  },
+  {
+    id: 'jp-wide-gauge', scenario: S, title: 'The wide gauge', years: '1887 to 1919',
+    paragraphs: [
+      'The army asked for the wide gauge in 1887, and thought better of it when it heard the price. After the purchase of 1906 it was the engineers who wanted it. In 1910 Goto Shinpei had a plan to relay the line from Tokyo to Shimonoseki in thirteen years for two hundred and thirty million yen. The Seiyukai had promised its voters new lines, and early in 1911 the cabinet dropped it to have the party\'s votes for the budget.',
+      'In 1917 Goto was back. The engineer Shima Yasujiro laid extra rails on the Yokohama line at Haramachi and showed that the change could be made without stopping the trains. The new plan was to start with the Bantan line in April 1918. The cabinet fell over the price of rice that September, and in February 1919 the railroad minister told the Diet that the matter was closed.',
+      'Shima resigned the same year. His son designed the train that opened the first of the state\'s lines on the wide gauge in October 1964.',
+    ],
+    milestones: [['March 1911', 'The first bill is dropped'], ['May to August 1917', 'The trial at Haramachi'], ['September 29, 1918', 'Hara Takashi comes in'], ['February 1919', 'The plan is given up'], ['October 1, 1964', 'Tokyo to Osaka in four hours']],
+  },
+  {
+    id: 'jp-rice-riots', scenario: S, title: 'The rice riots', years: 'July to September 1918',
+    paragraphs: [
+      'Prices had doubled in three years of war, and wages had not. In July 1918 dealers bought up rice in the belief that the army would want it for Siberia. On the coast of Toyama the wives of fishermen, who lived by the day, went down to the beach and stopped it from being shipped.',
+      'The newspapers carried it to every town. There were riots in Kyoto and Nagoya on August 10, and at Kobe two days later a crowd burned the head office of Suzuki, a trading house that was thought to have cornered the market. Soldiers were sent to more than a hundred places. The coal miners of Kyushu came out as well, and troops shot some of them.',
+      'Between one and two million people took part. More than eight thousand were charged. The Emperor gave three million yen, the Mitsui and the Iwasaki a million each, and General Terauchi\'s cabinet resigned in September. Hara Takashi, who followed him, was the first prime minister with a seat in the lower house.',
+    ],
+    milestones: [['July 23, 1918', 'The women of Uozu'], ['August 12', 'Suzuki burns at Kobe'], ['August 14', 'The papers are told to print nothing'], ['September 29', 'Hara forms a cabinet']],
+  },
+  {
+    id: 'jp-empire-railroads', scenario: S, title: 'Railroads of the empire', years: '1899 to 1945',
+    paragraphs: [
+      'Japan\'s first railroads abroad were in Korea. The line from Seoul to the port of Inchon was bought from an American in 1899, and the line from Busan to Seoul was hurried through for the war of 1904. The army took the land for the line north to the Yalu as it went. Villagers were made to work on it for little or nothing, and men who tore up the rails were put against a wall. Korea was annexed in August 1910. When a great part of its people marched for independence in the spring of 1919, troops went out to them by train, and thousands were killed.',
+      'The South Manchuria Railway was founded in 1906 with two hundred million yen, half of it the state\'s. Goto Shinpei was its first president. It had the railroad from Dalian to Changchun and the coal at Fushun, and it governed the towns along the line. Most of the hard labor was Chinese, and in January 1917 more than nine hundred of the miners at Fushun died in one explosion.',
+      'In Taiwan the sugar companies laid more than a thousand miles of narrow track through the cane. All of these railroads paid their shareholders in Tokyo well. In 1945 they passed to the countries they stood in.',
+    ],
+    milestones: [['September 18, 1899', 'The first trains near Seoul'], ['January 1, 1905', 'Seoul to Busan'], ['November 26, 1906', 'The South Manchuria Railway is founded'], ['August 29, 1910', 'Korea is annexed'], ['March 1, 1919', 'The marches begin']],
+  },
+  {
+    id: 'jp-boom-1920', scenario: S, title: 'The war boom and the crash', years: '1915 to 1920',
+    paragraphs: [
+      'When the war began in Europe the silk market stopped and Tokyo expected ruin. By the end of 1915 there were orders from Russia for boots and rifles, and from everyone for ships. Exports tripled in four years. The country had owed the world more than a billion yen, and was owed nearly three.',
+      'Men with one steamer became millionaires. They were called narikin, after the pawn in chess that turns to gold. Prices rose faster than wages, and most of the country was poorer at the end of the boom than at the start of it.',
+      'The boom outlived the war by a year and a half and was wildest at the end. On March 15, 1920 the Exchange broke. It shut for two days, and in April for a month. Silk fell from more than four thousand yen in January to eleven hundred in July. The Bank of Japan lent to everybody, and few of the bad debts were ever written off. They were still there in 1923, and in 1927.',
+    ],
+    milestones: [['December 1915', 'The boom begins'], ['September 12, 1917', 'Gold may not leave'], ['November 1918', 'The first fall'], ['March 15, 1920', 'The crash'], ['May 24, 1920', 'The Seventy-Fourth Bank at Yokohama shuts']],
   },
 ];

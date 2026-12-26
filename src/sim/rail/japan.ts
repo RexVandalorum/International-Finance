@@ -1,15 +1,22 @@
+import type { Abroad } from './abroad';
+import { sooner } from './branchLines';
 import { BOARD, PLAYER } from './control';
 import { crownMonth } from './crown';
 import { calendarNow, datedMergers, foundCompanies, historyOn, monthAt, onPaper, openLines, type DatedBooks } from './datedHistory';
+import { electricMonth, type ElectricRoad } from './electricRoads';
 import { isJapan } from './era';
+import { gaugeMonth, heldForGauge, type GaugePlan } from './gaugeBill';
 import { payCalls } from './germany';
 import { moveBooks } from './germanUnion';
 import { warsMonth, type GermanWar, type Service, type WarId } from './germanWars';
 import { DIET_OPENS } from './japanesePolitics';
 import './japaneseParties';
 import { purchaseMonth, type Purchase } from './japanPurchase';
+import { laterMonth } from './laterJapan';
+import type { LightRailway } from './lightRailways';
 import { coin } from './money';
 import { effectiveMood, CONGRESS } from './politics';
+import { riceMonth } from './riceRiots';
 import { loansMonth, type WarLoan } from './warLoans';
 import { heldBack, leavesMonth, type Leaves } from './wantedLines';
 import { PAR, worldOf, type RailGameState, type RailNews } from './railGame';
@@ -23,7 +30,10 @@ import { PAR, worldOf, type RailGameState, type RailNews } from './railGame';
 // in 1886, everybody floats a railroad, and the calls all fall due in 1890.
 // After that come the lines the law of 1892 kept for the state (wantedLines.ts),
 // the wars with China and Russia (germanWars.ts, warLoans.ts), and the
-// purchase of 1906 (japanPurchase.ts).
+// purchase of 1906 (japanPurchase.ts). What is left to private men then is
+// electric roads (electricRoads.ts), light railways, Manchuria, and the two
+// quarrels of the Diet, over the gauge (gaugeBill.ts) and over whose district
+// comes first (branchLines.ts).
 
 /** What the treasury does for a road: makes its dividend up to a promised rate, or pays it for every mile it opens. */
 export interface Aid {
@@ -51,6 +61,19 @@ export interface JapanState extends DatedBooks {
   loan?: WarLoan;
   /** The purchase of the private railroads (japanPurchase.ts). */
   purchase?: Purchase;
+  /** The electric roads, by company, and whether the tables call the wide gauge by its feet yet (electricRoads.ts). */
+  electric?: Record<string, ElectricRoad>;
+  wires?: boolean;
+  /** Your light railways under the law of 1910 (lightRailways.ts), and your shares in Manchuria, Taiwan and Korea (abroad.ts). */
+  light?: LightRailway[];
+  nextLight?: number;
+  abroad?: Abroad;
+  /** The wide gauge before the Diet (gaugeBill.ts). */
+  gauge?: GaugePlan;
+  /** Months sooner that lines of the state's are to open, for a consideration (branchLines.ts). */
+  early?: Record<string, number>;
+  /** The month by which the streets want an answer (riceRiots.ts). */
+  rice?: number;
 }
 
 export type AidKind = 'dividend' | 'mile';
@@ -98,13 +121,18 @@ export function seedJapan(state: RailGameState): void {
   }
 }
 
-/** Kabutocho and business against an ordinary year: Matsukata's deflation, the company boom, the crash of 1890, the second boom on China's indemnity and the two bad years it was paid for in, and the great rise after the war with Russia, which broke in January 1907. */
+/** Kabutocho and business against an ordinary year: Matsukata's deflation, the company boom, the crash of 1890, the second boom on China's indemnity and the two bad years it was paid for in, the great rise after the war with Russia, which broke in January 1907, and the greater one that other people's war made and March 1920 ended. */
 const MONEY: readonly (readonly [year: number, market: number, economy: number])[] = [
   [1881.8, 0.95, 0.97], [1882.5, 0.85, 0.9], [1883.5, 0.8, 0.84], [1884.5, 0.74, 0.8], [1885.5, 0.78, 0.83], [1886.4, 1, 0.94], [1887.5, 1.15, 1.04], [1888.5, 1.15, 1.07],
   [1889.6, 1.24, 1.08], [1890.05, 1.1, 1], [1890.4, 0.86, 0.92], [1890.8, 0.8, 0.88], [1891.5, 0.87, 0.93], [1892.3, 0.92, 0.97], [1893.5, 1.06, 1.01],
   [1894.55, 1, 1], [1894.75, 0.86, 0.95], [1895.4, 1.02, 1.01], [1895.9, 1.22, 1.07], [1896.7, 1.14, 1.09], [1897.5, 1, 1.06], [1898.3, 0.84, 0.97], [1899.6, 1.04, 1.04], [1900.4, 0.92, 0.99], [1901.3, 0.76, 0.91],
   [1902.5, 0.86, 0.95], [1903.7, 0.96, 0.99], [1904.15, 0.78, 0.92], [1904.8, 0.86, 0.96], [1905.4, 1, 1.02], [1905.9, 1.06, 1.03], [1906.6, 1.25, 1.1], [1907.04, 1.5, 1.14], [1907.2, 1.08, 1.06], [1907.5, 0.9, 1], [1907.95, 0.78, 0.94], [1908.5, 0.8, 0.94],
+  [1909.5, 0.92, 0.97], [1910.3, 1.08, 1.01], [1912, 1.04, 1.03], [1913.6, 0.95, 1], [1914.5, 0.9, 0.97], [1914.75, 0.76, 0.91], [1915.5, 0.86, 0.95], [1915.95, 1.1, 1.03], [1916.92, 1.42, 1.13], [1917.1, 1.15, 1.12],
+  [1917.8, 1.24, 1.16], [1918.6, 1.26, 1.17], [1918.92, 0.98, 1.08], [1919.5, 1.22, 1.12], [1920.1, 1.55, 1.18], [1920.3, 0.95, 1], [1920.6, 0.74, 0.88], [1921.6, 0.88, 0.94], [1922.2, 0.86, 0.94], [1923.2, 0.84, 0.95], [1923.7, 0.86, 0.95],
 ];
+/** The years of easy money in the war, and the most that good times strain it. */
+const WAR_GOLD = [1915.6, 1920.1] as const;
+const WAR_STRAIN = 0.45;
 /** How far the market and trade go toward that in a month. */
 const PULL = 0.4;
 
@@ -121,6 +149,8 @@ function money(state: RailGameState): void {
   if (state.sandbox || y >= MONEY.at(-1)![0]) return;
   state.market += PULL * (along(MONEY, y, 1) - state.market);
   state.economy += PULL * (along(MONEY, y, 2) - state.economy);
+  // Gold was coming in by every ship in the war, and no bank broke until March 1920.
+  if (state.cycle && y >= WAR_GOLD[0] && y < WAR_GOLD[1]) state.cycle.strain = Math.min(state.cycle.strain, WAR_STRAIN);
 }
 
 const shortOf = (state: RailGameState, id: string) => worldOf(state).network.railroads.get(id)?.short ?? id;
@@ -253,9 +283,10 @@ export function japanMonth(state: RailGameState, news: RailNews[]): void {
     colliery(state, g, news);
     datedMergers(state, news);
     leavesMonth(state, news);
-    openLines(state, news, (o) => heldBack(state, o));
+    openLines(state, news, (o) => heldBack(state, o) || heldForGauge(state, o), (o) => sooner(state, o));
     money(state);
   }
+  electricMonth(state, news);
   openDiet(state, g, news);
   aidMonth(state, g, news);
   payCalls(state, g, news);
@@ -263,5 +294,8 @@ export function japanMonth(state: RailGameState, news: RailNews[]): void {
     warsMonth(state, news);
     loansMonth(state, news);
     purchaseMonth(state, news);
+    laterMonth(state, news);
+    gaugeMonth(state, news);
+    riceMonth(state, news);
   }
 }

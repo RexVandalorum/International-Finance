@@ -1,7 +1,7 @@
 import { hash } from './executives';
 import { bankHelps, HOUSES, type HouseId } from './greatBanks';
-import { isGermany } from './era';
-import { germanNow, germanyOf, historyOn } from './germany';
+import { calendarNow, historyOn } from './datedHistory';
+import { isGermany, isJapan } from './era';
 import { coin } from './money';
 import type { RailGameState, RailNews } from './railGame';
 
@@ -16,13 +16,25 @@ import type { RailGameState, RailNews } from './railGame';
 //
 // The prices and dividends follow the course of these shares as the histories
 // describe it. They are not the Exchange's own lists.
+//
+// Japan has its own from 1906, and they are of another kind. Nobody has asked
+// for these railroads who lives beside them. The South Manchuria Railway was
+// the Tsar's until the war, and has a strip of land along it that Tokyo
+// governs. The sugar company's cane lines run through fields in Taiwan whose
+// owners may sell to it and to nobody else. Prices are percent of what has
+// been paid on the shares.
 
-export type AbroadId = 'anatolian' | 'venezuela' | 'shantung' | 'baghdad';
+export type AbroadId = 'anatolian' | 'venezuela' | 'shantung' | 'baghdad' | 'mantetsu' | 'taiwan' | 'keibin';
 
 export interface AbroadSpec {
   name: string;
   short: string;
-  lead: HouseId;
+  /** The bank that brings it out in Berlin. */
+  lead?: HouseId;
+  /** Brought out in Tokyo. */
+  japan?: true;
+  /** Asked for a thousand times over, so that what you get of it is drawn (allotment). */
+  drawn?: true;
   /** The months it is offered at the issue price, first and last. */
   from: readonly [number, number];
   until: readonly [number, number];
@@ -67,8 +79,33 @@ export const ABROAD: Readonly<Record<AbroadId, AbroadSpec>> = {
     promise: 'The Sultan promises 11,000 francs a year on each kilometer and 4,500 more to run it',
     blurb: 'From Konya over the Taurus to Mosul, Baghdad and the Gulf, two thousand miles, with two mountain ranges and three great powers in the way.',
   },
+  mantetsu: {
+    name: 'South Manchuria Railway', short: 'South Manchuria', japan: true, drawn: true, from: [1906, 9], until: [1906, 10], issue: 100, most: 400_000,
+    quotes: [[1906.75, 150], [1906.95, 420], [1907.05, 390], [1907.3, 220], [1907.95, 140], [1909, 165], [1911, 200], [1913, 185], [1914.6, 165], [1916, 230], [1918, 310], [1920.15, 430], [1920.4, 240], [1922, 235], [1923.7, 230]],
+    pays: [[1906, 6], [1910, 7], [1913, 8], [1918, 10]],
+    promise: 'The government holds half of it, and promises the public six percent',
+    blurb: 'Dalian to Changchun, four hundred and forty miles, with the coal mine at Fushun, a harbor, hotels, and the policing of a strip of China on both sides of the track. It was the Tsar\'s until last year. China was asked to sign.',
+  },
+  taiwan: {
+    name: 'Taiwan Sugar', short: 'Taiwan Sugar', japan: true, from: [1906, 11], until: [1907, 1], issue: 130, most: 300_000,
+    quotes: [[1906.9, 130], [1907.05, 165], [1907.9, 115], [1909.5, 160], [1912, 185], [1914.6, 170], [1916.5, 290], [1918.5, 420], [1920.15, 760], [1920.4, 330], [1921.5, 240], [1923.7, 250]],
+    pays: [[1906, 10], [1910, 12], [1915, 15], [1917, 30], [1920, 60], [1921, 20], [1922, 12]],
+    promise: 'The Government General fixes who may buy the cane, and at what price',
+    blurb: 'The Mitsui\'s mills at the south of the island, and three hundred miles of narrow railroad through the cane. A farmer there has a saying that the greatest fool is the one who grows cane for the company to weigh.',
+  },
+  keibin: {
+    name: 'Chosen Light Railway', short: 'Chosen Light', japan: true, from: [1916, 3], until: [1916, 5], issue: 100, most: 250_000,
+    quotes: [[1916.2, 100], [1917.5, 112], [1918.5, 122], [1920.15, 150], [1920.4, 92], [1922, 96], [1923.7, 101]],
+    pays: [[1916, 7], [1919, 8]],
+    promise: 'The Government General of Korea makes it up to seven percent, and then to eight',
+    blurb: 'Taegu to the sea at Pohang, on two foot six. The land was taken at the Government General\'s own valuation, as land in Korea has been since 1910.',
+  },
 };
-export const ABROAD_IDS = Object.keys(ABROAD) as AbroadId[];
+export const ABROAD_IDS = (Object.keys(ABROAD) as AbroadId[]).filter((id) => !ABROAD[id].japan);
+const JAPANESE_IDS = (Object.keys(ABROAD) as AbroadId[]).filter((id) => ABROAD[id].japan);
+/** Those dealt in where the game is played. */
+export const abroadIds = (state: Pick<RailGameState, 'scenarioId'>): readonly AbroadId[] => (isJapan(state.scenarioId) ? JAPANESE_IDS : isGermany(state.scenarioId) ? ABROAD_IDS : []);
+export const abroadBook = (state: Pick<RailGameState, 'germany' | 'japan'>): Abroad | undefined => (state.germany ?? state.japan)?.abroad;
 
 /** The two times the Sultan's terms are open, and what they are for. */
 export type ConcessionId = 'konya' | 'gulf';
@@ -89,6 +126,8 @@ export interface Abroad {
 
 /** The least lot, in thalers of face, and what a sale or a purchase costs in points. */
 export const ABROAD_LOT = 10_000;
+const YEN_LOT = 1_000;
+export const abroadLot = (state: Pick<RailGameState, 'scenarioId'>): number => (isJapan(state.scenarioId) ? YEN_LOT : ABROAD_LOT);
 const TURN = 1.25;
 /** Held by a member of the syndicate who is asked about its terms. */
 export const HEARD_FACE = 100_000;
@@ -107,12 +146,12 @@ const POINTS = 7;
 
 const no = ([y, m]: readonly [number, number]) => y * 12 + m - 1;
 
-export const abroadOpen = (state: RailGameState): boolean => isGermany(state.scenarioId) && historyOn(state) && germanNow(state) >= no(ABROAD.anatolian.from);
+export const abroadOpen = (state: RailGameState): boolean => historyOn(state) && abroadIds(state).some((id) => calendarNow(state) >= no(ABROAD[id].from));
 
 /** Whether these shares can be had yet, and whether they are still at the issue price. */
 export function stageOfIssue(state: RailGameState, id: AbroadId): 'none' | 'issue' | 'open' {
-  const now = germanNow(state);
-  if (!historyOn(state) || !isGermany(state.scenarioId) || now < no(ABROAD[id].from)) return 'none';
+  const now = calendarNow(state);
+  if (!historyOn(state) || !abroadIds(state).includes(id) || now < no(ABROAD[id].from)) return 'none';
   return now <= no(ABROAD[id].until) ? 'issue' : 'open';
 }
 
@@ -129,23 +168,23 @@ function along(t: readonly (readonly [number, number])[], x: number): number {
 
 /** What the Berlin Exchange gives for it, percent of par. */
 export function abroadQuote(state: RailGameState, id: AbroadId): number {
-  const now = germanNow(state);
+  const now = calendarNow(state);
   if (stageOfIssue(state, id) === 'issue') return ABROAD[id].issue;
   const wobble = (hash(`${state.seed}|abroad|${id}|${now}`) - 0.5) * 0.04;
-  const won = (state.germany?.abroad?.won[id] ?? 0) * POINTS;
+  const won = (abroadBook(state)?.won[id] ?? 0) * POINTS;
   return Math.max(4, Math.round((along(ABROAD[id].quotes, now / 12) + won) * (1 + 0.3 * (state.market - 1) + wobble) * 4) / 4);
 }
 
 /** What it pays a year, percent of par. */
 export function abroadPays(state: RailGameState, id: AbroadId): number {
-  const y = Math.floor(germanNow(state) / 12);
+  const y = Math.floor(calendarNow(state) / 12);
   const row = [...ABROAD[id].pays].reverse().find(([from]) => from <= y);
-  return Math.max(0, (row?.[1] ?? 0) + (state.germany?.abroad?.won[id] ?? 0));
+  return Math.max(0, (row?.[1] ?? 0) + (abroadBook(state)?.won[id] ?? 0));
 }
 
-export const abroadHeld = (state: Pick<RailGameState, 'germany'>, id: AbroadId): number => state.germany?.abroad?.held[id]?.face ?? 0;
+export const abroadHeld = (state: Pick<RailGameState, 'germany' | 'japan'>, id: AbroadId): number => abroadBook(state)?.held[id]?.face ?? 0;
 
-const leads = (state: RailGameState, id: AbroadId) => !!bankHelps(state, ABROAD[id].lead === 'deutsche' ? 'anatolia' : 'overseas');
+const leads = (state: RailGameState, id: AbroadId) => !ABROAD[id].japan && !!bankHelps(state, ABROAD[id].lead === 'deutsche' ? 'anatolia' : 'overseas');
 export const abroadMost = (state: RailGameState, id: AbroadId): number => ABROAD[id].most * (leads(state, id) ? BANK_MORE : 1);
 
 /** What you pay for it, and what you get for it, percent of par. */
@@ -158,17 +197,18 @@ export function abroadProblem(state: RailGameState, id: AbroadId, face: number):
   if (!ABROAD[id]) return 'No such railroad.';
   if (state.finished) return 'The game is over.';
   if (stageOfIssue(state, id) === 'none') return 'It has not been brought out.';
-  if (!Number.isInteger(face / ABROAD_LOT) || face === 0) return 'Not a round lot.';
+  if (!Number.isInteger(face / abroadLot(state)) || face === 0) return 'Not a round lot.';
   const held = abroadHeld(state, id);
+  if (ABROAD[id].drawn && stageOfIssue(state, id) === 'issue') return 'The shares are not given out yet.';
   if (face < 0) return -face > held ? 'You do not hold so much.' : null;
-  if (held + face > abroadMost(state, id)) return `The syndicate lets no one have more than ${coin(abroadMost(state, id))}.`;
+  if (held + face > abroadMost(state, id)) return ABROAD[id].japan ? `No one man may have more than ${coin(abroadMost(state, id))}.` : `The syndicate lets no one have more than ${coin(abroadMost(state, id))}.`;
   const cost = (face * abroadBuyAt(state, id)) / 100;
   return state.cash < cost ? `Takes ${coin(cost)}.` : null;
 }
 
 /** Buy its shares, or sell them where the face is negative. The caller checks abroadProblem. Mutates the state. */
 export function tradeAbroad(state: RailGameState, id: AbroadId, face: number, news: RailNews[]): void {
-  const a = (germanyOf(state).abroad ??= { held: {}, won: {} });
+  const a = ((state.germany ?? state.japan)!.abroad ??= { held: {}, won: {} });
   const h = (a.held[id] ??= { face: 0, cost: 0, paid: 0 });
   if (face > 0) {
     const cost = Math.round((face * abroadBuyAt(state, id)) / 100);
@@ -187,7 +227,42 @@ export function tradeAbroad(state: RailGameState, id: AbroadId, face: number, ne
 }
 
 /** What they would fetch today. */
-export const abroadWorth = (state: RailGameState): number => (state.germany?.abroad ? ABROAD_IDS.reduce((s, id) => s + (abroadHeld(state, id) * abroadSellAt(state, id)) / 100, 0) : 0);
+export const abroadWorth = (state: RailGameState): number => (abroadBook(state) ? abroadIds(state).reduce((s, id) => s + (abroadHeld(state, id) * abroadSellAt(state, id)) / 100, 0) : 0);
+
+// The drawing for the South Manchuria.
+
+export type Allotment = 'name' | 'friend';
+/** What a thousand yen's deposit draws, what a friend in the founding committee can find, what he costs, and the odds of him. */
+export const DRAWN = 1_000;
+export const FOUND = 30_000;
+export const FRIEND_COST = 4_000;
+export const FRIEND_ODDS = 0.65;
+
+export function allotmentProblem(state: RailGameState, how: Allotment): string | null {
+  if (stageOfIssue(state, 'mantetsu') !== 'issue' || state.finished) return 'The book is closed.';
+  if (state.japan?.done.includes('allotted')) return 'You have asked already.';
+  const cost = how === 'friend' ? FOUND + FRIEND_COST : DRAWN;
+  return state.cash < cost ? `Takes ${coin(cost)}.` : null;
+}
+
+/** Ask for shares with everybody else, or by the side door. The caller checks allotmentProblem. Mutates the state. */
+export function askAllotment(state: RailGameState, how: Allotment, news: RailNews[]): void {
+  const g = state.japan!;
+  g.done.push('allotted');
+  const got = how === 'name' ? DRAWN : hash(`${state.seed}|mantetsu`) < FRIEND_ODDS ? FOUND : 0;
+  if (how === 'friend') {
+    state.cash -= FRIEND_COST;
+    state.notoriety = Math.min(100, state.notoriety + (got ? 1 : 3));
+  }
+  if (got) {
+    const a = (g.abroad ??= { held: {}, won: {} });
+    a.held.mantetsu = { face: got, cost: got, paid: 0 };
+    state.cash -= got;
+  }
+  news.push({ kind: 'personal', tab: 'industry', text: how === 'name'
+    ? `You asked for ${coin(DRAWN * 1000)} of the South Manchuria with everybody else, and have been given ${coin(DRAWN)}. A stranger on the steps has offered you four times that.`
+    : got ? `A gentleman on the founding committee finds that ${coin(got)} of the South Manchuria was put down to a man who does not exist. It is put down to you.` : 'The gentleman on the founding committee has taken your present and been taken off the founding committee.' });
+}
 
 // The Sultan's terms.
 
@@ -224,26 +299,26 @@ export function answerConcession(state: RailGameState, answer: ConcessionAnswer,
 /** Railroads abroad, by the month: issues brought out, dividends paid, and terms put to you. Mutates the state. */
 export function abroadMonth(state: RailGameState, news: RailNews[]): void {
   if (!abroadOpen(state)) return;
-  const g = germanyOf(state);
-  const now = germanNow(state);
-  for (const id of ABROAD_IDS) {
+  const g = (state.germany ?? state.japan)!;
+  const now = calendarNow(state);
+  for (const id of abroadIds(state)) {
     const spec = ABROAD[id];
     const k = `abroad-${id}`;
     if (now >= no(spec.from) && !g.done.includes(k)) {
       g.done.push(k);
       if (now > no(spec.until)) continue;
-      const lead = HOUSES[spec.lead].name;
-      const easy = state.cash >= (ABROAD_LOT * 10 * spec.issue) / 100;
+      const lead = spec.lead ? `The ${HOUSES[spec.lead].name} brings` : 'Tokyo bankers bring';
+      const easy = state.cash >= (abroadLot(state) * 10 * spec.issue) / 100;
       news.push({
         ...(easy ? { pop: 'abroad' as const, abroad: id } : {}), kind: 'market', tab: 'industry',
-        text: `The ${lead} brings out the shares of the ${spec.name} at ${spec.issue}. ${spec.blurb} ${spec.promise}.`,
+        text: spec.drawn ? `The public may have ninety-nine thousand shares of the ${spec.name}, at twenty yen down. ${spec.blurb} By the end of the first week people have asked for a thousand times what there is.` : `${lead} out the shares of the ${spec.name} at ${spec.issue}. ${spec.blurb} ${spec.promise}.`,
       });
     }
   }
   const a = g.abroad;
   if (!a) return;
   if (a.open && now > a.open.until) answerConcession(state, 'take', news);
-  for (const id of CONCESSION_IDS) {
+  if (isGermany(state.scenarioId)) for (const id of CONCESSION_IDS) {
     const c = CONCESSIONS[id];
     if (now !== no(c.at) || g.done.includes(id)) continue;
     g.done.push(id);
@@ -257,7 +332,7 @@ export function abroadMonth(state: RailGameState, news: RailNews[]): void {
     });
   }
   if (state.month !== 1 && state.month !== 7) return;
-  for (const id of ABROAD_IDS) {
+  for (const id of abroadIds(state)) {
     const h = a.held[id];
     if (!h) continue;
     const got = Math.round((h.face * abroadPays(state, id)) / 200);

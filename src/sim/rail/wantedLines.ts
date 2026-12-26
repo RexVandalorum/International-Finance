@@ -3,6 +3,8 @@ import { calendarNow, calendarOf, historyOn, monthAt, type Opening } from './dat
 import { isJapan } from './era';
 import { hash } from './executives';
 import { influence } from './lobbying';
+import { HISTORIC_WIRES } from './scenarios/japaneseElectric';
+import { crow } from './promoters';
 import { CONGRESS, effectiveMood } from './politics';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 
@@ -65,13 +67,25 @@ export const wantedLine = (from: string, to: string): WantedLine | undefined => 
 export const lawInForce = (state: RailGameState) => isJapan(state.scenarioId) && historyOn(state) && calendarNow(state) >= LAW_OF_1892;
 export const leaveFor = (state: RailGameState, line: string): Leave | undefined => state.japan?.leaves?.[line];
 
+/** After the purchase the act leaves private men the traffic of one district, and nobody but you asks for more. An electric road keeps to its city. */
+const DISTRICTS_ONLY = monthAt(1907, 10);
+const DISTRICT_MILES = 26;
+function beyondDistrict(state: RailGameState, railroad: string, from: string, to: string): boolean {
+  if (calendarNow(state) < DISTRICTS_ONLY || state.companies[railroad]?.controller === PLAYER) return false;
+  if (state.japan?.electric?.[railroad] || HISTORIC_WIRES[railroad] !== undefined) return true;
+  const { cities } = worldOf(state).network;
+  const [a, b] = [cities.get(from), cities.get(to)];
+  return !!a && !!b && crow(a, b) > DISTRICT_MILES;
+}
+
 /** Why a road may not build between two towns, because the law keeps the line for the state, or null. */
 export function keptForState(state: RailGameState, railroad: string, from: string, to: string): string | null {
   if (!lawInForce(state)) return null;
   const line = wantedLine(from, to);
-  if (!line || leaveFor(state, line.id)?.road === railroad) return null;
+  if (line ? leaveFor(state, line.id)?.road === railroad : !beyondDistrict(state, railroad, from, to)) return null;
   // What a company was chartered for before the law, or by its own act since, it may build.
   if (calendarOf(state.scenarioId)!.openings.some((o) => o[0] === railroad && ((o[1] === from && o[2] === to) || (o[1] === to && o[2] === from)))) return null;
+  if (!line) return 'The act of 1906 leaves private companies the traffic of one district.';
   return `The law of 1892 keeps ${line.name.replace(/^The/, 'the')} for the state. Ask the Diet for it under Politics.`;
 }
 

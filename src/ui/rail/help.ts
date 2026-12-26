@@ -388,6 +388,18 @@ export const HELP = {
     points: ['Each bank opens a door of its own, in Anatolia, overseas, in light railways or in the syndicates', 'A road that parts from its bank waits two years for another', 'No bank takes a road that did not earn its interest last half year'],
     history: 'German shares were mostly to bearer, and lay in the vaults of the banks, which voted them at general meetings. By 1913 the directors of the Berlin banks sat on hundreds of boards of other companies. Rudolf Hilferding wrote a thick book in 1910 to say that six of them held the whole of German industry in their hands.',
   },
+  electricRoads: {
+    title: 'Electric cars',
+    game: 'From August 1904 a road of yours in Japan can put up wires. Cars every few minutes bring more fares and cost less to run, and carry a little less freight. The gain is greatest on a short line out of a great city. A new company can be founded as an electric road from the start. It may lay its line beside the state\'s own, and from April 1905 it may use the wide gauge. The company can also put its money into what stands along the line.',
+    points: ['A power house sells light to a town', 'Houses are sold on installments over four years, and the people in them ride for good', 'A resort, a ball ground and a store in the terminus fill the cars when nobody is going to work', 'All of it is booked as the road\'s local business, and rises with prices', 'It takes two years for people to have the habit of a place', 'Houses go up outside any town on the line but the great city it runs from'],
+    history: 'The Hanshin opened between Osaka and Kobe on April 12, 1905, beside the government\'s trains, under a law meant for streetcars. The Minoo Arima bought the fields along its line before it opened, and sold them as houses with gardens in the summer of 1910. Its bath at Takarazuka followed in 1911 and the girls\' opera in 1914. By 1929 it had a department store of eight floors over its terminus, and every private railroad in Japan has been arranged in that way since.',
+  },
+  branchLines: {
+    title: 'The state\'s branch lines',
+    game: 'From July 1908 the lines the state means to build to a town on a road of yours are listed with their dates. A gift to the chest of the Seiyukai, and a word about one of them, may have it opened up to two years sooner. Its trains bring your road what they carry.',
+    points: ['The gift is spent whatever comes of it', 'A friendly Diet and a good lobbyist raise the odds, and a bad name lowers them', 'The party hears you once a year', 'If the wide gauge is carried, the new local lines wait four years'],
+    history: 'It was called drawing water to one\'s own field. Hara Takashi built the Seiyukai\'s majority on it, first at the Home Ministry and then as prime minister. In Iwate the Ofunato line goes round three sides of a mountain, and is called the kettle hanger. The construction law of April 1922 listed a hundred and forty-nine lines, and some of them were still being built in the 1970s.',
+  },
   wantedLines: {
     title: 'The nation\'s lines',
     game: 'From June 1892 a law keeps a list of lines for the state, and no company may build along one without the Diet\'s leave. Ask for a line for a road of yours, and if the Diet agrees, the governors along it make no trouble and the state keeps off. Begin within three years and finish within eight, or the state takes up what is left.',

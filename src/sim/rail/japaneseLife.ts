@@ -128,6 +128,26 @@ export const JAPANESE_WITH: Record<string, { call: string; entries: Entry[] }> =
     { text: 'Dined with $, who explained the government\'s railroad policy to the whole restaurant.' },
     { text: 'Walked a length of new track with $. He kicked a tie, and then he kicked the contractor.' },
   ] },
+  koyata: { call: 'Iwasaki Koyata', entries: [
+    { text: 'Heard $ play the cello in an orchestra that he pays for. It would have been wrong to say anything, and nobody did.', standing: 0.3 },
+    { text: 'Rode with $ in a motorcar. It leaned.' },
+  ] },
+  kobayashi: { call: 'Kobayashi Ichizo', entries: [
+    { text: 'Rode to Takarazuka with $, who counted the passengers, the cabbages and the empty lots, and wrote down a tune.' },
+    { text: 'Ate rice curry with $ at the counter of his own store. He asked the man on the next stool what was wrong with it.', standing: 0.2 },
+  ] },
+  momosuke: { call: 'Fukuzawa Momosuke', entries: [
+    { text: 'Dined with $ and Madame Sadayakko, who has died on the stage before two presidents and the Tsar.', standing: 0.2 },
+    { text: 'Looked at a waterfall with $. He said that it was forty thousand horses, and nobody was riding them.' },
+  ] },
+  tsutsumi: { call: 'Tsutsumi Yasujiro', entries: [
+    { text: 'Climbed a hill at Hakone with $ in the rain. He owns it, and the next one, and wished to know about the one after.' },
+    { text: 'Met $ at a sale of a marquess\'s garden. He had bought the marquess\'s trees before the marquess knew it.' },
+  ] },
+  goto: { call: 'Goto Keita', entries: [
+    { text: 'Shared a table with $, who asked you pleasantly how many of your own shares you held.' },
+    { text: 'Took tea with $. He bought the tea things on the way out.' },
+  ] },
   imamura: { call: 'Imamura Seinosuke', entries: [
     { text: 'Stood on the floor at Kabutocho with $, who once bought coins off a street stall and now moves the Exchange by scratching his ear.' },
     { text: 'Traveled with $, who has seen American railroads and says that ours are toys, though toys that pay.' },

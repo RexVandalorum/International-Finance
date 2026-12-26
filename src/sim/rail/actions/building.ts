@@ -1,3 +1,4 @@
+import { electricFounding, orderWires } from '../electricRoads';
 import { trackPrice } from '../railPrice';
 import { terminalProblem, withTerminal } from '../terminals';
 import { MAX_RESERVE, reservedShares } from '../treasuryStock';
@@ -128,12 +129,13 @@ export function buildingStep(state: RailGameState, action: RailAction): RailGame
       if (foundingProblem(state, action.name, capital, offered)) return state;
       const reserve = action.reserve ?? 0;
       if (!(reserve >= 0 && reserve <= MAX_RESERVE)) return state;
+      if ((action.electric || action.wide) && (!action.electric || electricFounding(state, !!action.wide))) return state;
       const next = structuredClone(state);
       const id = `own-${next.nextId++}`;
       const name = action.name.trim().slice(0, 48);
       const base = getRailScenario(state.scenarioId);
       next.founded.push({
-        id, name, short: shortName(name), gauge: newRoadGauge(state), chartered: state.year, control: 'Founded by you', stock: capital, bonds: 0,
+        id, name, short: shortName(name), gauge: action.wide ? 'broad' : newRoadGauge(state), chartered: state.year, control: 'Founded by you', stock: capital, bonds: 0,
         insiders: 0, condition: 1, segments: [], blurb: `A company you chartered in ${MONTH_NAMES[state.month - 1]} ${state.year}, with ${coin(capital)} of your own money.`,
       });
       const mine = capital / PAR;
@@ -156,6 +158,8 @@ export function buildingStep(state: RailGameState, action: RailAction): RailGame
       if (reserved > 0) next.companies[id]!.treasuryStock = reserved;
       if (action.home && LEGISLATURES[action.home] && action.home !== CONGRESS) (next.charters ??= {})[id] = [action.home];
       next.news.push({ kind: 'building', text: `You charter the ${name}${action.home ? ` in ${action.home}` : ''} with ${coin(capital)} of your own money${offered ? `, and the public subscribes for ${offered.toLocaleString('en-US')} shares, bringing in ${coin(raised)}` : ''}.${reserved ? ` A further ${reserved.toLocaleString('en-US')} shares are authorized and held back in the treasury, to be sold when the road needs money.` : ''}${action.route ? '' : ' It has no track yet, so apply for a charter for its first line.'}` });
+      // Its papers say what it is before anyone hears where it is going.
+      if (action.electric) orderWires(next, id, next.news);
       let done = next;
       // The line first: bankers lend on a line under construction.
       if (action.route) {
