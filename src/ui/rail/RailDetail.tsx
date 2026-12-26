@@ -52,6 +52,7 @@ import { lineCondition, type LinePart } from '../../sim/rail/lineCondition';
 import { MORALE_START } from '../../sim/rail/executives';
 import { moraleWord } from './Officers';
 import { NeighborsSection } from './TreatyPanel';
+import { LastYearsDesks } from './LastYearsPanel';
 import { CommissionSection, RaceSection, WorksDesks } from './RegulationPanel';
 import { baronColor, GAUGE_LABEL, type Selection } from './selection';
 import { FinanceTab, Tile } from './FinanceTab';
@@ -225,6 +226,7 @@ export function RailDetail({ network, game, selection, onSelect, act, onBuild, o
           <PropertyTiles game={game} network={network} railroad={rr.id} />
           <ElectricSection network={network} game={game} railroad={rr.id} act={act} />
           <WorksDesks network={network} game={game} railroad={rr.id} act={act} onSelect={onSelect} />
+          <LastYearsDesks game={game} railroad={rr.id} act={act} />
           <WarDamage game={game} railroad={rr.id} mine={isMine} act={act} />
           <ArmyLines game={game} railroad={rr.id} act={act} />
           <CoalRate game={game} railroad={rr.id} act={act} />

@@ -43,6 +43,9 @@ import { orderRegauge, regaugeProblem } from '../gauge';
 import { takeLine, takeLineProblem } from '../contractLines';
 import { fundLloyds, fundLloydsProblem, lloydsProblem, lloydsOut, redeemLloyds, redeemLloydsProblem, sellLloyds } from '../financeHouses';
 import { answerGuarantee, guaranteeProblem } from '../barings';
+import { answerMen, menProblem } from '../railwaymen';
+import { actsProblem, buyActs, busesProblem, buyBuses, electricProblem, electrify } from '../tubes';
+import { tunnelProblem, voteTunnel } from '../tunnel';
 import { brakeProblem, fitBrakes } from '../brakes';
 import { answerCase, askRise, askThrough, caseProblem, proofProblem, reviseRates, revisionOpen, throughProblem } from '../commission';
 import { dockProblem, orderDock } from '../docks';
@@ -346,6 +349,37 @@ export function roadsStep(state: RailGameState, action: RailAction): RailGameSta
       if (guaranteeProblem(state, action.sum)) return state;
       const next = structuredClone(state);
       answerGuarantee(next, action.sum, next.news);
+      return next;
+    }
+    case 'electrifyLondon': {
+      const borrow = action.borrow === true;
+      if (electricProblem(state, action.railroad, borrow)) return state;
+      const next = structuredClone(state);
+      electrify(next, action.railroad, borrow, next.news);
+      return next;
+    }
+    case 'tubeActs': {
+      if (actsProblem(state)) return state;
+      const next = structuredClone(state);
+      buyActs(next, next.news);
+      return next;
+    }
+    case 'buyBuses': {
+      if (busesProblem(state, action.railroad)) return state;
+      const next = structuredClone(state);
+      buyBuses(next, action.railroad, next.news);
+      return next;
+    }
+    case 'railwaymen': {
+      if (menProblem(state, action.answer)) return state;
+      const next = structuredClone(state);
+      answerMen(next, action.answer, next.news);
+      return next;
+    }
+    case 'tunnelBill': {
+      if (tunnelProblem(state, action.canvass)) return state;
+      const next = structuredClone(state);
+      voteTunnel(next, action.canvass, next.news);
       return next;
     }
     case 'lloyds': {

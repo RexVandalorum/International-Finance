@@ -264,6 +264,27 @@ export const BRITISH_OPENINGS: readonly Opening[] = [
   ['district', 'lon-south-kensington', 'lon-hammersmith', 3, 1874, 9],
   ['metropolitan', 'lon-moorgate', 'lon-aldgate', 1, 1876, 11],
   ['district', 'lon-cannon-street', 'lon-aldgate', 1, 1884, 10],
+  // The tubes. The City and South London began at Stockwell, a little beyond the Elephant.
+  ['city-south-london', 'lon-elephant', 'lon-london-bridge', 1, 1890, 12],
+  ['south-western', 'lon-waterloo', 'lon-cannon-street', 1, 1898, 8],
+  ['city-south-london', 'lon-london-bridge', 'lon-moorgate', 1, 1900, 2],
+  ['central-london', 'lon-shepherds-bush', 'lon-oxford-circus', 4, 1900, 7],
+  ['central-london', 'lon-oxford-circus', 'lon-holborn', 1, 1900, 7],
+  ['central-london', 'lon-holborn', 'lon-cannon-street', 2, 1900, 7],
+  ['city-south-london', 'lon-moorgate', 'lon-angel', 1, 1901, 11],
+  ['underground-electric', 'lon-baker-street', 'lon-oxford-circus', 1, 1906, 3],
+  ['underground-electric', 'lon-oxford-circus', 'lon-charing-cross', 1, 1906, 3],
+  ['underground-electric', 'lon-charing-cross', 'lon-waterloo', 1, 1906, 3],
+  ['underground-electric', 'lon-waterloo', 'lon-elephant', 1, 1906, 8],
+  ['underground-electric', 'lon-south-kensington', 'lon-charing-cross', 3, 1906, 12],
+  ['underground-electric', 'lon-charing-cross', 'lon-holborn', 1, 1906, 12],
+  ['underground-electric', 'lon-holborn', 'lon-kings-cross', 1, 1906, 12],
+  ['underground-electric', 'lon-kings-cross', 'lon-finsbury-park', 3, 1906, 12],
+  ['city-south-london', 'lon-angel', 'lon-euston', 1, 1907, 5],
+  ['underground-electric', 'lon-charing-cross', 'lon-euston', 2, 1907, 6],
+  ['underground-electric', 'lon-euston', 'lon-camden-town', 1, 1907, 6],
+  ['underground-electric', 'lon-camden-town', 'lon-golders-green', 4, 1907, 6],
+  ['underground-electric', 'lon-camden-town', 'lon-highgate', 2, 1907, 6],
 ];
 
 const M = 1_000_000;
@@ -314,6 +335,16 @@ export const BRITISH_FOUNDINGS: readonly Founding[] = [
   { id: 'west-highland', name: 'West Highland Railway', short: 'West Highland', at: [1889, 8], stock: 1.0 * M, insiders: 0.5, control: 'Lochiel, Lord Abinger and the North British',
     blurb: 'A hundred miles over Rannoch Moor, floated on brushwood and turf, to a town of two thousand people.',
     news: 'The West Highland Railway has its Act. Seven of its promoters tried to walk across Rannoch Moor in January to look at the ground, and very nearly stayed there.' },
+  // Under London again, deeper.
+  { id: 'city-south-london', name: 'City and South London Railway', short: 'City & South London', at: [1884, 7], stock: 0.7 * M, insiders: 0.3, control: 'Charles Grey Mott and James Henry Greathead, engineer',
+    blurb: 'Two iron pipes under the Thames, dug with a shield and no more than ten feet across. The engine will be electric. The carriages have no windows, as there is nothing to see.',
+    news: 'The City of London and Southwark Subway has its Act to go under the river in two iron pipes. Mr. Greathead will push a steel shield through the clay and bolt the tunnel together behind it, and nobody in the street above need ever know.' },
+  { id: 'central-london', name: 'Central London Railway', short: 'Central London', at: [1891, 8], stock: 2.6 * M, insiders: 0.4, control: 'Ernest Cassel, Lord Rothschild\'s house and Darius Ogden Mills of New York',
+    blurb: 'A tube from Shepherd\'s Bush to the Bank, straight along under Oxford Street, eighty feet down. One class, one fare, and lifts from America.',
+    news: 'The Central London Railway has its Act, for a tube from Shepherd\'s Bush to the City under Oxford Street. The omnibus companies are not alarmed. It will be some years before anyone finds the money.' },
+  { id: 'underground-electric', name: 'Underground Electric Railways Company of London', short: 'Underground Electric', at: [1902, 4], stock: 5 * M, insiders: 0.5, control: 'Charles Tyson Yerkes and Speyer Brothers', baron: 'yerkes',
+    blurb: 'Three tubes that had their Acts and no money, bought by a gentleman from Chicago, with a power station at Chelsea big enough for all of them.',
+    news: 'Mr. Yerkes and Messrs. Speyer have brought out the Underground Electric Railways Company of London, with five millions of capital, most of it from Boston, New York and Amsterdam. It will dig three tubes at once and light the lot from one power station at Chelsea. Mr. Whistler\'s friends have protested about the chimneys.' },
 ];
 
 export const BRITISH_MERGERS: readonly DatedMerger[] = [
@@ -359,6 +390,8 @@ export const BRITISH_MERGERS: readonly DatedMerger[] = [
   { buyer: 'south-eastern', target: 'london-chatham', at: [1899, 1] },
   { buyer: 'north-british', target: 'west-highland', at: [1908, 12] },
   { buyer: 'midland', target: 'london-tilbury', at: [1912, 8] },
+  { buyer: 'underground-electric', target: 'central-london', at: [1913, 1] },
+  { buyer: 'underground-electric', target: 'city-south-london', at: [1913, 1] },
 ];
 
 /** A company that took another name, with the news of it. */

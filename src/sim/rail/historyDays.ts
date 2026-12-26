@@ -44,7 +44,7 @@ const DAYS: Record<string, number> = {
   'gb-overend': 11, 'gb-companies-act': 20, 'gb-abergele': 20, 'gb-suez': 17, 'gb-telegraphs': 5, 'gb-french-war': 19, 'gb-bank-holiday': 7, 'gb-commission': 21, 'gb-shipton': 24,
   'gb-jubilee-darlington': 27, 'gb-turks': 6, 'gb-abbots-ripton': 21, 'gb-city-of-glasgow': 2, 'gb-tay-bridge': 28, 'gb-great-snow': 18, 'gb-cheap-trains': 20, 'gb-unemployed': 8,
   'gb-armagh': 12, 'gb-forth-bridge': 4, 'gb-baring': 15, 'gb-last-broad': 23, 'gb-rates-frozen': 25, 'gb-race-1895': 23, 'gb-motor-cars': 14, 'gb-diamond-jubilee': 22, 'gb-boer-war': 11,
-  'gb-queen-dies': 22, 'gb-taff-vale': 22, 'gb-truro': 9, 'gb-trade-disputes': 21, 'gb-1907': 7, 'gb-budget': 29, 'gb-king-dies': 20, 'gb-strike-1911': 19, 'gb-nur': 29,
+  'gb-queen-dies': 22, 'gb-taff-vale': 22, 'gb-truro': 9, 'gb-trade-disputes': 21, 'gb-1907': 7, 'gb-budget': 29, 'gb-king-dies': 20, 'gb-strike-1911': 17, 'gb-nur': 29,
   'gb-sarajevo': 28, 'gb-crisis-1914': 31, 'gb-war': 5,
   // The country at large, in a sandbox.
   'us-specie-circular': 11, 'us-panic-1837': 10, 'us-suspension-1839': 9, 'us-tariff-1842': 30, 'us-mexican-war': 13,

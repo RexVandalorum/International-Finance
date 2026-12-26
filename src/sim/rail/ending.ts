@@ -7,7 +7,9 @@ import { gatewayGoals } from './trunks';
 import { MOBILIZED, yearbookLine } from './privateAge';
 import { germanNow } from './germany';
 import { controlledBy, PLAYER } from './control';
-import { isBritain, inNation, isGermany, isJapan } from './era';
+import { calendarNow } from './datedHistory';
+import { isBritain, inNation, isGermany, isInterest, isJapan } from './era';
+import { interestGoals, STATE_CONTROL, willLine } from './lastYears';
 import { BILL_ORDER, BILLS, passed } from './federal';
 import { routeMiles } from './network';
 import { giftOf, giftsOf, isGift, ownedItem, paintingsOf, type ItemId } from './personal';
@@ -131,9 +133,10 @@ export function exploits(state: RailGameState): { label: string; value: string }
   out.push({ label: 'With the law', value: troubles.length ? troubles.join(', ') : 'Never troubled' });
   if (laws.length) out.push({ label: inNation(state.scenarioId, 'Acts of Congress', 'Acts of Parliament', state.germany?.stage ? 'Union and Reichstag measures' : 'Customs Union measures', state.japan?.diet ? 'Acts of the Diet' : 'Cabinet ordinances'), value: laws.map((id) => BILLS[id].title.toLowerCase().replace('hokkaido', 'Hokkaido').replace('english', 'English')).join(', ') });
   if (isGermany(state.scenarioId) && germanNow(state) >= MOBILIZED && germanNow(state) <= MOBILIZED + 1) out.push({ label: 'In the Yearbook of Millionaires', value: yearbookLine(state) });
+  if (isInterest(state.scenarioId) && !state.sandbox && calendarNow(state) >= STATE_CONTROL) out.push({ label: 'Your will, if it were proved today', value: willLine(state) });
   const race = raceSummary(state);
   if (race) out.push(race);
-  out.push(...[...gatewayGoals(state), ...southGoals(state), ...germanGoals(state), ...japanGoals(state)].map(({ label, value }) => ({ label, value })));
+  out.push(...[...gatewayGoals(state), ...southGoals(state), ...germanGoals(state), ...japanGoals(state), ...interestGoals(state)].map(({ label, value }) => ({ label, value })));
   return out;
 }
 

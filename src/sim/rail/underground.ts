@@ -30,12 +30,20 @@ const GROUND = { fields: 130_000, streets: 270_000, city: 800_000 };
 const groundAt = (s: LondonStop): number => (s.ring || s.city > 0.5 || s.west > 0.8 ? GROUND.city : s.people <= 3 ? GROUND.fields : GROUND.streets);
 /** Another line under the Thames, or a bridge over it. */
 const THAMES_COST = 500_000;
+/** From this year a line can be a tube, driven through the clay with a shield. It costs the same wherever it goes, and passes under the river without noticing it. */
+export const TUBE_YEAR = 1886;
+const TUBE = 480_000;
+/** From this year a new line is worked by electricity. */
+export const ELECTRIC_YEAR = 1890;
 
-/** What a line between two stops costs at the prices of 1848, over so many miles. */
-export function londonCost(from: string, to: string, miles: number): number {
+/** What a line between two stops costs at the prices of 1848, over so many miles: in a trench, or in a tube when there are tubes and it is cheaper. */
+export function londonCost(from: string, to: string, miles: number, year = 1850): number {
   const [a, b] = [STOPS.get(from), STOPS.get(to)];
   if (!a || !b) return 0;
-  return Math.round((miles * (groundAt(a) + groundAt(b))) / 2 + (!!a.south !== !!b.south ? THAMES_COST : 0));
+  const trench = Math.round((miles * (groundAt(a) + groundAt(b))) / 2 + (!!a.south !== !!b.south ? THAMES_COST : 0));
+  const tube = Math.round(miles * TUBE);
+  // The new stops are at the bottom of a lift.
+  return a.from || b.from ? tube : year >= TUBE_YEAR ? Math.min(trench, tube) : trench;
 }
 
 /** Months to dig a mile. The first four took three years. */
@@ -56,6 +64,28 @@ const LONDON_GROWTH = 0.015;
 const TERMINUS_PULL = 0.2;
 /** A change from one company's train to another's puts some people on an omnibus instead. */
 const CHANGE = 0.8;
+/** Changing to or from a tube is a lift, a passage and another ticket. */
+const DEEP_CHANGE = 0.4;
+/** An electric line is quicker, and clean, and people ride on it for the ride. */
+const ELECTRIC_PULL = 1.2;
+/** Once there are electric lines to compare it with, fewer and fewer care to go down a steam one, to the least by the second year. */
+const STEAM_LEAST = 0.62;
+const STEAM_YEARS: readonly [number, number] = [1900, 1908];
+/** The electric tram, and then the motor omnibus, take this much from every line by the second year. */
+const STREET_LEAST = 0.6;
+const STREET_YEARS: readonly [number, number] = [1902, 1909];
+const slide = (year: number, [a, b]: readonly [number, number], least: number) => 1 - (1 - least) * Math.min(1, Math.max(0, (year - a) / (b - a)));
+/** What the street above leaves the lines under it. */
+export const streetShare = (year: number): number => slide(year, STREET_YEARS, STREET_LEAST);
+
+/** Which companies have done away with steam under London, and which have the omnibuses in their own hands. */
+export interface LondonPower { electric?: readonly string[]; buses?: string }
+/** Whether a stretch of a company's line under London is worked by electricity. */
+export const isElectric = (road: string, seg: Pick<Segment, 'from' | 'to' | 'opened'>, power: LondonPower = {}): boolean =>
+  !!power.electric?.includes(road) || (seg.opened ?? 0) >= ELECTRIC_YEAR || !!STOPS.get(seg.from)?.from || !!STOPS.get(seg.to)?.from;
+/** Of those who would go by an ordinary line, how many go by this one. */
+const pullOf = (road: string, seg: Segment, year: number, power: LondonPower): number =>
+  (isElectric(road, seg, power) ? ELECTRIC_PULL : slide(year, STEAM_YEARS, STEAM_LEAST)) * (power.buses === road ? 1 : streetShare(year));
 
 export interface LondonTraffic {
   /** Millions of journeys a year. */
@@ -68,40 +98,43 @@ export interface LondonTraffic {
   stops: Record<string, number>;
 }
 
-interface Hop { to: string; miles: number; owners: { road: string; key: string }[] }
+interface Hop { to: string; miles: number; /** Dug as a tube, not a trench. */ deep: boolean; owners: { road: string; key: string; pull: number }[] }
 
 let last: { network: Network; key: string; traffic: LondonTraffic } | undefined;
 
 /** Who rides under London in a year, for the lines there are. `termini` counts the main lines' termini at each stop. */
-export function londonTraffic(network: Network, year: number, termini: Record<string, number> = {}): LondonTraffic {
-  const key = `${year}|${JSON.stringify(termini)}`;
+export function londonTraffic(network: Network, year: number, termini: Record<string, number> = {}, power: LondonPower = {}): LondonTraffic {
+  const key = `${year}|${JSON.stringify(termini)}|${JSON.stringify(power)}`;
   if (last?.network === network && last.key === key) return last.traffic;
-  const traffic = reckon(network, year, termini);
+  const traffic = reckon(network, year, termini, power);
   last = { network, key, traffic };
   return traffic;
 }
 
-function reckon(network: Network, year: number, termini: Record<string, number>): LondonTraffic {
+function reckon(network: Network, year: number, termini: Record<string, number>, power: LondonPower): LondonTraffic {
   const out: LondonTraffic = { trips: 0, riders: {}, fares: {}, stops: {} };
   if (!isInterest(network.scenario.id)) return out;
   const hops = new Map<string, Hop[]>();
-  const link = (from: string, to: string, miles: number, road: string, key: string) => {
+  const link = (from: string, to: string, miles: number, road: string, key: string, pull: number, deep: boolean) => {
     const list = hops.get(from) ?? [];
     hops.set(from, list);
     const h = list.find((x) => x.to === to);
-    if (h) h.owners.push({ road, key });
-    else list.push({ to, miles, owners: [{ road, key }] });
+    if (h) h.owners.push({ road, key, pull });
+    else list.push({ to, miles, deep, owners: [{ road, key, pull }] });
   };
   for (const rr of network.scenario.railroads) for (const seg of rr.segments) {
     if (!inLondon(seg)) continue;
     const miles = londonMiles(network.cities.get(seg.from)!, network.cities.get(seg.to)!);
     const key = `${seg.from}>${seg.to}`;
-    link(seg.from, seg.to, miles, rr.id, key);
-    link(seg.to, seg.from, miles, rr.id, key);
+    const goes = pullOf(rr.id, seg, year, power);
+    const deep = (seg.opened ?? 0) >= TUBE_YEAR || !!STOPS.get(seg.from)?.from || !!STOPS.get(seg.to)?.from;
+    link(seg.from, seg.to, miles, rr.id, key, goes, deep);
+    link(seg.to, seg.from, miles, rr.id, key, goes, deep);
   }
   if (!hops.size) return out;
   const people = (id: string) => STOPS.get(id)!.people * (1 + TERMINUS_PULL * Math.min(3, termini[id] ?? 0));
-  const all = LONDON_STOPS.reduce((n, s) => n + s.people, 0);
+  // The tubes' stops count from the day a line reaches them: people who live there have to choose where to go like anybody else.
+  const all = LONDON_STOPS.reduce((n, s) => n + (s.from && !hops.has(s.id) ? 0 : s.people), 0);
   const grown = (1 + LONDON_GROWTH) ** (year - 1863);
   const ids = [...hops.keys()].sort();
   for (const from of ids) {
@@ -123,14 +156,14 @@ function reckon(network: Network, year: number, termini: Record<string, number>)
       const way: Hop[] = [];
       for (let at = to; at !== from;) { const b = back.get(at)!; way.push(b.hop); at = b.at; }
       // Where the companies along the way are not the same, they change trains.
-      let changes = 0;
+      let put = 1;
       let on = new Set(way[0]!.owners.map((o) => o.road));
-      for (const h of way.slice(1)) {
+      way.slice(1).forEach((h, i) => {
         const same = h.owners.filter((o) => on.has(o.road)).map((o) => o.road);
-        if (!same.length) changes += 1;
+        if (!same.length) put *= h.deep || way[i]!.deep ? DEEP_CHANGE : CHANGE;
         on = new Set(same.length ? same : h.owners.map((o) => o.road));
-      }
-      const trips = ((TRIPS * people(from) * people(to)) / all) * pull(miles) * CHANGE ** changes * grown;
+      });
+      const trips = ((TRIPS * people(from) * people(to)) / all) * pull(miles) * put * grown * (way.reduce((n, h) => n + h.miles * Math.max(...h.owners.map((o) => o.pull)), 0) / miles);
       out.trips += trips;
       out.stops[from] = (out.stops[from] ?? 0) + trips;
       out.stops[to] = (out.stops[to] ?? 0) + trips;
@@ -147,18 +180,18 @@ function reckon(network: Network, year: number, termini: Record<string, number>)
 }
 
 /** A year's fares on a road's lines under London. */
-export function londonFares(network: Network, road: string, year: number, termini?: Record<string, number>): number {
-  return Object.values(londonTraffic(network, year, termini).fares[road] ?? {}).reduce((n, x) => n + x, 0);
+export function londonFares(network: Network, road: string, year: number, termini?: Record<string, number>, power?: LondonPower): number {
+  return Object.values(londonTraffic(network, year, termini, power).fares[road] ?? {}).reduce((n, x) => n + x, 0);
 }
 
 /** What a line not yet built would add to the road's fares in a year. */
-export function londonProspect(network: Network, rr: Pick<Railroad, 'id' | 'segments'>, route: readonly string[], year: number, termini?: Record<string, number>): { fares: number; riders: number } {
-  const more: Segment[] = route.slice(1).map((to, i) => ({ from: route[i]!, to, miles: 1 }));
+export function londonProspect(network: Network, rr: Pick<Railroad, 'id' | 'segments'>, route: readonly string[], year: number, termini?: Record<string, number>, power: LondonPower = {}): { fares: number; riders: number } {
+  const more: Segment[] = route.slice(1).map((to, i) => ({ from: route[i]!, to, miles: 1, opened: year }));
   const roads = network.scenario.railroads;
   const with_ = { ...rr, segments: [...rr.segments, ...more] } as Railroad;
   const railroads = roads.some((r) => r.id === rr.id) ? roads.map((r) => (r.id === rr.id ? with_ : r)) : [...roads, with_];
-  const then = reckon({ ...network, scenario: { ...network.scenario, railroads } }, year, termini ?? {});
-  const now = londonTraffic(network, year, termini);
+  const then = reckon({ ...network, scenario: { ...network.scenario, railroads } }, year, termini ?? {}, power);
+  const now = londonTraffic(network, year, termini, power);
   const sum = (t: LondonTraffic) => Object.values(t.fares[rr.id] ?? {}).reduce((n, x) => n + x, 0);
   return { fares: sum(then) - sum(now), riders: (then.riders[rr.id] ?? 0) - (now.riders[rr.id] ?? 0) };
 }

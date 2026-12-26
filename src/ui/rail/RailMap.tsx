@@ -324,6 +324,8 @@ export interface RailMapProps {
   bubbles?: { values: Record<string, number>; color: string; tip: (city: string, value: number) => string };
   /** A price tag at each trade center: the price layer. */
   prices?: Record<string, PriceTag>;
+  /** The year it is. Stops that nobody could reach yet are left off, and off a map that gives no year. */
+  year?: number;
 }
 
 interface View { x: number; y: number; w: number; h: number }
@@ -368,7 +370,7 @@ export interface DrawnSegment {
 }
 
 /** A period railroad map of the network: water, track coloured by who controls it, and cities. */
-export function RailMap({ network, selection, route, onSelect, mode = 'control', density = {}, controllers, projects = [], fill = false, pick, roads = 'all', terrainColor = true, resources = true, names = true, centerOn, grown, bubbles, prices }: RailMapProps) {
+export function RailMap({ network, selection, route, onSelect, mode = 'control', density = {}, controllers, projects = [], fill = false, pick, roads = 'all', terrainColor = true, resources = true, names = true, centerOn, grown, bubbles, prices, year }: RailMapProps) {
   // The map draws the country of the network it is given, whatever game is in hand.
   enterScenario(network.scenario.id);
   useBaronColors();
@@ -736,6 +738,7 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
       </g>
       <g className="cities">
         {network.scenario.cities.map((c) => {
+          if (c.inset && (londonStop(c.id)?.from ?? 0) > (year ?? 0)) return null;
           if (c.inset) return <LondonStopMark key={c.id} stop={c} selected={(selection?.kind === 'city' && selection.id === c.id) || (!!route && (route.from === c.id || route.to === c.id))} names={names} ink={ink} onSelect={onSelect} />;
           if (c.edge) return <EdgeTown key={c.id} network={network} town={c} selected={selection?.kind === 'city' && selection.id === c.id} names={names} ink={ink} onSelect={onSelect} />;
           const [x, y] = project(c.lon, c.lat);

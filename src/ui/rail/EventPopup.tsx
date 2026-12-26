@@ -1,6 +1,7 @@
 import { CallAnswers, CommitteeAnswers } from './InterestPanel';
 import { AdvanceAnswer, LloydsAnswers } from './FinanceHousesPanel';
 import { PowerAnswers } from './TreatyPanel';
+import { ActsAnswer, BusesAnswer, ElectricAnswers, MenAnswers, TunnelAnswers } from './LastYearsPanel';
 import { BrakeAnswers, CaseAnswers, GreatAnswers, GuaranteeAnswers, RaceAnswers, RevisionAnswers } from './RegulationPanel';
 import { LaskerInquiry } from './LaskerInquiry';
 import { SaleLetter } from './SalePanel';
@@ -101,6 +102,11 @@ export const POPS: Record<PopId, Pop> = {
   race: { group: 'business', scene: 'opened', title: 'The Race to the North', headline: 'Two trains and one record', mine: true },
   dock: { group: 'business', scene: 'opened', title: 'A New Dock', headline: 'The coal finds another way out', mine: true },
   guarantee: { group: 'markets', scene: 'panic', title: 'The Governor Calls', headline: 'He would like your name', mine: true },
+  electric: { group: 'business', scene: 'hearing', title: 'The Twopenny Tube', headline: 'Your passengers would like to breathe', mine: true },
+  tubes: { group: 'business', scene: 'hearing', title: 'Tubes under London', headline: 'Three Acts and no money', mine: true },
+  buses: { group: 'business', scene: 'opened', title: 'The Omnibuses', headline: 'The General would sell', mine: true },
+  men: { group: 'business', scene: 'strike', title: 'The Railwaymen', headline: 'They want an answer', mine: true },
+  tunnel: { group: 'business', scene: 'hearing', title: 'The Channel Tunnel', headline: 'The House will hear the bill', mine: true },
   toll: { group: 'business', scene: 'hearing', title: 'Running Powers', headline: 'The price goes up', mine: true },
   receiver: { group: 'business', scene: 'court', title: 'Receivership', headline: 'A receiver takes your road', mine: true },
   wreck: { group: 'business', scene: 'wreck', title: 'A Wreck', headline: 'Disaster on your line', mine: true },
@@ -285,6 +291,11 @@ export function EventPopup({ queue, onNext, resumeSpeed, morePending = false, on
           {n.pop === 'greatWork' && n.railroad && <GreatAnswers game={game} act={act} railroad={n.railroad} />}
           {n.pop === 'race' && <RaceAnswers game={game} act={act} railroad={n.railroad} />}
           {n.pop === 'guarantee' && <GuaranteeAnswers game={game} act={act} />}
+          {n.pop === 'electric' && n.railroad && <ElectricAnswers game={game} act={act} railroad={n.railroad} />}
+          {n.pop === 'tubes' && <ActsAnswer game={game} act={act} />}
+          {n.pop === 'buses' && n.railroad && <BusesAnswer game={game} act={act} railroad={n.railroad} />}
+          {n.pop === 'men' && <MenAnswers game={game} act={act} />}
+          {n.pop === 'tunnel' && <TunnelAnswers game={game} act={act} />}
           {n.pop === 'stateOffer' && n.railroad && <SaleLetter game={game} act={act} railroad={n.railroad} popup />}
           {n.pop === 'stateOffer' && n.railroad && <PurchaseLetter game={game} act={act} railroad={n.railroad} popup />}
           {n.pop === 'rice' && <RiceAnswers game={game} act={act} />}

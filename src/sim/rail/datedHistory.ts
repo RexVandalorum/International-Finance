@@ -175,7 +175,8 @@ export function foundCompanies(state: RailGameState, news: RailNews[], then?: (i
     };
     if (!f.crown) onPaper(state, f.id, f.stock);
     then?.(f.id);
-    news.push({ kind: 'building', railroad: f.id, text: f.news });
+    // A game saved before the company was written of finds it already there.
+    if (monthAt(...f.at) > calendarNow(state) - 24) news.push({ kind: 'building', railroad: f.id, text: f.news });
   }
 }
 
@@ -190,7 +191,7 @@ export function openingCost(state: RailGameState, o: Opening, cities: Network['c
   const [, from, to, miles] = o;
   const cal = calendarOf(state.scenarioId)!;
   const [a, b] = [cities.get(from), cities.get(to)];
-  const base = a?.inset && b?.inset ? londonCost(from, to, londonMiles(a, b)) : miles * cal.mileCost * (cal.dear?.[lineKey(o)] ?? 1);
+  const base = a?.inset && b?.inset ? londonCost(from, to, londonMiles(a, b), state.year) : miles * cal.mileCost * (cal.dear?.[lineKey(o)] ?? 1);
   return Math.round(base * buildPrice(state));
 }
 

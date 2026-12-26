@@ -6,6 +6,9 @@ import type { StrategicLedger } from './strategicTrades';
 import { billDue, billingOf, constructionEnabled, postedConstruction, postedPaper, type ConstructionAccrual, type DailyJob } from './constructionAccrual';
 import { datedNews, dateAt, lastDate, type NewsDate } from './chronology';
 import { dockDraws, dockDues, type DockBooks } from './docks';
+import type { MenAnswer } from './railwaymen';
+import { tunnelLift } from './tunnel';
+import { busDues, londonPower } from './tubes';
 import { forthLift, type GreatPlan, type GreatWorkId } from './greatWorks';
 import { raceLift, type Coast, type RaceMove } from './raceNorth';
 import { localOperatingRate, type LocalRateInput, type LocalOperatingRate } from './operations';
@@ -958,7 +961,7 @@ export type PopId =
   | 'gaugeDay' | 'morgan'
   | 'wideGauge' | 'wideWon' | 'rice'
   | 'call' | 'powers' | 'toll' | 'lloyds' | 'advance'
-  | 'rateCase' | 'rates' | 'brakes' | 'greatWork' | 'race' | 'dock' | 'guarantee'
+  | 'rateCase' | 'rates' | 'brakes' | 'greatWork' | 'race' | 'dock' | 'guarantee' | 'electric' | 'tubes' | 'buses' | 'men' | 'tunnel'
   | 'margin' | 'panic'
   | 'fortune' | 'richest';
 
@@ -1538,6 +1541,11 @@ export type RailAction =
   | { type: 'raceBet'; side: Coast; sum: number }
   | { type: 'coalDock'; railroad: string; port: string; room: number }
   | { type: 'guarantee'; sum: number }
+  | { type: 'electrifyLondon'; railroad: string; borrow?: boolean }
+  | { type: 'tubeActs' }
+  | { type: 'buyBuses'; railroad: string }
+  | { type: 'railwaymen'; answer: MenAnswer }
+  | { type: 'tunnelBill'; canvass: number | null }
   | { type: 'lloyds'; railroad: string; move: 'sell' | 'fund' | 'redeem'; amount?: number }
   | { type: 'advance'; move: 'take' | 'repay'; amount: number }
   | { type: 'committee'; railroad: string; answer: CommitteeAnswer | 'ask' }
@@ -2110,13 +2118,14 @@ function localInputs(state: RailGameState, world: World, plants: Record<string, 
     costMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, conditionCost(c.condition) * wageCostFactor(c) * regionalPay(roadWage(state, id)) * doubleTrackSaving(network.railroads.get(id)!) * runningCostFactor(c) * worksCostFactor(state, id) * federalCostFactor(state) * stateLawCostFactor(state, id) * (c.controller === PLAYER ? runningTrait(state) : 1) * (1 + DELAY_COST * (delay[id] ?? 0)) * fuelFactor(plants[id]!.tech, plants[id]!.rails, scenario.startYear) * ruinService(state, id) * electricSaving(state, network, id)])),
     delay,
     ...(state.interest?.london ? { termini: terminiAt(state) } : {}),
-    ...(state.interest?.docks ? { dues: dockDues(state) } : {}),
+    ...(state.interest?.tubes ? { power: londonPower(state) } : {}),
+    ...(state.interest?.docks ? { dues: withBuses(dockDues(state), state) } : {}),
     disruption: (() => {
       const riot = new Set(riotRoads(state, world.network));
       return Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, strikeEffect(c.strike) * (riot.has(id) ? RIOT_WORK : 1)]));
     })(),
     service: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, serviceFactor(c, state.month) * dilapidation(c.condition) * crossingService(state, id, network) * ruinService(state, id) * warService(state, id) * saleService(state, id)])),
-    boost: state.facilities?.length || state.press?.booms?.length || Object.keys(state.germany?.coal ?? {}).length || state.germany?.light || state.germany?.canal || state.japan?.electric || state.japan?.light || places.length || state.interest?.race?.fame || state.interest?.great?.partners ? Object.fromEntries(Object.keys(state.companies).map((id) => [id, northward(state, id, wellPlaced(places, id, newWays(state, network, id, pfennigs(state, id, boomed(worksBoost(state, network, id), pressBoost(state, id))))))])) : undefined,
+    boost: state.facilities?.length || state.press?.booms?.length || Object.keys(state.germany?.coal ?? {}).length || state.germany?.light || state.germany?.canal || state.japan?.electric || state.japan?.light || places.length || state.interest?.race?.fame || state.interest?.great?.partners || state.interest?.tunnel?.open ? Object.fromEntries(Object.keys(state.companies).map((id) => [id, northward(state, id, wellPlaced(places, id, newWays(state, network, id, pfennigs(state, id, boomed(worksBoost(state, network, id), pressBoost(state, id))))))])) : undefined,
   };
 }
 
@@ -2388,12 +2397,19 @@ function wellPlaced(places: readonly LondonPlace[], id: string, boost: Partial<R
   return at ? { ...boost, passengers: (boost.passengers ?? 1) * at.passengers, local: (boost.local ?? 1) * at.local } : boost;
 }
 
-/** What a race to the North and the Forth Bridge do to the companies that had a hand in them. */
+/** What the companies' docks leave them, and the omnibuses the one that has those. */
+function withBuses(dues: Record<string, number>, state: RailGameState): Record<string, number> {
+  for (const [road, sum] of Object.entries(busDues(state))) dues[road] = (dues[road] ?? 0) + sum;
+  return dues;
+}
+
+/** What a race to the North, the Forth Bridge and a tunnel to France do to the companies that had a hand in them. */
 function northward(state: RailGameState, id: string, boost: Partial<Record<RevenueSource, number>>): Partial<Record<RevenueSource, number>> {
   const fame = raceLift(state, id);
   const forth = forthLift(state, id);
-  if (fame === 1 && !forth) return boost;
-  return { ...boost, passengers: (boost.passengers ?? 1) * fame * (forth?.passengers ?? 1), ...(forth ? { merchandise: (boost.merchandise ?? 1) * forth.merchandise } : {}) };
+  const france = tunnelLift(state, id);
+  if (fame === 1 && !forth && !france) return boost;
+  return { ...boost, passengers: (boost.passengers ?? 1) * fame * (forth?.passengers ?? 1) * (france?.passengers ?? 1), ...(forth || france ? { merchandise: (boost.merchandise ?? 1) * (forth?.merchandise ?? 1) * (france?.merchandise ?? 1) } : {}) };
 }
 
 /** A newspaper boom lifts every kind of traffic on the road, on top of what its works bring. */

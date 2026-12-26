@@ -7,6 +7,8 @@ import { PLAYER } from '../../sim/rail/control';
 import { holdersAt, londonPlaces, termini, terminiAt, terminusCost, terminusGain, terminusProblem, TERMINUS_MONTHS, TERMINUS_STOPS, undergroundRoads } from '../../sim/rail/london';
 import { railroadsAt, type Network } from '../../sim/rail/network';
 import { MONTH_NAMES, type RailAction, type RailGameState } from '../../sim/rail/railGame';
+import { londonPower } from '../../sim/rail/tubes';
+import { LondonOffers } from './LastYearsPanel';
 import { londonStop, londonTraffic } from '../../sim/rail/underground';
 import type { City } from '../../sim/rail/types';
 
@@ -79,6 +81,7 @@ export function LondonDesk({ network, game, act, onSelect }: Props) {
           </table>
         </>
       )}
+      <LondonOffers game={game} act={act} />
       {road && (
         <>
           <h3>Build a Terminus</h3>
@@ -113,7 +116,7 @@ export function LondonStopPage({ network, game, act, city, onSelect }: Props & {
   const stop = londonStop(city.id)!;
   const here = termini(game).filter((t) => t.stop === city.id);
   const works = (game.interest?.london?.works ?? []).filter((w) => w.stop === city.id);
-  const riders = londonTraffic(network, game.year, terminiAt(game)).stops[city.id] ?? 0;
+  const riders = londonTraffic(network, game.year, terminiAt(game), londonPower(game)).stops[city.id] ?? 0;
   const lines = (network.edges.get(city.id) ?? []).filter((e) => !e.over);
   const mine = railroadsAt(network, 'london').filter((r) => game.companies[r.id]?.controller === PLAYER);
   const room = Math.max(0, (stop.sites ?? 0) - holdersAt(game, city.id).length);

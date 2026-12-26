@@ -754,6 +754,27 @@ const barons: Baron[] = [
     },
   },
   {
+    id: 'yerkes', name: 'Charles Tyson Yerkes', born: 1837, arrives: 1900, arrivesMonth: 9, color: '#b83280', cash: 900_000, heir: 'speyer', leaves: 1905, leavesMonth: 12,
+    arrivesText: 'Charles Tyson Yerkes has taken rooms at the Hotel Cecil. He had the streetcars of Chicago for fifteen years, and sold them when a crowd came to the City Hall with ropes. He has given a hundred thousand pounds for an Act of Parliament to dig a tube to Hampstead, and says that in twenty years people will live out there.',
+    leavesText: 'Charles Tyson Yerkes is dead at the Waldorf-Astoria in New York, with three tubes dug under London and not one of them open. He left a gallery of Old Masters, two houses on Fifth Avenue, a widow who was not speaking to him, and debts that were larger than any of it. Sir Edgar Speyer, whose bank sold the shares, has had to take the chair himself.',
+    takesOver: { railroad: 'district', from: 'board', year: 1901, month: 3, text: 'Mr. Yerkes of Chicago has bought up the District, which had not had an offer in thirty years. He means to take the steam engines out of it and put electricity in.' },
+    blurb: 'Seven months in a Philadelphia prison did his credit no harm in Chicago, where he bought the streetcars and the aldermen with them. It is the straphangers who pay the dividends, he says, and London has more of them than anywhere.',
+    aims: {
+      aggression: 0.75, raiding: 0.7, building: 0.8, pooling: 0.5,
+      targets: ['metropolitan', 'central-london', 'city-south-london'],
+      summary: 'Wants every railway under London lit from one power station, and somebody else\'s money to do it with.',
+    },
+  },
+  {
+    id: 'speyer', name: 'Sir Edgar Speyer', born: 1862, heirOf: 'yerkes', arrives: 1905, arrivesMonth: 12, color: '#b83280', cash: 1_600_000,
+    blurb: 'A banker of Frankfurt, New York and Lothbury who pays for the Promenade Concerts and for Captain Scott. He sold Mr. Yerkes\'s notes to his own customers, and does not mean to let them down.',
+    aims: {
+      aggression: 0.45, raiding: 0.6, building: 0.5, pooling: 0.75,
+      targets: ['central-london', 'city-south-london', 'metropolitan'],
+      summary: 'Holds the Underground up until young Mr. Stanley can make it pay, and buys the other tubes to help.',
+    },
+  },
+  {
     id: 'hodgson', name: 'Richard Hodgson', born: 1812, arrives: 1855, arrivesMonth: 9, color: '#8a6d1f', cash: 150_000, heir: 'stirling', leaves: 1866, leavesMonth: 11,
     arrivesText: 'Richard Hodgson of Carham Hall, late Member for Berwick, takes the chair of the North British.',
     leavesText: 'The North British\'s accounts have been cooked, on the chairman\'s written orders. The new secretary refused to sign them. Richard Hodgson doubled the size of the company and paid for it with money that was not there. He leaves by the back stairs, and John Stirling of Kippendavie is put in to count what is left.',

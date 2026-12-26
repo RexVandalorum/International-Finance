@@ -10,6 +10,7 @@ import { datedShocks, shocksToday } from './exchange';
 import { historyDay } from './historyDays';
 import { PLAYER } from './control';
 import { brakeFactor } from './brakes';
+import { menFactor } from './railwaymen';
 import { hash, wageLevel, wagePressure, wreckFactor } from './executives';
 import { plantOf, worldOf, type RailGameState, type RailNews } from './railGame';
 import { coin } from './money';
@@ -463,7 +464,7 @@ export function assessWageStrike(state: RailGameState, id: string, rng: Rng, new
   const c = state.companies[id]!;
   const rr = worldOf(state).network.railroads.get(id)!;
   if ((c.strike ?? 0) > 0 || c.controller !== PLAYER || wagePressure(c) <= 0 || !rr.segments.length
-      || !rng.chance(strikeChance(state) * strikeFactor(state, id) * strikeTrait(state) * wagePressure(c) * unionStrikeFactor(c, state))) return;
+      || !rng.chance(strikeChance(state) * strikeFactor(state, id) * strikeTrait(state) * wagePressure(c) * unionStrikeFactor(c, state) * menFactor(state))) return;
   c.strike = Math.max(1, 2 + Math.floor(rng.next() * 3) + strikeLength(c));
   const g = aggrieved(c);
   const who = groupLabels(state.scenarioId)[g].toLowerCase();

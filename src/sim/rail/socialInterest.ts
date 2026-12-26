@@ -107,6 +107,14 @@ export const INTEREST_WITH: Record<string, { call: string; entries: Entry[] }> =
     { text: 'Was shown his pictures by $, who has four thousand of them and a railway that cannot pay its debentures.', from: 1870 },
     { text: 'Heard $ take a meeting of angry shareholders and send it home laughing, with no dividend.' },
   ] },
+  yerkes: { call: 'Mr. Yerkes', entries: [
+    { text: 'Drove with $ to Hampstead Heath. He looked at the view of London for a minute and asked where the station was to be.' },
+    { text: 'Dined with $ at the Savoy. He told you that the secret of his trade was to buy up old junk, fix it up a little, and unload it on somebody else.' },
+  ] },
+  speyer: { call: 'Sir Edgar', entries: [
+    { text: 'Heard a new piece by Dr. Strauss in the drawing room of $, conducted by Dr. Strauss.' },
+    { text: 'Called on $ in Lothbury, who has had a letter from Captain Scott, and four hundred from people who hold Mr. Yerkes\'s notes.', to: 1910 },
+  ] },
   laing: { call: 'Mr. Laing', entries: [
     { text: 'Went over the Crystal Palace at Sydenham with $. The Brighton will carry the whole of London to it at a shilling a head.', from: 1854, to: 1870 },
     { text: 'Dined with $, who talked of Zoroaster and the age of the earth, and then of debentures.' },
