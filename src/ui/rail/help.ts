@@ -384,6 +384,12 @@ export const HELP = {
     points: ['Each bank opens a door of its own, in Anatolia, overseas, in light railways or in the syndicates', 'A road that parts from its bank waits two years for another', 'No bank takes a road that did not earn its interest last half year'],
     history: 'German shares were mostly to bearer, and lay in the vaults of the banks, which voted them at general meetings. By 1913 the directors of the Berlin banks sat on hundreds of boards of other companies. Rudolf Hilferding wrote a thick book in 1910 to say that six of them held the whole of German industry in their hands.',
   },
+  wantedLines: {
+    title: 'The nation\'s lines',
+    game: 'From June 1892 a law keeps a list of lines for the state, and no company may build along one without the Diet\'s leave. Ask for a line for a road of yours, and if the Diet agrees, the governors along it make no trouble and the state keeps off. Begin within three years and finish within eight, or the state takes up what is left.',
+    points: ['A friendly Diet and a good lobbyist raise the odds, and a bad name lowers them', 'After a refusal the Diet will not hear of the same line for a year', 'A line the state is about to open cannot be asked for', 'What a road builds it keeps, until 1906 at any rate'],
+    history: 'The Railway Construction Law named thirty-three lines, nine of them for the first twelve years, with sixty million yen of bonds. A Railway Council of officials, members and soldiers fixed the order, and the deputy chief of the General Staff was its first chairman. The Hokuetsu built one of the nine by an act of its own.',
+  },
   staff: {
     title: 'The General Staff',
     game: 'When a war is looked for, the Staff in Berlin draws up a timetable for every army corps and grades the lines on it, from A, ready, to D, which will jam. Second track, good order and bridges in place of ferries raise a grade, and the state pays a quarter of the cost of second track on the miles it needs. When the army mobilizes, ordinary trains stop for some weeks, the army pays a fixed rate below what you would have earned, and the track wears.',

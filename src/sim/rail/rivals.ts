@@ -1,5 +1,6 @@
 import { buildingMood, creditFollowsEarnings, rivalTerms, tightness, TOO_DEAR } from './credit';
 import { firstLineToCome, willOpen } from './datedHistory';
+import { keptForState } from './wantedLines';
 import { germanNow } from './germany';
 import { peaceWith } from './greatBanks';
 import { GENERAL_TO, generalRefuses } from './boom';
@@ -526,7 +527,7 @@ export function startPlan(state: RailGameState, b: Baron, news: RailNews[]): boo
     if (!c || !rr || c.controller !== b.id || c.receivership > 0) continue;
     if (surveyProblem(network, rr, state.projects, from, to, state.year)) continue;
     // A line its subscribers are already building is not begun twice.
-    if (willOpen(state, rid, from, to)) continue;
+    if (willOpen(state, rid, from, to) || keptForState(state, rid, from, to)) continue;
     // A road that has its first line still to open does not go looking for another.
     if (firstLineToCome(state, rid)) continue;
     // Dr. Strousberg pays his builders in the road's own shares, and needs no banker.

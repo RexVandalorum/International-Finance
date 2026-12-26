@@ -518,8 +518,8 @@ for (const m of WORLD_MAPS) CENSUS[m.id] = Object.fromEntries(m.cities.map(([id,
 CENSUS_YEARS[japan.id] = japan.censusYears!;
 CENSUS[japan.id] = Object.fromEntries(japan.cities.map(([id, , , , , people]) => [`${japan.prefix}-${id}`, people]));
 // Country people who left home for good, in thousands: those the deflation sold up, and then those the mills sent for. Round figures from the growth of the towns.
-ARRIVALS[japan.id] = { 1880: 200, 1881: 200, 1882: 190, 1883: 200, 1884: 220, 1885: 230, 1886: 230, 1887: 250, 1888: 270, 1889: 270, 1890: 230, 1891: 240, 1892: 260 };
-SETTLERS[japan.id] = { 1880: 1.0, 1881: 0.95, 1882: 0.9, 1883: 0.85, 1884: 0.85, 1885: 0.9, 1886: 1.0, 1887: 1.15, 1888: 1.25, 1889: 1.2, 1890: 0.95, 1891: 1.0, 1892: 1.1 };
+ARRIVALS[japan.id] = { 1880: 200, 1881: 200, 1882: 190, 1883: 200, 1884: 220, 1885: 230, 1886: 230, 1887: 250, 1888: 270, 1889: 270, 1890: 230, 1891: 240, 1892: 260, 1893: 270, 1894: 270, 1895: 300, 1896: 320, 1897: 320, 1898: 300, 1899: 330, 1900: 320, 1901: 300, 1902: 310, 1903: 310, 1904: 280, 1905: 310, 1906: 390, 1907: 380 };
+SETTLERS[japan.id] = { 1880: 1.0, 1881: 0.95, 1882: 0.9, 1883: 0.85, 1884: 0.85, 1885: 0.9, 1886: 1.0, 1887: 1.15, 1888: 1.25, 1889: 1.2, 1890: 0.95, 1891: 1.0, 1892: 1.1, 1893: 1.15, 1894: 1.05, 1895: 1.2, 1896: 1.3, 1897: 1.25, 1898: 1.05, 1899: 1.15, 1900: 1.05, 1901: 0.95, 1902: 1.0, 1903: 1.0, 1904: 0.85, 1905: 1.0, 1906: 1.3, 1907: 1.2 };
 LANDINGS[japan.id] = { 'jp-tokyo': 0.35, 'jp-osaka': 0.18, 'jp-yokohama': 0.07, 'jp-kobe': 0.07, 'jp-hakodate': 0.03, 'jp-otaru': 0.02 };
 LANDING_PLACE[japan.id] = { 'jp-tokyo': 'Tokyo', 'jp-osaka': 'Osaka' };
 

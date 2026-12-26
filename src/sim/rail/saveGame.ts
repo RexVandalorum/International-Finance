@@ -120,6 +120,7 @@ const works = shape({ id: count, kind: str, city: str, name: str, size: count, b
 const holding: Fields = { quote: optional(shape({ price: positive, fair: positive, history: array(positive), tape: optional(tape), since: datePair })), block: optional(count), owner: optional(str), baron: optional(str), forced: optional(count), got: optional(count), siege: optional(count), cost: optional(num), stand: optional(bool), canvassed: optional(bool) };
 const industryCo = shape({ ...holding, id: count, name: str, founded: datePair, treasury: num, capital: num, shares: count, mine: count, payout: str, paid: num, books: array(obj), log: optional(array(obj)), officers: optional(obj) });
 const shipping = shape({ ...holding, id: count, kind: str, name: str, home: str, calls: strings, founded: datePair, capital: num, treasury: num, fleet: array(obj), nextVessel: count, rates: str, pace: str, pay: str, care: str, insured: bool, payout: str, books: array(obj), paid: num, bonds: optional(array(obj)), shares: optional(count), mine: optional(count) });
+const billTrack = shape({ support: num, monthsLeft: num, testified: optional(bool), used: optional(strings), amended: optional(bool), governor: optional(oneOf(1, -1)), staked: optional(num), worn: optional(strings) });
 const cartel = shape({ members: record(shape({ quota: nonneg, asked: optional(count) })), call: positive });
 const sandbox = shape({ startYear: integer, endYear: nullable(integer), history: bool, shift: optional(integer), closed: optional(strings), absent: optional(strings),
   madeRoads: optional(array(railroad)), newBarons: optional(array(shape({ id: str, name: str, born: integer, color: str, blurb: str }))), arrivals: optional(record(array((v, p) => { if (typeof v !== 'string') num(v, p); }))) });
@@ -220,6 +221,10 @@ const stateShape = shape({
     abroad: optional(shape({ held: record(shape({ face: nonneg, cost: nonneg, paid: nonneg })), won: record(num), open: optional(shape({ id: oneOf('konya', 'gulf'), until: count })) })),
     canal: optional(shape({ kind: oneOf('whole', 'half'), opens: count })) })),
   japan: optional(shape({ subscribed: record(nonneg), opened: strings, done: strings, diet: optional(bool),
+    leaves: optional(record(shape({ road: str, at: count }))), asked: optional(record(count)), served: optional(record(oneOf('time', 'late', 'jam'))), loan: optional(shape({ id: oneOf('china', 'russia'), until: count })),
+    war: optional(shape({ id: oneOf('china', 'russia'), near: count, began: optional(count), grades: record(nonneg), firsts: record(oneOf('army', 'trade')), paid: record(nonneg), wanted: strings })),
+    purchase: optional(shape({ roads: record(shape({ cost: nonneg, pled: optional(oneOf('won', 'lost')), asked: optional(oneOf('won', 'lost')), fate: optional(oneOf('bought', 'local', 'peers', 'yours')), due: optional(count) })),
+      bill: optional(billTrack), vote: count, passed: optional(bool), amended: optional(bool), sold: array(shape({ id: str, each: nonneg, pct: nonneg, year: count, mine: bool })) })),
     aid: record(shape({ rate: optional(positive), until: optional(count), perMile: optional(positive), miles: optional(nonneg), paid: nonneg })) })),
   interest: optional(shape({ subscribed: record(nonneg), opened: strings, done: strings, called: record(count),
     due: array(shape({ railroad: str, each: nonneg, shares: shareCount, until: count })), acts: record(shape({ by: optional(str), dropped: optional(bool), dead: optional(bool) })),

@@ -190,12 +190,12 @@ export function openingCost(state: RailGameState, [, from, to, miles]: Opening, 
   return Math.round(base * buildPrice(state));
 }
 
-/** Lines of history open on their dates, on every road but yours. Mutates the state. */
-export function openLines(state: RailGameState, news: RailNews[]): void {
+/** Lines of history open on their dates, on every road but yours, save those that something holds back for now. Mutates the state. */
+export function openLines(state: RailGameState, news: RailNews[], held?: (o: Opening) => boolean): void {
   const cal = calendarOf(state.scenarioId)!;
   const g = datedBooks(state)!;
   const now = calendarNow(state);
-  const due = cal.openings.filter((o) => monthAt(o[4], o[5]) <= now && !g.opened.includes(lineKey(o)));
+  const due = cal.openings.filter((o) => monthAt(o[4], o[5]) <= now && !g.opened.includes(lineKey(o)) && !held?.(o));
   if (!due.length) return;
   const { network } = worldOf(state);
   const said = new Map<string, Opening[]>();

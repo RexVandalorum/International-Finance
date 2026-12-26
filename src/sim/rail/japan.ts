@@ -4,10 +4,14 @@ import { calendarNow, datedMergers, foundCompanies, historyOn, monthAt, onPaper,
 import { isJapan } from './era';
 import { payCalls } from './germany';
 import { moveBooks } from './germanUnion';
+import { warsMonth, type GermanWar, type Service, type WarId } from './germanWars';
 import { DIET_OPENS } from './japanesePolitics';
 import './japaneseParties';
+import { purchaseMonth, type Purchase } from './japanPurchase';
 import { coin } from './money';
 import { effectiveMood, CONGRESS } from './politics';
+import { loansMonth, type WarLoan } from './warLoans';
+import { heldBack, leavesMonth, type Leaves } from './wantedLines';
 import { PAR, worldOf, type RailGameState, type RailNews } from './railGame';
 
 // Japan's railroads from 1881. The state had built what there was, and had no
@@ -17,6 +21,9 @@ import { PAR, worldOf, type RailGameState, type RailNews } from './railGame';
 // on their dates, as everywhere with a calendar (datedHistory.ts). Around them
 // the paper money is burned until prices fall by a third, money grows cheap
 // in 1886, everybody floats a railroad, and the calls all fall due in 1890.
+// After that come the lines the law of 1892 kept for the state (wantedLines.ts),
+// the wars with China and Russia (germanWars.ts, warLoans.ts), and the
+// purchase of 1906 (japanPurchase.ts).
 
 /** What the treasury does for a road: makes its dividend up to a promised rate, or pays it for every mile it opens. */
 export interface Aid {
@@ -34,6 +41,16 @@ export interface JapanState extends DatedBooks {
   /** The Diet sits in Tokyo. */
   diet?: boolean;
   aid: Record<string, Aid>;
+  /** Lines of the law of 1892 that the Diet has let a company have, and the month it last refused one (wantedLines.ts). */
+  leaves?: Leaves;
+  asked?: Record<string, number>;
+  /** The war in hand, or the one now looked for (germanWars.ts), and how a road of yours served in each. */
+  war?: GermanWar;
+  served?: Partial<Record<WarId, Service>>;
+  /** The war loan a minister has open for you (warLoans.ts). */
+  loan?: WarLoan;
+  /** The purchase of the private railroads (japanPurchase.ts). */
+  purchase?: Purchase;
 }
 
 export type AidKind = 'dividend' | 'mile';
@@ -81,10 +98,12 @@ export function seedJapan(state: RailGameState): void {
   }
 }
 
-/** Kabutocho and business against an ordinary year: Matsukata's deflation, the company boom, the crash of 1890, and the slow mending after it. */
+/** Kabutocho and business against an ordinary year: Matsukata's deflation, the company boom, the crash of 1890, the second boom on China's indemnity and the two bad years it was paid for in, and the great rise after the war with Russia, which broke in January 1907. */
 const MONEY: readonly (readonly [year: number, market: number, economy: number])[] = [
   [1881.8, 0.95, 0.97], [1882.5, 0.85, 0.9], [1883.5, 0.8, 0.84], [1884.5, 0.74, 0.8], [1885.5, 0.78, 0.83], [1886.4, 1, 0.94], [1887.5, 1.15, 1.04], [1888.5, 1.15, 1.07],
-  [1889.6, 1.24, 1.08], [1890.05, 1.1, 1], [1890.4, 0.86, 0.92], [1890.8, 0.8, 0.88], [1891.5, 0.87, 0.93], [1892.3, 0.92, 0.97], [1893, 0.98, 1],
+  [1889.6, 1.24, 1.08], [1890.05, 1.1, 1], [1890.4, 0.86, 0.92], [1890.8, 0.8, 0.88], [1891.5, 0.87, 0.93], [1892.3, 0.92, 0.97], [1893.5, 1.06, 1.01],
+  [1894.55, 1, 1], [1894.75, 0.86, 0.95], [1895.4, 1.02, 1.01], [1895.9, 1.22, 1.07], [1896.7, 1.14, 1.09], [1897.5, 1, 1.06], [1898.3, 0.84, 0.97], [1899.6, 1.04, 1.04], [1900.4, 0.92, 0.99], [1901.3, 0.76, 0.91],
+  [1902.5, 0.86, 0.95], [1903.7, 0.96, 0.99], [1904.15, 0.78, 0.92], [1904.8, 0.86, 0.96], [1905.4, 1, 1.02], [1905.9, 1.06, 1.03], [1906.6, 1.25, 1.1], [1907.04, 1.5, 1.14], [1907.2, 1.08, 1.06], [1907.5, 0.9, 1], [1907.95, 0.78, 0.94], [1908.5, 0.8, 0.94],
 ];
 /** How far the market and trade go toward that in a month. */
 const PULL = 0.4;
@@ -233,10 +252,16 @@ export function japanMonth(state: RailGameState, news: RailNews[]): void {
     });
     colliery(state, g, news);
     datedMergers(state, news);
-    openLines(state, news);
+    leavesMonth(state, news);
+    openLines(state, news, (o) => heldBack(state, o));
     money(state);
   }
   openDiet(state, g, news);
   aidMonth(state, g, news);
   payCalls(state, g, news);
+  if (historyOn(state)) {
+    warsMonth(state, news);
+    loansMonth(state, news);
+    purchaseMonth(state, news);
+  }
 }

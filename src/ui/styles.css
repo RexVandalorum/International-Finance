@@ -2363,6 +2363,9 @@ ul.plain.owners-key { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 0 0
 .sale-meter .track span { position: absolute; inset: 0 auto 0 0; }
 .sale-meter .track .for { background: var(--up); }
 .sale-meter .track .against { background: var(--down); }
+.nation-lines { margin-bottom: 14px; }
+.nation-lines summary { cursor: pointer; font-weight: 600; }
+.nation-lines td button.secondary { margin: 0; padding: 1px 10px; min-height: 0; }
 .sale-letters { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
 .sale-letters th, .sale-letters td { padding: 3px 6px; border-bottom: 1px solid var(--rule); text-align: left; }
 .sale-letters .num { text-align: right; font-variant-numeric: tabular-nums; }

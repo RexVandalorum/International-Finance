@@ -144,4 +144,11 @@ export const japaneseErrands = (): Partial<Record<ProjectKind, { label: string; 
 export const DIET_ELECTIONS: { year: number; month: number; note: string }[] = [
   { year: 1890, month: 7, note: 'One man in ninety may vote, if he pays ¥15 a year in tax. They put on their crested coats and choose three hundred members, more than half of them enemies of the government.' },
   { year: 1892, month: 2, note: 'The Home Minister has sent the police and hired bullies to help the voters make up their minds. Twenty-five men are dead, and the opposition is back with nearly as many seats as before.' },
+  { year: 1894, month: 3, note: 'The Diet was sent home for asking the ministers to be rude to the foreigners. The voters choose another that will ask the same thing.' },
+  { year: 1894, month: 9, note: 'The country is at war and nobody makes speeches. The new Diet will meet at Hiroshima, vote a hundred and fifty million yen in five minutes, and cheer.' },
+  { year: 1898, month: 3, note: 'Marquis Ito wants a higher land tax to pay for battleships. The voters pay the land tax.' },
+  { year: 1898, month: 8, note: 'Count Okuma and Count Itagaki, who have not agreed since 1881, have made one party of their two and been given the government. They hold nearly every seat, and there are ten ministries.' },
+  { year: 1902, month: 8, note: 'Men who pay ¥10 may vote now, and in secret, so there are twice as many of them. Marquis Ito has a party of his own, the Seiyukai, and it has half the house. It promises railroads.' },
+  { year: 1903, month: 3, note: 'The last Diet would not pay for the navy out of the land tax. The Seiyukai comes back smaller, and Marquis Ito is tired of it.' },
+  { year: 1904, month: 3, note: 'The fleet is off Port Arthur, and the voters go to the polls with one eye on the newspaper boards. All parties are for the war. The Seiyukai loses seats to men who are for it more loudly.' },
 ];
