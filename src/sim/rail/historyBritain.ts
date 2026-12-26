@@ -389,6 +389,32 @@ export const INTEREST_HISTORIES: Record<string, RoadHistory> = {
       [1899, 'Joins the South Eastern to work as one.'],
     ],
   },
+  metropolitan: {
+    founders: 'Charles Pearson, Solicitor to the City of London, who preached it for twenty years and died four months before it opened.',
+    milestones: [
+      [1854, 'Its Act passes. The money cannot be found.'],
+      [1859, 'The City of London takes £200,000 of the shares, and the digging can begin.'],
+      [1862, 'The Fleet sewer bursts into the works at Farringdon Street.'],
+      [1863, 'Opens on January 10, the first underground railway in the world.'],
+      [1865, 'Reaches Moorgate Street.'],
+      [1872, 'Sir Edward Watkin takes the chair after the shareholders\' revolt, and looks north to the country.'],
+      [1884, 'The Inner Circle is closed at last, twenty years after it was planned.'],
+      [1905, 'Runs its first electric trains.'],
+      [1933, 'Taken over by the London Passenger Transport Board.'],
+    ],
+  },
+  district: {
+    founders: 'The Earl of Devon and directors of the Metropolitan, to finish the Inner Circle.',
+    milestones: [
+      [1864, 'Its Act passes, for the southern half of the Circle.'],
+      [1868, 'Opens from South Kensington to Westminster on Christmas Eve.'],
+      [1870, 'Runs in the new Thames Embankment to Blackfriars.'],
+      [1871, 'Reaches Mansion House, in the City, and has spent every penny.'],
+      [1872, 'James Staats Forbes becomes its chairman, and Watkin has him to fight on the north side of the river too.'],
+      [1901, 'Charles Tyson Yerkes of Chicago buys it, to make it electric.'],
+      [1933, 'Taken over by the London Passenger Transport Board.'],
+    ],
+  },
   highland: {
     founders: 'Highland chiefs and Inverness lawyers, with Joseph Mitchell for engineer.',
     milestones: [

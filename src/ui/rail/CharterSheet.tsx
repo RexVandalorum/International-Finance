@@ -1,4 +1,5 @@
 import { coin } from '../../sim/rail/money';
+import { isLondonStop } from '../../sim/rail/underground';
 import { useEffect, useState } from 'react';
 import { BRIDGE_TYPES } from '../../sim/rail/bridgeTypes';
 import { firstYearEstimate, type FirstYear, type RailGameState } from '../../sim/rail/railGame';
@@ -200,7 +201,7 @@ export function CharterSheet({ legs, stops, cityName, charters, charterFee, game
           <TownStops survey={l.towns} />
         </div>
       ))}
-      {!towns && <p className="quiet small">{direct ? 'No village stops. Pick the Villages route to stop at the villages on the way.' : 'No villages lie near enough to the route to stop at.'}</p>}
+      {!towns && !stops.some(isLondonStop) && <p className="quiet small">{direct ? 'No village stops. Pick the Villages route to stop at the villages on the way.' : 'No villages lie near enough to the route to stop at.'}</p>}
 
       <div className="sheet-scroll">
         <table className="sheet earnings">

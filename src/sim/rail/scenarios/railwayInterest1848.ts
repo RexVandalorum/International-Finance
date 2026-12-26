@@ -1,4 +1,5 @@
 import type { Baron, City, Railroad, RailScenario, Segment } from '../types';
+import { londonCities } from './londonStops';
 import { britishTowns } from './britishTowns';
 import { edgeLinesOf, edgeTownsOf } from './edgeTowns';
 
@@ -716,6 +717,7 @@ const barons: Baron[] = [
     takesOver: [
       { railroad: 'manchester-sheffield', from: 'board', year: 1854, month: 1, text: 'The Sheffield company gives Mr. Watkin the general manager\'s room and a free hand. He has begun by falling out with the Great Northern.' },
       { railroad: 'south-eastern', from: 'board', year: 1866, month: 3, text: 'Edward Watkin is chairman of the South Eastern as well as the Sheffield. He has been seen looking at a map of France.' },
+      { railroad: 'metropolitan', from: 'board', year: 1872, month: 8, text: 'The Metropolitan\'s shareholders have thrown out their board and sent for Sir Edward Watkin. He is asked to go down the tunnel and does not care for it. He would like to take it to Harrow.' },
     ],
     blurb: 'A Manchester cotton merchant\'s son who cannot see two railways without wanting to join them, or two companies without setting them at odds. He means to run a train from Manchester to Paris.',
     aims: {
@@ -739,7 +741,10 @@ const barons: Baron[] = [
     id: 'forbes', name: 'James Staats Forbes', born: 1823, arrives: 1861, arrivesMonth: 4, color: '#b03a6e', cash: 180_000, leaves: 1898, leavesMonth: 12,
     arrivesText: 'James Staats Forbes, who has been managing the Dutch Rhenish Railway, has been sent for to manage the Chatham. The company has not paid its butcher.',
     leavesText: 'James Staats Forbes gives up the Chatham. He kept it alive for thirty-seven years on nothing but charm, and fought Sir Edward Watkin for every passenger in Kent. It is to be worked with the South Eastern after New Year. His collection of Corots is worth more than its ordinary stock.',
-    takesOver: { railroad: 'london-chatham', from: 'board', year: 1861, month: 4, text: 'The Chatham gives itself into the hands of Mr. Forbes, who can persuade a creditor of nearly anything.' },
+    takesOver: [
+      { railroad: 'london-chatham', from: 'board', year: 1861, month: 4, text: 'The Chatham gives itself into the hands of Mr. Forbes, who can persuade a creditor of nearly anything.' },
+      { railroad: 'district', from: 'board', year: 1872, month: 10, text: 'The District has made Mr. Forbes its chairman. Sir Edward Watkin has the Metropolitan, at the other end of the same tunnel, and the two companies have stopped speaking.' },
+    ],
     blurb: 'An Aberdeen man trained in Brunel\'s drawing office. He has perfect manners, a fine eye for a picture and a railway with no money at all.',
     aims: {
       aggression: 0.8, raiding: 0.4, building: 0.7, pooling: 0.3,
@@ -825,7 +830,7 @@ export const railwayInterest1848: RailScenario = {
   startingCash: 250_000,
   currency: '£',
   opening: 'The Mania is over and the bill has come in. Four thousand miles are building, every company is calling for money, and the shareholders have none.',
-  cities: [...cities, ...edgeTownsOf(ID)],
+  cities: [...cities, ...edgeTownsOf(ID), ...londonCities()],
   edgeLines: edgeLinesOf(ID),
   railroads,
   barons,

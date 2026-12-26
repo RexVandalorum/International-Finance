@@ -20,6 +20,7 @@ export function restoreJournal(game:RailGameState, value:unknown) {
 }
 const words = (s:string) => s.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/[-_]/g,' ').toLowerCase();
 const labels:Record<string,string> = {
+  takeLine:'Took a line to build',terminus:'Ordered a London terminus',lloyds:'Lloyd\'s bonds',advance:'An advance on your shares',
   takeLoan:'Borrowed from the bank',repayLoan:'Repaid bank loan',repayMargin:'Repaid margin',
   agentJob:'Assigned an agent',hireAgent:'Changed staff',buyItem:'Bought a possession',sellItem:'Sold a possession',
   tradeBonds:'Traded bonds',found:'Chartered a railroad',foundWorks:'Established works',foundLine:'Founded a shipping line',

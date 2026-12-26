@@ -21,6 +21,11 @@ export const BRITISH_HELP: Partial<Record<HelpTopic, Partial<HelpEntry>>> = {
     game: 'Promote a company of your own, sell its scrip and build from nothing. Every line in Britain needs its own Act of Parliament. The bill goes before a committee of members, rivals oppose it with counsel and engineers, and your notoriety and lobbying weigh in the vote.',
     history: 'In the session of 1846 Parliament passed two hundred and seventy railway Acts, for more than four thousand miles. A bill cost thousands in fees before a sod was cut, and many a line was promoted only to be sold to the company it threatened.',
   },
+  founders: {
+    title: 'Contractors paid in shares',
+    game: 'From 1859 until May 1866 you can let a whole new line to Peto, Betts and Crampton. They ask 60% more than local contractors, and take all of it in new shares at par, so no cash leaves the treasury. They sell the shares as they get them, which presses on the price, and your part of the votes shrinks with every one. The track they leave is poor. When Overend, Gurney and Company fails they fail too, and what they have not finished must be built for cash.',
+    history: 'Peto and Betts built the London, Chatham and Dover\'s way into the City for its own shares and debentures, at whatever price they put on the work. They borrowed on the shares to pay the men. In May 1866 they stopped payment owing four millions, and the Chatham went to Chancery two months later.',
+  },
   shell: { history: 'Hudson sold his own iron and land to the companies he chaired at his own prices, and paid himself in shares. The committees of 1849 made him pay back much of it.' },
   press: { history: 'The railway papers lived on the advertisements of the schemes they puffed. The Times stood against the Mania from the summer of 1845, and was blamed for the fall.' },
   merger: { history: 'The great companies were made by amalgamation, the Midland in 1844 from three, the London and North Western in 1846 from three more. Hudson leased lines at guaranteed dividends that their earnings could not pay.' },

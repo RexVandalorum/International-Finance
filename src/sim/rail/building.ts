@@ -6,6 +6,7 @@ import type { Network } from './network';
 import { seaBetween, bridgeBarred, bridgeFactor, bridgeOpens, isMajorRiver, RIVERS, riversCrossed, type River } from './rivers';
 import type { City, Railroad } from './types';
 import { offMapReason } from './edgeTowns';
+import { isLondonStop, londonCost, londonMiles, londonMonths } from './underground';
 import { BRIDGE_TYPES, bridgeTypeOpen, chosenType, crossingCost, crossingMonths, type BridgeType, type CrossingSurvey } from './bridgeTypes';
 
 // Building new track and paying for it. A president surveys a route, buys a
@@ -175,6 +176,10 @@ export const SHELL_CONTRACTOR: Contractor = { id: 'shell', name: 'Your construct
 /** The contractor of the founders' years, who takes a whole line for a round sum in new shares at par (boom.ts). */
 export const GENERAL = 'general';
 export const GENERAL_CONTRACTOR: Contractor = { id: GENERAL, name: 'A general contractor', blurb: 'Dr. Strousberg\'s way. He takes the whole line for a round sum, all of it in new shares at par, and sells them for what they fetch.', price: 1.6, pace: 1.3, honesty: 0.3, hills: 1 };
+
+const GERMAN_GENERAL = { name: GENERAL_CONTRACTOR.name, blurb: GENERAL_CONTRACTOR.blurb };
+const BRITISH_GENERAL = { name: 'Peto, Betts and Crampton', blurb: 'They take the whole line for a round sum, all of it in new shares at par, and borrow on the shares to pay the men.' };
+onEra((id) => { Object.assign(GENERAL_CONTRACTOR, isInterest(id) ? BRITISH_GENERAL : GERMAN_GENERAL); });
 
 export const contractorById = (id: string | undefined): Contractor => (id === 'shell' ? SHELL_CONTRACTOR : id === GENERAL ? GENERAL_CONTRACTOR : CONTRACTORS.find((c) => c.id === id) ?? CONTRACTORS[0]!);
 
@@ -441,8 +446,23 @@ export function surveyRoute(network: Network, stops: string[], spec: BuildSpec =
 export function survey(network: Network, from: string, to: string, spec: BuildSpec = DEFAULT_SPEC, year = 1865, price = 1): Survey | null {
   const a = network.cities.get(from);
   const b = network.cities.get(to);
-  if (!a || !b || a.id === b.id || seaBetween(a, b)) return null;
+  if (!a || !b || a.id === b.id || !!a.inset !== !!b.inset) return null;
+  if (a.inset) return londonSurvey(a, b, spec, price);
+  if (seaBetween(a, b)) return null;
   return surveyBetween(network, a, b, spec, year, price);
+}
+
+/** A line under the streets, from one of London's stops to another. It is always double, and there are no villages on it. */
+function londonSurvey(a: City, b: City, spec: BuildSpec, price: number): Survey {
+  const exact = londonMiles(a, b);
+  const miles = Math.max(1, Math.round(exact));
+  const quality = 1 + (QUALITY[spec.quality].cost - 1) / 3;
+  const cost = Math.round((londonCost(a.id, b.id, exact) * price * quality * termsFactor(spec)) / 1000) * 1000;
+  return {
+    miles, cost, months: londonMonths(exact), hilly: false, bridges: [],
+    towns: { stops: [], extraMiles: 0, extraCost: 0, aidPromised: 0, people: 0, business: 0, hamlets: 0, hamletUpkeep: 0 },
+    parts: { track: cost, bridges: [], stops: 0 },
+  };
 }
 
 /** A line surveyed between two places: two stations, or a junction on the road's own line and a station. */
@@ -560,6 +580,7 @@ export function spurProblem(network: Network, railroad: Railroad, projects: Proj
   if (railroad.segments.some((seg) => seg.from === target || seg.to === target)) return 'The road already reaches it.';
   if (projects.some((p) => p.railroad === railroad.id && (p.to === target || p.from === target))) return 'A line to it is already under way.';
   const far = network.cities.get(target);
+  if (far?.inset) return 'In London a line runs from one stop to the next.';
   if (far?.edge) return offMap(network, far);
   const j = spurJunction(network, railroad, target);
   if (!j) return 'Unknown city.';
@@ -581,11 +602,14 @@ const samePair = (a1: string, b1: string, a2: string, b2: string) => (a1 === a2 
 export function surveyProblem(network: Network, railroad: Railroad, projects: Project[], from: string, to: string, year?: number): string | null {
   if (!from || !to) return 'Choose both ends.';
   if (from === to) return 'Choose two different cities.';
-  const far = [from, to].map((id) => network.cities.get(id)).find((c) => c?.edge);
-  if (far) return offMap(network, far);
   const [a, b] = [network.cities.get(from), network.cities.get(to)];
+  const london = !!a?.inset && !!b?.inset;
+  const stop = [a, b].find((c) => c?.inset);
+  if (stop && !london) return `${stop.name} is a stop in London. Choose another stop there for the other end.`;
+  const far = [a, b].find((c) => c?.edge);
+  if (far && !london) return offMap(network, far);
   if (!a || !b) return 'Unknown city.';
-  const water = seaBetween(a, b);
+  const water = london ? null : seaBetween(a, b);
   if (water) return `${water} lies in the way, and no track can cross it.`;
   const s = survey(network, from, to, DEFAULT_SPEC, year);
   if (!s) return 'Unknown city.';
@@ -595,7 +619,9 @@ export function surveyProblem(network: Network, railroad: Railroad, projects: Pr
   if (railroad.segments.length > 0) {
     const served = new Set(railroad.segments.flatMap((seg) => [seg.from, seg.to]));
     const pending = new Set(projects.filter((p) => p.railroad === railroad.id).flatMap((p) => [p.from, p.to]));
-    if (!served.has(from) && !served.has(to) && !pending.has(from) && !pending.has(to)) return 'A new line must start from a city the railroad already reaches.';
+    // A road that comes into London may go on under it, and one that is under it may come out.
+    const atLondon = london ? served.has('london') : (from === 'london' || to === 'london') && [...served].some(isLondonStop);
+    if (!atLondon && !served.has(from) && !served.has(to) && !pending.has(from) && !pending.has(to)) return 'A new line must start from a city the railroad already reaches.';
   }
   return null;
 }

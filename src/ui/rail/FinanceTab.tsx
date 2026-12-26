@@ -11,6 +11,7 @@ import { BondSale, BuyIn, StockIssue } from './FinanceDesk';
 import { treasuryShares } from '../../sim/rail/treasuryStock';
 import { Help, Icon, IconButton, type IconName } from './Icons';
 import { isDirectorLoan } from '../../sim/rail/directorLoans';
+import { LloydsDesk } from './FinanceHousesPanel';
 import { notePrice, noteSaleProblem, noteSaleProceeds, noteSaleSizes } from '../../sim/rail/noteSale';
 import { coin } from '../../sim/rail/money';
 import { pledgedTo } from '../../sim/rail/pledges';
@@ -175,6 +176,7 @@ export function FinanceTab({ network, game, railroad, mine, act }: {
           </table>
         </>
       )}
+      <LloydsDesk game={game} act={act} railroad={railroad} />
     </div>
   );
 }

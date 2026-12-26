@@ -85,6 +85,7 @@ import { warService, type WarOrder } from './germanWars';
 import { generalRefuses, noteGeneral, type InquiryAnswer } from './boom';
 import { fundsTrack } from './datedHistory';
 import { seedGermany, type GermanyState } from './germany';
+import { londonPlaces, terminiAt, type LondonPlace } from './london';
 import { seedInterest, type InterestState } from './interest';
 import { seedJapan, treasuryPays, type JapanState } from './japan';
 import type { CallAnswer } from './shareCalls';
@@ -940,7 +941,7 @@ export type PopId =
   | 'won' | 'lost' | 'cornered' | 'opened' | 'receiver' | 'wreck' | 'strike'
   | 'defected'
   | 'gaugeDay' | 'morgan'
-  | 'call' | 'powers' | 'toll'
+  | 'call' | 'powers' | 'toll' | 'lloyds' | 'advance'
   | 'margin' | 'panic'
   | 'fortune' | 'richest';
 
@@ -1492,6 +1493,10 @@ export type RailAction =
   | { type: 'endPower'; id: string }
   | { type: 'answerPower'; id: string; yes: boolean }
   | { type: 'clearing'; railroad: string }
+  | { type: 'takeLine'; key: string }
+  | { type: 'terminus'; railroad: string; stop: string }
+  | { type: 'lloyds'; railroad: string; move: 'sell' | 'fund' | 'redeem'; amount?: number }
+  | { type: 'advance'; move: 'take' | 'repay'; amount: number }
   | { type: 'committee'; railroad: string; answer: CommitteeAnswer | 'ask' }
   | { type: 'answerSale'; railroad: string; answer: SaleAnswer }
   | { type: 'cartel'; id: number; answer: CartelAnswer }
@@ -1859,7 +1864,7 @@ export function shortName(name: string): string {
 }
 
 export function railNetWorth(state: RailGameState): number {
-  let worth = state.cash - (state.marginLoan ?? 0) - (state.personalLoan ?? 0) - backersCapital(state) + possessionsValue(state);
+  let worth = state.cash - (state.marginLoan ?? 0) - (state.personalLoan ?? 0) - (state.interest?.advance ?? 0) - backersCapital(state) + possessionsValue(state);
   for (const [id, n] of Object.entries(state.holdings)) worth += n * (state.companies[id] ? markPrice(state.companies[id]!) : 0);
   return worth + poolStakes(state) + schemeStakes(state) + exchangeWorth(state) + railShortsWorth(state) + loansOutWorth(state) + directorLoansOwed(state) + brokerWorth(state) + shellWorth(state) + industriesWorth(state) + shippingWorth(state) + otherFirmsWorth(state) + bondsWorth(state) + lotsWorth(state) + holdingStockWorth(state) + ventureWorth(state);
 }
@@ -2044,6 +2049,7 @@ export function monthBudgets(state: RailGameState, world: World = worldOf(state)
  * The daily slice never evaluates through-traffic routes or contract shipments. */
 function localInputs(state: RailGameState, world: World, plants: Record<string, Plant>): LocalRateInput & { delay: Record<string, number> } {
   const { scenario, network } = world;
+  const places = londonPlaces(state, network);
   // Last month's traffic decides how crowded each road's single track is now.
   const delay = Object.fromEntries(Object.keys(state.companies).map((id) => [id, network.railroads.has(id) ? roadDelay(state.density, network.railroads.get(id)!, plants[id]!.capacity) : 0]));
   return {
@@ -2058,12 +2064,13 @@ function localInputs(state: RailGameState, world: World, plants: Record<string, 
     rateLevel: rateDrift(state, state.year - scenario.startYear),
     costMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, conditionCost(c.condition) * wageCostFactor(c) * regionalPay(roadWage(state, id)) * doubleTrackSaving(network.railroads.get(id)!) * runningCostFactor(c) * worksCostFactor(state, id) * federalCostFactor(state) * stateLawCostFactor(state, id) * (c.controller === PLAYER ? runningTrait(state) : 1) * (1 + DELAY_COST * (delay[id] ?? 0)) * fuelFactor(plants[id]!.tech, plants[id]!.rails, scenario.startYear) * ruinService(state, id)])),
     delay,
+    ...(state.interest?.london ? { termini: terminiAt(state) } : {}),
     disruption: (() => {
       const riot = new Set(riotRoads(state, world.network));
       return Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, strikeEffect(c.strike) * (riot.has(id) ? RIOT_WORK : 1)]));
     })(),
     service: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, serviceFactor(c, state.month) * dilapidation(c.condition) * crossingService(state, id, network) * ruinService(state, id) * warService(state, id) * saleService(state, id)])),
-    boost: state.facilities?.length || state.press?.booms?.length || Object.keys(state.germany?.coal ?? {}).length || state.germany?.light || state.germany?.canal ? Object.fromEntries(Object.keys(state.companies).map((id) => [id, newWays(state, network, id, pfennigs(state, id, boomed(worksBoost(state, network, id), pressBoost(state, id))))])) : undefined,
+    boost: state.facilities?.length || state.press?.booms?.length || Object.keys(state.germany?.coal ?? {}).length || state.germany?.light || state.germany?.canal || places.length ? Object.fromEntries(Object.keys(state.companies).map((id) => [id, wellPlaced(places, id, newWays(state, network, id, pfennigs(state, id, boomed(worksBoost(state, network, id), pressBoost(state, id)))))])) : undefined,
   };
 }
 
@@ -2325,6 +2332,12 @@ function newWays(state: RailGameState, network: Network, id: string, boost: Part
   if (light === 1 && !left) return boost;
   const all = boomed(boost, light);
   return left ? { ...all, coal: (all.coal ?? 1) * left.coal, grain: (all.grain ?? 1) * left.grain } : all;
+}
+
+/** A company's terminus in London brings it passengers, or sends them to the others. */
+function wellPlaced(places: readonly LondonPlace[], id: string, boost: Partial<Record<RevenueSource, number>>): Partial<Record<RevenueSource, number>> {
+  const at = places.find((x) => x.road === id);
+  return at ? { ...boost, passengers: (boost.passengers ?? 1) * at.passengers, local: (boost.local ?? 1) * at.local } : boost;
 }
 
 /** A newspaper boom lifts every kind of traffic on the road, on top of what its works bring. */

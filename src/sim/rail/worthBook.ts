@@ -157,7 +157,7 @@ export function worthSnap(state: RailGameState, names: (railroad: string) => str
   put('possessions', total(things), things);
 
   put('marginLoan', -(state.marginLoan ?? 0));
-  put('personalLoan', -(state.personalLoan ?? 0));
+  put('personalLoan', -(state.personalLoan ?? 0) - (state.interest?.advance ?? 0));
   put('backers', -backersCapital(state));
   return { year: state.year, month: state.month, parts, items };
 }
@@ -213,6 +213,8 @@ export function actionCashLabel(a: RailAction, names: (railroad: string) => stri
     case 'tradeBonds': case 'retireBonds': case 'buyBondBlock': case 'sellDirectorNote': return 'Bought and sold railroad bonds';
     case 'repayMargin': return 'Paid down your broker\'s loan';
     case 'treaty': case 'signTreaty': case 'seekPower': case 'endPower': case 'answerPower': case 'clearing': return 'Treaties with other companies';
+    case 'takeLine': return 'Lines you are building for other companies';
+    case 'advance': return 'An advance on your shares';
     case 'answerCall': return `Paid the call on the ${names(a.railroad)}`;
     case 'committee': return `The committee on the ${names(a.railroad)}`;
     case 'takeLoan': case 'borrowPrivately': return 'Borrowed';

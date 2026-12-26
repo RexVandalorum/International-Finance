@@ -361,6 +361,14 @@ body.resizing .rail-map { pointer-events: none; }
 .legislatures h3 { margin-top: 12px; }
 .city-label.town { font-size: 10px; font-style: italic; }
 .city-label.edge { font-style: italic; font-size: 11px; }
+.city-label.stop { font-size: 9px; stroke-width: 2.4px; }
+.london-title { font-size: 13px; font-weight: bold; letter-spacing: 0.08em; text-transform: uppercase; fill: var(--ink); }
+.london-frame { cursor: pointer; }
+.lines-desk .accounts td:first-child { white-space: normal; }
+.london-desk table { width: 100%; }
+.london-desk td, .london-desk th { white-space: normal; }
+.london-desk td:first-child .link { white-space: nowrap; }
+.london-desk td .link { text-align: left; }
 .industry-label { font-size: 8.5px; font-style: italic; font-weight: normal; fill: var(--accent); letter-spacing: 0.02em; }
 .river-label { font-size: 9px; font-style: italic; fill: var(--shore); letter-spacing: 0.08em; pointer-events: none; }
 .rail-table th button.sort, .exchange th button.sort { background: none; border: none; padding: 0; font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }

@@ -111,6 +111,7 @@ export const BRITISH_TIMELINE: BritishEvent[] = [
     trend(s, 1.04, 1.03, 14);
     news.push({ kind: 'politics', text: 'Mr. Cobden has signed a treaty of commerce with the Emperor of the French. Their wine and silk come in for next to nothing and our iron and cotton go out. Mr. Gladstone takes the duty off four hundred things at once.' });
   }),
+  say('gb-lloyds-bonds', 1860, 6, 'Mr. J. H. Lloyd of the Temple has found a way through the law. A railway company may not borrow beyond its Act, but there is nothing to stop it from admitting under seal that it owes its contractor money. The admission can be sold. They are being called Lloyd\'s bonds, and no shareholder has yet been told about one.', 'finance'),
   at('gb-clayton', 1861, 8, (s, news) => {
     hit(s, 0.95, 'london-brighton');
     news.push({ kind: 'scandal', railroad: 'london-brighton', text: 'Three trains left Brighton in one half hour on Sunday morning. In Clayton Tunnel the second stopped, and the third ran into it in the dark. Twenty-three are dead. The signalman had been on duty for twenty-four hours, so as to have his day off.' });
@@ -122,6 +123,7 @@ export const BRITISH_TIMELINE: BritishEvent[] = [
     news.push({ kind: 'event', text: 'The American war has shut the cotton ports, and Lancashire has nothing to spin. A quarter of a million hands are out of work, and the soup kitchens are full from Preston to Oldham. The Lancashire lines run half empty.' });
   }),
   say('gb-metropolitan', 1863, 1, 'The Metropolitan Railway opens under the New Road, from Paddington to Farringdon Street. Thirty thousand people go down into the smoke on the first day. The Times thought it an insult to common sense, and is late to its own office because the trains are full.'),
+  say('gb-international', 1863, 5, 'The International Financial Society has offered its shares and been asked for them twenty times over. It is to do for England what the Pereires\' Crédit Mobilier does in Paris, which is to find the money for things that bankers have looked at and declined. Five more like it are being printed.', 'finance'),
   at('gb-finance-boom', 1864, 5, (s, news) => {
     trend(s, 1.06, 1.1, 20);
     news.push({ kind: 'finance', text: 'There is a finance company on every corner of Lombard Street. They lend to contractors, who build railways, which pay in shares, which are lent upon. Four hundred miles were authorized last year for districts that did not know they wanted them. Old men are reminded of something.' });
@@ -129,6 +131,18 @@ export const BRITISH_TIMELINE: BritishEvent[] = [
   at('gb-staplehurst', 1865, 6, (s, news) => {
     hit(s, 0.95, 'south-eastern');
     news.push({ kind: 'scandal', railroad: 'south-eastern', text: 'The boat train from Folkestone runs onto a viaduct at Staplehurst where the rails have been taken up. The foreman had looked at the wrong page of the tide tables. Ten are killed. Mr. Charles Dickens climbs out of the one first-class carriage left hanging, and goes among them with brandy in his hat.' });
+  }),
+  at('gb-watson-overend', 1866, 1, (s, news) => {
+    s.market *= 0.97;
+    news.push({ kind: 'finance', text: 'Watson, Overend and Company, railway contractors, have stopped. They are no relation to the great house at the corner of Lombard Street, but the name has been read out in every bank parlor in England, and people are asking what the great house has in its safe.' });
+  }),
+  at('gb-savin', 1866, 2, (s, news) => {
+    hit(s, 0.6, 'cambrian', 'brecon-merthyr');
+    news.push({ kind: 'finance', railroad: 'cambrian', text: 'Thomas Savin is bankrupt for two millions. He was a draper at Oswestry, and built railways over half of Wales for their own shares, with a hotel by the sea at Aberystwyth for the passengers. The Joint Stock Discount Company has the shares, and a hundred and sixty thousand pounds the less.' });
+  }),
+  at('gb-barned', 1866, 4, (s, news) => {
+    s.market *= 0.96;
+    news.push({ kind: 'finance', text: 'Barned\'s Bank at Liverpool has closed its doors, owing three millions and a half. It was made a limited company last year. The bears are selling the shares of every bank and finance company in Lombard Street, and it is said that Overend\'s are being offered by men who used to own them.' });
   }),
   at('gb-overend', 1866, 5, (s, news) => {
     crash(s, 0.76, 0.07, 16);

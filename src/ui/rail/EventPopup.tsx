@@ -1,4 +1,5 @@
 import { CallAnswers, CommitteeAnswers } from './InterestPanel';
+import { AdvanceAnswer, LloydsAnswers } from './FinanceHousesPanel';
 import { PowerAnswers } from './TreatyPanel';
 import { LaskerInquiry } from './LaskerInquiry';
 import { SaleLetter } from './SalePanel';
@@ -83,6 +84,8 @@ export const POPS: Record<PopId, Pop> = {
   gaugeDay: { group: 'business', scene: 'opened', title: 'The Change of Gauge', headline: 'The South moves one rail', mine: true },
   morgan: { group: 'business', scene: 'hearing', title: 'Mr. Morgan\'s Terms', headline: 'Pay, or be wiped out', mine: true },
   powers: { group: 'business', scene: 'hearing', title: 'Running Powers', headline: 'A neighbor wants to use your line', mine: true },
+  lloyds: { group: 'business', scene: 'court', title: 'Lloyd\'s Bonds', headline: 'The liquidators want their money', mine: true },
+  advance: { group: 'markets', scene: 'margin', title: 'The Liquidator', headline: 'Your advance is called in', mine: true },
   toll: { group: 'business', scene: 'hearing', title: 'Running Powers', headline: 'The price goes up', mine: true },
   receiver: { group: 'business', scene: 'court', title: 'Receivership', headline: 'A receiver takes your road', mine: true },
   wreck: { group: 'business', scene: 'wreck', title: 'A Wreck', headline: 'Disaster on your line', mine: true },
@@ -254,6 +257,8 @@ export function EventPopup({ queue, onNext, resumeSpeed, morePending = false, on
           {n.pop === 'inquiry' && <LaskerInquiry game={game} act={act} />}
           {n.pop === 'inquiry' && n.railroad && <CommitteeAnswers game={game} act={act} railroad={n.railroad} />}
           {n.pop === 'call' && n.railroad && <CallAnswers game={game} act={act} railroad={n.railroad} />}
+          {n.pop === 'lloyds' && n.railroad && <LloydsAnswers game={game} act={act} railroad={n.railroad} />}
+          {n.pop === 'advance' && <AdvanceAnswer game={game} act={act} />}
           {n.pop === 'powers' && n.railroad && <PowerAnswers game={game} act={act} railroad={n.railroad} />}
           {n.pop === 'stateOffer' && n.railroad && <SaleLetter game={game} act={act} railroad={n.railroad} popup />}
           {n.pop === 'syndicate' && works && <SyndicateOffer game={game} act={act} works={works} />}

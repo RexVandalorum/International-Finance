@@ -1,4 +1,5 @@
 import { citiesServed, type Network } from './network';
+import { inLondon, LONDON_WORKING, londonTraffic } from './underground';
 import { isBritain, isGermany, isInterest, isJapan } from './era';
 import { BASE_COST, BASE_RATE, FREIGHTS, routeCost, SEASON, shareRoutes, WATER_SHARE, riversOpen, waterOpen, type Flow, type Rates, type RouteOption } from './traffic';
 import { TOWNS_LOCAL } from './building';
@@ -339,6 +340,8 @@ export interface OperateInput {
   shipments?: Shipment[];
   /** Secret rebates to big shippers. */
   rebates?: RebateDeal[];
+  /** The main lines' termini at each stop in London, which feed the lines under it. */
+  termini?: Record<string, number>;
   /** The share of the month the boats run on the lakes and canals, 0 to 1. By the fixed season when missing. */
   water?: number;
   /** Roads whose every shipment is wanted, not only the largest. */
@@ -351,7 +354,7 @@ export interface OperateInput {
 
 /** Only the inputs needed by local traffic, independent of the route solver. */
 export type LocalRateInput = Pick<OperateInput, 'network' | 'year' | 'month' | 'years' | 'economy' | 'costLevel' | 'rateLevel' |
-  'costMultiplier' | 'disruption' | 'service' | 'boost' | 'scale' | 'growth'>;
+  'costMultiplier' | 'disruption' | 'service' | 'boost' | 'scale' | 'growth' | 'termini'>;
 
 export interface LocalOperatingRate {
   revenue: number;
@@ -395,6 +398,26 @@ export interface LocalStretches {
 
 /** Shared with the full monthly engine; returns the unadjusted local basis, and with `split` how much of it each stretch of line brings in. */
 function localBasis(input: LocalRateInput, rr: Railroad, growth: (id: string) => number, split = false): { revenue: number; cost: number; parts?: Record<StretchKey, number> } {
+  if (!rr.segments.some(inLondon)) return countryBasis(input, rr, growth, split);
+  // What a road earns under London goes by its passengers, and the rest of its line by the mile.
+  const outside = rr.segments.filter((seg) => !inLondon(seg));
+  const rest = outside.length ? countryBasis(input, { ...rr, segments: outside }, growth, split) : { revenue: 0, cost: 0, parts: {} };
+  const fares = londonTraffic(input.network, input.year, input.termini).fares[rr.id] ?? {};
+  const level = (input.economy * (input.rateLevel ?? 1)) / 12;
+  const under = Object.values(fares).reduce((n, x) => n + x, 0) * level;
+  const revenue = rest.revenue + under;
+  const cost = rest.cost + (under / (input.rateLevel ?? 1)) * LONDON_WORKING * (rr.costFactor ?? 1) * (input.costMultiplier?.[rr.id] ?? 1) * input.costLevel;
+  if (!split) return { revenue, cost };
+  const parts: Record<StretchKey, number> = {};
+  if (revenue > 0) {
+    for (const [k, x] of Object.entries(rest.parts ?? {})) parts[k] = (x * rest.revenue) / revenue;
+    for (const [k, x] of Object.entries(fares)) parts[k] = (parts[k] ?? 0) + (x * level) / revenue;
+  }
+  return { revenue, cost, parts };
+}
+
+/** The same for a road's line through the country. */
+function countryBasis(input: LocalRateInput, rr: Railroad, growth: (id: string) => number, split = false): { revenue: number; cost: number; parts?: Record<StretchKey, number> } {
   const { network, years, year, month, economy, costLevel } = input;
   const now = year + (month - 1) / 12;
   const scale = input.scale ?? 1;

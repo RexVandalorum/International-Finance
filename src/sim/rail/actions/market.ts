@@ -5,6 +5,7 @@ import { lend, lendProblem } from '../lending';
 import { coverRailShort, railCoverProblem, railShortProblem, sellRailShort } from '../railShort';
 import { coverProblem, coverShortfall } from '../shortfall';
 import { buyOut, buyOutProblem, tradeEdge } from '../backgrounds';
+import { advanceProblem, repayAdvance, takeAdvance } from '../financeHouses';
 import { loanProblem, repayLoan, takeLoan } from '../loans';
 import { coverProblem as shortCoverProblem, coverShort, sellShort, shortProblem } from '../street';
 import { directorLoanProblem, lendToRoad } from '../directorLoans';
@@ -191,6 +192,13 @@ export function marketStep(state: RailGameState, action: RailAction): RailGameSt
       const next = structuredClone(state);
       if (action.type === 'takeLoan') takeLoan(next, action.amount);
       else repayLoan(next, action.amount);
+      return next;
+    }
+    case 'advance': {
+      if (action.move === 'take' ? advanceProblem(state, action.amount) : !(action.amount > 0) || !state.interest?.advance || state.cash <= 0) return state;
+      const next = structuredClone(state);
+      if (action.move === 'take') takeAdvance(next, action.amount);
+      else repayAdvance(next, action.amount);
       return next;
     }
     case 'shortRail': {

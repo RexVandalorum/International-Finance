@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
+import { LondonDesk } from './LondonPanel';
 import { worldOf, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { neighbours, railroadsAt, roadIn, type Network } from '../../sim/rail/network';
 import { isBeyond } from '../../sim/rail/edgeTowns';
@@ -163,6 +164,7 @@ export function CityPanel({ network, game, city, act, onSelect, onShares }: Prop
         <CityTile id="land" open={sheet} toggle={toggle} label="Land" value={`${land >= 1 ? '+' : '−'}${Math.round(Math.abs(land - 1) * 100)}%`} sub={held ? `yours ${formatDollarsCompact(lotValue(game, held))}` : 'since the opening'} tone={land >= 1 ? 'up' : 'down'} />
       </div>
       {sheet === 'railroads' && <RailroadsSheet network={network} game={game} city={city} onSelect={onSelect} />}
+      {city.id === 'london' && game.interest?.london && <LondonDesk network={network} game={game} act={act} onSelect={onSelect} />}
       {sheet === 'industry' && <IndustrySheet game={game} works={works} act={act} onShares={onShares} />}
       {sheet === 'trade' && <TradeSheet network={network} game={game} city={city} sends={sends} lines={lines.length} />}
       {sheet === 'land' && (

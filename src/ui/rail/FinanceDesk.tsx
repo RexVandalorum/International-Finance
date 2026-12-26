@@ -1,4 +1,5 @@
 import { creditOf, creditWorth } from '../../sim/rail/credit';
+import { isLondonStop } from '../../sim/rail/underground';
 import { coverOf, coverWanted } from '../../sim/rail/creditRule';
 import { roadBondRoom } from '../../sim/rail/charterCredit';
 import { darkArtCash } from '../../sim/rail/darkArts';
@@ -379,7 +380,7 @@ export function BuildDesk({ network, game, railroad, act, from, to, via = [], cl
         </p>
         {(from || to) && <button className="link small" onClick={clear}>Clear</button>}
       </div>
-      <ContractForm spec={spec.contractor === 'shell' && !shellActive(game) ? DEFAULT_SPEC : spec} setSpec={setSpec} year={game.year} game={game} railroad={railroad} total={s?.cost ?? 0} quote={quote}
+      <ContractForm london={stops.some(isLondonStop)} spec={spec.contractor === 'shell' && !shellActive(game) ? DEFAULT_SPEC : spec} setSpec={setSpec} year={game.year} game={game} railroad={railroad} total={s?.cost ?? 0} quote={quote}
         routes={routes} best={best} pickRoute={pickRoute} />
       {s && <CrossingPicker rivers={rivers} year={game.year} chosen={spec.crossings ?? {}} setChosen={(crossings) => setSpec({ ...spec, crossings })} quote={crossingQuoteFor} />}
       {great && <TerminalPicker network={network} game={game} railroad={railroad} city={great.city} own={great.cost} share={spec.terminal === 'share'} setShare={(on) => setSpec({ ...spec, terminal: on ? 'share' : undefined })} />}
@@ -440,13 +441,15 @@ export function OptionTiles<T extends string>({ label, value, set, options }: { 
 }
 
 /** Contractor, payment and standard for a new line. */
-export function ContractForm({ spec, setSpec, year, game, railroad, total, quote, routes = null, best = null, pickRoute, bondInterest = 0 }: {
+export function ContractForm({ spec, setSpec, year, game, railroad, total, quote, routes = null, best = null, pickRoute, bondInterest = 0, london = false }: {
   spec: BuildSpec; setSpec: (s: BuildSpec) => void; year: number; game: RailGameState; railroad: string; total: number; quote?: ContractorQuote;
   /** Each route's cost and first year, for the route tiles. */
   routes?: RouteEstimates | null;
   best?: StopLevel | null;
   pickRoute?: (l: StopLevel) => void;
   bondInterest?: number;
+  /** Under London: always double, with no villages to go round by. */
+  london?: boolean;
 }) {
   const set = <K extends keyof BuildSpec>(key: K, v: BuildSpec[K]) => setSpec({ ...spec, [key]: v });
   const steel = year >= steelYear();
@@ -475,10 +478,12 @@ export function ContractForm({ spec, setSpec, year, game, railroad, total, quote
             tip={steel ? `Bessemer steel, ${pct(steelPremium(year))} over the usual cost. It outlasts iron three times over and cuts track upkeep.` : `Bessemer steel rails are not made until ${steelYear()}.`} />
         </div>
       </div>
+      {!london && <>
       <div className="checks span">
         <label data-tip="A second track costs more and is slower to lay, but trains no longer wait on sidings"><input type="checkbox" checked={spec.double} onChange={(e) => set('double', e.target.checked)} /> Double track</label>
       </div>
       <RouteTiles level={stopLevel(spec)} pick={pickRoute ?? ((l) => set('stops', l))} estimates={routes} best={best} bondInterest={bondInterest} mania={isBritain(game.scenarioId)} />
+      </>}
     </fieldset>
   );
 }

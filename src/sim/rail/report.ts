@@ -5,6 +5,7 @@ import { illicitSince } from './illicit';
 import { PLAYER } from './control';
 import { firmAt, firmDividends, firmEntries, listedFirms } from './firmMarket';
 import { callRate, holdingsValue } from './margin';
+import { ADVANCE_RATE } from './financeHouses';
 import { loanRate } from './loans';
 import { assetIncome, defaulted, exchangeOf, exchangeWorth, instrument, KIND_LABEL } from './exchange';
 import { SHORT_FEE } from './street';
@@ -324,6 +325,7 @@ function computeReport(state: RailGameState, months: number, frozen = false): Re
     ...(shortOwed > 0 ? [{ label: 'Dividends and coupons owed on your shorts', amount: -shortOwed }] : []),
     ...((state.marginLoan ?? 0) > 0 ? [{ label: 'Interest to your broker', amount: -(state.marginLoan ?? 0) * callRate(state) }] : []),
     ...((state.personalLoan ?? 0) > 0 ? [{ label: 'Interest to your banker', amount: -(state.personalLoan ?? 0) * loanRate(state) }] : []),
+    ...(state.interest?.advance ? [{ label: 'Interest to the finance company', amount: -state.interest.advance * ADVANCE_RATE }] : []),
   ];
   const diary = past.flatMap((m) => m.items.filter((x) => x.kind === 'personal').map((x) => ({ year: m.year, month: m.month, day: newsDay(x), text: x.text })));
   // The Gazette in brief: the big events first, then the country's news and the barons' doings.

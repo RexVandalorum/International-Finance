@@ -1,6 +1,10 @@
 import './britishParties';
+import { britishContractorsMonth, type GeneralPaper } from './boom';
+import { linesMonth, type ContractBooks } from './contractLines';
+import { financeMonth, type FinanceBooks } from './financeHouses';
 import { actsMonth, type ActBooks } from './idleActs';
 import { callsMonth, seedCalls, type CallBooks } from './shareCalls';
+import { londonMonth, seedLondon, type LondonBooks } from './london';
 import { committeesMonth, type CommitteeBooks } from './committees';
 import { PLAYER } from './control';
 import { calendarNow, datedMergers, foundCompanies, historyOn, monthAt, openLines, type DatedBooks } from './datedHistory';
@@ -19,7 +23,11 @@ import { BRITISH_GAUGE_CHANGES, BRITISH_NAMES } from './scenarios/britishCalenda
 // they fight over one another's districts, sign treaties (treaties.ts), and
 // run their trains over one another's rails (runningPowers.ts).
 
-export interface InterestState extends DatedBooks, CallBooks, ActBooks, CommitteeBooks, TreatyBooks, PowerBooks {
+export interface InterestState extends DatedBooks, CallBooks, ActBooks, CommitteeBooks, TreatyBooks, PowerBooks, ContractBooks, FinanceBooks {
+  /** Shares given to the general contractors, by road (boom.ts). */
+  paper?: Record<string, GeneralPaper>;
+  /** The companies' termini in London (london.ts). */
+  london?: LondonBooks;
   /** Railway men you put into the House of Commons at the last general election. */
   seats?: number;
 }
@@ -40,6 +48,7 @@ export function seedInterest(state: RailGameState): void {
   }
   seedCalls(state);
   seedClearing(state);
+  seedLondon(state);
 }
 
 /** How the City stood in January 1848, ten weeks after the panic, against an ordinary year. */
@@ -91,6 +100,8 @@ function gauges(state: RailGameState, g: InterestState, news: RailNews[]): void 
 export function interestMonth(state: RailGameState, news: RailNews[]): void {
   if (!isInterest(state.scenarioId) || state.finished) return;
   const g = interestOf(state);
+  // The gangs are paid before the line is looked for.
+  linesMonth(state, news);
   if (historyOn(state)) {
     foundCompanies(state, news);
     datedMergers(state, news);
@@ -101,7 +112,10 @@ export function interestMonth(state: RailGameState, news: RailNews[]): void {
     committeesMonth(state, news);
     gloom(state);
   }
+  londonMonth(state, news);
   callsMonth(state, news);
+  britishContractorsMonth(state, news);
+  financeMonth(state, news);
   treatiesMonth(state, news);
   powersMonth(state, news);
 }

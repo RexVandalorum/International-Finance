@@ -51,7 +51,7 @@ const COASTS: Pt[][] = [
 ];
 
 export const INTEREST_SEAS: typeof BRITISH_SEAS = [
-  { name: 'North Sea', label: [0.6, 56.2], points: [[-8.5, 60.6], [3.6, 60.6], [3.6, 48.8], [-8.5, 48.8]], holes: COASTS },
+  { name: 'North Sea', label: [0.7, 57.6], points: [[-8.5, 60.6], [3.6, 60.6], [3.6, 48.8], [-8.5, 48.8]], holes: COASTS },
   ...BRITISH_SEAS.slice(1),
   { name: 'Moray Firth', label: [-3.45, 57.85], points: [] },
   { name: 'The Minch', label: [-5.95, 58.15], points: [] },
