@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { ANCESTRIES, PORTRAIT_CATALOG, catalogCoverage, catalogRevisionOne, filterPortraitCatalog, generateCatalogPortrait, pickCatalogFace, portraitAgeAt, selectCatalogPortrait } from './portraitCatalog';
 import { DEFAULT_P2_PAINTED_PORTRAIT, readPaintedPortrait } from './portraitDesign';
 describe('portrait catalog',()=>{
-  it('uses all 262 portraits with unique append-only IDs',()=>{
-    expect(PORTRAIT_CATALOG).toHaveLength(262);
-    expect(new Set(PORTRAIT_CATALOG.map(s=>s.id)).size).toBe(262);
+  it('uses all 291 portraits with unique append-only IDs',()=>{
+    expect(PORTRAIT_CATALOG).toHaveLength(291);
+    expect(new Set(PORTRAIT_CATALOG.map(s=>s.id)).size).toBe(291);
     expect(catalogRevisionOne().map(s=>s.id)).toEqual(Array.from({length:60},(_,i)=>String(i+1).padStart(2,'0')));
-    expect(PORTRAIT_CATALOG.map(s=>s.id)).toEqual(Array.from({length:262},(_,i)=>String(i+1).padStart(2,'0')));
+    expect(PORTRAIT_CATALOG.map(s=>s.id)).toEqual(Array.from({length:291},(_,i)=>String(i+1).padStart(2,'0')));
     expect(ANCESTRIES).toHaveLength(6);
     expect(catalogCoverage()).toHaveLength(36);
   });
@@ -43,7 +43,7 @@ describe('portrait catalog',()=>{
 describe('P4A demographic gap coverage',()=>{
   it('fills all 36 age, gender and ancestry cohorts with at least one face',()=>{
     expect(catalogCoverage().filter(c=>c.count===0)).toEqual([]);
-    expect(filterPortraitCatalog({ancestry:'Indigenous American'})).toHaveLength(42);
+    expect(filterPortraitCatalog({ancestry:'Indigenous American'})).toHaveLength(48);
   });
   it('permits new characters to select the expanded pool while old generators stay frozen',()=>{
     const want={gender:'male',age:'young',ancestries:['Indigenous American']} as const;
@@ -118,6 +118,31 @@ describe('P4B4 production batch',()=>{
       const ids=Array.from({length:12},(_,i)=>pickCatalogFace(1865,'p4b4-npc',role,want,i)?.sitter);
       expect(ids).toEqual(expect.arrayContaining(['218','228','251']));
       expect(Number(pickCatalogFace(1865,'p4b4-npc',role,want,0,217)?.sitter)).toBeLessThanOrEqual(217);
+    }
+  });
+});
+
+
+describe('P4B5 production batch',()=>{
+  it('completes the baseline of eight portraits in every age, gender and ancestry cohort',()=>{
+    expect(catalogCoverage().filter(c=>c.count<8)).toEqual([]);
+  });
+  it('matches distinct new grooming tags without relaxing filters',()=>{
+    const want={gender:'male',age:'mature',ancestry:'Middle Eastern'} as const;
+    expect(filterPortraitCatalog({...want,hairStyle:'Bald / shaved',facialHair:'Boxed beard'}).map(s=>s.id)).toContain('285');
+    expect(filterPortraitCatalog({...want,hairStyle:'Bald / shaved',hairColor:'Black'}).map(s=>s.id)).not.toContain('285');
+    expect(filterPortraitCatalog({gender:'male',age:'mature',ancestry:'East Asian',hairColor:'Black',hairStyle:'Receding',facialHair:'Muttonchops'}).map(s=>s.id)).toContain('287');
+  });
+  it('makes every appended face available to new NPCs while retaining legacy selection cutoffs',()=>{
+    for (const face of PORTRAIT_CATALOG.slice(262)) {
+      if (!face.ancestry) throw new Error('Missing ancestry on appended face');
+      const want={gender:face.gender,age:face.age,ancestries:[face.ancestry]};
+      const size=filterPortraitCatalog({gender:face.gender,age:face.age,ancestry:face.ancestry}).length;
+      for (const role of ['agent','officer'] as const) {
+        const ids=Array.from({length:size},(_,i)=>pickCatalogFace(1865,'p4b5-npc',role,want,i)?.sitter);
+        expect(ids).toContain(face.id);
+        expect(Number(pickCatalogFace(1865,'p4b5-npc',role,want,0,262)?.sitter)).toBeLessThanOrEqual(262);
+      }
     }
   });
 });
