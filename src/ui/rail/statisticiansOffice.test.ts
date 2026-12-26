@@ -52,6 +52,30 @@ describe('the Statistician’s Office on the screen', () => {
     expect(table.indexOf('At the start of')).toBeLessThan(table.indexOf('</tr>'));
   });
 
+  it('draws the world outside, and a room only where there is something in it', () => {
+    const [rivals, barons, markets, towns]: Step[] = [{ k: 'rivals' }, { k: 'barons' }, { k: 'markets' }, { k: 'towns' }];
+    const central: Step = { k: 'road', id: 'ny-central' };
+    const views: Partial<OfficeView>[] = [
+      { path: [rivals!] }, { path: [rivals!], split: 'road' }, { path: [rivals!, central] }, { path: [rivals!, central], beside: { road: 'erie' } }, { path: [erie], beside: { road: 'ny-central' } }, { path: [rivals!, central, { k: 'expenses' }] },
+      { path: [barons!] }, { path: [barons!, { k: 'baron', id: 'drew' }] }, { path: [barons!, { k: 'baron', id: 'drew' }], beside: { baron: PLAYER } }, { path: [barons!, { k: 'baron', id: 'drew' }], split: 'time' },
+      { path: [markets!] }, { path: [markets!, { k: 'good', id: 'coal' }] }, { path: [markets!, { k: 'good', id: 'grain' }], split: 'time' }, { path: [markets!, { k: 'good', id: 'iron' }, { k: 'store' }] }, { path: [markets!, { k: 'good', id: 'wages' }], period: { unit: 'month' } },
+      { path: [towns!] }, { path: [towns!], split: 'moved' }, { path: [towns!, { k: 'town', id: 'chicago' }] }, { path: [towns!, { k: 'town', id: 'chicago' }], split: 'time', period: { unit: 'all' } },
+    ];
+    for (const v of views) {
+      const page = officePage(game, network, { ...OPENING_VIEW, path: [], ...v });
+      expect(page.view.path, JSON.stringify(v)).toEqual(v.path);
+      const html = draw(v);
+      expect(html, JSON.stringify(v)).toMatch(/office-plates?"/);
+      for (const room of ['Your fortune', 'Your roads', 'Other roads', 'The barons', 'Markets', 'Towns']) expect(html, room).toContain(room);
+      expect(html, JSON.stringify(v)).not.toMatch(/NaN|undefined|Infinity|\[object/);
+    }
+    // No regions, no markets. In Britain a road is a railway.
+    const plain = newRailGame('railway-mania-1844', 7);
+    const html = renderToStaticMarkup(createElement(StatisticiansOffice, { game: plain, network: worldOf(plain).network, at: { view: { ...OPENING_VIEW, path: [barons!] }, back: [] }, go: () => {} }));
+    expect(html).toContain('Other railways');
+    expect(html).not.toContain('>Markets<');
+  });
+
   it('opens from the figures of a report, at the months the report covers', () => {
     const open = renderToStaticMarkup(createElement(PersonalAccounts, { game, every: 'quarterly', onOffice: () => {} }));
     expect((open.match(/report-door/g) ?? []).length).toBeGreaterThan(3);

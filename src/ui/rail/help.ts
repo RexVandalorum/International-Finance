@@ -248,7 +248,7 @@ export const HELP = {
   },
   office: {
     title: 'The Statistician\'s Office',
-    game: 'Your fortune and the roads you run, and what each figure is made of. Click a line to open it and go on down. Net worth opens into your shares, one road, its freight, one lane between two towns, and what that lane paid and cost in one month. The path at the top takes you back up. Click a column\'s name to rank the lines by it. The cash and the net worth in the top bar open here, and so do the figures in the reports.',
+    game: 'Your fortune, the roads, the barons, the markets and the towns, and what each figure is made of. Click a line to open it and go on down. Net worth opens into your shares, one road, its freight, one lane between two towns, and what that lane paid and cost in one month. The path at the top takes you back up, and Set beside puts a road next to any other road, or a baron next to you. Click a column\'s name to rank the lines by it. The cash and the net worth in the top bar open here, and so do the figures in the reports.',
     points: [
       'What you own is counted as it stands today, and at the close of the month for months gone by',
       'What moved it takes your net worth from the start of the period to its end, by what each holding and each bill did to it',
@@ -257,8 +257,11 @@ export const HELP = {
       'Cost to haul is what running the trains for that traffic came to, with the wear they gave the track',
       'Keeping up the line and interest belong to the whole road, so no lane is charged with them',
       'A lane that costs more than it pays is losing you money at today\'s rates and expenses',
-      'Lanes are kept month by month for three years and by the year after that',
-      'Your clerks book a road\'s lanes only for the months you run it',
+      'Lanes are kept month by month for three years and by the year after that, and only for the months you run the road',
+      'Of a road that is not yours you have what it prints. A board can print more than it earned, and nothing here will tell you so',
+      'A baron\'s fortune is known thing by thing only as it stands today. What it came to is kept each month for three years, and each December after that',
+      'The markets are there where the map has regions. Prices are averages over the period, and what is in store is as last month left it',
+      'The towns are counted at the end of each year',
     ],
     history: 'In the early 1870s Albert Fink of the Louisville and Nashville sorted his road\'s spending into seventy-five kinds and worked out from them what it cost to carry a ton a mile, treating each part of the line by itself. The government\'s Statistical Atlas of 1874 put the census into sixty large maps and charts, most of them in color.',
   },

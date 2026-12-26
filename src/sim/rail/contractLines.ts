@@ -7,6 +7,7 @@ import { coin } from './money';
 import { unpaidEach } from './shareCalls';
 import { bookYear, shellActive } from './shell';
 import { PAR, worldOf, type RailGameState, type RailNews } from './railGame';
+import { fileApart } from './worthBook';
 
 // The contractors' lines. A board with an Act and no money lets the whole of
 // its line to a contractor, who finds the money himself and is paid as the
@@ -209,6 +210,7 @@ export function linesMonth(state: RailGameState, news: RailNews[]): void {
     const own = Math.min(bill, Math.max(0, s.treasury ?? 0));
     s.treasury = (s.treasury ?? 0) - own;
     state.cash -= bill - own;
+    fileApart(state, 'Your construction company', own - bill);
     s.capital = (s.capital ?? 0) + bill - own;
     l.spent += bill;
     const y = bookYear(state, s);

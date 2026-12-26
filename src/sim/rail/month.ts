@@ -9,6 +9,7 @@ import { edgeMonth } from './edgeTowns';
 import { chanceHistoryMonth } from './randomHistory';
 import { snapTills, watchTills } from './receiverWatch';
 import { watchWages } from './wagesWatch';
+import { keepWorld } from './worldBook';
 import { cashClerk, keepWorthSnap } from './worthBook';
 import { closeCarriageYear } from './carriage';
 import { DIVIDENDS, keepYearPage } from './yearbook';
@@ -429,6 +430,7 @@ export function endTurn(state: RailGameState): RailGameState {
   book('Other business');
   next.worthHistory.push(railNetWorth(next));
   keepWorthSnap(next, roadNames(next));
+  keepWorld(next, state.year * 12 + state.month - 1);
   if (state.month === 12) {
     if (next.carriage) closeCarriageYear(next.carriage, state.year, (road) => next.companies[road]?.results);
     keepYearPage(next, state.year, roadNames(next));

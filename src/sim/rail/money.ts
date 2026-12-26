@@ -34,3 +34,13 @@ export function inCoin(sum: number): number {
 export function fromCoin(coins: number): number {
   return coins / rate;
 }
+
+/** A price as the tape prints it, in eighths. */
+export function eighths(sum: number): string {
+  const price = inCoin(sum);
+  const whole = Math.floor(price + 1e-9);
+  const e = Math.round((price - whole) * 8);
+  if (e === 8) return String(whole + 1);
+  const frac = ['', '⅛', '¼', '⅜', '½', '⅝', '¾', '⅞'][e]!;
+  return whole === 0 && frac ? frac : `${whole}${frac}`;
+}

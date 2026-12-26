@@ -1,20 +1,26 @@
 import { costsKept, laneOf, restKey, type CarriageBook, type LaneKey } from './carriage';
-import { controlledBy, PLAYER } from './control';
+import { PLAYER } from './control';
 import { costBreakdown, departmentLabel, type CostBreakdown, type Department } from './costs';
+import { isBritain } from './era';
 import type { Network } from './network';
 import type { MonthResult, RevenueSource, StretchKey } from './operations';
+import { baronsPage } from './officeBarons';
+import { countryPage } from './officeCountry';
 import { fortuneCrumbs, fortunePage } from './officeFortune';
-import { at, LONG, monthLabel, monthsLabel, type Figures, type OfficePage, type OfficeView, type Part, type Period, type SplitId, type Step, type TrendPoint } from './officeBooks';
+import { besidesOf, doorsOf, isYours, officeRoads, otherRoads, printedResults, roadFacts, roadParts, runBy, runName, runParts, shelfFacts } from './officeRoads';
+import { at, LONG, monthLabel, monthsLabel, type Extra, type Figures, type OfficePage, type OfficeView, type Part, type Period, type SplitId, type Step, type TrendPoint } from './officeBooks';
 import { MONTH_NAMES, type RailGameState } from './railGame';
 import { FREIGHT_LABEL, FREIGHTS } from './traffic';
 import type { Freight } from './types';
 
-// The Statistician's Office: any figure of your own money or of a road you run,
-// and what it is made of, down to one lane of freight in one month. This file
-// has the roads, and officeFortune.ts has the money. A page is a place on a path
+// The Statistician's Office: any figure of your own money, of a road or of the
+// country, and what it is made of, down to one lane of freight in one month.
+// This file has the roads, officeFortune.ts your money, officeBarons.ts the
+// barons and officeCountry.ts the markets and the towns. A page is a place on a path
 // (the Erie, its gross earnings, coal, Scranton to New York), over a period,
 // split one way or another. It reads the road's accounts and its freight book
-// and works nothing out that they do not hold. The parts of every page add up
+// and works nothing out that they do not hold. A road that is not yours has only
+// the accounts it prints, and no freight book. The parts of every page add up
 // to the page itself, and a part opened gives the same figure again as a page
 // of its own. Nothing here is kept or changes the game.
 
@@ -36,12 +42,14 @@ interface Cell {
   book?: { of: CarriageBook; month: number } | { of: CarriageBook; year: number };
 }
 
+/** A road's freight book is open to you only while you run it. */
+const bookOf = (game: RailGameState, road: string): CarriageBook | undefined => (isYours(game, road) ? game.carriage?.[road] : undefined);
+
 /** Every month a road's results cover, by month. */
 function monthCells(game: RailGameState, road: string): Map<number, Cell> {
-  const c = game.companies[road];
-  const book = game.carriage?.[road];
+  const book = bookOf(game, road);
   const where = new Map((book?.months ?? []).map(([year, month], i) => [at({ year, month }), i]));
-  return new Map((c?.results ?? []).map((r) => {
+  return new Map(printedResults(game, road).map((r) => {
     const i = where.get(at(r));
     return [at(r), { year: r.year, month: r.month, gross: r.gross, expenses: r.expenses, interest: r.interest, net: r.net, row: r, revenue: r.revenue, ...(i !== undefined ? { book: { of: book!, month: i } } : {}) }];
   }));
@@ -49,7 +57,7 @@ function monthCells(game: RailGameState, road: string): Map<number, Cell> {
 
 /** A year that has gone out of the monthly books: from the freight book's own total where you had the road all year, or else from its half-yearly accounts. */
 function yearCell(game: RailGameState, road: string, year: number): Cell | undefined {
-  const book = game.carriage?.[road];
+  const book = bookOf(game, road);
   const i = book?.years.findIndex((y) => y.year === year) ?? -1;
   const halves = (game.companies[road]?.accounts ?? []).filter((a) => a.year === year);
   const total = (f: (a: (typeof halves)[number]) => number) => halves.reduce((s, a) => s + f(a), 0);
@@ -79,7 +87,7 @@ function bounds(game: RailGameState, road: string): [number, number] | undefined
 
 function yearsOf(game: RailGameState, road: string): number[] {
   const c = game.companies[road];
-  const years = new Set<number>([...(c?.accounts ?? []).map((a) => a.year), ...(c?.results ?? []).map((r) => r.year), ...(game.carriage?.[road]?.years ?? []).map((y) => y.year)]);
+  const years = new Set<number>([...(c?.accounts ?? []).map((a) => a.year), ...(c?.results ?? []).map((r) => r.year), ...(bookOf(game, road)?.years ?? []).map((y) => y.year)]);
   return [...years].sort((a, b) => a - b);
 }
 
@@ -331,10 +339,11 @@ const stretchLabel = (network: Network, key: StretchKey): string => key.split('>
 /** The ways a place can be split, the usual one first. */
 export function splitsOf(game: RailGameState, view: Pick<OfficeView, 'path' | 'period'>): SplitId[] {
   const w = whereIs(view.path);
-  const cells = (w.road ? [w.road] : officeRoads(game)).flatMap((id) => spanOf(game, id, view.period).cells);
+  const shelf = shelfOf(game, view.path);
+  const cells = (w.road ? [w.road] : shelf.roads).flatMap((id) => spanOf(game, id, view.period).cells);
   // One month, or a year of which only the total is kept, is not a line of them.
   const time: SplitId[] = new Set(cells.map((c) => at({ year: c.year, month: c.month ?? 0 }))).size > 1 ? ['time'] : [];
-  if (!w.road) return ['road', ...time];
+  if (!w.road) return [...(shelf.pre.length === 1 && new Set(shelf.roads.map((id) => runBy(game, id))).size > 1 ? ['run' as const] : []), 'road', ...time];
   if (!w.account) return ['account', ...time];
   if (w.account === 'interest' || w.standing || w.settled || w.lane !== undefined || w.stretch !== undefined) return time;
   if (w.dept) {
@@ -477,8 +486,31 @@ function timeParts(game: RailGameState, w: Where, cells: Cell[], years: boolean)
 
 // ---- The page ----
 
-/** The roads the Office opens for: those you run. */
-export const officeRoads = (game: RailGameState): string[] => controlledBy(game, PLAYER).filter((id) => game.companies[id]?.results.length);
+/** The roads a page draws on: yours, everybody else's, or those of theirs in one pair of hands. */
+interface Shelf {
+  /** The steps that lead to it. Your own roads have none. */
+  pre: Step[];
+  roads: string[];
+  /** The path from there on. */
+  rest: Step[];
+}
+
+/** What a road prints of itself. The rest of the steps are for its own books. */
+const PRINTED: Step['k'][] = ['road', 'gross', 'freight', 'local', 'expenses', 'dept', 'cost', 'interest'];
+
+function shelfOf(game: RailGameState, path: Step[]): Shelf {
+  const road = path.find((s) => s.k === 'road');
+  const rest = path.filter((s) => s.k !== 'rivals' && s.k !== 'run');
+  // A road you have since taken over is on your own shelf.
+  if (path[0]?.k !== 'rivals' || (road && officeRoads(game).includes(road.id))) return { pre: [], roads: officeRoads(game), rest };
+  const all = otherRoads(game);
+  const run = path.find((s) => s.k === 'run');
+  const theirs = run ? all.filter((id) => runBy(game, id) === run.id) : [];
+  const stop = rest.findIndex((s) => !PRINTED.includes(s.k));
+  const printed = stop < 0 ? rest : rest.slice(0, stop);
+  if (run && theirs.length && (!road || theirs.includes(road.id))) return { pre: [{ k: 'rivals' }, run], roads: theirs, rest: printed };
+  return { pre: [{ k: 'rivals' }], roads: all, rest: road && !all.includes(road.id) ? [] : printed };
+}
 
 function stepLabel(game: RailGameState, network: Network, path: Step[], s: Step): string {
   switch (s.k) {
@@ -521,7 +553,12 @@ function measureOf(w: Where): string {
 
 /** The Office's page for a view. */
 export function officePage(game: RailGameState, network: Network, asked: OfficeView): OfficePage {
-  if (asked.path[0]?.k !== 'worth') return roadPage(game, network, asked);
+  switch (asked.path[0]?.k) {
+    case 'worth': break;
+    case 'barons': return baronsPage(game, network, asked);
+    case 'markets': case 'towns': return countryPage(game, network, asked) ?? roadPage(game, network, { ...asked, path: [{ k: 'rivals' }] });
+    default: return roadPage(game, network, asked);
+  }
   const roads = officeRoads(game);
   const i = asked.path.findIndex((s) => s.k === 'road');
   const road = asked.path[i];
@@ -538,10 +575,12 @@ export function officePage(game: RailGameState, network: Network, asked: OfficeV
   };
 }
 
-/** A page of the roads you run: all of them together, or a place in the books of one. */
+/** A page of the roads on one shelf: all of them together, or a place in the accounts of one. */
 function roadPage(game: RailGameState, network: Network, asked: OfficeView): OfficePage {
-  const path = openPath(game, asked.path);
-  const roads = officeRoads(game);
+  const shelf = shelfOf(game, asked.path);
+  const { roads, pre } = shelf;
+  const own = !pre.length;
+  const path = own ? openPath(game, shelf.rest) : shelf.rest;
   const w = whereIs(path);
   const { period } = asked;
   const mine = w.road ? [w.road] : roads;
@@ -550,16 +589,16 @@ function roadPage(game: RailGameState, network: Network, asked: OfficeView): Off
   const all = sums.length === 1 ? sums[0]! : sumsOf(cells.flat());
   const page = figuresAt(game, w, w.road ? all : { ...all, lanes: new Map() });
 
-  // What it is set beside: these books at an earlier time, or another road's over the same months.
-  const besideRoad = typeof asked.beside === 'object' && w.road && asked.beside.road !== w.road && roads.includes(asked.beside.road) ? asked.beside.road : undefined;
-  // Another road's books go beside one road's. A page they do not suit goes back to the period before.
-  const view: OfficeView = { ...asked, path, ...(typeof asked.beside === 'object' && !besideRoad ? { beside: 'before' as const } : {}) };
-  const other = (id: string): Span | undefined => {
-    if (besideRoad) { const span = spanOf(game, besideRoad, period); return span.cells.length ? span : undefined; }
-    return view.beside === 'before' || view.beside === 'lastYear' ? shifted(game, id, period, view.beside) : undefined;
-  };
-  const others = mine.map(other);
-  const besideCells = others.every((o) => o) && others.length ? others.map((o) => o!.cells) : undefined;
+  // What it is set beside: these books at an earlier time, or over the same months another road's, or those in another pair of hands.
+  const by = typeof asked.beside === 'object' ? asked.beside : undefined;
+  const besideRoad = by && 'road' in by && w.road && by.road !== w.road && game.companies[by.road]?.results.length ? by.road : undefined;
+  const run = pre.find((s) => s.k === 'run');
+  const besideRun = by && 'run' in by && !w.road && by.run !== (own ? PLAYER : run?.id) ? by.run : undefined;
+  const others = besideRoad ? [besideRoad] : besideRun ? (besideRun === PLAYER ? officeRoads(game) : otherRoads(game).filter((id) => runBy(game, id) === besideRun)) : undefined;
+  // A page they do not suit goes back to the period before.
+  const view: OfficeView = { ...asked, path: [...pre, ...path], ...(by && !others?.length ? { beside: 'before' as const } : {}) };
+  const theirs = others?.length ? others.map((id) => spanOf(game, id, period)) : view.beside === 'before' || view.beside === 'lastYear' ? mine.map((id) => shifted(game, id, period, view.beside as 'before' | 'lastYear')) : [];
+  const besideCells = theirs.length && theirs.every((o) => o?.cells.length) ? theirs.map((o) => o!.cells) : undefined;
   const there: Where = besideRoad ? { ...w, road: besideRoad } : w;
   const thereSums = besideCells?.map(sumsOf);
   const thereAll = thereSums && (thereSums.length === 1 ? thereSums[0]! : sumsOf(besideCells!.flat()));
@@ -573,10 +612,16 @@ function roadPage(game: RailGameState, network: Network, asked: OfficeView): Off
   const years = period.unit === 'all' && new Set(cells.flat().map((c) => c.year)).size > 1;
   let parts: Part[] = [];
   let then: Part[] | undefined;
-  if (split === 'road') {
-    const rows = (ids: string[], list: Sums[]): Part[] => ids.map((id, i) => ({ key: id, label: network.railroads.get(id)?.short ?? id, step: { k: 'road', id }, main: list[i]!.net }));
-    parts = rows(mine, sums);
-    then = thereSums && rows(mine, thereSums);
+  let extras: Extra[] | undefined;
+  if (split === 'road' || split === 'run') {
+    const rows = split === 'road' ? roadParts : runParts;
+    parts = rows(game, network, mine, sums, own || !!run);
+    // Other people's roads are other lines, so only their sum goes beside these.
+    then = thereSums && !besideRun ? rows(game, network, mine, thereSums, true) : undefined;
+    extras = [
+      ...(split === 'run' ? [{ id: 'roads', label: 'Roads', tip: 'How many are in these hands now', as: 'count' as const, sums: true }] : []),
+      { id: 'miles', label: 'Miles', tip: 'Miles of line in work now', as: 'count', sums: true }, { id: 'mile', label: 'A mile', tip: 'Net earnings for each mile of line', as: 'money', tone: 'down' },
+    ];
   } else if (split === 'time') {
     parts = timeParts(game, w, cells.flat(), years);
     // Set beside an earlier time, the months go side by side in their order.
@@ -594,18 +639,21 @@ function roadPage(game: RailGameState, network: Network, asked: OfficeView): Off
     for (const p of then) if (!here.has(p.key) && Math.abs(p.main) >= 1) parts.push({ key: p.key, label: p.label, ...(p.tip ? { tip: p.tip } : {}), ...(p.step ? { step: p.step } : {}), ...(p.rest ? { rest: true } : {}), main: 0, beside: p.main });
   }
 
-  const isTraffic = w.account === 'gross' || (spending && measureOf(w) === 'Cost to haul');
+  // What another road paid to haul its traffic is not in its printed accounts.
+  const isTraffic = (own && w.account === 'gross') || (spending && measureOf(w) === 'Cost to haul');
   const lanes = isTraffic && all.costed && !w.local && w.lane === undefined ? [...all.lanes].filter(([k]) => laneOf(k).from && inWhere(w, k)) : [];
   const lost = lanes.filter(([, l]) => l.c > l.r);
-  const book = w.road ? game.carriage?.[w.road] : undefined;
+  const book = w.road ? bookOf(game, w.road) : undefined;
   const byMonth = trendOf(game, w, mine, period, cells);
   const [earlier, later] = [stepPeriod(game, mine, period, -1), stepPeriod(game, mine, period, 1)];
+  const crumbs = crumbsOf(game, network, path, roads, pre);
   return {
-    ...page, view, ...(w.road ? { road: w.road } : {}), ...(earlier ? { earlier } : {}), ...(later ? { later } : {}), facts: [],
-    doors: w.road && path.length === 1 && game.holdings[w.road] ? [{ label: 'Your shares in it', to: { path: [{ k: 'worth' }, { k: 'part', id: 'shares' }, { k: 'item', id: w.road }], period, beside: view.beside === 'none' ? 'none' : 'before' } }] : [],
-    title: crumbsOf(game, network, path, roads).at(-1)!.label, crumbs: crumbsOf(game, network, path, roads),
+    ...page, view, ...(w.road ? { road: w.road } : {}), ...(earlier ? { earlier } : {}), ...(later ? { later } : {}),
+    facts: path.length === 1 && w.road ? roadFacts(game, network, view, all, besideRoad && thereAll ? { road: besideRoad, sums: thereAll } : undefined) : path.length ? [] : shelfFacts(network, mine, all),
+    doors: doorsOf(game, network, view, path, run?.id), besides: besidesOf(game, network, w.road, own ? PLAYER : run?.id),
+    title: crumbs.at(-1)!.label, crumbs, ...(extras ? { extras } : {}),
     measure: measureOf(w), spending, traffic: isTraffic, period: periodLabel(game, mine, period), months: Math.max(0, ...cells.map((c) => c.length)),
-    ...(besideRoad ? { besideLabel: network.railroads.get(besideRoad)?.short ?? besideRoad } : besideCells ? { besideLabel: view.beside === 'lastYear' ? 'A year before' : period.unit === 'one' ? String(period.year - 1) : 'Before' } : {}),
+    ...(besideRoad ? { besideLabel: network.railroads.get(besideRoad)?.short ?? besideRoad } : besideRun && besideCells ? { besideLabel: besideRun === PLAYER ? 'Yours' : runName(network, besideRun) } : besideCells ? { besideLabel: view.beside === 'lastYear' ? 'A year before' : period.unit === 'one' ? String(period.year - 1) : 'Before' } : {}),
     ...(beside !== undefined ? { beside } : {}),
     splits, ...(split ? { split } : {}), parts, trend: byMonth,
     ...(lanes.length ? { losing: { lanes: lost.length, of: lanes.length, lost: lost.reduce((a, [, l]) => a + l.c - l.r, 0) } } : {}),
@@ -614,10 +662,12 @@ function roadPage(game: RailGameState, network: Network, asked: OfficeView): Off
   };
 }
 
-function crumbsOf(game: RailGameState, network: Network, path: Step[], roads: string[]): OfficePage['crumbs'] {
-  const top = roads.length === 1 ? [] : [{ label: 'Your roads', path: [] as Step[] }];
-  const rest = path.map((s, i) => ({ label: stepLabel(game, network, path.slice(0, i), s), path: path.slice(0, i + 1) }));
-  return top.length || rest.length ? [...top, ...rest] : [{ label: 'Your roads', path: [] }];
+function crumbsOf(game: RailGameState, network: Network, path: Step[], roads: string[], pre: Step[]): OfficePage['crumbs'] {
+  const word = isBritain(game.scenarioId) ? 'railways' : 'roads';
+  const yours = { label: `Your ${word}`, path: [] as Step[] };
+  const top = pre.length ? pre.map((s, i) => ({ label: s.k === 'run' ? runName(network, s.id) : `Other ${word}`, path: pre.slice(0, i + 1) })) : roads.length === 1 ? [] : [yours];
+  const rest = path.map((s, i) => ({ label: stepLabel(game, network, path.slice(0, i), s), path: [...pre, ...path.slice(0, i + 1)] }));
+  return top.length || rest.length ? [...top, ...rest] : [yours];
 }
 
 /** The page over every month kept, with the months of the period marked. */

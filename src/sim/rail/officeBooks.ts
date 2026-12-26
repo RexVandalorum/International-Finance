@@ -2,12 +2,15 @@ import type { LaneKey } from './carriage';
 import type { Department } from './costs';
 import type { StretchKey } from './operations';
 import { MONTH_NAMES } from './railGame';
+import type { Good } from './regionMarkets';
 import type { Freight } from './types';
 import type { PartId } from './worthBook';
 
 // What a page of the Statistician's Office is: a place on a path, a period, a
 // way of splitting it, and what comes of those. statistician.ts fills in the
-// pages of your roads and officeFortune.ts those of your own money.
+// pages of the roads, yours and other people's, officeFortune.ts those of your
+// own money, officeBarons.ts the barons' and officeCountry.ts the markets' and
+// the towns'.
 
 /** What gained or lost for you, as officeFortune.ts groups what you own with the cash it brings and takes. */
 export type VentureId = 'paper' | 'works' | 'shipping' | 'abroad' | 'lots' | 'pools' | 'things' | 'lent' | 'broker' | 'shell' | 'banker' | 'backers';
@@ -46,10 +49,32 @@ export type Step =
   /** What contracts with the works came to after the month was closed. */
   | { k: 'settled' }
   | { k: 'dept'; id: Department }
-  | { k: 'cost'; id: string };
+  | { k: 'cost'; id: string }
+  // The world outside.
+  /** The roads other people run. */
+  | { k: 'rivals' }
+  /** The roads in one pair of hands, by whoever holds the chair: a baron, a board or the state. */
+  | { k: 'run'; id: string }
+  /** The barons, and you among them. */
+  | { k: 'barons' }
+  | { k: 'baron'; id: string }
+  /** One kind of thing a baron owns. */
+  | { k: 'stake'; id: StakeId }
+  | { k: 'markets' }
+  | { k: 'good'; id: Good | 'wages' }
+  | { k: 'region'; id: string }
+  /** What is in store of a good, and what the month did to it. */
+  | { k: 'store' }
+  | { k: 'towns' }
+  | { k: 'state'; id: string }
+  | { k: 'town'; id: string };
+
+/** What a baron's fortune is in. */
+export type StakeId = 'cash' | 'shares' | 'bonds' | 'firms';
 
 export type SplitId =
   | 'kind' | 'item' | 'moved' | 'holding' | 'payer' | 'works' | 'buyer'
+  | 'run' | 'baron' | 'good' | 'region' | 'state' | 'town'
   | 'road' | 'account' | 'goods' | 'lane' | 'from' | 'to' | 'stretch' | 'traffic' | 'dept' | 'cost' | 'craft' | 'time';
 
 /** A month, the last three or twelve to a month, every year there is a book for, or one year of those. Without an end it runs to the last month closed. */
@@ -58,8 +83,8 @@ export type Period =
   | { unit: 'all' }
   | { unit: 'one'; year: number };
 
-/** What a page is set beside: the period before, the same months a year before, or another road over the same months. */
-export type Beside = 'before' | 'lastYear' | 'none' | { road: string };
+/** What a page is set beside: the period before, the same months a year before, or over the same months another road, the roads in one pair of hands, another baron or another region. */
+export type Beside = 'before' | 'lastYear' | 'none' | { road: string } | { run: string } | { baron: string } | { region: string };
 
 export interface OfficeView {
   path: Step[];
@@ -86,6 +111,21 @@ export const monthsLabel = (a: number, b: number): string =>
 export const sameStep = (a: Step | undefined, b: Step | undefined): boolean => a?.k === b?.k && (a as { id?: string } | undefined)?.id === (b as { id?: string } | undefined)?.id;
 
 // ---- The page ----
+
+/** What a figure is counted in. A usual is a part of what is usual, 1 being just that. */
+export type Unit = 'money' | 'price' | 'tons' | 'count' | 'usual' | 'share';
+
+/** A column of a page's own beside the figure. */
+export interface Extra {
+  id: string;
+  label: string;
+  tip: string;
+  as: Unit;
+  /** It can be more or less than nothing, and is written with its sign. Where less is worse, that is in the ink of losses. */
+  tone?: 'down' | 'sign';
+  /** Its lines add up to something worth a sum. */
+  sums?: boolean;
+}
 
 /** What one place on the path comes to. */
 export interface Figures {
@@ -124,6 +164,10 @@ export interface Part extends Figures {
   count?: number;
   price?: number;
   paid?: number;
+  /** Its figures for the page's own columns. */
+  more?: Record<string, number>;
+  /** Its months, for a page that is a plate of small pictures. */
+  trend?: TrendPoint[];
 }
 
 /** A point of the line that runs under a page's figure. */
@@ -140,8 +184,8 @@ export interface TrendPoint {
 export interface Fact {
   label: string;
   value: number | string;
-  /** Dollars, a count, a price to the cent or a part of the whole. Words are printed as they are. */
-  as?: 'money' | 'count' | 'price' | 'share';
+  /** Dollars, a count, a price as the tape prints it, a price to the cent or a part of the whole. Words are printed as they are. */
+  as?: 'money' | 'count' | 'price' | 'cents' | 'share';
   sub?: string;
   tip?: string;
   tone?: 'up' | 'down';
@@ -156,6 +200,10 @@ export interface OfficePage extends Figures {
   title: string;
   /** What the figure is: net earnings, earned, cost to haul and so on. */
   measure: string;
+  /** What it is counted in, where that is not money. */
+  unit?: Unit;
+  /** A list of several things, with no one figure over them. Each has a small picture of its months. */
+  bare?: boolean;
   /** Costs are what the page counts, so more is worse. */
   spending: boolean;
   /** The page is about traffic, so what it paid and what it cost stand side by side. */
@@ -177,16 +225,34 @@ export interface OfficePage extends Figures {
   beside?: number;
   splits: SplitId[];
   split?: SplitId;
-  /** A split called something else on this page. */
+  /** The split it is in, called something else on this page. */
   splitName?: string;
+  /** Any of its splits called something else on this page. */
+  splitNames?: Partial<Record<SplitId, string>>;
   parts: Part[];
   /** The parts do not add up to the page: each month's balance by itself. */
   apart?: boolean;
+  /** The page is the average of its parts and not their sum. */
+  average?: boolean;
+  /** What the parts count, where that is not what the page does. */
+  partMeasure?: string;
+  /** The time the parts are of, where that is not the page's. */
+  partWhen?: string;
+  /** Columns of the page's own. */
+  extras?: Extra[];
   /** What the count column counts. */
   counts?: string;
   /** The page month by month over all the months kept. */
   trend: TrendPoint[];
+  /** The trend goes by the year. */
+  yearly?: boolean;
   facts: Fact[];
+  /** What else the page can be set beside than an earlier time, in groups. */
+  besides?: { group: string; label: string; to: Beside }[];
+  /** The earlier times it can be set beside, where not both. */
+  times?: ('before' | 'lastYear')[];
+  /** The periods it can be asked for, where they are not the usual four. A page of one day only has none. */
+  periods?: { unit: Period['unit']; label: string; tip: string }[];
   /** Other books that belong to the thing on the page. */
   doors: { label: string; tip?: string; to: OfficeView }[];
   /** Lanes by name on the page that cost more to haul than they pay, and what they lost. */

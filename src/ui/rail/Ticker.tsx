@@ -1,4 +1,4 @@
-import { inCoin } from '../../sim/rail/money';
+import { eighths } from '../../sim/rail/money';
 import { inNation, eraOf } from '../../sim/rail/era';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { controllerName, PLAYER } from '../../sim/rail/control';
@@ -106,16 +106,6 @@ export function topicOf(n: RailNews, game: RailGameState, network: Network): Tic
   if (n.kind === 'dividend' || n.kind === 'finance' || n.kind === 'market') return 'money';
   if (n.kind === 'building') return /opens|finishes|second track/i.test(n.text) ? 'building' : null;
   return null;
-}
-
-/** A price as the tape prints it, in eighths. */
-export function eighths(sum: number): string {
-  const price = inCoin(sum);
-  const whole = Math.floor(price + 1e-9);
-  const e = Math.round((price - whole) * 8);
-  if (e === 8) return String(whole + 1);
-  const frac = ['', '⅛', '¼', '⅜', '½', '⅝', '¾', '⅞'][e]!;
-  return whole === 0 && frac ? frac : `${whole}${frac}`;
 }
 
 interface Item {
