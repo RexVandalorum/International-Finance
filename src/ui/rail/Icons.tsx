@@ -5,7 +5,7 @@ import { GERMAN_HELP } from './helpGermany';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { OddsMarks } from './OddsMarks';
-import { HELP, type HelpEntry, type HelpTopic } from './help';
+import { noteIn, type HelpEntry, type HelpTopic } from './help';
 
 // Small drawn icons for the game's actions, a tooltip that follows any
 // element with a data-tip, and the question-mark help pop-ups.
@@ -207,9 +207,16 @@ export function Help({ topic }: { topic: HelpTopic }) {
   const button = useRef<HTMLButtonElement>(null);
   const pop = useRef<HTMLDivElement>(null);
   // In a game of the Mania the notes speak of Britain, and in one of the German states of Germany, and in one of Japan of Japan; where none is written, the American history is left out.
-  const entry: HelpEntry = nationOf(eraOf()) === 'us' ? HELP[topic] : { ...HELP[topic], history: undefined, ...inNation(eraOf(), {}, BRITISH_HELP, GERMAN_HELP, JAPANESE_HELP)[topic] };
+  const entry: HelpEntry = noteIn(topic, nationOf(eraOf()), inNation(eraOf(), {}, BRITISH_HELP, GERMAN_HELP, JAPANESE_HELP));
   // The notes on the game give their sums in dollars; in Germany they are read in marks, and in Japan in yen.
   const said = (t: string) => (isGermany(eraOf()) ? t.replace(/\$([\d,]+)(?: \(£[^)]*\))?/g, (_, n: string) => `ℳ${(Number(n.replace(/,/g, '')) * 3).toLocaleString('en-US')}`) : isJapan(eraOf()) ? t.replace(/\$([\d,]+)(?: \(£[^)]*\))?/g, '¥$1') : t);
+  // A long note moves up until all of it is on the page.
+  useLayoutEffect(() => {
+    const tall = pop.current?.offsetHeight;
+    if (!at || !tall) return;
+    const y = Math.max(8, Math.min(at.y, window.innerHeight - tall - 8));
+    if (y < at.y) setAt({ x: at.x, y });
+  }, [at]);
   useEffect(() => {
     if (!at) return;
     const away = (e: MouseEvent) => {

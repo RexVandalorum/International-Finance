@@ -1,4 +1,5 @@
 import type { DatedCalendar, DatedMerger, Founding, Opening } from '../datedHistory';
+import { CRISIS_DEAR, CRISIS_FOUNDINGS, CRISIS_MERGERS, CRISIS_OPENINGS } from './japaneseCrisis';
 import { DEAR_LINES, LATER_FOUNDINGS, LATER_MERGERS, LATER_OPENINGS } from './japaneseElectric';
 
 // The railroad calendar of Japan, 1881 to 1907: the day each line opened and
@@ -8,7 +9,8 @@ import { DEAR_LINES, LATER_FOUNDINGS, LATER_MERGERS, LATER_OPENINGS } from './ja
 // of the foundings, are dated from memory to the month. The Nishinari, four
 // miles of Osaka docks and one of the seventeen roads bought in 1906, is too
 // short for the map, and so are most of the fifteen the Peers struck out. The
-// electric roads, and everything after 1907, are in japaneseElectric.ts.
+// electric roads, and everything after 1907, are in japaneseElectric.ts, and
+// what followed the earthquake of 1923 is in japaneseCrisis.ts.
 
 const M = 1_000_000;
 
@@ -327,7 +329,7 @@ export const JAPANESE_MERGERS: readonly DatedMerger[] = [
 ];
 
 export const JAPANESE_CALENDAR: DatedCalendar = {
-  openings: [...JAPANESE_OPENINGS, ...LATER_OPENINGS], foundings: [...JAPANESE_FOUNDINGS, ...LATER_FOUNDINGS], mergers: [...JAPANESE_MERGERS, ...LATER_MERGERS],
+  openings: [...JAPANESE_OPENINGS, ...LATER_OPENINGS, ...CRISIS_OPENINGS], foundings: [...JAPANESE_FOUNDINGS, ...LATER_FOUNDINGS, ...CRISIS_FOUNDINGS], mergers: [...JAPANESE_MERGERS, ...LATER_MERGERS, ...CRISIS_MERGERS],
   // A mile of narrow road with its stations and engines, in yen. The companies sold shares and hardly any bonds.
-  mileCost: 34_000, dear: DEAR_LINES, paidDown: 0.2, asBonds: 0.35, bondRate: 0.07,
+  mileCost: 34_000, dear: { ...DEAR_LINES, ...CRISIS_DEAR }, paidDown: 0.2, asBonds: 0.35, bondRate: 0.07,
 };

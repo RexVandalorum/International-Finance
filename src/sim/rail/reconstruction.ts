@@ -1,7 +1,8 @@
 import { PLAYER } from './control';
-import { isSouth } from './era';
+import { isJapan, isSouth } from './era';
 import { coin } from './money';
 import { routeMiles } from './network';
+import { priced } from './prices';
 import { startingTech, type Tech } from './technology';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 
@@ -12,6 +13,10 @@ import { worldOf, type RailGameState, type RailNews } from './railGame';
 // engines and cars are worn out too; in the autumn of 1865 the War Department
 // sells the military railroads' engines and cars to the Southern roads on two
 // years' credit.
+//
+// The earthquake of 1923 leaves the lines round Tokyo in the same state
+// (kantoQuake.ts). There the army lends its engineers, the wounds are short, and
+// they are closed in months and not in years.
 
 /** What it costs to put back a mile of wrecked line, in the money of 1865, before the scenario's own building costs. */
 export const REBUILD_PER_MILE = 6_000;
@@ -21,6 +26,14 @@ export const SLOW_PACE = 0.01;
 export const BOARD_PACE = 0.03;
 /** What a road mends when you put every gang you can hire on it. */
 export const RUSH_PACE = 0.08;
+
+/** The same after the earthquake: a mile of electric road in Japan at the prices of 1881, and how much faster it goes. */
+export const REBUILD_JP = 24_000;
+const JP_PACE = 4;
+export type RebuildPace = 'slow' | 'board' | 'rush';
+const PACES: Record<RebuildPace, number> = { slow: SLOW_PACE, board: BOARD_PACE, rush: RUSH_PACE };
+/** What part of a road is mended in a month. */
+export const rebuildPace = (state: Pick<RailGameState, 'scenarioId'>, pace: RebuildPace): number => PACES[pace] * (isJapan(state.scenarioId) ? JP_PACE : 1);
 
 /** The share of a road's line out of service. */
 export const ruinOf = (state: Pick<RailGameState, 'ruin'>, id: string): number => state.ruin?.[id] ?? 0;
@@ -32,6 +45,7 @@ export function rebuildWhole(state: RailGameState, id: string): number {
   const world = worldOf(state);
   const rr = world.network.railroads.get(id);
   if (!rr) return 0;
+  if (isJapan(state.scenarioId)) return routeMiles(rr) * priced(state, REBUILD_JP);
   return routeMiles(rr) * REBUILD_PER_MILE * state.costLevel * (world.scenario.buildCost ?? 1);
 }
 
@@ -85,10 +99,10 @@ export function rebuildMonth(state: RailGameState, news: RailNews[]): void {
     }
     const mine = c.controller === PLAYER;
     const whole = rebuildWhole(state, id);
-    const pace = mine ? (state.rushing?.includes(id) ? RUSH_PACE : SLOW_PACE) : BOARD_PACE;
+    const pace = rebuildPace(state, mine ? (state.rushing?.includes(id) ? 'rush' : 'slow') : 'board');
     // A board mends what its treasury can pay for; the section gangs patch a little whatever the money.
     const afford = mine || whole <= 0 ? pace : Math.max(0, c.treasury) / whole;
-    const mend = Math.min(ruin, Math.max(SLOW_PACE, Math.min(pace, afford)));
+    const mend = Math.min(ruin, Math.max(rebuildPace(state, 'slow'), Math.min(pace, afford)));
     const cost = Math.round(mend * whole);
     c.treasury -= cost;
     const left = Math.round((ruin - mend) * 1000) / 1000;

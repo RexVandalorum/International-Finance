@@ -11,7 +11,7 @@ import { influence } from './lobbying';
 import { coin } from './money';
 import { opinionIn } from './opinion';
 import { CONGRESS, effectiveMood } from './politics';
-import { parOf, takeUpWork, worldOf, type RailGameState, type RailNews } from './railGame';
+import { parOf, railNetWorth, takeUpWork, worldOf, type RailGameState, type RailNews } from './railGame';
 import type { Rng } from '../rng';
 import { yourPart } from './theSale';
 
@@ -345,11 +345,13 @@ export function japanGoals(state: RailGameState): { label: string; value: string
   const well = Object.values(served).filter((x) => x === 'time').length;
   const line = alongYourLines(state);
   const wide = g?.gauge;
+  const worth = Math.round(railNetWorth(state));
   return [
     { label: 'A private railroad still', value: !p?.passed ? 'Not yet tested' : !mine.length ? 'No, you run no railroad now' : over ? `Yes, the ${short(state, mine[0]!)}, ${Math.round(milesOf(state, mine[0]!))} miles` : 'Not yet settled', tip: 'Run a private railroad of your own when the state has bought the rest.' },
     { label: 'The best price', value: yours ? (yours.pct >= best ? `Yes, ${coin(yours.each, 2)} a share for the ${short(state, yours.id)}` : `No, ${Math.round(yours.pct * 100)} for each 100 of the ${short(state, yours.id)}, and another road got ${Math.round(best * 100)}`) : 'You have sold nothing to the state', tip: 'Sell a road of yours to the state for more, against the par of its shares, than any other road gets.' },
     { label: 'The army on time', value: wars ? (well === wars ? `Yes, in ${wars > 1 ? 'both wars' : 'one war'}` : `No, in ${well} of ${wars}`) : 'No road of yours has been called on', tip: 'When the army takes over the timetable of a road of yours, get its divisions to the ships on time.' },
     { label: 'A line that people live on', value: line.year >= LINE_GOAL ? `Yes, ${coin(line.year)} a year from what stands beside it` : line.sites ? `No, ${coin(line.year)} a year from ${line.sites} ${line.sites > 1 ? 'things' : 'thing'} beside it` : 'Nothing of yours stands beside a line', tip: `Have an electric road of your own, with houses, baths, light and a store along it that bring in ${coin(LINE_GOAL)} a year.` },
     { label: 'The gauge of the country', value: wide?.won !== undefined ? 'Wide, by an act of the Diet' : wide?.went.second ? 'Narrow, and the Seiyukai has its branch lines' : wide?.went.first ? 'Narrow, so far' : 'Not yet before the Diet', tip: 'The bill for the wide gauge comes to the Diet in 1911, and again in 1918. In life it lost both times.' },
+    { label: 'Richer than before the earthquake', value: g?.before === undefined ? 'The ground has not moved' : worth > g.before ? `Yes, ${coin(worth)} against ${coin(g.before)}` : `No, ${coin(worth)} against ${coin(g.before)}`, tip: 'Be worth more at the end of the depression than you were on the last day of August 1923.' },
   ];
 }

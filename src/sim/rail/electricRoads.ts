@@ -1,6 +1,7 @@
 import { PLAYER } from './control';
 import { calendarNow, historyOn, monthAt } from './datedHistory';
 import { isJapan } from './era';
+import { suburbs } from './kantoQuake';
 import { populationNow } from './growth';
 import { coin } from './money';
 import { citiesServed, routeMiles, type Network } from './network';
@@ -21,9 +22,11 @@ import { worldOf, type RailGameState, type RailNews } from './railGame';
 // and carried everybody both ways. Any road with wires can do the same: a
 // power house for the towns, houses, a resort, a ball ground, and a store in
 // the terminus. The money is the road's, and what they bring is booked with
-// its local business.
+// its local business. From the earthquake of 1923 the people of Tokyo move out
+// along these roads, and from 1925 a road may go in under the streets to fetch
+// them.
 
-export type SiteKind = 'power' | 'houses' | 'resort' | 'ground' | 'store';
+export type SiteKind = 'power' | 'houses' | 'resort' | 'ground' | 'store' | 'subway';
 
 export interface LineSite {
   id: number;
@@ -105,18 +108,21 @@ export const SITES: Record<SiteKind, SiteSpec> = {
   resort: { label: 'Hot spring and park', a: 'a hot spring resort', blurb: 'A marble bath, a park and something to look at, at the far end of the line. It fills the cars on Sundays, when nobody goes to work.', from: monthAt(1908, 1), months: 8, earns: 0.045, fares: 0.09, swing: 1.4, one: true },
   ground: { label: 'Ball ground', a: 'a ball ground', blurb: 'The students play baseball, and thousands come to watch. They all go home at the same time, by the same line.', from: monthAt(1912, 6), months: 5, earns: 0.02, fares: 0.13, swing: 1, one: true },
   store: { label: 'Terminal store', a: 'a store in the terminus', blurb: 'Food, umbrellas and a lunch counter over the platforms, for the people who go through twice a day. Other stores send wagons to fetch their customers.', from: monthAt(1920, 1), months: 12, earns: 0.12, fares: 0.03, swing: 1.6, one: true },
+  subway: { label: 'Line under the city', a: 'a line under the streets', blurb: 'The road stops at the edge of town, and the offices are in the middle. Two miles of tunnel, dug from above between the last streetcar at night and the first in the morning.', from: monthAt(1925, 9), months: 27, earns: 0.02, fares: 0.1, swing: 0.5, one: true },
 };
 export const SITE_KINDS = Object.keys(SITES) as SiteKind[];
 
 /** Yen at the prices of 1881: a power house for the least of towns, and more for each person in it. */
 const POWER = 75_000;
 const POWER_EACH = 12;
-const COST: Record<Exclude<SiteKind, 'power'>, number> = { houses: 1_000_000, resort: 1_000_000, ground: 400_000, store: 4_000_000 };
+const COST: Record<Exclude<SiteKind, 'power'>, number> = { houses: 1_000_000, resort: 1_000_000, ground: 400_000, store: 4_000_000, subway: 5_000_000 };
 /** The largest town whose light a road can have: the great cities have companies of their own. */
 export const POWER_MOST = 200_000;
 /** A city that houses, parks and grounds can live on, and one that can keep a store. */
 export const BIG_CITY = 150_000;
 export const STORE_CITY = 500_000;
+/** One with enough people in it to dig under. */
+export const SUBWAY_CITY = 1_500_000;
 /** People in the city for each estate, the most at one town, and the most of anything building at once. */
 const ESTATE_EACH = 200_000;
 const ESTATES_TOWN = 3;
@@ -166,7 +172,7 @@ export function electricBoost(state: RailGameState, network: Network, id: string
   if (!w) return null;
   const through = state.japan?.gauge?.stage && network.railroads.get(id)?.gauge === 'broad' ? THROUGH_CARS * w : 0;
   return {
-    local: (1 + fareGain(state, network, id) * w) * (1 + through) * (1 + (electricOf(state, id)!.lift ?? 0)), passengers: 1 + PASSENGERS * w,
+    local: (1 + fareGain(state, network, id) * w) * (1 + through) * (1 + suburbs(state, largest(state, network, id).id) * w) * (1 + (electricOf(state, id)!.lift ?? 0)), passengers: 1 + PASSENGERS * w,
     merchandise: 1 + FREIGHT * w, coal: 1 + FREIGHT * w, grain: 1 + FREIGHT * w, livestock: 1 + FREIGHT * w, iron: 1 + FREIGHT * w,
   };
 }
@@ -280,8 +286,8 @@ export function siteProblem(state: RailGameState, id: string, kind: SiteKind, ci
   if (kind === 'power') {
     if (all.some((x) => x.kind === 'power' && x.city === city)) return 'The road lights this town.';
     if (size > POWER_MOST) return 'The city has a light company of its own.';
-  } else if (kind === 'store') {
-    if (size < STORE_CITY) return 'It wants a great city.';
+  } else if (kind === 'store' || kind === 'subway') {
+    if (size < (kind === 'store' ? STORE_CITY : SUBWAY_CITY)) return kind === 'store' ? 'It wants a great city.' : 'It wants a city of a million and a half.';
   } else {
     const from = cityOf(state, network, id);
     if (!from) return `It wants a city of ${BIG_CITY.toLocaleString('en-US')} at the other end.`;
@@ -364,6 +370,12 @@ const HISTORIC_SITES: readonly (readonly [road: string, kind: SiteKind, city: st
   ['jp-minoo', 'ground', 'jp-takarazuka', 1913, 6, 'The Minoo Arima has a ball ground at Toyonaka. It opens with Keio against Stanford University of California.'],
   ['jp-daiki', 'resort', 'jp-nara', 1918, 8, 'The Osaka Electric has a car on a cable up to the temple at Ikoma, the first in the country. The god of the mountain is good for money troubles, and has had a busy year.'],
   ['jp-minoo', 'store', 'jp-osaka', 1920, 11, 'Hankyu has a five-story building over its terminus at Umeda, with a market on the ground floor and a dining room upstairs. The rice curry is thirty sen. Mr. Kobayashi has had the takings counted every evening, and is thinking.'],
+  ['jp-hanshin', 'ground', 'jp-kobe', 1924, 8, 'The Hanshin has built a ball ground at Koshien, on the bed of a river that is not there now. It holds sixty thousand, for the high school championship. Everybody said that it was ten times too large. It was full on the fourth day.'],
+  ['jp-meguro', 'resort', 'jp-tamagawa', 1925, 12, 'The Meguro Kamata opens a park by the Tama, with a hot bath, a slide and a chrysanthemum show. It is Mr. Goto\'s first, and Mr. Kobayashi has been to look at it and counted the lavatories.'],
+  ['jp-keisei', 'resort', 'jp-chiba', 1925, 8, 'The Keisei has a seaside park at Yatsu, on some salt pans that a typhoon spoiled. There are clams, a dance hall and a view of the mud.'],
+  ['jp-musashino', 'resort', 'jp-hanno', 1926, 9, 'There is a park called Toshima on the Musashino, laid out by a gentleman who thinks that the people of Tokyo should be made to run about. They sit on the grass and look at the swimmers.'],
+  ['jp-odakyu', 'houses', 'jp-odawara', 1929, 4, 'The Odakyu sells lots in what it calls a city in the woods, an hour from Shinjuku. There are streets and a station, and the woods are certainly there. Whoever buys may ride free for some years.'],
+  ['jp-toyoko', 'houses', 'jp-tamagawa', 1927, 9, 'The Toyoko sells houses all the way to Yokohama. Mr. Goto has land to spare at Hiyoshi, and wonders which university would like it for nothing. Students go out in the morning when the clerks come in.'],
   ['jp-meguro', 'houses', 'jp-tamagawa', 1923, 8, 'The first lots are sold in the garden city by the Tama. The streets go round in half circles from the station, and postmen have been seen to pass the same gate twice.'],
 ];
 /** The girls' first night at Takarazuka. */
@@ -455,6 +467,7 @@ const OPENED: Record<SiteKind, (town: string) => string> = {
   houses: (t) => `The new houses at ${t} are for sale, on ten years' installments. Clerks come out on Sunday with their wives, and measure the kitchens.`,
   resort: (t) => `The baths at ${t} are open, with a park, a bear and a band. The last car home was so full that the conductor walked.`,
   ground: (t) => `The ball ground at ${t} is open, and eight thousand people have come to see two schools play.`,
+  subway: (t) => `Your cars go in under ${t}. On the first day the line for them goes round the block and comes down the steps on the other side. They are lit all the way, it is sixty degrees summer and winter, and children have refused to get out.`,
   store: (t) => `The store in the terminus at ${t} is open. People who had a train to catch have missed it.`,
 };
 

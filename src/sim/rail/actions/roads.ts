@@ -3,6 +3,10 @@ import { askBranch, branchProblem } from '../branchLines';
 import { buildSite, openOpera, operaProblem, orderWires, siteProblem, SITES, wiresProblem } from '../electricRoads';
 import { gaugeMoveProblem, moveGauge } from '../gaugeBill';
 import { answerRice, riceProblem } from '../riceRiots';
+import { answerBank, bankProblem } from '../bankPanic';
+import { addBuses, busProblem } from '../buses';
+import { HOUSE_MOVES, houseProblem as familyProblem, moveHouse } from '../familyHouse';
+import { answerQuake, quakeProblem } from '../kantoQuake';
 import { orderTerminus, terminusProblem } from '../london';
 import { makePlea, movePurchase, pleaProblem, purchaseMoveProblem } from '../japanPurchase';
 import { subscribeProblem, subscribeWar } from '../warLoans';
@@ -258,6 +262,30 @@ export function roadsStep(state: RailGameState, action: RailAction): RailGameSta
       if (riceProblem(state, action.answer)) return state;
       const next = structuredClone(state);
       answerRice(next, action.answer, next.news);
+      return next;
+    }
+    case 'quakeAnswer': {
+      if (quakeProblem(state, action.answer)) return state;
+      const next = structuredClone(state);
+      answerQuake(next, action.answer, next.news);
+      return next;
+    }
+    case 'bankAnswer': {
+      if (bankProblem(state, action.answer)) return state;
+      const next = structuredClone(state);
+      answerBank(next, action.answer, next.news);
+      return next;
+    }
+    case 'busLine': {
+      if (busProblem(state, action.railroad)) return state;
+      const next = structuredClone(state);
+      addBuses(next, action.railroad, next.news);
+      return next;
+    }
+    case 'familyHouse': {
+      if (!HOUSE_MOVES.includes(action.move) || familyProblem(state, action.move)) return state;
+      const next = structuredClone(state);
+      moveHouse(next, action.move, next.news);
       return next;
     }
     case 'askCrown': {
