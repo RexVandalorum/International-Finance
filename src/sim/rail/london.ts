@@ -8,6 +8,7 @@ import { railroadsAt, routeMiles } from './network';
 import { buildPrice } from './prices';
 import { rateDrift, trailing, worldOf, type RailGameState, type RailNews } from './railGame';
 import { LONDON_STOPS, LONDON_TERMINI, RING_UNTIL } from './scenarios/londonStops';
+import { londonPower } from './tubes';
 import { inLondon, londonStop, londonTraffic } from './underground';
 
 // The companies' termini in London. In 1848 they stand in a ring round the
@@ -94,7 +95,7 @@ export function londonPlaces(state: RailGameState, network: Network, extra?: { r
   const own: Record<string, string[]> = {};
   for (const t of termini(state)) (own[t.road] ??= []).push(t.stop);
   if (extra) (own[extra.road] ??= []).push(extra.stop);
-  const riders = londonTraffic(network, state.year, terminiAt(state)).stops;
+  const riders = londonTraffic(network, state.year, terminiAt(state), londonPower(state)).stops;
   const linked = (stop: string) => (riders[stop] ?? 0) >= LINK_RIDERS;
   const roads = [...new Set(railroadsAt(network, 'london').map((r) => r.id))].filter((id) => state.companies[id]);
   if (!roads.length) return [];
@@ -256,7 +257,7 @@ export function londonMonth(state: RailGameState, news: RailNews[]): void {
 /** The lines under London, by road, with who rides them and what they take in a year at today's fares and trade. */
 export function undergroundRoads(state: RailGameState): { road: string; miles: number; riders: number; fares: number }[] {
   const { network, scenario } = worldOf(state);
-  const t = londonTraffic(network, state.year, terminiAt(state));
+  const t = londonTraffic(network, state.year, terminiAt(state), londonPower(state));
   const level = state.economy * rateDrift(state, state.year - scenario.startYear);
   return [...network.railroads.values()].filter((r) => r.segments.some(inLondon)).map((r) => ({
     road: r.id, miles: r.segments.filter(inLondon).reduce((n, s) => n + s.miles, 0), riders: t.riders[r.id] ?? 0, fares: Object.values(t.fares[r.id] ?? {}).reduce((n, x) => n + x, 0) * level,

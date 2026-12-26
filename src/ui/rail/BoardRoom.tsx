@@ -142,7 +142,7 @@ export function BoardRoom({ network, game, railroad, act, onSelect, meeting = fa
                         </label>
                         {target && (
                           <div className="charter-map merge-map">
-                            <RailMap fill network={network} selection={{ kind: 'railroad', id: target }} route={null} centerOn={target} resources={false}
+                            <RailMap fill network={network} selection={{ kind: 'railroad', id: target }} route={null} centerOn={target} resources={false} year={game.year}
                               controllers={Object.fromEntries(Object.entries(game.companies).map(([id, k]) => [id, k.controller]))} onSelect={() => {}} />
                           </div>
                         )}

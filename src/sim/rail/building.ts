@@ -6,7 +6,7 @@ import type { Network } from './network';
 import { seaBetween, bridgeBarred, bridgeFactor, bridgeOpens, isMajorRiver, RIVERS, riversCrossed, type River } from './rivers';
 import type { City, Railroad } from './types';
 import { offMapReason } from './edgeTowns';
-import { isLondonStop, londonCost, londonMiles, londonMonths } from './underground';
+import { isLondonStop, londonCost, londonMiles, londonMonths, londonStop } from './underground';
 import { BRIDGE_TYPES, bridgeTypeOpen, chosenType, crossingCost, crossingMonths, type BridgeType, type CrossingSurvey } from './bridgeTypes';
 
 // Building new track and paying for it. A president surveys a route, buys a
@@ -447,17 +447,17 @@ export function survey(network: Network, from: string, to: string, spec: BuildSp
   const a = network.cities.get(from);
   const b = network.cities.get(to);
   if (!a || !b || a.id === b.id || !!a.inset !== !!b.inset) return null;
-  if (a.inset) return londonSurvey(a, b, spec, price);
+  if (a.inset) return londonSurvey(a, b, spec, price, year);
   if (seaBetween(a, b)) return null;
   return surveyBetween(network, a, b, spec, year, price);
 }
 
 /** A line under the streets, from one of London's stops to another. It is always double, and there are no villages on it. */
-function londonSurvey(a: City, b: City, spec: BuildSpec, price: number): Survey {
+function londonSurvey(a: City, b: City, spec: BuildSpec, price: number, year: number): Survey {
   const exact = londonMiles(a, b);
   const miles = Math.max(1, Math.round(exact));
   const quality = 1 + (QUALITY[spec.quality].cost - 1) / 3;
-  const cost = Math.round((londonCost(a.id, b.id, exact) * price * quality * termsFactor(spec)) / 1000) * 1000;
+  const cost = Math.round((londonCost(a.id, b.id, exact, year) * price * quality * termsFactor(spec)) / 1000) * 1000;
   return {
     miles, cost, months: londonMonths(exact), hilly: false, bridges: [],
     towns: { stops: [], extraMiles: 0, extraCost: 0, aidPromised: 0, people: 0, business: 0, hamlets: 0, hamletUpkeep: 0 },
@@ -609,6 +609,8 @@ export function surveyProblem(network: Network, railroad: Railroad, projects: Pr
   const far = [a, b].find((c) => c?.edge);
   if (far && !london) return offMap(network, far);
   if (!a || !b) return 'Unknown city.';
+  const deep = london && year !== undefined ? [a, b].map((c) => londonStop(c.id)).find((s) => (s?.from ?? 0) > year) : undefined;
+  if (deep) return `Nobody can dig to ${deep.name} before ${deep.from}.`;
   const water = london ? null : seaBetween(a, b);
   if (water) return `${water} lies in the way, and no track can cross it.`;
   const s = survey(network, from, to, DEFAULT_SPEC, year);

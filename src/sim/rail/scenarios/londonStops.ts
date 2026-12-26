@@ -23,10 +23,15 @@ export interface LondonStop {
   ring?: boolean;
   /** South of the Thames. */
   south?: boolean;
+  /** Reached only in a tube: nobody digs to it, and the map does not show it, before this year. */
+  from?: number;
   /** Where its name stands on the map: the side of the dot. */
   label?: 'left' | 'above' | 'below';
   note: string;
 }
+
+/** The year a tube first had its Act. */
+export const TUBES_FROM = 1884;
 
 export const LONDON_STOPS: readonly LondonStop[] = [
   { id: 'lon-hammersmith', name: 'Hammersmith', at: [-0.2245, 51.493], west: 0.05, city: 0, people: 3, label: 'below', note: 'Market gardens, a suspension bridge and a great many new terraces.' },
@@ -46,11 +51,21 @@ export const LONDON_STOPS: readonly LondonStop[] = [
   { id: 'lon-aldgate', name: 'Aldgate', at: [-0.0757, 51.514], west: 0.05, city: 0.7, people: 7, sites: 1, cost: 600_000, note: 'The Minories, the Tower and the way to the docks. The Blackwall railway comes into Fenchurch Street on arches.' },
   { id: 'lon-waterloo', name: 'Waterloo', at: [-0.1132, 51.5025], west: 0.5, city: 0.3, people: 6, sites: 1, cost: 550_000, south: true, label: 'below', note: 'Lambeth, over the bridge from the Strand. The company says it means to go farther.' },
   { id: 'lon-london-bridge', name: 'London Bridge', at: [-0.0857, 51.504], west: 0.1, city: 0.75, people: 8, sites: 2, cost: 400_000, south: true, label: 'below', note: 'The oldest station in London, at the wrong end of the busiest bridge in the world.' },
+  // The stops of the tubes. The first company to dig one had its Act in 1884.
+  { id: 'lon-shepherds-bush', name: 'Shepherd\'s Bush', at: [-0.2265, 51.5045], west: 0.05, city: 0, people: 9, from: TUBES_FROM, label: 'below', note: 'A triangular green with trams going round it, and streets of new brick for people who work somewhere else.' },
+  { id: 'lon-oxford-circus', name: 'Oxford Circus', at: [-0.1415, 51.5152], west: 1, city: 0.2, people: 11, from: TUBES_FROM, label: 'above', note: 'The drapers of two streets meet here. Their customers would come twice as often if they did not have to come by omnibus.' },
+  { id: 'lon-holborn', name: 'Holborn', at: [-0.1198, 51.5172], west: 0.6, city: 0.5, people: 4.5, from: TUBES_FROM, label: 'below', note: 'The County Council is driving a new street from here to the Strand, through the worst of the courts and most of the booksellers.' },
+  { id: 'lon-elephant', name: 'Elephant and Castle', at: [-0.1005, 51.4945], west: 0.1, city: 0.15, people: 3.2, south: true, from: TUBES_FROM, label: 'below', note: 'A public house where six roads meet, with all of South London on the wrong side of the river behind it.' },
+  { id: 'lon-angel', name: 'The Angel', at: [-0.1058, 51.5322], west: 0.05, city: 0.3, people: 4, from: TUBES_FROM, note: 'The top of the hill at Islington, where the drovers used to stop for the night before Smithfield.' },
+  { id: 'lon-camden-town', name: 'Camden Town', at: [-0.1426, 51.5392], west: 0.1, city: 0.05, people: 4.5, from: TUBES_FROM, note: 'Piano makers, cab horses and theatrical lodgings.' },
+  { id: 'lon-finsbury-park', name: 'Finsbury Park', at: [-0.1062, 51.5642], west: 0.02, city: 0, people: 4.5, from: TUBES_FROM, note: 'The Great Northern sets down thirty thousand clerks here every morning, to finish the journey as they can.' },
+  { id: 'lon-highgate', name: 'Highgate', at: [-0.135, 51.5653], west: 0.02, city: 0, people: 3, from: TUBES_FROM, note: 'The Archway Tavern, at the foot of the hill where Whittington turned round.' },
+  { id: 'lon-golders-green', name: 'Golders Green', at: [-0.1942, 51.5722], west: 0, city: 0, people: 2, from: TUBES_FROM, label: 'below', note: 'A crossroads, a farm and a signpost. It is proposed to run a train here every three minutes.' },
 ];
 
 /** Where the frame stands on the map, and the part of London it shows. */
-export const LONDON_FRAME = { west: -1.12, east: 1.92, south: 55.2, north: 56.86 };
-const SHOWN = { west: -0.238, east: -0.058, south: 51.4835, north: 51.5515 };
+export const LONDON_FRAME = { west: -1.12, east: 1.92, south: 55.2, north: 57.51 };
+const SHOWN = { west: -0.238, east: -0.058, south: 51.4835, north: 51.578 };
 
 /** A place in London, as a place in the frame. */
 export function inFrame([lon, lat]: readonly [number, number]): [number, number] {

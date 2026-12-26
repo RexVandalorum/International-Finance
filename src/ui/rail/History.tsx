@@ -123,7 +123,7 @@ export function RailroadPages({ scenario }: { scenario: RailScenario }) {
           {road.eras.map((e, i) => <button key={e.year} role="tab" aria-selected={i === at} className={i === at ? 'active' : ''} onClick={() => setAt(i)}>{e.year}</button>)}
         </div>
         <figure className="era-map">
-          <RailMap key={`${road.id}-${era.year}`} network={network} selection={null} route={null} onSelect={() => {}} controllers={{ [road.id]: 'player' }} resources={false} />
+          <RailMap key={`${road.id}-${era.year}`} network={network} selection={null} route={null} onSelect={() => {}} year={era.year} controllers={{ [road.id]: 'player' }} resources={false} />
           <figcaption className="small"><strong>{era.year}: {era.title}.</strong> {era.note} About {miles.toLocaleString('en-US')} miles on this map, drawn city to city.</figcaption>
         </figure>
         {road.paragraphs.map((p, i) => <p key={i}>{p}</p>)}

@@ -415,6 +415,40 @@ export const INTEREST_HISTORIES: Record<string, RoadHistory> = {
       [1933, 'Taken over by the London Passenger Transport Board.'],
     ],
   },
+  'city-south-london': {
+    founders: 'James Henry Greathead, who had made a shield for cutting through clay, and Charles Grey Mott of the Great Western.',
+    milestones: [
+      [1884, 'Its Act passes, for trains to be hauled by a cable. The cable company fails before they are needed.'],
+      [1890, 'Opens in December, the first deep electric railway in the world. The carriages have slits for windows and are called padded cells.'],
+      [1900, 'Reaches Moorgate Street by a new pair of tunnels.'],
+      [1907, 'Reaches Euston.'],
+      [1913, 'Bought by the Underground, on New Year\'s Day.'],
+      [1933, 'Taken over by the London Passenger Transport Board.'],
+    ],
+  },
+  'central-london': {
+    founders: 'Ernest Cassel, the Rothschilds and Darius Ogden Mills, with Greathead and Sir John Fowler for engineers.',
+    milestones: [
+      [1891, 'Its Act passes. It takes four more years to find the money.'],
+      [1900, 'Opens on July 30 from Shepherd\'s Bush to the Bank, at twopence for any distance. The newspapers call it the Twopenny Tube.'],
+      [1903, 'Gives up its heavy locomotives, which had been shaking the houses above, for trains with motors in the carriages.'],
+      [1907, 'Gives up the twopenny fare. Motor omnibuses have been taking the passengers.'],
+      [1913, 'Bought by the Underground, on New Year\'s Day.'],
+      [1933, 'Taken over by the London Passenger Transport Board.'],
+    ],
+  },
+  'underground-electric': {
+    founders: 'Charles Tyson Yerkes of Chicago, with Speyer Brothers to sell the shares.',
+    milestones: [
+      [1902, 'Formed in April to dig three tubes and to make the District electric.'],
+      [1905, 'The power house at Lots Road is lit. Yerkes dies in New York on December 29.'],
+      [1906, 'The Baker Street and Waterloo opens in March, and the Great Northern, Piccadilly and Brompton in December.'],
+      [1907, 'The Hampstead tube opens in June, with free rides for a hundred and fifty thousand people on the first day.'],
+      [1908, 'Its notes fall due in June and cannot be paid. Sir Edgar Speyer has them changed for longer ones.'],
+      [1912, 'Buys the London General Omnibus Company, which keeps it alive.'],
+      [1933, 'Taken over by the London Passenger Transport Board.'],
+    ],
+  },
   highland: {
     founders: 'Highland chiefs and Inverness lawyers, with Joseph Mitchell for engineer.',
     milestones: [

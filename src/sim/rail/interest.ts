@@ -11,6 +11,9 @@ import { commissionMonth, type CommissionBooks } from './commission';
 import { docksMonth, seedDocks, type DockBooks } from './docks';
 import { greatWorksMonth, type GreatBooks } from './greatWorks';
 import { raceMonth, type RaceBooks } from './raceNorth';
+import { menMonth, type MenBooks } from './railwaymen';
+import { floatYours, tubesMonth, type TubeBooks } from './tubes';
+import { tunnelMonth, type TunnelBooks } from './tunnel';
 import { guaranteeMonth, type GuaranteeBooks } from './barings';
 import { PLAYER } from './control';
 import { calendarNow, datedMergers, foundCompanies, historyOn, monthAt, openLines, type DatedBooks } from './datedHistory';
@@ -31,7 +34,9 @@ import { BRITISH_GAUGE_CHANGES, BRITISH_NAMES } from './scenarios/britishCalenda
 // seventies the State takes a hand: commissioners hear the traders
 // (commission.ts), and the brake is made law (brakes.ts), while the companies
 // bridge the firths (greatWorks.ts), fight for the coal (docks.ts) and race
-// one another to Scotland (raceNorth.ts).
+// one another to Scotland (raceNorth.ts). In the last years London goes
+// electric (tubes.ts), the men combine (railwaymen.ts), and somebody asks the
+// House once more for a tunnel to France (tunnel.ts).
 
 export interface InterestState extends DatedBooks, CallBooks, ActBooks, CommitteeBooks, TreatyBooks, PowerBooks, ContractBooks, FinanceBooks {
   /** Shares given to the general contractors, by road (boom.ts). */
@@ -50,6 +55,12 @@ export interface InterestState extends DatedBooks, CallBooks, ActBooks, Committe
   docks?: DockBooks;
   /** Your name on the Bank's paper for Barings (barings.ts). */
   guarantee?: GuaranteeBooks;
+  /** Electricity under London, the tubes' Acts and the omnibuses (tubes.ts). */
+  tubes?: TubeBooks;
+  /** The unions, and what you said to them (railwaymen.ts). */
+  men?: MenBooks;
+  /** The bill for a tunnel to France (tunnel.ts). */
+  tunnel?: TunnelBooks;
   /** Railway men you put into the House of Commons at the last general election. */
   seats?: number;
 }
@@ -126,6 +137,7 @@ export function interestMonth(state: RailGameState, news: RailNews[]): void {
   // The gangs are paid before the line is looked for.
   linesMonth(state, news);
   if (historyOn(state)) {
+    floatYours(state, news);
     foundCompanies(state, news);
     datedMergers(state, news);
     names(state, g, news);
@@ -142,6 +154,9 @@ export function interestMonth(state: RailGameState, news: RailNews[]): void {
   brakesMonth(state, news);
   raceMonth(state, news);
   guaranteeMonth(state, news);
+  menMonth(state, news);
+  tunnelMonth(state, news);
+  tubesMonth(state, news);
   treatiesMonth(state, news);
   commissionMonth(state, news);
   docksMonth(state, news);

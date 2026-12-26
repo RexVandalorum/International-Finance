@@ -351,6 +351,24 @@ export const HELP = {
     points: ['The first miles to the City pay best. Suburbs are cheap to reach and slow to fill', 'Under the City a mile costs six times what it does through market gardens', 'Main line termini at a stop bring it more passengers', 'Where riders must change from one company to another, a fifth of them take the omnibus'],
     history: 'The Metropolitan opened on January 10, 1863, and carried nine and a half million people in its first year behind engines that were meant to make no smoke. The District built the southern half of the circle and was ruined by it. Watkin and Forbes, who had the two halves, took until 1884 to join them.',
   },
+  tubes: {
+    title: 'Tubes and electricity',
+    game: 'From 1886 a line under London can be a tube, dug through the clay from stop to stop at one price wherever it goes, and from 1890 every new line there is electric. Nine more stops come on the map in 1884 that only a tube can reach. Once the Central London opens in 1900 fewer people every year will ride behind steam, so a company with old tunnels must go electric or empty.',
+    points: ['Three tubes have their Acts and no money in September 1900. Buy them and a company is floated in April 1902 with you in the chair, to dig where you like. Leave them and Mr. Yerkes has them', 'Electric trams and then motor omnibuses take a quarter of everybody\'s riders by 1909', 'From July 1911 a company with a quarter of London\'s riders can buy the General\'s omnibuses, which then feed its lines'],
+    history: 'Charles Yerkes raised eighteen million pounds, most of it in America, for three tubes, a power station at Chelsea and the electric District. He told the subscribers that the tubes would carry a hundred and forty-five million people a year. In their first they carried half that. He had died before one was open, and his notes nearly took his bankers with them in 1908. What saved the company was buying the omnibuses in 1912.',
+  },
+  railwaymen: {
+    title: 'The railwaymen',
+    game: 'Three times the men put a question to you, for every company you run at once. In August 1900 it is the Taff Vale alone, if it is yours. In October 1907 all grades ask for shorter hours and for somebody to talk to. In August 1911 every line in the country stops for two days.',
+    points: ['A recognized union costs a rise in pay and strikes half as often, so long as you keep its pay up', 'Say nothing and your general managers do what the others did', 'While the law lets a company sue a union, from July 1901 to December 1906, men strike half as often', 'Every company may put 4% on its rates in July 1913'],
+    history: 'The Taff Vale\'s manager won twenty-three thousand pounds from the union in 1901, and so gave the unions a reason to pay for a Labour party, which had the law changed in 1906. The North Eastern had dealt with the union since the nineties. The rest would not be in the same room with it until after the strike of 1911, which lasted from a Thursday night to a Saturday.',
+  },
+  tunnel: {
+    title: 'The Channel Tunnel',
+    game: 'If the South Eastern is yours, a bill for a tunnel to France comes up in May 1888 and again in February 1907. You may put it to the vote as it is, or give the members lunch in the workings first. If it passes, the engineers bring you the drawings for the English half with the other great works.',
+    points: ['The House is likelier to pass it with railway men of yours in it', 'It costs seven millions at the prices of 1848, and more when the sea finds a crack', 'It brings the South Eastern a sixth more passengers and more goods still, and a little to any line of yours that comes to London from elsewhere'],
+    history: 'Watkin\'s company bored more than a mile out from Shakespeare Cliff in 1881 and 1882, until the War Office took fright. He brought his bill back until he was too ill to. In 1907 the Government opposed a new one before it could be read. The boring is still there, and mostly dry.',
+  },
   commission: {
     title: 'The Railway Commission',
     game: 'From July 1873 three commissioners hear anyone with a complaint about a rate. The more a company of yours charges over the usual tariff, the sooner somebody complains and the likelier they are to be believed. Come to terms and your rates drop a little for a year. Send counsel and you may win. You can go to them yourself, to make a neighbor that competes with you take your traffic through at one rate.',
@@ -365,7 +383,7 @@ export const HELP = {
   },
   greatWorks: {
     title: 'Great works',
-    game: 'The largest things the companies ever built. History builds them on their dates. Where the company is yours, the engineers bring you the drawings and it is for you to say. The Midland may have its own line over the fells to Carlisle, the North British a bridge over the Tay, the Great Western a tunnel under the Severn. Four companies between them can have the Forth Bridge.',
+    game: 'The largest things the companies ever built. History builds them on their dates. Where the company is yours, the engineers bring you the drawings and it is for you to say. The Sheffield company may have its own line to London from March 1893, and the Midland one over the fells to Carlisle, the North British a bridge over the Tay, the Great Western a tunnel under the Severn. Four companies between them can have the Forth Bridge.',
     points: ['The money goes out of the treasury month by month, for years', 'What is dug through a hill or under a river costs more than the engineers say', 'A bridge in place of a boat wins back the traffic the boat was losing', 'The cheap bridge over the Tay is cheap for a reason', 'You can give a work up, and lose what was spent'],
     history: 'The Settle and Carlisle cost three and a half millions, half as much again as the estimate, after the Midland had begged Parliament to let it off. The Tay Bridge stood for nineteen months. The Severn Tunnel was drowned three times. The Forth Bridge was built by men who had seen the Tay, and is still there.',
   },

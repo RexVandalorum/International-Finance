@@ -2,6 +2,7 @@ import { PLAYER } from './control';
 import { INTEREST } from './era';
 import { federal } from './federal';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
+import { nationalStrike, taffRuling } from './railwaymen';
 
 // Sixty-six years of British history as a railwayman read of it, from the
 // Chartists to the week the Government took the railways over. The lines open,
@@ -252,10 +253,7 @@ export const BRITISH_TIMELINE: BritishEvent[] = [
     news.push({ kind: 'event', text: 'War in South Africa. The South Western takes the Army Corps down to Southampton, a train every ten minutes and not one late, which is more than can be said for anything else in the campaign.' });
   }),
   say('gb-queen-dies', 1901, 1, 'The Queen is dead at Osborne. Her coffin crosses the Solent between two lines of battleships, and the train from Gosport is ten minutes late away and is told that the King does not like to wait. It touches eighty on the way to Victoria, with two emperors aboard.'),
-  at('gb-taff-vale', 1901, 7, (s, news) => {
-    hit(s, 1.03, 'taff-vale');
-    news.push({ kind: 'politics', railroad: 'taff-vale', text: 'The House of Lords has found that a trade union can be sued for what its members do. The Taff Vale will have twenty-three thousand pounds from the railwaymen for last summer\'s strike. Its general manager, Mr. Beasley, has been given a dinner. The unions have begun to give their money to the Labour party.' });
-  }),
+  at('gb-taff-vale', 1901, 7, (s, news) => taffRuling(s, news)),
   say('gb-truro', 1904, 5, 'A mail special from Plymouth with American gold in the vans comes down Wellington bank behind the City of Truro. A Mr. Rous-Marten, who has a stopwatch, makes it a hundred and two miles an hour. The Great Western asks him not to say so in print, in case it frightens anyone.', 'building'),
   say('gb-trade-disputes', 1906, 12, 'The new Parliament has given the unions back what the judges took away. A union cannot be sued for a strike, and its pickets may stand at your gates and be persuasive.', 'politics'),
   at('gb-1907', 1907, 11, (s, news) => {
@@ -270,12 +268,8 @@ export const BRITISH_TIMELINE: BritishEvent[] = [
   }),
   say('gb-king-dies', 1910, 5, 'King Edward is dead. Nine kings ride behind him to Paddington, and it is the last time that so many of them will be on speaking terms.'),
   at('gb-strike-1911', 1911, 8, (s, news) => {
-    for (const r of running(s)) {
-      const c = s.companies[r.id]!;
-      c.strike = Math.max(c.strike ?? 0, 1);
-    }
     hit(s, 0.96, ...running(s).map((r) => r.id));
-    news.push({ kind: 'event', text: 'For two days in the hottest August anyone remembers there is a railway strike from one end of the country to the other. Two hundred thousand men are out. Mr. Churchill sends soldiers to the junctions, and at Llanelly they fire. It is settled on a Saturday night, and the men are told that the companies may now put a little on the rates to pay for it.' });
+    nationalStrike(s, news);
   }),
   at('gb-coal-strike-1912', 1912, 3, (s, news) => {
     s.economy = Math.max(0.78, s.economy - 0.05);

@@ -1,5 +1,5 @@
 import { citiesServed, type Network } from './network';
-import { inLondon, LONDON_WORKING, londonTraffic } from './underground';
+import { inLondon, LONDON_WORKING, londonTraffic, type LondonPower } from './underground';
 import { isBritain, isGermany, isInterest, isJapan } from './era';
 import { BASE_COST, BASE_RATE, FREIGHTS, routeCost, SEASON, shareRoutes, WATER_SHARE, riversOpen, waterOpen, type Flow, type Rates, type RouteOption } from './traffic';
 import { TOWNS_LOCAL } from './building';
@@ -342,6 +342,8 @@ export interface OperateInput {
   rebates?: RebateDeal[];
   /** The main lines' termini at each stop in London, which feed the lines under it. */
   termini?: Record<string, number>;
+  /** Which companies have done away with steam under London, and who has the omnibuses. */
+  power?: LondonPower;
   /** What the docks a company owns leave it in a year, in pounds. */
   dues?: Record<string, number>;
   /** The share of the month the boats run on the lakes and canals, 0 to 1. By the fixed season when missing. */
@@ -356,7 +358,7 @@ export interface OperateInput {
 
 /** Only the inputs needed by local traffic, independent of the route solver. */
 export type LocalRateInput = Pick<OperateInput, 'network' | 'year' | 'month' | 'years' | 'economy' | 'costLevel' | 'rateLevel' |
-  'costMultiplier' | 'disruption' | 'service' | 'boost' | 'scale' | 'growth' | 'termini' | 'dues'>;
+  'costMultiplier' | 'disruption' | 'service' | 'boost' | 'scale' | 'growth' | 'termini' | 'power' | 'dues'>;
 
 export interface LocalOperatingRate {
   revenue: number;
@@ -414,7 +416,7 @@ function linesBasis(input: LocalRateInput, rr: Railroad, growth: (id: string) =>
   // What a road earns under London goes by its passengers, and the rest of its line by the mile.
   const outside = rr.segments.filter((seg) => !inLondon(seg));
   const rest = outside.length ? countryBasis(input, { ...rr, segments: outside }, growth, split) : { revenue: 0, cost: 0, parts: {} };
-  const fares = londonTraffic(input.network, input.year, input.termini).fares[rr.id] ?? {};
+  const fares = londonTraffic(input.network, input.year, input.termini, input.power).fares[rr.id] ?? {};
   const level = (input.economy * (input.rateLevel ?? 1)) / 12;
   const under = Object.values(fares).reduce((n, x) => n + x, 0) * level;
   const revenue = rest.revenue + under;

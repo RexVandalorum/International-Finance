@@ -213,7 +213,7 @@ export function CharterModal({ game, act, onClose, onFounded }: { game: RailGame
           <p className="small">{!from ? 'Click the city where the line begins.' : !to ? <>From <strong>{cityName(from)}</strong>. Now click the city where it ends.</> : <>From <strong>{cityName(from)}</strong>{via.map((v) => <span key={v}> by <strong>{cityName(v)}</strong></span>)} to <strong>{cityName(to)}</strong>. Click another city to carry the line on, or the last one to take it off.</>}
             {from && <> <button className="link small" onClick={clearRoute}>Clear</button></>}</p>
           <div className="charter-map">
-            <RailMap fill network={network} selection={null} route={null} controllers={controllers} resources={false} pick={{ road: id, from, to, via }}
+            <RailMap fill network={network} selection={null} route={null} controllers={controllers} resources={false} year={game.year} pick={{ road: id, from, to, via }}
               onSelect={(sel) => { if (sel?.kind === 'city') choose(sel.id); }} />
           </div>
           {from && to && (

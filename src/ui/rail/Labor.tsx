@@ -1,3 +1,4 @@
+import { MenSection } from './LastYearsPanel';
 import { inNation, nationOf } from '../../sim/rail/era';
 import {
   benefitAvailable, benefitFrom, benefitLabel, benefitText, BENEFITS, BROWN_FROM, brotherhoods, canRecognize, DIFFERENTIALS, DISCIPLINE_LABEL, groupLabels, groupMorale, groupPay,
@@ -137,6 +138,7 @@ export function LaborRelations({ game, railroad, act }: { game: RailGameState; r
           {(Object.keys(UNION_LABEL) as UnionPolicy[]).map((u) => <option key={u} value={u} disabled={u === 'recognize' && !canRecognize(game)}>{UNION_LABEL[u]}</option>)}
         </select>
       </label>
+      <MenSection game={game} railroad={railroad} act={act} />
       {scheduleBroken(c) && <p className="small down">The road is paying its enginemen or trainmen under the schedule it signed. The brotherhoods will not stand for it long.</p>}
     </section>
   );

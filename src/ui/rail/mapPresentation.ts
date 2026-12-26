@@ -39,7 +39,7 @@ function samePick(a: RailMapProps['pick'], b: RailMapProps['pick']): boolean {
 export function sameMapPresentation(a: RailMapProps, b: RailMapProps): boolean {
   return a.network === b.network && a.onSelect === b.onSelect && a.selection === b.selection && a.route === b.route &&
     a.mode === b.mode && a.roads === b.roads && a.resources === b.resources && a.terrainColor === b.terrainColor &&
-    a.names === b.names && a.centerOn === b.centerOn && a.fill === b.fill && a.midMonth === b.midMonth &&
+    a.names === b.names && a.centerOn === b.centerOn && a.fill === b.fill && a.midMonth === b.midMonth && a.year === b.year &&
     samePick(a.pick,b.pick) && sameRecord(a.controllers,b.controllers) && sameRecord(a.grown,b.grown) &&
     (a.mode !== 'traffic' || sameRecord(a.density,b.density)) && sameProjects(a.projects,b.projects) &&
     samePrices(a.prices, b.prices) &&
