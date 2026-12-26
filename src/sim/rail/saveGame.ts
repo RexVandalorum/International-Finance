@@ -75,6 +75,7 @@ const news = shape({ kind: str, text: str, id: optional(str), occurred: optional
 const freight = oneOf('grain', 'livestock', 'coal', 'iron', 'merchandise', 'passengers');
 const revenues = shape({ grain: num, livestock: num, coal: num, iron: optional(num), merchandise: num, passengers: num, local: num });
 const result = shape({ ...date, revenue: revenues, gross: num, runningCost: num, upkeep: num, expenses: num, interest: num, net: num, tonMiles: nonneg, passengerMiles: nonneg, renewal: optional(num), renewalWorks: optional(num) });
+const greatWork = oneOf('settle', 'tay', 'severn', 'forth');
 const half = shape({ year: integer, half: oneOf(1, 2), gross: num, expenses: num, interest: num, net: num, earningsPerShare: num, dividend: num });
 const flow = shape({ from: str, to: str, freight, volume: nonneg, revenue: num });
 const issue = shape({ bank: str, amount: nonneg, rate: nonneg, ...date, sinking: num });
@@ -242,6 +243,16 @@ const stateShape = shape({
     lines: optional(array(shape({ key: str, railroad: str, from: str, to: str, miles: positive, cost: nonneg, spent: nonneg, shares: shareCount, paid: shareCount, since: count, due: count, missed: count }))), linesDone: optional(count),
     paper: optional(record(shape({ face: nonneg, fresh: nonneg, mine: nonneg }))),
     london: optional(shape({ termini: array(shape({ road: str, stop: str, name: str, since: integer })), works: optional(array(shape({ road: str, stop: str, cost: nonneg, spent: nonneg, due: count }))) })),
+    commission: optional(shape({ cases: optional(array(shape({ id: str, road: str, town: str, far: str, until: count }))), heard: optional(record(count)), orders: optional(record(shape({ cap: positive, until: count }))),
+      pleas: optional(array(shape({ road: str, other: str, until: count }))), through: optional(record(count)), revised: optional(record(oneOf('raised', 'held'))), frozen: optional(record(positive)), level: optional(positive),
+      asked: optional(record(count)), proofs: optional(array(shape({ road: str, until: count }))) })),
+    brakes: optional(shape({ fitted: record(nonneg), works: optional(record(shape({ cost: nonneg, spent: nonneg, due: count, from: nonneg, debentures: optional(bool) }))), law: optional(count), fined: optional(record(count)) })),
+    great: optional(shape({ works: optional(array(shape({ id: greatWork, road: str, plan: oneOf('build', 'terms', 'light', 'stout', 'share', 'guarantee'), cost: nonneg, spent: nonneg, due: count, struck: optional(bool) }))),
+      offers: optional(array(shape({ id: greatWork, road: str, until: count }))), light: optional(shape({ road: str, from: str, to: str, since: count })), fell: optional(count), partners: optional(strings) })),
+    race: optional(shape({ year: optional(integer), until: optional(count), moves: optional(record(oneOf('race', 'keep', 'terms'))), bet: optional(shape({ side: oneOf('east', 'west'), sum: positive })),
+      fame: optional(shape({ side: oneOf('east', 'west'), until: count })), fast: optional(bool) })),
+    docks: optional(shape({ built: array(shape({ road: str, port: str, room: positive, since: count })), works: optional(array(shape({ road: str, port: str, room: positive, cost: nonneg, spent: nonneg, due: count }))) })),
+    guarantee: optional(shape({ until: optional(count), sum: optional(positive), released: optional(bool) })),
     lloyds: optional(record(nonneg)), advance: optional(nonneg), advanceDue: optional(count), callsPaid: optional(nonneg) })),
   gaugeDay: optional(shape({ done: optional(bool), saved: record(count), late: record(count) })),
   holdingCos: optional(record(shape({ status: oneOf('buying', 'holding', 'selling', 'failed'), shares: shareCount, price: nonneg, mine: count, cost: nonneg, bonds: nonneg,

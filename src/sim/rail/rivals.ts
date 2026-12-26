@@ -13,6 +13,7 @@ import { foundRoad } from './promoters';
 import type { AssocBooks } from './association';
 import { hash } from './executives';
 import { isBritain, inNation, isGermany } from './era';
+import { revisedLift } from './commission';
 import { rateCap } from './politics';
 import { promised } from './endorsements';
 import { BOARD_SEATS } from './board';
@@ -70,7 +71,7 @@ export { standardRate };
 
 /** The standard tariff, or less where a Granger law or the Interstate Commerce Act holds rates down. */
 function lawfulStandard(state: RailGameState, id: string): number {
-  return Math.min(standardRate(state, id), rateCap(state, id));
+  return Math.min(standardRate(state, id) * revisedLift(state, id), rateCap(state, id));
 }
 
 /** A line's rates against its standard: 0.85 means 15% under. */

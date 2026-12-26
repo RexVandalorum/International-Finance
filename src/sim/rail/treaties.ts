@@ -4,6 +4,7 @@ import { calendarNow, historyOn, monthAt } from './datedHistory';
 import { hash } from './executives';
 import { interestOf } from './interest';
 import { roadPair } from './network';
+import { THROUGH_SAVES } from './commission';
 import { priced } from './prices';
 import { competition, competitors, relativeRate } from './rivals';
 import { canManage, standardRate, worldOf, type RailGameState, type RailNews } from './railGame';
@@ -145,19 +146,21 @@ function holdRates(state: RailGameState, id: string): void {
   c.warMonths = 0;
 }
 
-/** Companies the network must treat as shut out. Mutates the state. */
-function drawPairs(state: RailGameState): void {
+/** Companies the network must treat as shut out, and those the commissioners have told to take each other's traffic. Mutates the state. */
+export function redrawPairs(state: RailGameState): void {
   const g = state.interest;
   if (!g) return;
   const pairs: Record<string, number> = {};
   for (const t of treatiesOf(state)) if (t.shut && state.companies[t.shut]) for (const m of t.members) if (m !== t.shut) pairs[roadPair(m, t.shut)] = SHUT_MILES;
+  // An order of the Railway Commissioners stands over any treaty.
+  for (const k of Object.keys(g.commission?.through ?? {})) pairs[k] = -THROUGH_SAVES;
   if (Object.keys(pairs).length) g.pairs = pairs;
   else delete g.pairs;
 }
 
 const drop = (state: RailGameState, t: Treaty) => {
   interestOf(state).treaties = treatiesOf(state).filter((x) => x !== t);
-  drawPairs(state);
+  redrawPairs(state);
 };
 
 /** Take a company out. A treaty of one is no treaty. Mutates the state. */
@@ -166,7 +169,7 @@ function remove(state: RailGameState, t: Treaty, id: string): void {
   for (const r of [t.parts, t.carried, t.last, t.leaving ?? {}]) delete r[id];
   t.parts = level(t.parts);
   if (t.members.length < 2) drop(state, t);
-  else drawPairs(state);
+  else redrawPairs(state);
 }
 
 // --- What you may sign ------------------------------------------------------
@@ -224,7 +227,7 @@ export function signTreaty(state: RailGameState, id: string, other: string, shar
     parts: { [id]: share, [other]: 1 - share }, since: now, until: now + years * 12, carried: {}, last: {}, ...(shut ? { shut } : {}),
   };
   g.treaties = [...treatiesOf(state), t];
-  drawPairs(state);
+  redrawPairs(state);
   holdRates(state, id);
   holdRates(state, other);
   news.push({ kind: 'pool', railroad: id, text: `Your ${shortOf(state, id)} and the ${shortOf(state, other)} have signed a treaty for ${years} years. Of the traffic they fought over, ${Math.round(share * 100)}% is to be yours.${shut ? ` There is another clause, about the ${shortOf(state, shut)}, that has not been given to the newspapers.` : ''}` });
@@ -288,7 +291,7 @@ function enter(state: RailGameState, t: Treaty, id: string): void {
   for (const m of Object.keys(t.parts)) t.parts[m]! *= 1 - part;
   t.parts[id] = part;
   t.parts = level(t.parts);
-  drawPairs(state);
+  redrawPairs(state);
   holdRates(state, id);
 }
 
@@ -324,7 +327,7 @@ function datedTreaties(state: RailGameState, news: RailNews[]): void {
     for (const m of members) holdRates(state, m);
     news.push({ kind: 'pool', ...(yours.length ? { railroad: yours[0]! } : {}), text: `${d.text}${yours.length ? ` Your ${list(yours.map((m) => shortOf(state, m)))} ${yours.length > 1 ? 'are' : 'is'} asked to sign.` : ''}` });
   }
-  drawPairs(state);
+  redrawPairs(state);
 }
 
 /** The month's money between the members. Mutates the state. */
@@ -375,7 +378,7 @@ function leak(state: RailGameState, t: Treaty, news: RailNews[]): void {
   const house = state.legislatures?.Parliament;
   if (house && yours.length) house.mood = Math.max(-1, house.mood - 0.06);
   delete t.shut;
-  drawPairs(state);
+  redrawPairs(state);
   news.push({ ...(yours.length ? { pop: 'exposed' as const, railroad: yours[0]! } : {}), kind: 'scandal', text: `${t.name.replace(/^t/, 'T')} had a clause in it against the ${against}, and the ${against} has printed it. A committee of the House has read it aloud. The clause is dropped, and everyone who signed it says that it was somebody else's.` });
 }
 
@@ -463,5 +466,5 @@ export function treatiesJoined(state: RailGameState, buyer: string, target: stri
     if (t.shut && t.members.includes(t.shut)) delete t.shut;
     remove(state, t, target);
   }
-  drawPairs(state);
+  redrawPairs(state);
 }

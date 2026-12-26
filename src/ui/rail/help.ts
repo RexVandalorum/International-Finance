@@ -348,6 +348,42 @@ export const HELP = {
     points: ['The first miles to the City pay best. Suburbs are cheap to reach and slow to fill', 'Under the City a mile costs six times what it does through market gardens', 'Main line termini at a stop bring it more passengers', 'Where riders must change from one company to another, a fifth of them take the omnibus'],
     history: 'The Metropolitan opened on January 10, 1863, and carried nine and a half million people in its first year behind engines that were meant to make no smoke. The District built the southern half of the circle and was ruined by it. Watkin and Forbes, who had the two halves, took until 1884 to join them.',
   },
+  commission: {
+    title: 'The Railway Commission',
+    game: 'From July 1873 three commissioners hear anyone with a complaint about a rate. The more a company of yours charges over the usual tariff, the sooner somebody complains and the likelier they are to be believed. Come to terms and your rates drop a little for a year. Send counsel and you may win. You can go to them yourself, to make a neighbor that competes with you take your traffic through at one rate.',
+    points: ['Leave a complaint alone and it is heard without you', 'On New Year\'s Day 1893 new maximums come in, and you may put your rates up', 'In August 1894 every rate goes back to what it was on the last day of 1892, and may not pass it again', 'Whatever you charge on that last day of 1892 is what you live with, so look at it before then', 'You can ask leave to charge more, and may get it when prices have risen'],
+    history: 'The Act of 1888 made every company write out its rates afresh, millions of them. The Board of Trade took five years over the maximums. When they began the companies charged the most they could, meaning to come down later, and there was such an outcry that Parliament fixed charges where they had been. Prices began to rise soon after. The companies ran bigger trains, paid smaller dividends, and never got their freedom back.',
+  },
+  blockBrake: {
+    title: 'Block, lock and brake',
+    game: 'By the block only one train may be on a length of line at a time. The lock ties the signals to the points, so that neither can say what the other does not. The brake goes on by itself when a train comes in two. A line fitted from end to end has far fewer collisions, and fewer wrecks of other kinds. You can fit yours at any time from 1870.',
+    points: ['The law makes everyone fit in the end, in 1889 if not sooner, and it costs a third more when every company wants it at once', 'From then the company may borrow for it, whatever its debentures stand at', 'When the time is up the Board of Trade fines whoever is behind'],
+    history: 'The inspectors of the Board of Trade asked for all three after every accident for twenty years, and could only ask. In June 1889 ten carriages full of Sunday school children ran back down a hill near Armagh into the train behind. The Regulation of Railways Act was law by the end of August.',
+  },
+  greatWorks: {
+    title: 'Great works',
+    game: 'The largest things the companies ever built. History builds them on their dates. Where the company is yours, the engineers bring you the drawings and it is for you to say. The Midland may have its own line over the fells to Carlisle, the North British a bridge over the Tay, the Great Western a tunnel under the Severn. Four companies between them can have the Forth Bridge.',
+    points: ['The money goes out of the treasury month by month, for years', 'What is dug through a hill or under a river costs more than the engineers say', 'A bridge in place of a boat wins back the traffic the boat was losing', 'The cheap bridge over the Tay is cheap for a reason', 'You can give a work up, and lose what was spent'],
+    history: 'The Settle and Carlisle cost three and a half millions, half as much again as the estimate, after the Midland had begged Parliament to let it off. The Tay Bridge stood for nineteen months. The Severn Tunnel was drowned three times. The Forth Bridge was built by men who had seen the Tay, and is still there.',
+  },
+  coalDocks: {
+    title: 'Coal docks',
+    game: 'Each stretch of coast ships so much coal in a year, more every year, and its docks share it by their room. Whoever owns a dock is paid for every ton over it, whoever brought it down. A new dock takes from the old ones and draws coal to its port, so a company with a dock of its own can break a rival\'s hold on a coalfield.',
+    points: ['A line of yours must reach the port', 'A dock on a coast with room to spare fills slowly', 'The company worst hurt cuts its rates for a year or so', 'History opens Penarth, Tyne Dock, the Alexandra Dock at Hull, Barry and Immingham, unless the company is yours'],
+    history: 'The Rhondda coal owners waited days for a berth at the Marquess of Bute\'s docks in Cardiff. In 1884 they got an Act for their own dock at Barry, with a railway to it, and opened it in 1889. Within twelve years it was shipping nearly as much as Cardiff, and paying ten percent. The Taff Vale\'s dividend never recovered. At Hull the same thing was tried against the North Eastern, and nearly ruined everybody who tried it.',
+  },
+  raceNorth: {
+    title: 'The races to the North',
+    game: 'In the summers of 1888 and 1895 the companies of the East Coast and the West Coast race from London to Scotland. Run one of them and you say whether it races, keeps to time, or proposes that everyone stop. The side that wins has more passengers for a year, and the other fewer. Run none of them and the club will take your bet.',
+    points: ['The East Coast is the Great Northern, the North Eastern and the North British', 'The West Coast is the North Western and the Caledonian', 'A racing train may leave the road, less often on a line with the block and the brake'],
+    history: 'On the last night of the race of 1895 the West Coast train ran five hundred and forty miles from Euston to Aberdeen in five hundred and twelve minutes. A year later a night express came off a curve at Preston, taken at four times the speed allowed, and the companies agreed to go slower. They kept the bargain until 1932.',
+  },
+  barings: {
+    title: 'The guarantee for Barings',
+    game: 'In November 1890 the Governor of the Bank of England asks the great houses to stand behind Baring Brothers until it is wound up. If you are worth half a million he asks you. Sign, and your banker counts the sum against you for four years. The City thinks better of you for it, and he charges you a little less from then on.',
+    points: ['You may sign for a quarter of what you are worth', 'The paper goes back to the Bank within the month'],
+    history: 'Barings had underwritten the Buenos Ayres water works and could not sell the shares. William Lidderdale borrowed three millions in gold from the Bank of France, and had seven millions promised in a day and seventeen by the end of the week. Not a pound of it was ever called for. The guarantors were let off at the end of 1894.',
+  },
   financeCompanies: {
     title: 'Finance companies',
     game: 'From May 1863 a finance company will lend you up to three quarters of what your shares are worth, where a banker stops at half. It counts the shares your construction company was paid in as well. If prices fall it calls for a part, and sells your shares if you cannot find it. In May 1866 it stops payment, and its liquidator wants the whole within two months. The finance companies\' own shares are on the Exchange, with a small part of each paid up. When one fails its holders are called on for the rest.',

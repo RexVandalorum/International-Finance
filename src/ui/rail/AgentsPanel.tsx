@@ -18,6 +18,7 @@ import { counselFactor } from '../../sim/rail/executives';
 import { BrokerDesk } from './BrokerPanel';
 import { BROKERS } from '../../sim/rail/broker';
 import { AdvanceDesk } from './FinanceHousesPanel';
+import { GuaranteeDesk } from './RegulationPanel';
 import { loanLimit, loanRate, personalLoan } from '../../sim/rail/loans';
 import { Help, Icon, type IconName } from './Icons';
 import { LobbyistHire, LobbySpending } from './LobbyPanel';
@@ -327,7 +328,7 @@ export function AgentsPanel({ game, act, onPolitics, onClaims, posts, title = 'Y
     {
       tile: { id: 'banker', icon: 'bank', title: 'Banker', who: loan > 0 ? `Owed ${formatDollars(loan)}` : 'No debt', cost: loan > 0 ? (loan * loanRate(game)) / 12 : 0,
         flag: loan > loanLimit(game) ? 'You owe him more than he will lend on what you own.' : null, word: null },
-      body: () => <><LoanDesk game={game} act={act} bare /><AdvanceDesk game={game} act={act} /><BankerLetters /></>,
+      body: () => <><LoanDesk game={game} act={act} bare /><AdvanceDesk game={game} act={act} /><GuaranteeDesk game={game} act={act} /><BankerLetters /></>,
     },
   ];
   const row = posts ? posts.map((p) => tiles.find((t) => t.tile.id === p)!).filter(Boolean) : tiles;

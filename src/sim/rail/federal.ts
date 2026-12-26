@@ -153,15 +153,15 @@ const INTEREST_BILLS: Record<BillId, BillSpec> = {
   safety: {
     title: 'The block, the lock and the brake',
     blurb: 'The Board of Trade would make every company work its trains by the block, interlock its signals and points, and fit brakes that stop the whole train.',
-    ifPassed: 'Running costs rise 3% on every line.',
+    ifPassed: 'Every line must be fitted within two years and a half, and running costs rise 3%.',
     from: 1871, good: false, start: -0.05,
     lobby: [{ who: 'The Board of Trade and the coroners', push: 0.025 }, { who: 'The railway interest', push: -0.02 }],
   },
   interstate: {
-    title: 'A Railway Commission to hear the traders',
-    blurb: 'Farmers and ironmasters say that foreign goods are carried for less than their own. A court of commissioners would hear them and cut the rates down.',
+    title: 'A bill to cut every maximum rate',
+    blurb: 'Farmers and ironmasters say that foreign goods are carried for less than their own, and that the Railway Commissioners are too slow for them. A member for a farming county would have Parliament cut the rates down itself.',
     ifPassed: 'No line may charge more than 95% of the tariff, anywhere.',
-    from: 1872, good: false, start: -0.05,
+    from: 1881, good: false, start: -0.05,
     lobby: [{ who: 'The traders and the chambers of commerce', push: 0.025 }, { who: 'The railway interest', push: -0.02 }],
   },
 };
