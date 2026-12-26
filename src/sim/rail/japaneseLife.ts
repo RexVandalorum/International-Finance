@@ -120,6 +120,14 @@ export const JAPANESE_WITH: Record<string, { call: string; entries: Entry[] }> =
     { text: 'Was shown a tea bowl by $. He asked you to guess its price, and was sorry for you.', standing: 0.2 },
     { text: 'Dined with $ on the river at Osaka. Two generals from Choshu were already on the mats, and calling him by his boyhood name.' },
   ] },
+  nezu: { call: 'Nezu Kaichiro', entries: [
+    { text: 'Took tea with $, who used a bowl worth a house and told you what the charcoal had cost.', standing: 0.2 },
+    { text: 'Met $ on the platform, on his way to look at a bankrupt brewery. He was in excellent spirits.' },
+  ] },
+  sengoku: { call: 'Sengoku Mitsugu', entries: [
+    { text: 'Dined with $, who explained the government\'s railroad policy to the whole restaurant.' },
+    { text: 'Walked a length of new track with $. He kicked a tie, and then he kicked the contractor.' },
+  ] },
   imamura: { call: 'Imamura Seinosuke', entries: [
     { text: 'Stood on the floor at Kabutocho with $, who once bought coins off a street stall and now moves the Exchange by scratching his ear.' },
     { text: 'Traveled with $, who has seen American railroads and says that ours are toys, though toys that pay.' },

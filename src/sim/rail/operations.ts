@@ -363,9 +363,11 @@ export interface LocalOperatingRate {
 
 /** How much more trade there is each year for each person in Britain. */
 export const BRITISH_TRADE = 0.015;
+/** And in Japan, which began with none. */
+export const JAPANESE_TRADE = 0.025;
 
 /**
- * How a line's local business has grown over a game of sixty-six years, in
+ * How a line's local business has grown over a game of several decades, in
  * which a fishing hamlet becomes Barrow or Barry. Towns count by their people,
  * so a hamlet's hundredfold does not carry the whole line up with it, and
  * business follows the root of the people as it does at the start.
@@ -378,7 +380,7 @@ function steadied(network: Network, towns: readonly string[], growth: (id: strin
     before += people;
     now += people * growth(id);
   }
-  return before > 0 ? Math.sqrt((now / before) * Math.pow(1 + BRITISH_TRADE, years)) : 1;
+  return before > 0 ? Math.sqrt((now / before) * Math.pow(1 + (isJapan(network.scenario.id) ? JAPANESE_TRADE : BRITISH_TRADE), years)) : 1;
 }
 
 /** A stretch of a road's line between two of its stations: "from>to". */
@@ -399,7 +401,7 @@ function localBasis(input: LocalRateInput, rr: Railroad, growth: (id: string) =>
   const now = year + (month - 1) / 12;
   const scale = input.scale ?? 1;
   const served = citiesServed(rr);
-  const longRun = isInterest(network.scenario.id);
+  const longRun = isInterest(network.scenario.id) || isJapan(network.scenario.id);
   const avgGrowth = !served.length ? 1 : longRun ? steadied(network, served, growth, years) : served.reduce((s, id) => s + growth(id), 0) / served.length;
   const milesOf = (seg: Segment) => seg.miles * (seg.towns ? TOWNS_LOCAL : 1) * settled(seg, now);
   const localMiles = rr.segments.reduce((s, seg) => s + milesOf(seg), 0);

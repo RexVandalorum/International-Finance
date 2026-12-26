@@ -1,12 +1,14 @@
 import { JAPAN } from './era';
+import { federal } from './federal';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 
-// Eleven years of Japanese history as a railroad man read of it, from the
-// month Count Matsukata was given the treasury to the law that gave the state
-// back the building of main lines. The lines open and the companies are founded
-// on their own calendar (scenarios/japaneseCalendar.ts), the deflation and the
-// boom are told in japan.ts, and the Diet is opened there. This is the world
-// around them.
+// Twenty-six years of Japanese history as a railroad man read of it, from the
+// month Count Matsukata was given the treasury to the year the state took over
+// the main lines, with the law of 1892, two wars and three panics between. The
+// lines open and the companies are founded on their own calendar
+// (scenarios/japaneseCalendar.ts), the deflation and the booms are told in
+// japan.ts, and the Diet is opened there. The armies move in germanWars.ts, and
+// the act of 1906 is in japanPurchase.ts. This is the world around them.
 
 interface JapaneseEvent {
   scenario: string;
@@ -160,4 +162,170 @@ export const JAPANESE_TIMELINE: JapaneseEvent[] = [
     news.push({ kind: 'politics', text: 'The Railway Construction Law is passed. Thirty-three lines are named in it that the state will build, or let others build only with the Diet\'s leave, and a council will say in what order. Every member finds that his own district\'s line is of military importance.' });
   }),
   say('jp-end-of-age', 1892, 12, 'The year ends with thirteen hundred miles of private railroad in Japan and five hundred and fifty of the state\'s. Twelve years ago there were none and ninety-eight. The Bureau has not forgiven it.', 'building'),
+  say('jp-emperor-ships', 1893, 2, 'The Diet will not pay for warships. The Emperor says that he will eat a tenth less for six years and give the difference to the navy, and that he expects his officials to do the same. The Diet pays for the warships.', 'politics'),
+  say('jp-usui', 1893, 4, 'Trains climb the Usui Pass on a rack, by twenty-six tunnels, at the pace of a man running for one. The crews lie down on the footplate to find air. A curtain is drawn across the mouth of each tunnel behind the train, so that the smoke does not follow it up.', 'building'),
+  say('jp-kobe-engine', 1893, 6, 'The government\'s shops at Kobe have built a locomotive, the first in Japan. Mr. Trevithick drew it. His grandfather built the first in the world, and had about as much thanks for it.', 'building'),
+  say('jp-fukushima-ride', 1893, 6, 'Major Fukushima is home from Berlin, where he was attaché. He came on a horse. It took him sixteen months, by Moscow, Omsk and Mongolia, and he counted the sleepers of the Tsar\'s new railroad on the way.'),
+  say('jp-company-law', 1893, 7, 'The Commercial Code is in force for companies at last. A company is a company, its directors are answerable, and its accounts must be shown to anyone who has a share. The Mitsui and the Mitsubishi have become partnerships, so as not to have any shares.', 'finance'),
+  say('jp-bombay', 1893, 11, 'The Nippon Yusen Kaisha and the spinners of Osaka send a steamer to Bombay for cotton. The P. and O., which has always carried it, cuts its freight from seventeen rupees to one and a half.', 'market'),
+  say('jp-kim', 1894, 3, 'Kim Okgyun, who tried to make Korea modern in three days and has lived in Japan for ten years since, is shot in a hotel in Shanghai. China sends his body home to be cut up. The papers want to know what the government means to do.'),
+  say('jp-tokyo-quake', 1894, 6, 'An earthquake in Tokyo brings down chimneys and kills thirty-one people. The architects note that brick was the trouble again.'),
+  say('jp-treaty-1894', 1894, 7, 'England signs a new treaty. In five years her subjects will be tried in Japanese courts, like anybody else. It has taken twenty-three years, a ballroom and a constitution.', 'politics'),
+  at('jp-war-china', 1894, 8, (s, news) => {
+    s.market *= 0.94;
+    news.push({ kind: 'event', text: 'Japan is at war with China over Korea. The railroad stops at Hiroshima, so the army will start from there. Contractors lay four miles of track from the station to the harbor at Ujina in seventeen days, and the first division goes down it on the eighteenth.' });
+  }),
+  say('jp-hiroshima-court', 1894, 9, 'The Emperor has moved to Hiroshima to be near the army. He has one room, will not have an armchair because the soldiers have none, and gets up when dispatches come. The fleet has beaten the Chinese off the Yalu.'),
+  say('jp-port-arthur', 1894, 11, 'Port Arthur has fallen in a day. There are lanterns in every street. The correspondents of the New York and London papers write that the troops went on killing in the town for three days after, people who had no weapons. The government says that the men found their comrades\' heads on poles.'),
+  say('jp-kyoto-tram', 1895, 2, 'Electric cars run in the streets of Kyoto, the first in Japan, on power from the water of Lake Biwa. A boy runs in front of each to tell people that it is coming.', 'building'),
+  at('jp-shimonoseki', 1895, 4, (s, news) => {
+    s.market *= 1.03;
+    hit(s, 1.03, 'jp-sanyo', 'jp-kyushu', 'jp-nippon');
+    news.push({ kind: 'event', text: 'Peace is signed at Shimonoseki. China gives up Taiwan and the point of land with Port Arthur on it, and will pay two hundred million taels. A young man has shot Li Hongzhang in the face, and Marquis Ito was ashamed into asking for rather less.' });
+  }),
+  at('jp-three-powers', 1895, 5, (s, news) => {
+    s.market *= 0.98;
+    news.push({ kind: 'event', text: 'Russia, Germany and France advise Japan, as friends, to give Port Arthur back. They have ships at Chefoo with the canvas off the guns. Japan gives it back for thirty million taels. There is an old Chinese phrase for sleeping on firewood and licking gall, and it is in every newspaper.' });
+  }),
+  say('jp-queen-min', 1895, 10, 'Japanese ruffians and soldiers have gone into the palace at Seoul before dawn and murdered the Queen of Korea. The Japanese minister had arranged it. He and forty-seven others are brought home and tried at Hiroshima, and all of them are let go.'),
+  at('jp-mania-1895', 1895, 11, (s, news) => {
+    s.creditCrunch = 0;
+    news.push({ kind: 'market', text: 'The first of China\'s money has come, in gold, and lies in the Bank of England. It is to be spent on ships and guns, and everyone in Osaka means to be standing near when it is. There are petitions for railroads by the hundred. If all were built, Japan would have more track than France, most of it side by side.' });
+  }),
+  say('jp-tosa-maru', 1896, 3, 'The Tosa Maru sails from Yokohama for London and Antwerp with a band playing. She was built on the Clyde and has a Scottish captain. The flag, at any rate, is new to those waters.', 'market'),
+  at('jp-tsunami', 1896, 6, (s, news) => {
+    wreck(s, 0.03, 'jp-hachinohe', 'jp-kamaishi', 'jp-ishinomaki');
+    mood(s, -0.03, 'Iwate');
+    news.push({ kind: 'event', text: 'On the evening of the boys\' festival the sea went out along the coast of Sanriku, and came back as high as a pagoda. Twenty-two thousand people are dead. Fishermen who were twenty miles out felt nothing, and came home in the morning through the wreckage of their houses.' });
+  }),
+  say('jp-express-1896', 1896, 9, 'The government runs an express between Shimbashi and Kobe in a little over seventeen hours. There is still nothing to eat on it, but at the stations a boy will sell you rice and pickles in a wooden box through the window.', 'building'),
+  at('jp-ashio', 1897, 3, (s, news) => {
+    mood(s, -0.03, 'Tochigi', 'Gunma');
+    news.push({ kind: 'politics', text: 'Two thousand farmers from the Watarase are walking to Tokyo in straw hats. The copper mine at Ashio has killed their river, their rice and their silkworms. The police stop most of them at the edge of the city. The government orders the mine to build filters.' });
+  }),
+  at('jp-gold', 1897, 10, (s, news) => {
+    const f = federal(s);
+    if (!f.passed.includes('resumption')) f.passed.push('resumption');
+    f.bills = f.bills.filter((b) => b.id !== 'resumption');
+    news.push({ kind: 'finance', text: 'The yen is gold from the first of October. China\'s indemnity made it possible, and Count Matsukata made it happen, against the spinners, the silk men and most of the professors. A yen is now two shillings and a halfpenny in London, and a Japanese bond can be sold there to people who could not find Japan.' });
+  }),
+  at('jp-nuttari', 1897, 11, (s, news) => {
+    const c = s.companies['jp-hokuetsu'];
+    if (c) c.condition = Math.max(0.2, c.condition - 0.1);
+    hit(s, 0.95, 'jp-hokuetsu');
+    mood(s, -0.04, 'Niigata');
+    news.push({ kind: 'event', railroad: 'jp-hokuetsu', text: 'The station for Niigata has been put on the wrong side of the river, at Nuttari. In the night before it was to open somebody blew up the bridge and the engine shed with dynamite. The town\'s leading citizens are arrested in their crested coats, and carry flowers to prison.' });
+  }),
+  say('jp-ironworkers', 1897, 12, 'A thousand metal workers in Tokyo have founded a union, the first in Japan. The man behind it learned about them washing dishes in San Francisco.'),
+  at('jp-strike-1898', 1898, 2, (s, news) => {
+    const c = s.companies['jp-nippon'];
+    if (c && !c.crown) c.treasury -= 60_000;
+    hit(s, 0.96, 'jp-nippon');
+    news.push({ kind: 'event', railroad: 'jp-nippon', text: 'The enginemen of the Nippon Railway want to be called something better than drivers, and paid like clerks. The company dismissed ten of them for saying so. On the twenty-fourth four hundred men put out their fires, and no train moves between Tokyo and Aomori for four days. They have won everything they asked for.' });
+  }),
+  at('jp-tight-1898', 1898, 4, (s, news) => {
+    s.creditCrunch = Math.max(s.creditCrunch, 3);
+    news.push({ kind: 'market', text: 'Money has run out again. Rice is at fifteen yen, the calls of a hundred new companies are falling due, and everything bought with China\'s gold turns out to have been bought abroad. The Bank of Japan buys back government bonds to put some notes into the street.' });
+  }),
+  say('jp-okuma-cabinet', 1898, 7, 'Count Okuma is prime minister and Count Itagaki has the Home Ministry. It is the first government made by a party, and it has two of them in it. Their followers have divided the prefectures, the ministries and the messengers\' places evenly, and each side has counted.', 'politics'),
+  say('jp-okuma-falls', 1898, 10, 'The Minister of Education said in a speech that if Japan were a republic the Mitsui would be president. It was a compliment to nobody. The government of the parties has fallen after four months, before the Diet could meet.', 'politics'),
+  at('jp-purchase-1899', 1899, 2, (s, news) => {
+    hit(s, 1.03, 'jp-nippon', 'jp-sanyo', 'jp-kyushu', 'jp-kansai', 'jp-hokuetsu', 'jp-kobu');
+    news.push({ kind: 'politics', text: 'The Lower House resolves that the railroads should belong to the state. A committee names nine that it would begin with. The idea is popular with the army, which wants the lines, and with shareholders, who would like to be rid of them, and it will cost two hundred million yen, which nobody has.' });
+  }),
+  say('jp-dining-car', 1899, 5, 'The Sanyo has put a dining car on its express from Kyoto to Mitajiri, the first in Japan. It is for first and second class only, and serves beef, bread and beer. Third class may smell it.', 'building'),
+  say('jp-treaty-ports', 1899, 7, 'From the seventeenth a foreigner may live where he likes in Japan, and be locked up there. The clubs at Yokohama and Kobe have held a melancholy dinner. The new prison has been given beds and a stove.', 'politics'),
+  at('jp-railroad-acts', 1900, 3, (s, news) => {
+    mood(s, -0.03, 'the Diet');
+    news.push({ kind: 'politics', text: 'Two new laws tell a private railroad what gauge to use, what fares to post, how to keep its books and when to have its boilers looked at. A third, passed the same month, makes it a crime to talk a man into going on strike.' });
+  }),
+  say('jp-sleeping-car', 1900, 4, 'The Sanyo has a sleeping car with sixteen berths in it. The Sanyo also has boys in red caps to carry bags, cushions for rent and mosquito nets in summer. It has to. The steamers go to the same places for less.', 'building'),
+  say('jp-railroad-song', 1900, 5, 'Children all over the country are singing the names of the stations. The Railroad Song has sixty-six verses from Shimbashi to Kobe, and there are four more books of it. The publisher hired a band and sent it up and down the line in a train.'),
+  say('jp-boxers', 1900, 7, 'The legations in Peking are besieged by the Boxers. Eight nations send troops, and Japan sends the most. The others remark on how well they march, and look at them a second time.'),
+  say('jp-seiyukai', 1900, 9, 'Marquis Ito, who has spent twenty years keeping parties out of the government, has founded one. The old Liberals have come into it in a body. A man who used to be a Liberal has written the party\'s obituary and signed it.', 'politics'),
+  say('jp-yawata', 1901, 2, 'The government\'s ironworks at Yawata in Kyushu blows in its furnace. It was built by Germans with China\'s money, will burn the coal of the Chikuho, and is meant to roll the country\'s rails. The first iron is bad and the first year is worse.', 'market'),
+  at('jp-bank-runs', 1901, 4, (s, news) => {
+    s.creditCrunch = Math.max(s.creditCrunch, 5);
+    s.market *= 0.95;
+    if (s.cycle) Object.assign(s.cycle, { strain: 0.05, warned: -1 });
+    hit(s, 0.96, 'jp-kansai', 'jp-sanyo', 'jp-kyushu', 'jp-nankai', 'jp-hankaku', 'jp-kyoto-railway');
+    news.push({ pop: 'panic', kind: 'market', text: 'The Seventy-Ninth Bank at Osaka has shut its doors, and there is a crowd outside every other bank in the city by noon. It spreads to Kyoto, Nagoya and Kyushu in a week. The banks had lent on shares again. The Bank of Japan sends notes by special train, and has the boxes carried in by the front.' });
+  }),
+  say('jp-straits', 1901, 5, 'The Sanyo is at Shimonoseki. A man may go from Tokyo to Nagasaki by rail with one ferry in the middle, and from Aomori if he has the time. The company is building a hotel for him to wait in.', 'building'),
+  say('jp-hoshi', 1901, 6, 'Hoshi Toru, the strongest man in the Seiyukai and in the city council of Tokyo, has been stabbed at the town hall by a fencing master who disapproved of him. He was said to have taken money for everything. He is found to have left nothing but debts and a good library.', 'politics'),
+  say('jp-tanaka', 1901, 12, 'Tanaka Shozo, who has given up his seat in the Diet over the poisoned river, runs at the Emperor\'s carriage with a petition in his hand. A lancer falls off his horse. The police let the old man go in the evening, and call him mad, which saves a trial.', 'politics'),
+  say('jp-hakkoda', 1902, 1, 'Two hundred and ten men of the Aomori regiment set out into the Hakkoda Mountains to practice for a war in a cold country. Eleven are alive. One of them was found standing upright in the snow, frozen too stiff to lie down, and was still able to report.'),
+  at('jp-alliance', 1902, 2, (s, news) => {
+    s.market *= 1.03;
+    news.push({ kind: 'politics', text: 'England has made an alliance with Japan. It is the only one she has with anybody. There are torchlight processions, and the bankers have noticed that the London market is now a friend of the family.' });
+  }),
+  at('jp-fare-war', 1902, 8, (s, news) => {
+    const c = s.companies['jp-kansai'];
+    if (c && !c.crown) c.treasury -= 40_000;
+    hit(s, 0.95, 'jp-kansai');
+    news.push({ kind: 'market', railroad: 'jp-kansai', text: 'Two trains go from Nagoya to Osaka, the government\'s and the Kansai\'s. The Kansai cut the return fare from two yen thirty to two yen. The government went to one yen forty-seven. The Kansai has now gone to one yen fifty and gives everybody a fan.' });
+  }),
+  say('jp-exhibition-1903', 1903, 3, 'The fifth industrial exhibition opens at Osaka. More than four million people will come, nearly all by train. There is a refrigerator to walk about in, a water chute, and an American motor car, and in a tent outside the gate people from Taiwan, Hokkaido and Okinawa have been put on show. Okinawa has complained.'),
+  say('jp-professors', 1903, 6, 'Seven professors of the Imperial University call on the prime minister and tell him to go to war with Russia. Her troops are still in Manchuria, and her railroad now goes all the way there, except for a lake.', 'politics'),
+  at('jp-lunch-war', 1903, 10, (s, news) => {
+    const c = s.companies['jp-kansai'];
+    if (c && !c.crown) c.treasury -= 40_000;
+    hit(s, 0.96, 'jp-kansai');
+    news.push({ kind: 'market', railroad: 'jp-kansai', text: 'The fares between Nagoya and Osaka are at war again. The Kansai will take you there and back for one yen twenty, and throw in a boxed lunch. Its men and the government\'s stand on the same square at Nagoya with megaphones and pull at the same sleeves.' });
+  }),
+  at('jp-war-russia', 1904, 2, (s, news) => {
+    s.market *= 0.94;
+    s.creditCrunch = Math.max(s.creditCrunch, 2);
+    news.push({ kind: 'event', text: 'The fleet attacks Port Arthur in the night of the eighth, and war with Russia is declared on the tenth. The army has a timetable ready for every railroad in the country. From the middle of the month there are fourteen troop trains a day each way on the Tokaido, all at one speed, and a passenger takes what is left.' });
+  }),
+  at('jp-schiff', 1904, 5, (s, news) => {
+    s.creditCrunch = 0;
+    s.market *= 1.02;
+    news.push({ kind: 'finance', text: 'Takahashi of the Bank of Japan has found ten million pounds. London would take only half of it, at six percent. At a dinner he sat beside Mr. Jacob Schiff of New York, who had asked a great many questions, and who took the other half the next morning. Mr. Schiff does not care for what the Tsar does to Jews.' });
+  }),
+  at('jp-130th', 1904, 6, (s, news) => {
+    hit(s, 0.95, 'jp-nankai', 'jp-kansai', 'jp-sanyo', 'jp-hankaku');
+    s.creditCrunch = Math.max(s.creditCrunch, 2);
+    news.push({ kind: 'market', text: 'The Hundred and Thirtieth Bank at Osaka cannot pay. The government cannot have a panic in the middle of a war, and puts in six million yen on condition that Mr. Yasuda takes the bank. Mr. Yasuda reads the books for a week, and says that he will need all of it.' });
+  }),
+  say('jp-electric-kobu', 1904, 8, 'The Kobu runs electric cars between Iidamachi and Nakano. No steam railroad in Japan has done it before. They go every ten minutes and nobody has to look up a time, which some people do not like.', 'building'),
+  at('jp-port-arthur-falls', 1905, 1, (s, news) => {
+    s.market *= 1.04;
+    news.push({ kind: 'event', text: 'Port Arthur has surrendered. It took five months and cost nearly sixty thousand men, killed and wounded, some of them sent four times up the same hill. General Nogi has lost both his sons, and has asked leave to kill himself. The Emperor says not while he is alive.' });
+  }),
+  say('jp-mukden', 1905, 3, 'Half a million men have fought for three weeks around Mukden, the largest battle anyone knows of. Japan has won it, and has no more officers, no more shells and no more money. This last is not in the newspapers.'),
+  at('jp-tsushima', 1905, 5, (s, news) => {
+    s.market *= 1.05;
+    news.push({ kind: 'event', text: 'The Tsar\'s fleet came eighteen thousand miles from the Baltic, and Admiral Togo has sunk it in two days off Tsushima. Three ships got through to Vladivostok. In London the Japanese loan has gone to a premium.' });
+  }),
+  say('jp-busan-ferry', 1905, 9, 'The Sanyo\'s new steamer, the Iki Maru, crosses from Shimonoseki to Busan in a night. The railroad from there to Seoul has been open since New Year. A ticket can be had at Shimbashi for places the clerk cannot spell.', 'building'),
+  at('jp-hibiya', 1905, 9, (s, news) => {
+    s.market *= 0.96;
+    mood(s, -0.04, 'the Diet', 'Tokyo');
+    news.push({ kind: 'politics', text: 'Peace is signed at Portsmouth in New Hampshire. Japan has Port Arthur, the Russian railroad up to Changchun, and half of an island. There is no indemnity. A crowd at Hibiya Park, which was told that it was winning, burns seven police boxes in ten, the Home Minister\'s house and fifteen streetcars. Tokyo is under martial law.' });
+  }),
+  say('jp-harriman', 1905, 10, 'Mr. Harriman of the Union Pacific has been to Tokyo with a plan for a railroad and steamer line round the world. Count Katsura signed a paper to share the South Manchuria line with him. Baron Komura came home from Portsmouth three days after he had sailed, read it, and had it torn up by cable.', 'control'),
+  at('jp-purchase-drafted', 1905, 12, (s, news) => {
+    hit(s, 1.05, 'jp-nippon', 'jp-sanyo', 'jp-kyushu', 'jp-kansai', 'jp-kobu', 'jp-hokuetsu', 'jp-sobu');
+    news.push({ kind: 'politics', text: 'The cabinet has agreed in its last week to buy the railroads. The army ran a war over thirty-odd of them, with as many rule books, and has said that it will not do so again. Mr. Shibusawa is against it. The next cabinet is said to be for it, and the one after that.' });
+  }),
+  at('jp-kato', 1906, 3, (s, news) => {
+    s.market *= 0.99;
+    news.push({ kind: 'politics', text: 'Baron Kato has resigned as foreign minister sooner than put his name to the railroad purchase. He says that it takes private property, and will frighten London. He married a daughter of the Mitsubishi, which owns a good deal of the Kyushu, and the papers mention it.' });
+  }),
+  say('jp-special-express', 1906, 4, 'An express runs between Shimbashi and Kobe in thirteen hours and forty minutes, and the government asks extra for it. It is the first time anyone in Japan has been charged for being on a train for less time.', 'building'),
+  at('jp-smr', 1906, 10, (s, news) => {
+    s.market *= 1.05;
+    news.push({ kind: 'market', text: 'Ninety-nine thousand shares of the South Manchuria Railway are offered to the public, and it asks for a hundred and six million. One man at Tokyo has applied for the whole issue. A ticket that may be worth a share changes hands outside the Exchange for more than the share.' });
+  }),
+  at('jp-crash-1907', 1907, 1, (s, news) => {
+    s.creditCrunch = Math.max(s.creditCrunch, 4);
+    s.market *= 0.86;
+    if (s.cycle) Object.assign(s.cycle, { strain: 0.05, warned: -1 });
+    hit(s, 0.95, 'jp-nankai', 'jp-tobu', 'jp-chugoku', 'jp-narita');
+    news.push({ pop: 'panic', kind: 'market', text: 'It broke on the twenty-first. The shares of the Exchange itself stood at seven hundred and eighty, and by the end of the month a man could not sell them at half. Suzuki Kyugoro, who turned a hundred thousand yen into ten million in a year, and had gold coins put in the soup at his dinners, is turning it back.' });
+  }),
+  say('jp-ashio-riot', 1907, 2, 'The miners at Ashio have wrecked the company\'s offices, set fire to the manager\'s store and drunk what was in it. Three companies of soldiers put it down. It is the first time the army has been called to a strike.'),
+  say('jp-imperial-railways', 1907, 4, 'A new office with its own seal takes charge of the government\'s railroads. It has engines of nearly a hundred and fifty kinds from the companies it has bought, and one idea, which is that they should all be the same.', 'building'),
+  say('jp-end-1907', 1907, 12, 'The year ends with four thousand four hundred and fifty miles of the state\'s railroad in Japan and four hundred and fifty of everybody else\'s. The men who built the rest have been paid in bonds, and are looking about for something to put them in. There is electricity, there is the city, and there is Manchuria.', 'building'),
 ];

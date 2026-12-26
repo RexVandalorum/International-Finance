@@ -1,6 +1,6 @@
 import type { RoadHistory } from './history';
 
-// The Japanese companies of 1881 to 1892, for the Company History at the head
+// The Japanese companies of 1881 to 1907, for the Company History at the head
 // of a road's log.
 
 export const JAPANESE_HISTORIES: Record<string, RoadHistory> = {
@@ -128,6 +128,179 @@ export const JAPANESE_HISTORIES: Record<string, RoadHistory> = {
       [1891, 'Opens from Wakamatsu to Nogata in August.'],
       [1893, 'Reaches the pits at Iizuka and beyond.'],
       [1897, 'Joined to the Kyushu. There were seven thousand coal boats on the river when it opened, and there will be none in 1939.'],
+    ],
+  },
+  'jp-sangu': {
+    founders: 'The Kansai\'s shareholders and the innkeepers of Ise.',
+    milestones: [
+      [1893, 'Opens from Tsu to Miyagawa in December, a ferry short of the shrine.'],
+      [1897, 'Crosses the river to Yamada, at the gate.'],
+      [1907, 'Bought by the state in October, as a national line. Three quarters of its business came for the New Year.'],
+    ],
+  },
+  'jp-sobu': {
+    founders: 'Landowners of Shimosa, after two companies with charters for the same country were told to become one.',
+    milestones: [
+      [1894, 'Opens from Ichikawa to Sakura in July, and over the Edo River to Honjo in December.'],
+      [1897, 'Reaches Choshi in June.'],
+      [1904, 'Crosses into Ryogoku on the first elevated railroad in Tokyo.'],
+      [1907, 'Bought by the state in September.'],
+    ],
+  },
+  'jp-boso': {
+    founders: 'Fish and rice merchants of the Pacific side of Chiba.',
+    milestones: [
+      [1896, 'Opens from Chiba over the hills to Oami, with a switchback.'],
+      [1899, 'Reaches Ohara in December.'],
+      [1907, 'Bought by the state in September.'],
+    ],
+  },
+  'jp-narita': {
+    founders: 'Miike Shoho, abbot of the Shinshoji temple, and landowners of Narita.',
+    milestones: [
+      [1897, 'Opens from Sakura to Narita in January.'],
+      [1901, 'A second line reaches Abiko and the Nippon.'],
+      [1902, 'Runs a tea car with carpets from Ueno, against the Sobu, which has none.'],
+      [1906, 'Struck off the list of roads to be bought.'],
+      [1920, 'Bought by the state after all.'],
+    ],
+  },
+  'jp-hoshu': {
+    founders: 'Coalowners and merchants of Buzen, with Matsumoto Jutaro for president.',
+    milestones: [
+      [1895, 'Opens from Yukuhashi to Ita in August, down from the pits.'],
+      [1897, 'Reaches Usa, for the shrine of Hachiman.'],
+      [1901, 'Joined to the Kyushu in September.'],
+    ],
+  },
+  'jp-bantan': {
+    founders: 'Naito Rihachi and landowners of Harima, along the old road from the Ikuno silver mine.',
+    milestones: [
+      [1894, 'Opens from Himeji to Teramae in July.'],
+      [1895, 'Reaches Ikuno in January, and Himeji harbor in April.'],
+      [1901, 'Reaches Niii, and has no money for the last few miles to the Japan Sea country.'],
+      [1903, 'Sold to the Sanyo in June.'],
+    ],
+  },
+  'jp-nara-railway': {
+    founders: 'Merchants of Kyoto and Nara.',
+    milestones: [
+      [1895, 'Opens from Kyoto to Fushimi in September.'],
+      [1896, 'Reaches Nara in April.'],
+      [1905, 'Sold to the Kansai in February.'],
+    ],
+  },
+  'jp-nanwa': {
+    founders: 'Timber merchants of Yoshino and Gojo.',
+    milestones: [
+      [1896, 'Opens from Takada to Gojo in two pieces, by October.'],
+      [1902, 'Joined to the Kiwa at Gojo.'],
+      [1904, 'Sold to the Kansai in December.'],
+    ],
+  },
+  'jp-kiwa': {
+    founders: 'Landowners along the Kii River.',
+    milestones: [
+      [1898, 'Opens from Gojo to Hashimoto, and from Wakayama to Funato.'],
+      [1900, 'The two ends meet in November.'],
+      [1904, 'Sold to the Kansai in August.'],
+    ],
+  },
+  'jp-hokuetsu': {
+    founders: 'Shibusawa Eiichi, Maejima Hisoka and the landowners and oil men of Echigo.',
+    milestones: [
+      [1897, 'Opens its first piece in May. In November, on the day before the station at Nuttari was to open across the river from Niigata, somebody blew up the bridge and the engine shed.'],
+      [1898, 'Runs from Naoetsu to Nuttari.'],
+      [1904, 'Reaches Niigata itself in May.'],
+      [1907, 'Bought by the state in August for ¥7.8 million.'],
+    ],
+  },
+  'jp-hankaku': {
+    founders: 'Oba Takenosuke, Doi Michio and other men of Osaka and Itami, out of a horse tramway.',
+    milestones: [
+      [1897, 'Relays the Settsu tramway to the common gauge.'],
+      [1899, 'Reaches Fukuchiyama in July, through the gorge of the Muko.'],
+      [1904, 'Runs trains to Maizuru in November, on a line the state has built for the navy and leased to it.'],
+      [1907, 'Bought by the state in August. Its directors had already founded an electric railroad, which is the Hankyu now.'],
+    ],
+  },
+  'jp-kyoto-railway': {
+    founders: 'Tanaka Gentaro, banker, who was drawn by his own railroad in the end, and died on it.',
+    milestones: [
+      [1897, 'Opens to Saga in February.'],
+      [1899, 'Reaches Sonobe in August, by eight tunnels up the Hozu gorge.'],
+      [1907, 'Bought by the state in August, thirty miles short of anywhere the state wanted it to go.'],
+    ],
+  },
+  'jp-nankai': {
+    founders: 'Matsumoto Jutaro and the directors of the Hankai.',
+    milestones: [
+      [1897, 'Opens from Sakai to Ozaki.'],
+      [1898, 'Takes over the Hankai in October, and has one gauge from Namba to Wakayama.'],
+      [1903, 'Crosses the Kii River into Wakayama.'],
+      [1906, 'Struck off the list of roads to be bought.'],
+      [1907, 'Runs electric cars from Namba to Hamadera.'],
+      [1944, 'Put together with others in the war, and taken apart again in 1947. It is running still.'],
+    ],
+  },
+  'jp-ganetsu': {
+    founders: 'Shibusawa Eiichi and the old retainers of Aizu.',
+    milestones: [
+      [1898, 'Opens from Koriyama to Nakayama, at a grade that wants two engines.'],
+      [1899, 'Reaches Wakamatsu in July.'],
+      [1904, 'Reaches Kitakata, and stops.'],
+      [1906, 'Bought by the state in November, for less than any other road of its length.'],
+    ],
+  },
+  'jp-nanao': {
+    founders: 'Shipowners of Noto and landowners of Kaga.',
+    milestones: [
+      [1898, 'Opens from Tsubata to Nanao in April.'],
+      [1907, 'Bought by the state in September.'],
+    ],
+  },
+  'jp-chugoku': {
+    founders: 'Osaka brokers and landowners of Mimasaka.',
+    milestones: [
+      [1898, 'Opens from Okayama to Tsuyama in December.'],
+      [1904, 'Builds to Tatai, for the pilgrims to the fox shrine at Inari.'],
+      [1906, 'Struck off the list of roads to be bought.'],
+      [1944, 'Taken by the state in the war.'],
+    ],
+  },
+  'jp-tobu': {
+    founders: 'Suenobu Michinari, Hara Rokuro and other Tokyo capitalists.',
+    milestones: [
+      [1899, 'Opens from Kita-Senju to Kuki in August.'],
+      [1902, 'Reaches Kazo, with the Tone still in front of it.'],
+      [1905, 'Nezu Kaichiro becomes president, cuts everything that does not turn, and borrows for the bridge.'],
+      [1906, 'Struck off the list of roads to be bought.'],
+      [1907, 'Crosses the Tone and reaches Ashikaga in August. It is running still, all the way to Nikko.'],
+    ],
+  },
+  'jp-tokushima-railway': {
+    founders: 'Indigo merchants of Awa.',
+    milestones: [
+      [1899, 'Opens from Tokushima to Kamojima in February.'],
+      [1900, 'Reaches Funato in August.'],
+      [1907, 'Bought by the state in September, the smallest of the seventeen but one.'],
+    ],
+  },
+  'jp-hokkaido-state': {
+    founders: 'The Hokkaido Office, with Tanabe Sakuro for engineer.',
+    milestones: [
+      [1898, 'Opens from Sorachi to Asahikawa in July, for the new division of the army.'],
+      [1903, 'Reaches Nayoro, going north.'],
+      [1905, 'Handed to the Railway Bureau in April.'],
+      [1907, 'Trains run from Asahikawa over the Karikachi Pass to Kushiro in September.'],
+    ],
+  },
+  'jp-hokkaido-railway': {
+    founders: 'Kitagaki Kunimichi, Tsuboi Jiro and merchants of Hakodate, as the Kanson Railway.',
+    milestones: [
+      [1902, 'Opens from Hakodate to Hongo in December.'],
+      [1904, 'Trains run through to Otaru in October, over the pass behind Mount Yotei.'],
+      [1907, 'Bought by the state in July.'],
     ],
   },
 };

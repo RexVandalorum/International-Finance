@@ -113,6 +113,8 @@ export const BARON_TRAITS: Record<string, TraitId[]> = {
   amamiya: ['speculator', 'showman'],
   imamura: ['speculator', 'banker'],
   nakamigawa: ['railroader', 'builder'],
+  nezu: ['pennyPincher', 'speculator'],
+  sengoku: ['railroader', 'litigious'],
 };
 
 export function hasTrait(state: RailGameState, t: TraitId): boolean {

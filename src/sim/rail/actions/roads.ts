@@ -1,4 +1,9 @@
 import { aidProblem, askAid } from '../japan';
+import { makePlea, movePurchase, pleaProblem, purchaseMoveProblem } from '../japanPurchase';
+import { subscribeProblem, subscribeWar } from '../warLoans';
+import { askLeave, leaveProblem } from '../wantedLines';
+import { MOVES } from '../federal';
+import { Rng } from '../../rng';
 import { answerInquiry, inquiryProblem } from '../boom';
 import { answerSale, saleProblem } from '../theSale';
 import { abroadProblem, answerConcession, concessionProblem, tradeAbroad } from '../abroad';
@@ -167,6 +172,32 @@ export function roadsStep(state: RailGameState, action: RailAction): RailGameSta
       if (aidProblem(state, action.railroad)) return state;
       const next = structuredClone(state);
       askAid(next, action.railroad, next.news);
+      return next;
+    }
+    case 'askLeave': {
+      if (leaveProblem(state, action.railroad, action.line)) return state;
+      const next = structuredClone(state);
+      askLeave(next, action.railroad, action.line, next.news);
+      return next;
+    }
+    case 'warLoan': {
+      if (subscribeProblem(state, action.face)) return state;
+      const next = structuredClone(state);
+      subscribeWar(next, action.face, next.news);
+      return next;
+    }
+    case 'purchasePlea': {
+      if ((action.plea !== 'local' && action.plea !== 'more') || pleaProblem(state, action.railroad, action.plea)) return state;
+      const next = structuredClone(state);
+      makePlea(next, action.railroad, action.plea, next.news);
+      return next;
+    }
+    case 'purchaseBill': {
+      if ((action.side !== 1 && action.side !== -1) || !(action.move in MOVES) || purchaseMoveProblem(state, action.move)) return state;
+      const next = structuredClone(state);
+      const rng = new Rng(next.rngState);
+      movePurchase(next, action.move, action.side, rng, next.news);
+      next.rngState = rng.state;
       return next;
     }
     case 'askCrown': {
