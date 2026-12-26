@@ -1,5 +1,5 @@
 import { writeFileSync, mkdirSync } from 'node:fs';
-import { catalogCoverage, PORTRAIT_CATALOG, CATALOG_PAGE_SIZE, HAIR_COLORS, HAIR_STYLES, FACIAL_HAIR, type CatalogEntry } from '../../src/sim/rail/portraitCatalog';
+import { catalogCoverage, PORTRAIT_CATALOG, PORTRAIT_PRE_AUDIT_CATALOG, CATALOG_PAGE_SIZE, HAIR_COLORS, HAIR_STYLES, FACIAL_HAIR, type CatalogEntry } from '../../src/sim/rail/portraitCatalog';
 const cohorts=catalogCoverage().map(c=>({...c, deficit:Math.max(0,CATALOG_PAGE_SIZE-c.count)}));
 
 // Measure distinct nonempty filter intersections within a demographic cohort.
@@ -39,7 +39,7 @@ function exactGroups(pool: readonly CatalogEntry[]) {
   }
   return groups;
 }
-const priorExact=exactGroups(PORTRAIT_CATALOG.slice(0,326)),currentExact=exactGroups(PORTRAIT_CATALOG);
+const priorExact=exactGroups(PORTRAIT_PRE_AUDIT_CATALOG.slice(0,326)),currentExact=exactGroups(PORTRAIT_PRE_AUDIT_CATALOG);
 const strengthenedSingletons=[...priorExact].flatMap(([key,before])=>{
   const after=currentExact.get(key)??[];
   if(before.length!==1||after.length<2) return [];
@@ -48,9 +48,10 @@ const strengthenedSingletons=[...priorExact].flatMap(([key,before])=>{
 });
 
 const advanced={
-  baseline326:advancedCoverage(PORTRAIT_CATALOG.slice(0,326)),
+  baseline326:advancedCoverage(PORTRAIT_PRE_AUDIT_CATALOG.slice(0,326)),
   strengthenedSingletons,
-  baseline291:advancedCoverage(PORTRAIT_CATALOG.slice(0,291)),
+  baseline291:advancedCoverage(PORTRAIT_PRE_AUDIT_CATALOG.slice(0,291)),
+  baseline361BeforeAudit:advancedCoverage(PORTRAIT_PRE_AUDIT_CATALOG),
   current:advancedCoverage(PORTRAIT_CATALOG),
   byCohort:cohorts.map(({gender,age,ancestry})=>{
     const pool=PORTRAIT_CATALOG.filter(s=>s.gender===gender&&s.age===age&&s.ancestry===ancestry);
@@ -60,6 +61,11 @@ const advanced={
 
 const report={
   advanced,
+  reviewedTagChanges: PORTRAIT_CATALOG.flatMap((face,i)=>{
+    const prior=PORTRAIT_PRE_AUDIT_CATALOG[i]!;
+    const changes=fields.flatMap(field=>prior[field]===face[field]?[]:[{field,before:prior[field]??null,after:face[field]??null}]);
+    return changes.length?[{id:face.id,changes}]:[];
+  }),
   total:PORTRAIT_CATALOG.length,
   targetPerCohort:CATALOG_PAGE_SIZE,
   missingToBaseline:cohorts.reduce((sum,c)=>sum+c.deficit,0),

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ANCESTRIES, PORTRAIT_CATALOG, catalogCoverage, catalogRevisionOne, filterPortraitCatalog, generateCatalogPortrait, pickCatalogFace, portraitAgeAt, selectCatalogPortrait } from './portraitCatalog';
+import { ANCESTRIES, PORTRAIT_CATALOG, PORTRAIT_PRE_AUDIT_CATALOG, catalogCoverage, catalogRevisionOne, filterPortraitCatalog, generateCatalogPortrait, pickCatalogFace, portraitAgeAt, selectCatalogPortrait } from './portraitCatalog';
 import { DEFAULT_P2_PAINTED_PORTRAIT, readPaintedPortrait } from './portraitDesign';
 describe('portrait catalog',()=>{
   it('uses all 361 portraits with unique append-only IDs',()=>{
@@ -154,7 +154,7 @@ describe('P4C appearance-filter expansion',()=>{
     for(const [filters,min] of [
       [{hairStyle:'Bald / shaved'},16], [{hairColor:'Brown'},11], [{facialHair:'Sideburns'},8],
       [{facialHair:'Handlebar mustache'},13], [{hairColor:'Blond'},10], [{facialHair:'Muttonchops'},10], [{facialHair:'Long beard'},10]
-    ] as const) expect(filterPortraitCatalog(filters).length).toBeGreaterThanOrEqual(min);
+    ] as const) expect(PORTRAIT_PRE_AUDIT_CATALOG.filter(s=>Object.entries(filters).every(([k,v])=>s[k as keyof typeof s]===v)).length).toBeGreaterThanOrEqual(min);
   });
   it('finds the new intersections without falsely assigning hair colour to shaved heads',()=>{
     const want={gender:'male',age:'senior',ancestry:'Indigenous American',hairStyle:'Bald / shaved',facialHair:'Clean-shaven'} as const;
@@ -176,10 +176,10 @@ describe('P4C2 alternative faces',()=>{
   it('adds a second exact catalog match to each of 35 previously single-result appearance combinations',()=>{
     const pairs=[["241","327"],["273","328"],["231","329"],["260","330"],["181","331"],["70","332"],["277","333"],["186","334"],["167","335"],["134","336"],["133","337"],["71","338"],["23","339"],["206","340"],["73","341"],["35","342"],["27","343"],["37","344"],["229","345"],["72","346"],["177","347"],["152","348"],["271","349"],["01","350"],["228","351"],["63","352"],["18","353"],["282","354"],["61","355"],["78","356"],["14","357"],["17","358"],["111","359"],["115","360"],["84","361"]] as const;
     for(const [oldId,newId] of pairs){
-      const face=PORTRAIT_CATALOG.find(s=>s.id===oldId)!;
+      const face=PORTRAIT_PRE_AUDIT_CATALOG.find(s=>s.id===oldId)!;
       const filters={gender:face.gender,age:face.age,ancestry:face.ancestry,hairColor:face.hairColor,hairStyle:face.hairStyle,facialHair:face.facialHair};
       expect(Object.values(filters).every(v=>v!==undefined)).toBe(true);
-      const matches=filterPortraitCatalog(filters).map(s=>s.id);
+      const matches=PORTRAIT_PRE_AUDIT_CATALOG.filter(s=>Object.entries(filters).every(([k,v])=>s[k as keyof typeof s]===v)).map(s=>s.id);
       expect(matches.filter(id=>Number(id)<=326)).toEqual([oldId]);
       expect(matches).toEqual(expect.arrayContaining([oldId,newId]));
     }
@@ -192,5 +192,32 @@ describe('P4C2 alternative faces',()=>{
       expect(Array.from({length:size},(_,i)=>pickCatalogFace(1865,'p4c2-npc',role,want,i)?.sitter)).toEqual(expect.arrayContaining(['14','357']));
       expect(Number(pickCatalogFace(1865,'p4c2-npc',role,want,0,326)?.sitter)).toBeLessThanOrEqual(326);
     }
+  });
+});
+
+
+describe('P4C3 visual metadata audit',()=>{
+  it('changes only the reviewed grooming tags and preserves every demographic and ID',()=>{
+    expect(PORTRAIT_CATALOG.map(({id,gender,age,ancestry})=>({id,gender,age,ancestry}))).toEqual(PORTRAIT_PRE_AUDIT_CATALOG.map(({id,gender,age,ancestry})=>({id,gender,age,ancestry})));
+    const changed=PORTRAIT_CATALOG.filter((s,i)=>['hairColor','hairStyle','facialHair'].some(k=>s[k as keyof typeof s]!==PORTRAIT_PRE_AUDIT_CATALOG[i]![k as keyof typeof s])).map(s=>s.id);
+    expect(changed).toEqual(["02","17","24","38","53"]);
+    expect(catalogRevisionOne()).toEqual(PORTRAIT_PRE_AUDIT_CATALOG.slice(0,60));
+    expect(catalogCoverage().every(c=>c.count>=8)).toBe(true);
+  });
+  it('matches corrected appearance filters and excludes incompatible old tags',()=>{
+    const includes=(id:string,filters:Parameters<typeof filterPortraitCatalog>[0])=>filterPortraitCatalog(filters).some(s=>s.id===id);
+    expect(includes('02',{facialHair:'Muttonchops'})).toBe(true);
+    expect(includes('02',{facialHair:'Sideburns'})).toBe(false);
+    for(const id of ['17','24']){
+      expect(includes(id,{hairStyle:'Short curls'})).toBe(true);
+      expect(includes(id,{hairStyle:'Side-parted'})).toBe(false);
+    }
+    expect(includes('38',{hairColor:'Grey'})).toBe(true);
+    expect(includes('38',{hairColor:'Black'})).toBe(false);
+    expect(includes('53',{hairStyle:'Braided crown'})).toBe(false);
+    expect(includes('53',{hairColor:'Black'})).toBe(true);
+    expect(includes('61',{hairColor:'Black',hairStyle:'Side-parted',facialHair:'Clean-shaven'})).toBe(true);
+    expect(includes('63',{hairColor:'Dark brown',hairStyle:'Side-parted',facialHair:'Trimmed mustache'})).toBe(true);
+    expect(catalogRevisionOne({facialHair:'Sideburns'}).some(s=>s.id==='02')).toBe(true);
   });
 });

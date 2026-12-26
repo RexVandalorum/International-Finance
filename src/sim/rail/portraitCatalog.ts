@@ -25,7 +25,7 @@ export function portraitAgeAt(arrival: number, born: number): CatalogAge {
   const years = arrival - born;
   return years < 35 ? 'young' : years < 60 ? 'mature' : 'senior';
 }
-// Fictional character design tags, provisional pending art review; unknown/hidden
+// Original fictional character design tags, preserved for compatibility; unknown/hidden
 // traits are not assigned a value and only appear when that filter is unrestricted.
 type Tags = readonly [Ancestry | undefined, HairColor | undefined, HairStyle | undefined, FacialHair | undefined];
 const E='European', A='African', EA='East Asian', SA='South Asian', ME='Middle Eastern', IA='Indigenous American';
@@ -359,8 +359,21 @@ const TAGS: Record<PaintedSitter,Tags> = {
  '360':[EA,B,RC,M],
  '361':[IA,B,P,N],
 };
-export const PORTRAIT_CATALOG = PAINTED_SITTERS.map(s => {
+// Preserve the exact pre-audit metadata for historical metrics and legacy filtered generation.
+export const PORTRAIT_PRE_AUDIT_CATALOG = PAINTED_SITTERS.map(s => {
   const [ancestry,hairColor,hairStyle,facialHair] = TAGS[s.id];
+  return { ...s, ancestry,hairColor,hairStyle,facialHair };
+});
+// P4C3: conservative visual review of all 361 existing artworks. IDs and demographics stay fixed.
+const REVIEWED_TAGS: Partial<Record<PaintedSitter,Tags>> = {
+ '02':[E,G,S,MC], // Broad side whiskers connected to mustache
+ '17':[ME,D,C,M], // Short curls, no distinct part
+ '24':[SA,B,C,MC], // Short curls, no distinct part
+ '38':[A,G,PC,N], // Predominantly gray curls
+ '53':[SA,B,U,N], // Long hanging braid, not a braided crown
+};
+export const PORTRAIT_CATALOG = PAINTED_SITTERS.map(s => {
+  const [ancestry,hairColor,hairStyle,facialHair] = REVIEWED_TAGS[s.id] ?? TAGS[s.id];
   return { ...s, ancestry,hairColor,hairStyle,facialHair };
 });
 export type CatalogEntry = typeof PORTRAIT_CATALOG[number];
@@ -378,7 +391,7 @@ export function selectCatalogPortrait(design: PaintedPortrait, entries: readonly
 }
 // Keep the initial 60 IDs fixed for this generator revision; persist the chosen
 // design when creating a new character. No simulation RNG or display names.
-const REVISION_ONE = PORTRAIT_CATALOG.slice(0,60);
+const REVISION_ONE = PORTRAIT_PRE_AUDIT_CATALOG.slice(0,60);
 export function catalogRevisionOne(filters: CatalogFilters = {}) { return REVISION_ONE.filter(s=>matches(s,filters)); }
 export function generateCatalogPortrait(seed: number|string, characterId: string, role: PortraitRole='npc', filters: CatalogFilters={}): PaintedPortrait | undefined {
   const pool=catalogRevisionOne(filters);

@@ -2,7 +2,7 @@
 // and NPC keys must continue to resolve to the same artwork.
 export const PAINTED_SITTERS = [
   { id: '01', label: 'Young, dark hair, clean-shaven', gender: 'male', age: 'young' },
-  { id: '02', label: 'Mature, swept hair, sideburns', gender: 'male', age: 'mature' },
+  { id: '02', label: 'Mature, swept hair, muttonchops', gender: 'male', age: 'mature' },
   { id: '03', label: 'Senior, white beard', gender: 'male', age: 'senior' },
   { id: '04', label: 'Mature, curled mustache', gender: 'male', age: 'mature' },
   { id: '05', label: 'Young, parted hair, clean-shaven', gender: 'male', age: 'young' },
