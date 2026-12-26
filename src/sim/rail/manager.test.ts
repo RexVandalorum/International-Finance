@@ -3,7 +3,10 @@ import { validAction } from './actionValidation';
 import { agentSalary, MANAGERS } from './agents';
 import { PLAYER } from './control';
 import { mattersOf, managerMonth, matterLinks, type Matter } from './manager';
-import { about, chancesFor, rateTrial, worriesFor, type Found } from './managerEyes';
+import { rateOutlook } from './rateOutlook';
+import { settled } from './shipperRules';
+import { shipperTerms } from './shippers';
+import { about, chancesFor, worriesFor, type Found } from './managerEyes';
 import { at } from './officeBooks';
 import { operateMonth } from './operations';
 import { harvestTrade, monthBudgets, monthInput, newRailGame, plantOf, railStep, worldOf, type RailGameState } from './railGame';
@@ -54,18 +57,20 @@ describe('what your manager finds', () => {
 
   it('tries other rates on the road’s own freight alone, and finds what the whole month would have shown', () => {
     const world = worldOf(game);
-    const gain = rateTrial(game, 'erie');
-    expect(Math.abs(gain(relativeRate(game, 'erie')))).toBeLessThan(1);
+    const standard = standardRate(game, 'erie');
+    const outlook = rateOutlook(game, 'erie');
+    expect(Math.abs(outlook(relativeRate(game, 'erie') * standard).settled)).toBeLessThan(1);
     const plants = Object.fromEntries(Object.keys(game.companies).map((id) => [id, plantOf(game, id, world)]));
     const budgets = monthBudgets(game, world);
     const calm = Object.fromEntries(FREIGHTS.map((f) => [f, f === 'grain' ? harvestTrade(game) : 1])) as Record<Freight, number>;
     const whole = (share: number) => [4, 10].reduce((s, month) => {
       const input = monthInput({ ...game, month }, world, plants, budgets, calm, true);
-      const r = operateMonth({ ...input, rates: { ...input.rates, erie: share * standardRate(game, 'erie') } }).results['erie']!;
-      return s + (r.gross - r.runningCost) * 6;
+      const shippers = shipperTerms(game, { erie: { ...settled(share), charge: share } });
+      const r = operateMonth({ ...input, rates: { ...input.rates, erie: share * standard }, shippers }).results['erie']!;
+      return s + (r.gross - r.expenses) * 6;
     }, 0);
-    const [here, there] = [gain(1.2), whole(1.2) - whole(relativeRate(game, 'erie'))];
-    expect(here).toBeGreaterThan(0);
+    const [here, there] = [outlook(1.3 * standard).settled, whole(1.3) - whole(relativeRate(game, 'erie'))];
+    expect(Math.sign(here)).toBe(Math.sign(there));
     // The month in the books is not quite the month as it is tried, so they agree but do not match.
     expect(here / there).toBeGreaterThan(0.8);
     expect(here / there).toBeLessThan(1.25);

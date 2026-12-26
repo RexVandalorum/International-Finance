@@ -1184,7 +1184,10 @@ kbd { padding: 1px 6px; border: 1px solid var(--ink-soft); border-bottom-width: 
 .officers .holding.vacant { display: block; }
 .officers .choice { margin: 6px 0; }
 .officers .choice .desk-row .value { font-size: 0.9rem; }
-.officers .choice .holder, .officers .choice p { margin: 2px 0 0; }
+.officers .choice .holder, .officers .choice p, .officers .choice .choice-note { margin: 2px 0 0; }
+.rate-table { margin: 6px 0 4px; max-width: 24rem; }
+.rate-table .num { text-align: right; white-space: nowrap; }
+.rate-table tbody .here { background: rgb(var(--shade) / 0.09); }
 .report-doings { border-top: 1px solid var(--rule); padding: 5px 0; }
 .repay-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; }
 

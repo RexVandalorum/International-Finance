@@ -17,6 +17,7 @@ import { canManage, worldOf, type RailGameState, type RailNews } from './railGam
 import { coin } from './money';
 import { companyOf, yourPart } from './worksCompany';
 import { cover } from './complicity';
+import { ratesSeen } from './shippers';
 
 // Secret rebates. A road agrees privately to hand a big shipper back part of
 // what he pays, and in return he sends everything he ships over it, whatever
@@ -181,6 +182,7 @@ export function estimateRebate(state: RailGameState, railroad: string, city: str
   const out: RebateEstimate = { before: 0, after: 0, paid: 0, haulage: 0, gain: 0, shareBefore: 0, shareAfter: 0 };
   if (!rr) return out;
   const rates = ratesOf(state);
+  const seen = ratesSeen(state);
   const g = trafficGrowth(state);
   const water = inNation(state.scenarioId, 8, 12, 10, 10) / 12;
   const unit = state.costLevel * (rr.costFactor ?? 1);
@@ -206,8 +208,8 @@ export function estimateRebate(state: RailGameState, railroad: string, city: str
       }
       return { mine, all, miles };
     };
-    const b = tally(shareRoutes(network, f.routes, freight, rates));
-    const a = tally(shipperShares(network, f.routes, freight, rates, railroad, cut));
+    const b = tally(shareRoutes(network, f.routes, freight, seen));
+    const a = tally(shipperShares(network, f.routes, freight, seen, railroad, cut));
     out.before += b.mine;
     out.after += a.mine * (1 - cut);
     out.paid += a.mine * cut;

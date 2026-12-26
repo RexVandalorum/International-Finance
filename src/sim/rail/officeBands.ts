@@ -2,6 +2,7 @@ import { laneOf, type LaneKey } from './carriage';
 import type { Network } from './network';
 import type { StretchKey } from './operations';
 import { worldOf, type RailGameState } from './railGame';
+import { ratesSeen } from './shippers';
 import { candidateRoutes, shareRoutes, type Flow } from './traffic';
 import type { Railroad, Route, Segment } from './types';
 
@@ -68,7 +69,7 @@ export function bandsOf(game: RailGameState, network: Network, carried: Carried[
   }
 
   const riders = carried.every((c) => c.lanes.every(([k]) => laneOf(k).freight === 'passengers'));
-  const rates = Object.fromEntries(Object.entries(game.companies).map(([id, c]) => [id, c.rateIndex]));
+  const rates = ratesSeen(game);
   const routes = routesOf(worldOf(game).flows);
   const bands = new Map<string, Band>();
   const towns = new Map<string, number>();

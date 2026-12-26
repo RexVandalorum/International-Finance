@@ -7,7 +7,7 @@ import { chartersNeeded, besideState } from './charters';
 import { BOARD, PLAYER } from './control';
 import { hash } from './executives';
 import { BOND_INTEREST } from './operations';
-import { bondRoom, PAR, PAYOUT, shortName, trailing, worldOf, type RailGameState, type RailNews } from './railGame';
+import { bondRoom, openingRate, PAR, PAYOUT, shortName, trailing, worldOf, type RailGameState, type RailNews } from './railGame';
 import { baronActive } from './rivals';
 import type { Baron, City, RailScenario } from './types';
 import { coin } from './money';
@@ -134,7 +134,7 @@ export function foundRoad(state: RailGameState, news: RailNews[], offered: Baron
     blurb: baron ? `A road ${baron.name} chartered in ${state.year} to join ${from.name} and ${to.name}.` : `A road the merchants of ${from.name} got up in ${state.year} to reach ${to.name}.`,
   });
   state.companies[id] = {
-    shares, price: PAR, priceHistory: [PAR], dividend: 0, results: [], accounts: [], rateIndex: 1, topFlows: [],
+    shares, price: PAR, priceHistory: [PAR], dividend: 0, results: [], accounts: [], rateIndex: openingRate(state), topFlows: [],
     controller: holder, stakes: { [holder]: stake }, condition: 1, maintenance: 'normal', payout: PAYOUT, meetingMonth: state.month,
     challenge: false, canvassed: false, treasury: capital, bonds: 0, bondInterest: 0, constructionBonds: 0, invested: 0, receivership: 0, founded: true, floated: state.market,
   };

@@ -221,7 +221,15 @@ export const HELP = {
   },
   running: {
     title: 'Running the line',
-    game: 'Set the road\'s rates, dividend and spending on upkeep. Higher rates earn more per ton but drive traffic to rivals and to the canals.',
+    game: 'Set the road\'s rates, dividend and spending on upkeep. High rates pay well at first, and worse as the trade drains away and the road\'s name with it.',
+    points: [
+      'Shippers get used to a price. Half of the trade that dear rates will cost you goes within about four months, and half of what cheap rates will bring takes a year to come',
+      'A road\'s name with its shippers outlasts its rates. Six months of dear rates do half the harm, and it takes two years of fair ones to undo half of it',
+      'A bad name costs little where the road is the only way out of town. Where another road or a boat can take the freight, it goes to the one that is cheaper and better liked, and that can take all your profit',
+      'Half the cost of working a road stays whatever it carries, so trade that leaves hurts more than it saves',
+      'Weigh other rates, under the president\'s choices, runs the road\'s traffic again at each rate, with the other roads holding theirs',
+    ],
+    history: 'A writer in Popular Science Monthly reckoned in May 1886 that about half the expenses of a railroad were to a considerable extent independent of the work it did, and that it was often better to do a large business at low rates than a smaller one at high rates. James J. Hill ran the Great Northern on that rule.',
   },
   schemes: {
     title: 'Schemes on the Street',

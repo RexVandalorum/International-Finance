@@ -70,6 +70,8 @@ import {
 } from './building';
 import { buildNetwork, doubleTrackMiles, routeMiles, type Network, type TrackRight } from './network';
 import { type Pool, type Raid } from './rivals';
+import type { Shippers } from './shipperRules';
+import { shipperTerms } from './shippers';
 import { regionalPay, regionalUpkeep, type BenefitId, type CraftGroup, type Discipline, type Hours, type LaborPolicy, type UnionPolicy } from './labor';
 import { type BondBlock } from './bondBlocks';
 import { beyondSaving, bondsWorth, foreclosureSale, frozenWorks, resumeWorks, windUp, writeDownBonds, type BondHolding, type ForeclosureSale } from './wrecking';
@@ -135,7 +137,7 @@ import { railwayInterest1848 } from './scenarios/railwayInterest1848';
 import { japan1881 } from './scenarios/japan1881';
 import { townsAt } from './scenarios/germanBorders';
 import { type AidTally, type Pledge } from './pledges';
-import { openingPriceLevel, type IndianaState } from './indiana';
+import { openingPriceLevel, rateEasing, type IndianaState } from './indiana';
 import { pacificRace1864 } from './scenarios/pacificRace1864';
 import { type RaceState } from './race';
 import { nyCentral1853 } from './scenarios/nyCentral1853';
@@ -241,7 +243,12 @@ export const YEARLY_RATE_DRIFT = 0.97;
 export function standardRate(state: RailGameState, id: string): number {
   const rr = worldOf(state).network.railroads.get(id);
   const years = state.year - worldOf(state).scenario.startYear;
-  return (rr?.rateIndex ?? 1) * rateDrift(state, years);
+  return (rr?.rateIndex ?? 1) * rateDrift(state, years) * rateEasing(state, years);
+}
+/** The tariff a road founded today opens with, the standard of the year. */
+export function openingRate(state: RailGameState): number {
+  const years = state.year - worldOf(state).scenario.startYear;
+  return rateDrift(state, years) * rateEasing(state, years);
 }
 export const YEARLY_COST_DRIFT = 0.978;
 /** Rates fall this much faster than costs each year, from competition and cheaper working, whatever prices do. */
@@ -624,6 +631,8 @@ export interface CompanyState {
   results: MonthResult[];
   accounts: HalfYearAccount[];
   rateIndex: number;
+  /** What its shippers are used to paying and think of it, once it has left the standard tariff (shipperRules.ts). */
+  shippers?: Shippers;
   topFlows: CarriedFlow[];
   /** On maps with regional markets: last month's tons of grain and coal offered to the road, carried by it, and offered that it could not take. */
   bulk?: Partial<Record<Freight, BulkTally>>;
@@ -2136,6 +2145,7 @@ function localInputs(state: RailGameState, world: World, plants: Record<string, 
     costLevel: state.costLevel,
     scale: state.eraScale ?? 1,
     rateLevel: rateDrift(state, state.year - scenario.startYear),
+    shippers: shipperTerms(state),
     costMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, conditionCost(c.condition) * houseSaving(state, id) * wageCostFactor(c) * regionalPay(roadWage(state, id)) * doubleTrackSaving(network.railroads.get(id)!) * runningCostFactor(c) * worksCostFactor(state, id) * federalCostFactor(state) * stateLawCostFactor(state, id) * (c.controller === PLAYER ? runningTrait(state) : 1) * (1 + DELAY_COST * (delay[id] ?? 0)) * fuelFactor(plants[id]!.tech, plants[id]!.rails, scenario.startYear) * ruinService(state, id) * electricSaving(state, network, id)])),
     delay,
     ...(state.interest?.london ? { termini: terminiAt(state) } : {}),

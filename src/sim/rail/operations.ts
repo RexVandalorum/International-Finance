@@ -5,6 +5,7 @@ import { BASE_COST, BASE_RATE, FREIGHTS, routeCost, SEASON, shareRoutes, WATER_S
 import { TOWNS_LOCAL } from './building';
 import { isBulk, loadBulk, type BulkInput, type BulkLot, type BulkMonth } from './bulkFreight';
 import { HAMLET_UPKEEP, hamletsLocal, townsLocal } from './towns';
+import { BOATS_ANSWER, costLeft, effortFor, LANE_ANSWER, LOCAL_ANSWER, MARKET_ANSWER, nameFactor, STANDING_COST, tradeLeft, type ShipperTerms, type TradeAnswer } from './shipperRules';
 import { RANGE_COST } from './technology';
 import type { Freight, Railroad, Route, RouteLeg, Segment } from './types';
 
@@ -241,10 +242,18 @@ function keysOf(leg: RouteLeg): string[] {
   return keys;
 }
 
-/** A flow's split across its routes, kept while the rates stay the same. */
-let shareCache: { rates: string; byRoutes: WeakMap<Route[], Partial<Record<Freight, RouteOption[]>>> } = { rates: '', byRoutes: new WeakMap() };
+/** What a ton over a route costs to work, against the usual. */
+type Effort = (route: Route) => number;
+
+/** A flow's split across its routes, kept while the rates stay the same. A month may ask at the rates charged and at the standard ones. */
+interface ShareCache { rates: string; byRoutes: WeakMap<Route[], Partial<Record<Freight, RouteOption[]>>> }
+const shareCaches: ShareCache[] = [];
 function sharesFor(network: Network, routes: Route[], freight: Freight, rates: Rates, ratesKey: string): RouteOption[] {
-  if (shareCache.rates !== ratesKey) shareCache = { rates: ratesKey, byRoutes: new WeakMap() };
+  let shareCache = shareCaches.find((c) => c.rates === ratesKey);
+  if (!shareCache) {
+    shareCaches.unshift((shareCache = { rates: ratesKey, byRoutes: new WeakMap() }));
+    if (shareCaches.length > 2) shareCaches.pop();
+  }
   let byFreight = shareCache.byRoutes.get(routes);
   if (!byFreight) shareCache.byRoutes.set(routes, (byFreight = {}));
   return (byFreight[freight] ??= shareRoutes(network, routes, freight, rates));
@@ -293,6 +302,8 @@ export function localRevenuePerMile(network: Network, rr: Railroad): number {
 export type FreightNoise = Record<Exclude<Freight, 'iron'>, number> & { iron?: number };
 
 export interface OperateInput {
+  /** What shippers make of the roads that are off the standard tariff, or were. */
+  shippers?: Record<string, ShipperTerms>;
   network: Network;
   flows: Flow[];
   rates: Rates;
@@ -358,7 +369,7 @@ export interface OperateInput {
 
 /** Only the inputs needed by local traffic, independent of the route solver. */
 export type LocalRateInput = Pick<OperateInput, 'network' | 'year' | 'month' | 'years' | 'economy' | 'costLevel' | 'rateLevel' |
-  'costMultiplier' | 'disruption' | 'service' | 'boost' | 'scale' | 'growth' | 'termini' | 'power' | 'dues'>;
+  'costMultiplier' | 'disruption' | 'service' | 'boost' | 'scale' | 'growth' | 'termini' | 'power' | 'dues' | 'shippers'>;
 
 export interface LocalOperatingRate {
   revenue: number;
@@ -406,6 +417,13 @@ export interface LocalStretches {
 function localBasis(input: LocalRateInput, rr: Railroad, growth: (id: string) => number, split = false): { revenue: number; cost: number; parts?: Record<StretchKey, number> } {
   const dues = input.dues?.[rr.id];
   const lines = linesBasis(input, rr, growth, split);
+  const terms = input.shippers?.[rr.id];
+  if (terms) {
+    // Local people pay the road's own rates, and there are fewer of them the longer it has been dear.
+    const kept = tradeLeft(terms.used, LOCAL_ANSWER) * terms.pull;
+    lines.revenue *= terms.charge * kept;
+    lines.cost *= costLeft(kept);
+  }
   // The quay is paid for what goes over it, and its own men are paid out of that first.
   return dues ? { ...lines, revenue: lines.revenue + dues / 12 } : lines;
 }
@@ -508,7 +526,13 @@ export function operateMonth(input: OperateInput): MonthTraffic {
   for (const [id, a] of Object.entries(input.appeal ?? {})) {
     if (a !== 1) routeRates[id] = (routeRates[id] ?? rates[id] ?? network.railroads.get(id)?.rateIndex ?? 1) * a;
   }
-  const ratesKey = `${network.scenario.railroads.length}|${Object.entries(routeRates).map(([k, v]) => `${k}:${v}`).join(',')}`;
+  const terms = input.shippers ?? {};
+  // A road with a bad name looks dearer than it is to a shipper with a choice.
+  for (const [id, t] of Object.entries(terms)) {
+    if (t.name !== 0) routeRates[id] = (routeRates[id] ?? network.railroads.get(id)?.rateIndex ?? 1) * nameFactor(t.name);
+  }
+  const keyOf = (at: Rates) => `${network.scenario.railroads.length}|${Object.entries(at).map(([k, v]) => `${k}:${v}`).join(',')}`;
+  const ratesKey = keyOf(routeRates);
   const growthCache = new Map<string, number>();
   const growth = (cityId: string) => {
     if (!growthCache.has(cityId)) growthCache.set(cityId, input.growth?.[cityId] ?? growthFactor(network.cities.get(cityId)!.west, years));
@@ -534,8 +558,11 @@ export function operateMonth(input: OperateInput): MonthTraffic {
     rate: rates[rr.id] ?? rr.rateIndex ?? 1, factor: rr.costFactor ?? 1,
     cost: costMult(rr.id), disruption: input.disruption?.[rr.id] ?? 1, detail: !!input.detail?.has(rr.id),
   }]));
+  /** What it costs a road to work tons over a leg. */
+  const working = (rr: { id: string; factor: number; cost: number }, leg: RouteLeg, f: Freight, tons: number, taper: number): number =>
+    (tons * leg.miles * BASE_COST[f] * rr.factor * rr.cost * taper * costLevel * beyondRange(rr.id, leg.miles)) / 100;
   // `loaded` tons are what really moved, a strike already counted. The rest of the month takes the strike off once, so it is put on here.
-  const carry = (from: string, to: string, f: Freight, options: RouteOption[], volume: number, slices?: Slice[], loaded?: boolean) => {
+  const carry = (from: string, to: string, f: Freight, options: RouteOption[], volume: number, slices?: Slice[], loaded?: boolean, effort?: Effort) => {
     const ck = `${from}>${to}>${f}`;
     const edge = !edges ? undefined : network.cities.get(from)?.edge ? from : network.cities.get(to)?.edge ? to : undefined;
     for (const option of options) {
@@ -572,7 +599,7 @@ export function operateMonth(input: OperateInput): MonthTraffic {
         if (over && over !== rr.id) (through[rr.id] ??= {})[over] = (through[rr.id]![over] ?? 0) + revenue * revenueFactor(rr.id, f);
         else if (over) overRevenue += revenue * revenueFactor(rr.id, f);
         const steady = slices?.some((sl) => sl.steady && deals[sl.idx]!.railroad === rr.id) ? STEADY_COST : 1;
-        const work = (v * leg.miles * BASE_COST[f] * rr.factor * rr.cost * costTaper * costLevel * beyondRange(rr.id, leg.miles) * steady) / 100;
+        const work = working(rr, leg, f, v, costTaper) * steady * (effort?.(option.route) ?? 1);
         res.runningCost += work;
         // A disruption reduces the work this road actually performs. Keep
         // its reported miles, map traffic and carried flows on that same basis.
@@ -603,19 +630,81 @@ export function operateMonth(input: OperateInput): MonthTraffic {
       }
     }
   };
+  // What a lane's shippers are used to paying over all its routes against the standard tariff, how the roads look to them, and how the lane would go if every road kept to it.
+  const strayed = new Set(Object.entries(terms).filter(([, t]) => t.charge !== 1 || t.used !== 1 || t.name !== 0).map(([id]) => id));
+  const fair: Rates = {};
+  const paying: Rates = {};
+  const looking: Rates = {};
+  const usual: Rates = {};
+  if (strayed.size) for (const rr of network.scenario.railroads) {
+    const t = terms[rr.id];
+    const rate = rates[rr.id] ?? rr.rateIndex ?? 1;
+    fair[rr.id] = rate / (t?.charge ?? 1);
+    paying[rr.id] = fair[rr.id]! * (t?.used ?? 1);
+    looking[rr.id] = paying[rr.id]! * nameFactor(t?.name ?? 0);
+    usual[rr.id] = (routeRates[rr.id] ?? rate) / ((t?.charge ?? 1) * nameFactor(t?.name ?? 0));
+  }
+  const usualKey = strayed.size ? keyOf(usual) : '';
+  /**
+   * How a lane has answered to the rates. It gives what is left of its trade,
+   * what a ton over each route costs to work against the usual, and the routes
+   * that carry none of it now but once did. Undefined where every road on the
+   * lane keeps to the standard tariff.
+   */
+  const answered = (flow: Flow, f: Freight, boats: number, answer: TradeAnswer): { left: number; effort: Effort; idle: RouteOption[] } | undefined => {
+    if (!strayed.size || !flow.routes.some((r) => r.legs.some((l) => strayed.has(l.railroad)))) return undefined;
+    const now = sharesFor(network, flow.routes, f, routeRates, ratesKey);
+    let [dear, looks, whole] = [0, 0, 0];
+    for (const o of now) {
+      const cost = routeCost(network, o.route, f, fair);
+      dear += (o.share * routeCost(network, o.route, f, paying)) / cost;
+      looks += (o.share * routeCost(network, o.route, f, looking)) / cost;
+      whole += o.share;
+    }
+    let left = tradeLeft(dear / whole, answer);
+    if (boats > 0) {
+      const odds = (WATER_SHARE[f] / (1 - WATER_SHARE[f])) * (looks / whole) ** BOATS_ANSWER;
+      left *= (1 - (odds / (1 + odds)) * boats) / (1 - WATER_SHARE[f] * boats);
+    }
+    const was = new Map(sharesFor(network, flow.routes, f, usual, usualKey).map((o) => [o.route, o.share]));
+    const efforts = new Map(now.map((o) => [o.route, effortFor((left * o.share) / (was.get(o.route) ?? 0))]));
+    for (const o of now) was.delete(o.route);
+    return { left, effort: (route) => efforts.get(route) ?? 1, idle: [...was].map(([route, share]) => ({ route, share: share / left })) };
+  };
+  /** The part of the work that stays on a route when all its trade has gone elsewhere. */
+  const standIdle = (from: string, to: string, f: Freight, routes: RouteOption[], tons: number) => {
+    for (const { route, share } of routes) for (const leg of route.legs) {
+      const rr = roadWork.get(leg.railroad);
+      if (!rr) continue;
+      const work = STANDING_COST * working(rr, leg, f, tons * share, Math.sqrt(haulTaper(route.miles)));
+      rr.result.runningCost += work;
+      if (!rr.detail) continue;
+      const ck = `${from}>${to}>${f}`;
+      const row = rr.rows.get(ck) ?? { from, to, freight: f, volume: 0, revenue: 0, cost: 0 };
+      rr.rows.set(ck, { ...row, cost: (row.cost ?? 0) + work });
+    }
+  };
   const bulk = input.bulk;
+  const efforts = new Map<BulkLot<Slice[]>, Effort>();
   const lots: BulkLot<Slice[]>[] = [];
   for (const flow of flows) {
     const f = flow.freight;
     let volume = (flow.volume * 1000 * scale * SEASON[f][month - 1]! * economy * (noise[f] ?? noise.merchandise) * Math.sqrt(growth(flow.from) * growth(flow.to)) * (input.mix?.[flow.from]?.[f] ?? 1)) / 12;
-    if (flow.water && open > 0) volume *= 1 - WATER_SHARE[f] * open;
     const held = bulk && isBulk(f);
+    const boats = flow.water && open > 0 ? open : 0;
+    if (boats) volume *= 1 - WATER_SHARE[f] * boats;
+    const answer = answered(flow, f, boats, held ? MARKET_ANSWER : LANE_ANSWER);
+    if (answer) volume *= answer.left;
     if (held) volume *= bulk.pull(flow.from, flow.to, f);
     if (volume <= 0) continue;
     const send = (options: RouteOption[], tons: number, slices?: Slice[]) => {
-      if (held) lots.push({ from: flow.from, to: flow.to, freight: f, volume: tons, options, routes: flow.routes, boats: flow.water ? open : 0, ...(slices ? { slices } : {}) });
-      else carry(flow.from, flow.to, f, options, tons, slices);
+      if (held) {
+        const lot: BulkLot<Slice[]> = { from: flow.from, to: flow.to, freight: f, volume: tons, options, routes: flow.routes, boats: flow.water ? open : 0, ...(slices ? { slices } : {}) };
+        lots.push(lot);
+        if (answer) efforts.set(lot, answer.effort);
+      } else carry(flow.from, flow.to, f, options, tons, slices, false, answer?.effort);
     };
+    if (answer?.idle.length) standIdle(flow.from, flow.to, f, answer.idle, volume);
     let rest: Slice[] | undefined;
     if (deals.length && f !== 'passengers') {
       for (let i = 0; i < deals.length; i++) {
@@ -640,7 +729,7 @@ export function operateMonth(input: OperateInput): MonthTraffic {
 
   // Grain, coal and iron take the room the rest has left.
   const loads = bulk && loadBulk(network, bulk, lots, density, routeRates, (id) => roadWork.get(id)?.disruption ?? 1, keysOf,
-    (lot, route, tons) => carry(lot.from, lot.to, lot.freight, [{ route, share: 1 }], tons, lot.slices, true));
+    (lot, route, tons) => carry(lot.from, lot.to, lot.freight, [{ route, share: 1 }], tons, lot.slices, true, efforts.get(lot)));
 
   const topFlows: Record<string, CarriedFlow[]> = {};
   const all: Record<string, CarriedFlow[]> = {};

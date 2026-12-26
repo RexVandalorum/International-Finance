@@ -68,7 +68,7 @@ import { setWarOrder, warOrderProblem } from '../germanWars';
 import { bridgeAskFor, crossingProblem, deferCrossing, orderCrossing } from '../bridges';
 import { coin } from '../money';
 import { survey as surveyTown } from '../resources';
-import { worldOf, canManage, RATE_RANGE, noteOverrule, stopProblem, stopOptions, divisionOf, contractTermsOf, upgradeProblem, upgradeQuote, YEARLY_RATE_DRIFT, type RailGameState, type RailAction } from '../railGame';
+import { worldOf, canManage, RATE_RANGE, noteOverrule, stopProblem, stopOptions, divisionOf, contractTermsOf, upgradeProblem, upgradeQuote, standardRate, type RailGameState, type RailAction } from '../railGame';
 
 /** The roads actions: the new state, the old one when refused, or null for an action not of this kind. */
 export function roadsStep(state: RailGameState, action: RailAction): RailGameState | null {
@@ -626,7 +626,7 @@ export function roadsStep(state: RailGameState, action: RailAction): RailGameSta
         if (np.assoc) enroll(next, np as Association, action.railroad);
         else np.members.push(action.railroad);
         const rr = worldOf(state).network.railroads.get(action.railroad)!;
-        next.companies[action.railroad]!.rateIndex = (rr.rateIndex ?? 1) * Math.pow(YEARLY_RATE_DRIFT, Math.max(0, state.year - worldOf(state).scenario.startYear));
+        next.companies[action.railroad]!.rateIndex = standardRate(state, action.railroad);
         next.news.push({ kind: 'pool', text: `Your ${rr.short} joins the pool and charges the standard tariff. ${np.assoc ? `It is allotted ${((np.assoc.allot[action.railroad] ?? 0) * 100).toFixed(1)}% of the traffic the members compete for.` : 'Cutting below it will break the pool.'}` });
       }
       return next;

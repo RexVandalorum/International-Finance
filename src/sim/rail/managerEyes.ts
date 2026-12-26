@@ -10,15 +10,14 @@ import { callRate, marginLoan } from './margin';
 import { coin } from './money';
 import { at, LONG, type OfficePage, type OfficeView, type Step } from './officeBooks';
 import { officeRoads, otherRoads, printedResults } from './officeRoads';
-import { operateMonth } from './operations';
 import { upkeep } from './personal';
-import { buildingLeft, harvestTrade, monthBudgets, monthInput, plantOf, railNetWorth, trailing, worldOf, type RailGameState } from './railGame';
+import { buildingLeft, railNetWorth, trailing, worldOf, type RailGameState } from './railGame';
 import { rateCap } from './politics';
+import { rateOutlook } from './rateOutlook';
 import { poolOf, relativeRate, standardRate } from './rivals';
 import { linesOf } from './shipping';
 import { officePage } from './statistician';
-import { FREIGHT_LABEL, FREIGHTS } from './traffic';
-import type { Freight } from './types';
+import { FREIGHT_LABEL } from './traffic';
 import { wageForecast } from './wagesWatch';
 
 // What your manager looks for. Every worry and every chance is taken from the
@@ -178,60 +177,30 @@ export function worriesFor(state: RailGameState, sees: Sees): Found[] {
 
 // ---- What could go better ----
 
-/** The months he tries other rates over, one of spring and one of fall, and how far from today's he will go. */
-const TRIALS = [4, 10];
+/** How far from today's rates he will go. */
 const STEP = 0.1;
 const FAR = 3;
 /** What better rates must add to a year, as a part of what the road takes in. Lower ones must add more, since the other roads answer a cut. */
 const BETTER = { up: 0.01, down: 0.03 };
-
-/**
- * What a road would clear in a year at other rates, by running its months
- * again with nothing else changed. Its own traffic is all it needs: only the
- * freight that could go by the road, by any route.
- */
-export function rateTrial(state: RailGameState, road: string): (share: number) => number {
-  const world = worldOf(state);
-  const plants = Object.fromEntries(Object.keys(state.companies).map((id) => [id, plantOf(state, id, world)]));
-  const budgets = monthBudgets(state, world);
-  const calm = Object.fromEntries(FREIGHTS.map((f) => [f, f === 'grain' ? harvestTrade(state) : 1])) as Record<Freight, number>;
-  const months = TRIALS.map((month) => {
-    const input = monthInput({ ...state, month }, world, plants, budgets, calm, true);
-    return { ...input, flows: input.flows.filter((f) => f.routes.some((r) => r.legs.some((l) => l.railroad === road))) };
-  });
-  const run = (rate: number) => months.reduce((s, input) => {
-    const r = operateMonth({ ...input, rates: { ...input.rates, [road]: rate } }).results[road]!;
-    return { gross: s.gross + r.gross, running: s.running + r.runningCost };
-  }, { gross: 0, running: 0 });
-  const now = run(state.companies[road]!.rateIndex);
-  const year = state.companies[road]!.results.slice(-12);
-  const gross = year.reduce((s, r) => s + r.gross, 0);
-  const cost = year.reduce((s, r) => s + r.runningCost, 0);
-  const standard = standardRate(state, road);
-  // The change is taken on the year the road has had, so its seasons and its luck are in it.
-  return (share) => {
-    const then = run(share * standard);
-    return now.gross > 0 && now.running > 0 ? gross * (then.gross / now.gross - 1) - cost * (then.running / now.running - 1) : 0;
-  };
-}
 
 /** One road a month, in turn: whether it would clear more at other rates. A road in a pool has given its word. */
 function betterRates(state: RailGameState): Found[] {
   const roads = running(state).filter((id) => state.companies[id]!.results.length >= BOOKS && !poolOf(state, id) && !state.companies[id]!.lease);
   const road = roads[at(state) % Math.max(1, roads.length)];
   if (!road) return [];
-  const gain = rateTrial(state, road);
+  const outlook = rateOutlook(state, road);
+  const standard = standardRate(state, road);
   const now = relativeRate(state, road);
-  const cap = Math.min(1.5, rateCap(state, road) / standardRate(state, road));
+  const cap = Math.min(1.5, rateCap(state, road) / standard);
   const start = Math.round(now / STEP) * STEP;
-  let best = { share: now, gain: 0 };
+  let best = { share: now, gain: 0, first: 0 };
   for (const way of [1, -1]) {
     for (let n = 1; n <= FAR; n++) {
       const share = Math.round((start + way * n * STEP) * 100) / 100;
       if (share > cap + 1e-9 || share < 0.5) break;
-      const more = gain(share);
-      if (more <= best.gain) break;
-      best = { share, gain: more };
+      const more = outlook(share * standard);
+      if (more.settled <= best.gain) break;
+      best = { share, gain: more.settled, first: more.first };
     }
     if (best.gain > 0) break;
   }
@@ -239,7 +208,7 @@ function betterRates(state: RailGameState): Found[] {
   if (best.gain < (up ? BETTER.up : BETTER.down) * trailing(state.companies[road]!.results).gross) return [];
   return [{
     key: `rate:${road}`, chance: true, worth: best.gain, mark: Math.round(now * 1000) / 1000, title: `The ${short(state, road)} would earn more at ${up ? 'higher' : 'lower'} rates`,
-    detail: `At ${pct(best.share)} of the standard tariff, against ${pct(now)} now, it would clear about ${about(best.gain)} more a year, if the other roads hold theirs.${up && best.share > 1.05 ? ' Farmers and merchants would grumble.' : ''}`,
+    detail: `At ${pct(best.share)} of the standard tariff, against ${pct(now)} now, it would clear about ${about(best.gain)} more a year once trade has settled to it, if the other roads hold theirs.${best.first < 0 ? ` The first year would cost about ${about(-best.first)}, for trade comes slowly.` : ''}${up && best.share > 1.05 ? ' Its shippers would think the less of it.' : ''}`,
   }];
 }
 
