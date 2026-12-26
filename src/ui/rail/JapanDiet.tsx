@@ -56,10 +56,11 @@ export function PurchaseLetter({ game, act, railroad, popup }: Props & { railroa
         <div className={popup ? 'defect-bids' : 'control-actions'} role="group" aria-label="Answer the government">
           {!e.pled && !p.passed && say('local', 'Call it a local line', bullets(`${odds('local')} it is taken off the list`, 'Short lines the army does not use have the best of it', 'Once only'))}
           {!e.asked && say('more', 'Ask for more', bullets(`${odds('more')} the price goes up ${formatPct(PRICE_MORE, 0)}`, `Otherwise it comes down ${formatPct(PRICE_LESS, 0)}`, 'Once only'))}
-          {popup && held > 0 && <span className="quiet small">{formatDollars(held * each)} of bonds for your shares.</span>}
         </div>
       )}
-      {popup && mine && !gone && !p.passed && <p className="quiet small">Fight the bill under Politics.</p>}
+      {popup && mine && !gone && (held > 0 || !p.passed) && (
+        <p className="quiet small">{held > 0 && `${formatDollars(held * each)} of bonds for your shares. `}{!p.passed && 'Fight the bill under Politics.'}</p>
+      )}
     </div>
   );
 }
