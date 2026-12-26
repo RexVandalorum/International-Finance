@@ -81,6 +81,7 @@ export function validAction(action: RailAction): boolean {
         case 'drop': return true;
         default: return false;
       }
+    case 'dropMatter': return typeof action.key === 'string';
     case 'foundWorks': return optional(action.co, count) && optional(action.stake, majorityStake);
     case 'buyLocalWorks': return optional(action.co, count);
     case 'buyRivalWorks': return count(action.id) && optional(action.co, count);

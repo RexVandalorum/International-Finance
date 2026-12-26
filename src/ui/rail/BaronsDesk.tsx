@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Network } from '../../sim/rail/network';
-import type { RailGameState } from '../../sim/rail/railGame';
+import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { periodIndex as index } from '../../sim/rail/monthClose';
 import { JOBS } from '../../sim/rail/agentJobs';
 import { buildReport, currentPositions, REPORT_LABEL, REPORT_MONTHS, type ReportEvery } from '../../sim/rail/report';
@@ -9,6 +9,8 @@ import { companyPage } from './companyRows';
 import { buildDeskModel, when, type DeskTarget } from './deskModel';
 import { deskHistory, deskCompanies, monthName, inRange, type Range } from './deskHistory';
 import { DeskTiles } from './DeskTiles';
+import { ManagerMatters } from './ManagerMatters';
+import { managerOf } from '../../sim/rail/agents';
 import { bullets } from './ActionTiles';
 import { RoadText } from './RoadText';
 import { CompanyAccounts } from './CompanyAccounts';
@@ -28,7 +30,7 @@ const tabs=['Overview','Your Dealings','Companies','Investments','Agents'] as co
 type Tab=typeof tabs[number];
 type Props={
   game:RailGameState;network:Network;worth:number;closed:boolean;modal:boolean;gazettePrefs:GazettePrefs;
-  onTarget:(target:DeskTarget)=>void;onSelect:(s:Selection)=>void;
+  act:(a:RailAction)=>void;onTarget:(target:DeskTarget)=>void;onSelect:(s:Selection)=>void;
   every:ReportEvery;setEvery:(e:ReportEvery)=>void;popUp:boolean;setPopUp:(v:boolean)=>void;
   resumeSpeed:Speed;onContinue:(speed:Speed)=>void;onClose?:()=>void;
 };
@@ -154,6 +156,7 @@ export function BaronsDesk(p:Props){
         </>,
         priority:!notices.length?<p>No decisions pending today.</p>:<>
           {notices.slice(0,2).map(showNotice)}{notices.length>2&&<details><summary>{notices.length-2} more matters</summary>{notices.slice(2).map(showNotice)}</details>}</>,
+        manager:managerOf(game)&&<ManagerMatters game={game} act={p.act} onTarget={onTarget} open={2}/>,
         spending:<><strong className="tile-figure">{money(model.commitments)}</strong><small>Estimated per month now</small>
           {line('Staff',money(model.wages))}{line('Home',money(model.household))}
           {model.outlook.interest>=1&&line('Interest',money(model.outlook.interest))}

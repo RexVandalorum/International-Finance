@@ -550,6 +550,19 @@ export const HELP = {
     game: 'What your own money can buy besides railroad shares, such as government and corporate bonds, the stocks of the telegraph, express, steamship, coal and mining companies, and the commodity pits, from gold and copper to wheat, corn, coffee and oil. Each group rolls up with a click on its name. Some issues come to market only in later years, and a bond in default pays nothing until its holders recover what they can. Each is dealt in by the lot. Bonds and the better stocks pay you every June and December. Each has a value it is really worth, which follows the times, and a price that wanders round it. A large order moves the price against you, the more so in a thin market. What you hold counts in your fortune at the quoted price.',
     history: 'On Black Friday, 24 September 1869, Jay Gould and Jim Fisk ran gold to 162 before the Treasury sold and broke them. Governments were the safe paper of the day, and Pacific Mail and Western Union were the speculative favorites of the Street outside the railroad list.',
   },
+  manager: {
+    title: 'Your business manager',
+    game: 'A man who reads your books so that you need not. Hire him in the Agents drawer. At the end of each month he goes through the Statistician\'s Office and leaves on your Desk the few matters that want your attention, each with the page it came from and the place to act on it. He decides nothing himself, and the Office is yours to open with or without him.',
+    points: [
+      'A worry is something losing money, such as a road, a works, the freight on certain lanes, or a works whose buyers have gone elsewhere',
+      'A chance is something that could earn more, such as other rates on a road, idle money that could call in costly bonds, or a works that should run longer or shorter hours. Only the two dearer men look for these',
+      'The dearest man also watches other people\'s roads for cheap shares and the towns for sites where a new works would pay. All he has to go by is what those roads print, and some of them print lies',
+      'For other rates he runs the road\'s traffic again at each of them, with everyone else\'s rates as they are. The other roads may not leave theirs so',
+      'He leaves alone what would not pay for a third of his own wages, so a dear man says nothing of small losses',
+      'A matter stays on your Desk for half a year at most, or until it is no longer true. He does not raise the same one again within the year unless it has grown by half',
+    ],
+    history: 'In 1891 John D. Rockefeller, worn out by people asking him for money, hired a Baptist minister named Frederick T. Gates to deal with them. Gates was soon looking into his investments as well, and found that many had been made on the word of friends. On Puget Sound a railroad had been built up to a mine before anyone had properly tested the ore.',
+  },
   broker: {
     title: 'Your broker',
     game: 'A house that manages money for you on the Exchange. Give it a sum to start and, if you like, so much a month from your cash, and set the slider for how bold it is to be, from government bonds alone, through a balanced account, to stocks and the commodity pits. It buys and sells for you, keeps a little cash, pays the coupons and dividends into the account and takes a yearly fee and a commission on each deal. Each house has a strength, such as an eye for value or an ear for trouble, and a failing, such as timidity, high charges or loose bookkeeping. Some houses fail in the panics, and then the receiver pays you what he can, six months later. You can pay in, take out or close the account at any time.',

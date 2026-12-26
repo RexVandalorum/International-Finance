@@ -18,7 +18,7 @@ const FIRST_EDITION = 60;
 /** The face of a man on an agent roster, fixed for the whole game. */
 export function agentRosterPortrait(game: Pick<RailGameState,'seed'|'scenarioId'>, post: AgentPost, id: string): PaintedPortrait | undefined {
   if (post==='lobby' && ['ward','weed'].includes(id)) return undefined;
-  const age: CatalogAge | undefined = post==='attorney' && id==='nassau' ? 'young' : post==='detective' && id==='captain' ? 'mature' : undefined;
+  const age: CatalogAge | undefined = post==='attorney' && id==='nassau' ? 'young' : (post==='detective' && id==='captain') || (post==='manager' && id==='bookkeeper') ? 'mature' : undefined;
   const key = JSON.stringify(['agent-roster-v2',game.scenarioId,post,id]);
   // Named lobbyists keep the origin of their names; the unnamed agents are drawn from the scenario as it opens.
   const origin = post==='lobby' ? originOfName(id, game.scenarioId) : drawOrigin(game.scenarioId, scenarioStart(game.scenarioId), unitHash(`${game.seed}|${key}`));
@@ -53,7 +53,7 @@ export function occupiedOfficerFaces(state: RailGameState): Set<PaintedSitter> {
   const used = new Set<PaintedSitter>();
   const add = (p?: PaintedPortrait) => { if (p) used.add(p.sitter); };
   add(readPaintedPortrait(state.player?.portrait?.painted));
-  for (const post of ['press','detective','wire','attorney','lobby'] as const) add(reporterPortrait(state,post));
+  for (const post of ['press','detective','wire','attorney','manager','lobby'] as const) add(reporterPortrait(state,post));
   for (const c of Object.values(state.companies)) for (const e of Object.values(c.execs ?? {})) if (e) add(officerPortrait(e));
   for (const h of [...(state.industries ?? []), ...(state.industryCos ?? []), ...(state.shippingLines ?? [])]) for (const e of Object.values(h.officers ?? {})) if (e) add(officerPortrait(e));
   return used;

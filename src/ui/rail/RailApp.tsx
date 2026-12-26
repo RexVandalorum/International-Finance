@@ -1,6 +1,6 @@
 import { attachJournal, journalFor, recordOrder } from '../../sim/rail/deskJournal';
 import { BaronsDesk } from './BaronsDesk';
-import { buildDeskModel, type DeskTarget } from './deskModel';
+import { buildDeskModel, type DeskTarget, type RoadTab } from './deskModel';
 import { CompareRoads } from './CompareRoads';
 import { cityTrade, regionPrices } from './mapLayers';
 import { GoodPicker } from './GoodsPanel';
@@ -144,7 +144,7 @@ export function RailApp() {
   const [marketRequest, setMarketRequest] = useState<{ page: 'goods' | 'companies'; firm?: string; at: number }>();
   /** Where you are in the Statistician's Office, kept while the drawer is shut. */
   const [office, setOffice] = useState<OfficeVisit>(FIRST_VISIT);
-  const [roadRequest, setRoadRequest] = useState<{ id: string; tab: 'finances' | 'labor' | 'traffic'; at: number } | null>(null);
+  const [roadRequest, setRoadRequest] = useState<{ id: string; tab: RoadTab; at: number } | null>(null);
   // The panels' widths, dragged by their inner edges and kept in this browser.
   const [drawerW, setDrawerW] = usePanelWidth('international-finance:rail:drawer-w', 420);
   const [wideW, setWideW] = usePanelWidth('international-finance:rail:wide-w', 1180);
@@ -533,7 +533,7 @@ export function RailApp() {
         setPersonalRequest(target.section);
       } else {
         if (target.good) { pickGood(target.good); askMarket('goods'); }
-        if (target.company) setIndustryPick({ ...NO_INDUSTRY, company: target.company });
+        if (target.company) setIndustryPick({ ...NO_INDUSTRY, company: target.company, ...(target.found ? { found: 'works', ...target.found } : {}) });
         follow(target.drawer);
       }
       return;
@@ -691,7 +691,7 @@ export function RailApp() {
       closed={closed} modal={modal} gazettePrefs={gazettePrefs}
       every={reportEvery} setEvery={setReportEvery} popUp={reportPopUp} setPopUp={setReportPopUp}
       onSelect={s=>{if(modal) dismissReport();select(s);}}
-      onTarget={t=>{if(modal) dismissReport();deskTarget(t);}}
+      onTarget={t=>{if(modal) dismissReport();deskTarget(t);}} act={act}
       resumeSpeed={due?clock.resumeSpeed:0} onContinue={continueReport}
       onClose={due?()=>{dismissReport();if(!modal)setDrawer('desk');}:undefined}/>;
   };
@@ -708,7 +708,7 @@ export function RailApp() {
         <MarketConditions game={game} topic={marketTopic} onTopic={(t) => { setMarketTopic(marketTopic === t ? null : t); setMarketWake((w) => w + 1); }} />
       </>} />
     ),
-    agents: () => <AgentsPanel game={game} act={act} onPolitics={() => follow('politics')} onClaims={askClaims} />,
+    agents: () => <AgentsPanel game={game} act={act} onPolitics={() => follow('politics')} onClaims={askClaims} onTarget={deskTarget} />,
     personal: () => <PersonalPanel network={network} game={game} act={act} requestedTab={personalRequest} />,
     report: () => showDesk(true),
     gazette: () => <Gazette game={game} network={network} day={clock.day} prefs={gazettePrefs} setPrefs={setGazettePrefs} onSelect={select} />,

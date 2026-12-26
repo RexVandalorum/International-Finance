@@ -14,6 +14,7 @@ import { cashClerk, keepWorthSnap } from './worthBook';
 import { closeCarriageYear } from './carriage';
 import { DIVIDENDS, keepYearPage } from './yearbook';
 import { newsEdgeMonth } from './newsEdge';
+import { managerMonth } from './manager';
 import { claimsMonth } from './claims';
 import { logRoads } from './roadLog';
 import { speculatorsMonth } from './speculators';
@@ -434,6 +435,13 @@ export function endTurn(state: RailGameState): RailGameState {
   if (state.month === 12) {
     if (next.carriage) closeCarriageYear(next.carriage, state.year, (road) => next.companies[road]?.results);
     keepYearPage(next, state.year, roadNames(next));
+  }
+  // Your manager reads the books once they are all closed. His word goes with the rest of the month's.
+  if (next.agents?.manager || next.managerBook) {
+    const word: RailNews[] = [];
+    managerMonth(next, word);
+    sentBy(word, 0, 'manager', reporterPortrait(next, 'manager'));
+    next.news.push(...(closing && !next.finished ? datedNews(word, dateAt(next), dateAt(next), 'manager') : stampDays(word, next.year, next.month, next.seed)));
   }
   next.rngState = rng.state;
   if (actualClose) publishClose(state, next, roads);
