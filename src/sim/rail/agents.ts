@@ -3,6 +3,7 @@ import { priced } from './prices';
 import { isGermany, isBritain, onEra, isJapan } from './era';
 import { coin } from './money';
 import type { RailGameState, RailNews } from './railGame';
+import { noteIncome } from './yearbook';
 import { hasTrait, TRAITS, type TraitId } from './traits';
 
 // The men you keep on retainer outside the companies: a newspaper man to
@@ -208,6 +209,7 @@ export function hireAgent(state: RailGameState, kind: AgentKind, id: string | nu
   }
   const a = agentSpec(kind, id)!;
   state.cash -= agentSalary(state, a);
+  noteIncome(state, `agent:${kind}:${id}`, -agentSalary(state, a));
   if (kind === 'press') agents.press = id as PressManId;
   else if (kind === 'wire') agents.wire = id as WireId;
   else if (kind === 'attorney') agents.attorney = id as AttorneyId;
@@ -244,8 +246,10 @@ export function agentsMonth(state: RailGameState, news: RailNews[]): void {
       continue;
     }
     const pay = agentSalary(state, spec);
-    if (state.cash >= pay) state.cash -= pay;
-    else {
+    if (state.cash >= pay) {
+      state.cash -= pay;
+      noteIncome(state, `agent:${kind}:${id}`, -pay);
+    } else {
       delete a[kind];
       news.push({ kind: 'personal', from: kind, reporterPortrait:agentRosterPortrait(state,kind,id), text: `${agentName(state, spec)} goes unpaid this month, and leaves your service.` });
     }

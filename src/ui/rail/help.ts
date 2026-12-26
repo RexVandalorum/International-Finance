@@ -248,8 +248,12 @@ export const HELP = {
   },
   office: {
     title: 'The Statistician\'s Office',
-    game: 'Every figure of the roads you run, and what it is made of. Click a line to open it and go on down, from a road\'s net earnings to its freight, to one lane between two towns, to what that lane paid and cost in one month. The path at the top takes you back up. Click a column\'s name to rank the lines by it.',
+    game: 'Your fortune and the roads you run, and what each figure is made of. Click a line to open it and go on down. Net worth opens into your shares, one road, its freight, one lane between two towns, and what that lane paid and cost in one month. The path at the top takes you back up. Click a column\'s name to rank the lines by it. The cash and the net worth in the top bar open here, and so do the figures in the reports.',
     points: [
+      'What you own is counted as it stands today, and at the close of the month for months gone by',
+      'What moved it takes your net worth from the start of the period to its end, by what each holding and each bill did to it',
+      'Your holdings are kept month by month for a year or so, your cash for three years, and both by the year after that',
+      'A company\'s books are its own. You have only your part of what it earns, and in your pocket only what it pays out',
       'Cost to haul is what running the trains for that traffic came to, with the wear they gave the track',
       'Keeping up the line and interest belong to the whole road, so no lane is charged with them',
       'A lane that costs more than it pays is losing you money at today\'s rates and expenses',

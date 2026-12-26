@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
-import type { WorthLine } from '../../sim/rail/worthBook';
+import type { WorthChange, WorthLine } from '../../sim/rail/worthBook';
+import { at, type OfficeView, type SplitId, type Step } from '../../sim/rail/officeBooks';
 import { MONTH_NAMES, type RailGameState } from '../../sim/rail/railGame';
 import { buildReport, REPORT_MONTHS, type ReportEvery, type RoadReport, type Sums } from '../../sim/rail/report';
 import { formatDollars } from '../format';
@@ -106,8 +107,21 @@ function Change({ now, before, good = 'up' }: { now: number; before: number | un
 
 const signed = (n: number) => (Math.abs(n) < 0.5 ? '–' : `${n > 0 ? '+' : '−'}${formatDollars(Math.abs(n))}`);
 
+const UNIT = { monthly: 'month', quarterly: 'quarter', yearly: 'year' } as const;
+/** The Office's page for a figure of a report: the same months, closed where the report was. */
+export function reportView(game: RailGameState, every: ReportEvery, path: Step[], split?: SplitId): OfficeView {
+  const last = game.archive[0];
+  return { path, ...(split ? { split } : {}), period: { unit: UNIT[every], ...(game.monthClose?.reports && last ? { end: at(last) } : {}) }, beside: 'before' };
+}
+/** A figure of the report that opens the Office where it is made up. */
+function Door({ to, children }: { to: (() => void) | undefined; children: ReactNode }) {
+  return to ? <button type="button" className="link report-door" data-tip="Open it in the Statistician’s Office" onClick={to}>{children}</button> : <>{children}</>;
+}
+
 /** One line of your own account, which opens on what changed it over the period. */
-function WorthRow({ l, period, from, open, onToggle }: { l: WorthLine; period: string; from: { year: number; month: number }; open: boolean; onToggle: () => void }) {
+function WorthRow({ l, period, from, open, onToggle, onOffice }: { l: WorthLine; period: string; from: { year: number; month: number }; open: boolean; onToggle: () => void; onOffice?: (path: Step[]) => void }) {
+  const part: Step[] = [{ k: 'worth' }, { k: 'part', id: l.id }];
+  const further = (c: WorthChange): Step | undefined => (l.id === 'cash' ? (c.label === 'Not itemized' ? undefined : { k: 'flow', id: c.label }) : c.key ? { k: 'item', id: c.key } : undefined);
   const d = l.now - l.before;
   const p = period.toLowerCase();
   return (
@@ -118,7 +132,7 @@ function WorthRow({ l, period, from, open, onToggle }: { l: WorthLine; period: s
             <span aria-hidden="true">{open ? '▾' : '▸'}</span> {l.label}
           </button>
         </th>
-        <td className={`num${l.now < 0 ? ' down' : ''}`}>{money(l.now)}</td>
+        <td className={`num${l.now < 0 ? ' down' : ''}`}><Door to={onOffice && (() => onOffice(part))}>{money(l.now)}</Door></td>
         <td className={`num small ${d > 0.5 ? 'up' : d < -0.5 ? 'down' : 'quiet'}`}>{signed(d)}</td>
       </tr>
       {open && (l.changes === null
@@ -130,7 +144,7 @@ function WorthRow({ l, period, from, open, onToggle }: { l: WorthLine; period: s
             <tr key={i} className="report-sub">
               <th scope="row">{c.label}{c.detail && <span className="quiet small"> · {c.detail}</span>}</th>
               <td />
-              <td className={`num ${c.amount > 0 ? 'up' : 'down'}`}>{signed(c.amount)}</td>
+              <td className={`num ${c.amount > 0 ? 'up' : 'down'}`}><Door to={onOffice && further(c) && (() => onOffice([...part, further(c)!]))}>{signed(c.amount)}</Door></td>
             </tr>
           ))}
         </>)}
@@ -138,7 +152,7 @@ function WorthRow({ l, period, from, open, onToggle }: { l: WorthLine; period: s
   );
 }
 
-function Books({ r, period }: { r: RoadReport; period: string }) {
+function Books({ r, period, onOffice }: { r: RoadReport; period: string; onOffice?: (path: Step[]) => void }) {
   const rows: [string, keyof Sums, 'up' | 'down'][] = [['Gross earnings', 'gross', 'up'], ['Working expenses', 'expenses', 'down'], ['Interest', 'interest', 'down'], ['Net earnings', 'net', 'up']];
   return (
     <table className="report-table">
@@ -147,7 +161,7 @@ function Books({ r, period }: { r: RoadReport; period: string }) {
         {rows.map(([label, k, good]) => (
           <tr key={k} className={k === 'net' ? 'total' : ''}>
             <th scope="row">{label}</th>
-            <td className={`num${r.now[k] < 0 ? ' down' : ''}`}>{money(r.now[k])}</td>
+            <td className={`num${r.now[k] < 0 ? ' down' : ''}`}><Door to={onOffice && (() => onOffice(k === 'net' ? [] : [{ k } as Step]))}>{money(r.now[k])}</Door></td>
             <td className="num">{r.before ? money(r.before[k]) : '–'}</td>
             <Change now={r.now[k]} before={r.before?.[k]} good={good} />
           </tr>
@@ -163,7 +177,7 @@ function Books({ r, period }: { r: RoadReport; period: string }) {
   );
 }
 
-export function Road({ r, period, onOpen, link }: { r: RoadReport; period: string; onOpen: () => void; link: (text: string) => ReactNode }) {
+export function Road({ r, period, onOpen, link, onOffice }: { r: RoadReport; period: string; onOpen: () => void; link: (text: string) => ReactNode; onOffice?: (path: Step[]) => void }) {
   const move = r.price - r.priceBefore;
   const multiYear = new Set(r.actions.flatMap((g) => g.items.map((x) => x.year))).size > 1;
   return (
@@ -172,7 +186,7 @@ export function Road({ r, period, onOpen, link }: { r: RoadReport; period: strin
       <div className="report-cols">
         <div>
           <h4>Finances</h4>
-          <Books r={r} period={period} />
+          <Books r={r} period={period} {...(onOffice ? { onOffice } : {})} />
           <dl className="facts">
             <div><dt>{r.treasury < 0 ? 'Floating debt' : 'Cash in the treasury'}</dt><dd className={r.treasury < 0 ? 'down' : ''}>{formatDollars(Math.abs(r.treasury))}</dd></div>
             <div><dt>Bonded debt</dt><dd>{formatDollars(r.bonds)}, costing {formatDollars(r.bondInterest)} a year</dd></div>
@@ -219,7 +233,8 @@ export function Road({ r, period, onOpen, link }: { r: RoadReport; period: strin
   );
 }
 
-export function PersonalAccounts({game,every}:{game:RailGameState;every:ReportEvery}) {
+export function PersonalAccounts({game,every,onOffice}:{game:RailGameState;every:ReportEvery;onOffice:(view:OfficeView)=>void}) {
+  const office = (path: Step[], split?: SplitId) => onOffice(reportView(game, every, path, split));
   const r = buildReport(game, REPORT_MONTHS[every]);
   const period = every === 'monthly' ? 'Month' : every === 'quarterly' ? 'Quarter' : 'Year';
   const gain = r.worth - r.worthBefore;
@@ -234,7 +249,7 @@ export function PersonalAccounts({game,every}:{game:RailGameState;every:ReportEv
             <span aria-hidden="true">{householdOpen ? '▾' : '▸'}</span> Household and financing (net cash), this {period.toLowerCase()}
           </button>
         </th>
-        <td className="num quiet">{signed(r.household)}</td><td />
+        <td className="num quiet"><Door to={r.household ? () => office([{ k: 'worth' }, { k: 'part', id: 'cash' }, { k: 'flow', id: 'The household' }]) : undefined}>{signed(r.household)}</Door></td><td />
       </tr>
       {householdOpen && (r.spending.length === 0
         ? <tr className="report-sub"><th scope="row" colSpan={3} className="quiet small">No spending rates recorded.</th></tr>
@@ -283,11 +298,11 @@ export function PersonalAccounts({game,every}:{game:RailGameState;every:ReportEv
                   const first = debt && r.worthLines.find((x) => x.id === 'marginLoan' || x.id === 'personalLoan' || x.id === 'backers') === l;
                   return <Fragment key={l.id}>
                     {first && <>{illicit}{household}</>}
-                    <WorthRow l={l} period={period} from={r.from} open={!!openLines[l.id]} onToggle={() => setOpenLines({ ...openLines, [l.id]: !openLines[l.id] })} />
+                    <WorthRow l={l} period={period} from={r.from} open={!!openLines[l.id]} onToggle={() => setOpenLines({ ...openLines, [l.id]: !openLines[l.id] })} onOffice={(path) => office(path)} />
                   </Fragment>;
                 })}
                 {!r.worthLines.some((x) => x.id === 'marginLoan' || x.id === 'personalLoan' || x.id === 'backers') && <>{illicit}{household}</>}
-                <tr className="total"><th scope="row">Net worth</th><td className="num">{money(r.worth)}</td><td className={`num ${gain > 0 ? 'up' : gain < 0 ? 'down' : 'quiet'}`}>{signed(gain)}</td></tr>
+                <tr className="total"><th scope="row">Net worth</th><td className="num"><Door to={() => office([{ k: 'worth' }])}>{money(r.worth)}</Door></td><td className={`num ${gain > 0 ? 'up' : gain < 0 ? 'down' : 'quiet'}`}><Door to={() => office([{ k: 'worth' }], 'moved')}>{signed(gain)}</Door></td></tr>
                 <tr><th scope="row">Change over the {period.toLowerCase()}</th><td colSpan={2} className={`num ${gain >= 0 ? 'up' : 'down'}`}>{gain >= 0 ? '+' : '−'}{formatDollars(Math.abs(gain))} {r.worthBefore ? `(${pct(r.worth, r.worthBefore)})` : ''}</td></tr>
               </tbody>
             </table>

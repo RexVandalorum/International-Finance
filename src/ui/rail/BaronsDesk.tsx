@@ -14,7 +14,9 @@ import { RoadText } from './RoadText';
 import { CompanyAccounts } from './CompanyAccounts';
 import { Holdings } from './Holdings';
 import { PeriodGazette, type GazettePrefs } from './Gazette';
-import { PersonalAccounts, Road } from './Report';
+import { PersonalAccounts, reportView, Road } from './Report';
+import type { Step } from '../../sim/rail/officeBooks';
+import { PLAYER } from '../../sim/rail/control';
 import { FROM_LABEL } from './AgentWord';
 import { SPEEDS, type Speed } from './Clock';
 import type { Selection } from './selection';
@@ -136,7 +138,7 @@ export function BaronsDesk(p:Props){
     </nav>
     {tab==='Overview'&&<section aria-label="Live overview">
       {snapshot&&period!=='custom'&&<details className="desk-books"><summary>Closing accounts · {money(snapshot.worth)} {delta(snapshot.worth-snapshot.worthBefore)}</summary>
-        <PersonalAccounts game={game} every={period}/></details>}
+        <PersonalAccounts game={game} every={period} onOffice={office=>onTarget({office})}/></details>}
       <DeskTiles urgent={notices.filter(n=>!n.priority).length} content={{
         wealth:<>
           <div className="desk-balances"><div><small>Net worth · {stamps}</small><strong>{money(snapshot?.worth??worth)}</strong></div>
@@ -212,7 +214,7 @@ export function BaronsDesk(p:Props){
           {!road&&stories(events)}
           {log.map((x,i)=><p key={i}><small>{monthName(index(x))}</small>{x.text}</p>)}
           {!companyOrders.length&&!log.length&&!(road?road.actions.length:events.length)&&<p>No activity recorded.</p>}
-          {road&&period!=='custom'&&<Road r={road} period={periods[period]} link={link} onOpen={manage}/>}
+          {road&&period!=='custom'&&<Road r={road} period={periods[period]} link={link} onOpen={manage} {...(game.companies[road.id]?.controller===PLAYER?{onOffice:(steps:Step[])=>onTarget({office:reportView(game,period,[{k:'road',id:road.id},...steps])})}:{})}/>}
         </>;
       }}/>}
       <div className="tib-desk-row">{nav('All railroads',{drawer:'railroads'})}{nav('Industry & shipping',{drawer:'industry',company:'list'})}</div>

@@ -330,13 +330,16 @@ export function shellSell(state: RailGameState, railroad: string, shares: number
   return got;
 }
 
+/** What a contractor's bond counts for, against its face. */
+export const SHELL_BOND_QUOTE = 0.9;
+
 /** What the paper it keeps is worth at the market. */
 export function shellPortfolioWorth(state: RailGameState): number {
   const s = state.shell;
   if (!s || s.exposed) return 0;
   let w = 0;
   for (const [id, n] of Object.entries(s.stock ?? {})) w += n * (state.companies[id]?.price ?? 0);
-  for (const face of Object.values(s.bonds ?? {})) w += face * 0.9;
+  for (const face of Object.values(s.bonds ?? {})) w += face * SHELL_BOND_QUOTE;
   return w;
 }
 

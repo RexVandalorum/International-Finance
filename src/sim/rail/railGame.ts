@@ -157,7 +157,7 @@ import type { FirmMove } from './firmControl';
 import { coin, setCurrency } from './money';
 import { FLOOD_PASS, floodsNow } from './marketShocks';
 import { keepCarriage, type CarriageBook } from './carriage';
-import { noteIncome, type Yearbook } from './yearbook';
+import { DIVIDENDS, noteIncome, roadsPaid, type Yearbook } from './yearbook';
 import { roadWage, type TaxRoll, type WageBook } from './wageBook';
 import { GOODS, hasRegionMarkets, keepLate, lanePulls, readyMarkets, regionOf, type RegionMarkets } from './regionMarkets';
 import { HIRED_BOATS, segmentKeys, trackLimits, type BulkInput, type BulkTally } from './bulkFreight';
@@ -3344,6 +3344,10 @@ export function newRailGame(scenarioId: string, seed: number, opts?: NewGameOpti
   }
   state.news = datedNews(state.news, dateAt(state), dateAt(state), 'start');
   state.worthHistory = [railNetWorth(state)];
+  // The years played before you came are no part of your own books.
+  delete state.worthBook;
+  delete state.cashBook;
+  delete state.yearbook;
   keepWorthSnap(state, roadNames(state));
   return state;
 }
@@ -3396,7 +3400,12 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
     if (next !== state && action.type !== 'endTurn') checkRuin(next, next.news);
     if (next !== state && !scheduled(action) && stepDepth === 1 && spoilsBooks(state, next)) return state;
     // The month's end books itself as it goes; your own moves are booked here.
-    if (next !== state && action.type !== 'endTurn' && stepDepth === 1) noteCash(next, actionCashLabel(action, roadNames(next)), next.cash - state.cash, state);
+    if (next !== state && action.type !== 'endTurn' && stepDepth === 1) {
+      // A dividend your own motion declared is a dividend, whatever else the move came to.
+      const paid = roadsPaid(next, state) - roadsPaid(state, state);
+      noteCash(next, DIVIDENDS, paid, state);
+      noteCash(next, actionCashLabel(action, roadNames(next)), next.cash - state.cash - paid, state);
+    }
     if (next !== state && stepDepth === 1) {
       const clock = { ...next.clock, sequence: state.clock.sequence + 1 };
       // The low-level weekly and monthly actions remain usable by legacy tests

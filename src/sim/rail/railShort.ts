@@ -2,6 +2,7 @@ import { publicShares } from './control';
 import { coin } from './money';
 import { buyCost, printTrade, recordDeal, sellProceeds, worldOf, type RailGameState, type RailNews } from './railGame';
 import { hash } from './executives';
+import { noteIncome } from './yearbook';
 import { SQUEEZE_BASE, SQUEEZE_PER_FLOAT, SQUEEZE_RISE, thin, THIN_BORROW, THIN_FEE } from './prospects';
 import { barredReason, SHORT_FEE, SHORT_MAINTAIN, SHORT_MARGIN } from './street';
 
@@ -142,7 +143,9 @@ function squeeze(state: RailGameState, id: string, news: RailNews[]): void {
 /** A road pays its dividend: you owe it on every share you have sold short. Mutates the state. */
 export function railShortDividend(state: RailGameState, id: string, dividend: number): void {
   const n = state.railShorts?.[id]?.shares ?? 0;
-  if (n > 0 && dividend > 0) state.cash -= n * dividend;
+  if (!(n > 0 && dividend > 0)) return;
+  state.cash -= n * dividend;
+  noteIncome(state, `owed:${id}`, -n * dividend);
 }
 
 /** The month's reckoning: the loan of the shares, and the broker's patience. Mutates the state. */

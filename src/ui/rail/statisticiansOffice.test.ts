@@ -3,8 +3,10 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { newRailGame, railStep, worldOf, type RailGameState } from '../../sim/rail/railGame';
 import { PLAYER } from '../../sim/rail/control';
-import { OPENING_VIEW, type OfficeView } from '../../sim/rail/statistician';
+import { OPENING_VIEW, type OfficeView, type Step } from '../../sim/rail/officeBooks';
+import { officePage } from '../../sim/rail/statistician';
 import { trendPoints } from './officeChart';
+import { PersonalAccounts, reportView } from './Report';
 import { FIRST_VISIT, goBack, StatisticiansOffice, visit } from './StatisticiansOffice';
 
 let game: RailGameState = newRailGame('trunk-lines-1865', 7);
@@ -13,7 +15,7 @@ for (let i = 0; i < 3; i++) {
   for (const id of ['erie', 'pennsylvania']) game.companies[id]!.controller = PLAYER;
 }
 const { network } = worldOf(game);
-const draw = (view: Partial<OfficeView>, g = game) => renderToStaticMarkup(createElement(StatisticiansOffice, { game: g, network, at: { view: { ...OPENING_VIEW, ...view }, back: [] }, go: () => {} }));
+const draw = (view: Partial<OfficeView>, g = game) => renderToStaticMarkup(createElement(StatisticiansOffice, { game: g, network, at: { view: { ...OPENING_VIEW, path: [], ...view }, back: [] }, go: () => {} }));
 const erie = { k: 'road', id: 'erie' } as const;
 const rows = (html: string) => (html.match(/<tr class/g) ?? []).length;
 
@@ -29,6 +31,38 @@ describe('the Statistician’s Office on the screen', () => {
       expect(html).toContain('office-plate');
       expect(html).not.toMatch(/NaN|undefined|Infinity|\[object/);
     }
+  });
+
+  it('draws your fortune, with a switch to your roads', () => {
+    const worth: Step = { k: 'worth' };
+    const part = (id: string) => ({ k: 'part', id }) as Step;
+    const views: Partial<OfficeView>[] = [
+      { path: [worth] }, { path: [worth], split: 'moved' }, { path: [worth], split: 'moved', period: { unit: 'month' } }, { path: [worth], period: { unit: 'all' }, split: 'time' }, { path: [worth], beside: 'none' },
+      { path: [worth, part('cash')] }, { path: [worth, part('cash')], split: 'time' }, { path: [worth, part('shares')] }, { path: [worth, part('shares')], split: 'moved' }, { path: [worth, { k: 'gain', id: 'paper' }] },
+    ];
+    for (const v of views) {
+      const html = draw(v);
+      expect(html, JSON.stringify(v)).toContain('office-plate');
+      expect(html, JSON.stringify(v)).toContain('Your roads');
+      expect(html, JSON.stringify(v)).not.toMatch(/NaN|undefined|Infinity|\[object/);
+    }
+    // The way from the start of the period to its end is read in order, so it begins with the start.
+    const table = draw({ path: [worth], split: 'moved' }).split('<tbody>')[1]!;
+    expect(table.indexOf('At the start of')).toBeGreaterThan(-1);
+    expect(table.indexOf('At the start of')).toBeLessThan(table.indexOf('</tr>'));
+  });
+
+  it('opens from the figures of a report, at the months the report covers', () => {
+    const open = renderToStaticMarkup(createElement(PersonalAccounts, { game, every: 'quarterly', onOffice: () => {} }));
+    expect((open.match(/report-door/g) ?? []).length).toBeGreaterThan(3);
+    const live = reportView(game, 'quarterly', [{ k: 'worth' }]);
+    expect(live.period).toEqual({ unit: 'quarter' });
+    const at = game.archive[0]!;
+    const closed = structuredClone(game);
+    closed.monthClose = { ...(closed.monthClose ?? {}), reports: {} } as never;
+    const shut = reportView(closed, 'quarterly', [{ k: 'worth' }]);
+    expect(shut.period).toEqual({ unit: 'quarter', end: at.year * 12 + at.month - 1 });
+    expect(officePage(closed, network, shut).main).toBeCloseTo(game.worthHistory.at(-1)!, 0);
   });
 
   it('shows the largest lanes first and keeps the rest a click away', () => {

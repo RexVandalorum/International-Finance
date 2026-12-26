@@ -1,7 +1,7 @@
 import { nextRandom, type Rng } from '../rng';
 import { eraOf, isBritain, isPacific, isSouth, inNation, nationOf, type Nation, isGermany, isWorldMap, isJapan } from './era';
 import { cottonTown } from './cotton';
-import { noteSales, type Sales } from './yearbook';
+import { noteIncome, noteSales, type Sales } from './yearbook';
 import { cityNumber, milesFrom, railroadsAt, roadIn, type Network } from './network';
 import { isBeyond, onMapCities } from './edgeTowns';
 import { haulTaper, type Shipment } from './operations';
@@ -1779,6 +1779,8 @@ export function industryMonth(state: RailGameState, world: Pick<World, 'network'
     }
     spendFor(state, w, -book.net);
     w.paid += book.net;
+    // A works in no company clears straight into your own pocket.
+    if (w.co === undefined) noteIncome(state, `works:${w.id}`, book.net);
     w.books.push(book);
     noteSales(state, w.id, buyersOf(p, w.city, book.revenue));
     if (w.books.length > BOOK_MONTHS) w.books.splice(0, w.books.length - BOOK_MONTHS);

@@ -19,9 +19,12 @@ import type { Drawer } from './alerts';
 import { marketNotices } from './marketNotices';
 import type { Good } from '../../sim/rail/regionMarkets';
 import type { IndustryPick } from './IndustryDrawer';
+import type { OfficeView } from '../../sim/rail/officeBooks';
 
 /** Display-only projection. Commands stay in the existing drawers and windows. */
-export type DeskTarget = { drawer: Drawer; road?: string; section?: 'banker' | 'spending'; good?: Good; company?: NonNullable<IndustryPick['company']> } | { road: string; tab?: 'finances' | 'labor' | 'traffic' };
+export type DeskTarget = { drawer: Drawer; road?: string; section?: 'banker' | 'spending'; good?: Good; company?: NonNullable<IndustryPick['company']> } | { road: string; tab?: 'finances' | 'labor' | 'traffic' }
+  /** A page of the Statistician's Office. */
+  | { office: OfficeView };
 export interface DeskNotice {
   id: string; priority: 0 | 1 | 2; context: string; title: string; detail: string;
   action: string; target: DeskTarget;

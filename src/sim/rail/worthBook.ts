@@ -1,11 +1,11 @@
-import { markPrice, worldOf, type RailAction, type RailGameState } from './railGame';
+import { markPrice, worldOf, type Deal, type RailAction, type RailGameState } from './railGame';
 import { exchangeOf, instrument } from './exchange';
 import { railShortEquity, railShortValue } from './railShort';
 import { borrowerShort, loansOut, RECEIVER_SETTLES } from './lending';
 import { isDirectorLoan } from './directorLoans';
 import { brokerWorth } from './broker';
-import { shellWorth } from './shell';
-import { companyWorth, monthIndex, stakeWorth, worksOf, worksValue } from './industry';
+import { ownShare, SHELL_BOND_QUOTE, shellWorth } from './shell';
+import { companyWorth, monthIndex, stakeWorth, worksDebt, worksOf, worksValue } from './industry';
 import { firmAt, firmEntries, firmShortEquity, stakeIn } from './firmMarket';
 import { companiesOf, companyOf } from './worksCompany';
 import { linesOf, lineWorth } from './shipping';
@@ -120,11 +120,29 @@ export function worthSnap(state: RailGameState, names: (railroad: string) => str
   }
   put('lent', total(lent), lent);
 
-  put('broker', brokerWorth(state));
-  put('shell', shellWorth(state));
+  const account: Record<string, WorthItem> = {};
+  const b = state.broker;
+  if (b && !b.frozen) {
+    if (b.cash) add(account, 'cash', { n: 'Money on deposit', v: b.cash });
+    for (const [id, n] of Object.entries(b.held)) {
+      const i = instrument(id);
+      const p = exchangeOf(state).prices[id] ?? i?.base ?? 0;
+      if (i && n > 0) add(account, id, { n: i.short, v: n * i.lot * p, q: n, p });
+    }
+  }
+  put('broker', brokerWorth(state), account);
+  const chest: Record<string, WorthItem> = {};
+  const s = state.shell;
+  if (s && !s.exposed) {
+    const part = ownShare(s);
+    if (s.treasury) add(chest, 'treasury', { n: 'Its treasury', v: s.treasury * part });
+    for (const [id, n] of Object.entries(s.stock ?? {})) add(chest, `stock:${id}`, { n: `${names(id)} shares`, v: n * (state.companies[id]?.price ?? 0) * part, q: Math.round(n * part), p: state.companies[id]?.price ?? 0 });
+    for (const [id, face] of Object.entries(s.bonds ?? {})) add(chest, `bonds:${id}`, { n: `${names(id)} bonds`, v: face * SHELL_BOND_QUOTE * part });
+  }
+  put('shell', shellWorth(state), chest);
 
   const works: Record<string, WorthItem> = {};
-  for (const w of worksOf(state)) if (!companyOf(state, w)) add(works, String(w.id), { n: w.name, v: worksValue(w) });
+  for (const w of worksOf(state)) if (!companyOf(state, w)) add(works, String(w.id), { n: w.name, v: worksValue(w) - worksDebt(w) });
   for (const c of companiesOf(state)) add(works, `co:${c.id}`, { n: c.name, v: stakeWorth(c, companyWorth(state, c)) });
   put('works', total(works), works);
 
@@ -210,7 +228,7 @@ export function actionCashLabel(a: RailAction, names: (railroad: string) => stri
     case 'strategicReview': return 'Orders filled by your broker';
     case 'placeOrder': case 'cancelOrder': return 'Orders with your broker';
     case 'sellShort': case 'coverShort': case 'shortRail': case 'coverRail': return 'Short sales';
-    case 'tradeBonds': case 'retireBonds': case 'buyBondBlock': case 'sellDirectorNote': return 'Bought and sold railroad bonds';
+    case 'tradeBonds': case 'retireBonds': case 'buyBondBlock': return 'Bought and sold railroad bonds';
     case 'repayMargin': return 'Paid down your broker\'s loan';
     case 'treaty': case 'signTreaty': case 'seekPower': case 'endPower': case 'answerPower': case 'clearing': return 'Treaties with other companies';
     case 'answerCall': return `Paid the call on the ${names(a.railroad)}`;
@@ -218,7 +236,7 @@ export function actionCashLabel(a: RailAction, names: (railroad: string) => stri
     case 'takeLoan': case 'borrowPrivately': return 'Borrowed';
     case 'repayLoan': return 'Repaid your banker';
     case 'buyOutBackers': return 'Bought out your backers';
-    case 'lend': case 'lendToRoad': return 'Money lent';
+    case 'lend': case 'lendToRoad': case 'sellDirectorNote': return 'Money lent';
     case 'hireBroker': case 'brokerDeposit': case 'brokerWithdraw': case 'brokerSet': case 'brokerClose': return 'Your account with a broker';
     case 'joinPool': case 'leavePool': case 'joinSpecPool': case 'declinePool': return 'Plungers\' pools';
     case 'found': case 'buyIn': case 'issueStock': case 'resellTreasury': case 'waterStock': case 'printShares': case 'breakCorner': return 'Founding and issuing shares';
@@ -292,10 +310,16 @@ const PART_TIP: Partial<Record<PartId, (state: RailGameState) => string | undefi
   },
 };
 
+/** Trades on your ledger from one month to another, each as year times twelve plus the month. */
+export const dealsFrom = (state: Pick<RailGameState, 'ledger'>, from: number, to: number): Deal[] =>
+  (state.ledger ?? []).filter((d) => d.year * 12 + d.month >= from && d.year * 12 + d.month <= to);
+
 /** What came in, went out or was marked up or down, and why. */
 export interface WorthChange {
   label: string;
   amount: number;
+  /** The thing it happened to, by its key in the book. */
+  key?: string;
   /** A word more: the count, the prices. */
   detail?: string;
 }
@@ -333,7 +357,7 @@ export function worthLines(state: RailGameState, n: number, names: (railroad: st
   const then = snapBefore(state, n);
   const from = then ? then.year * 12 + then.month : Infinity;
   const end = through ? through.year * 12 + through.month : Infinity;
-  const deals = (state.ledger ?? []).filter((d) => d.year * 12 + d.month >= from && d.year * 12 + d.month <= end);
+  const deals = dealsFrom(state, from, end);
   const lines: WorthLine[] = [];
   for (const id of PART_ORDER) {
     const v1 = now.parts[id] ?? 0;
@@ -345,24 +369,31 @@ export function worthLines(state: RailGameState, n: number, names: (railroad: st
   return lines;
 }
 
-function changesOf(id: PartId, then: WorthSnap, now: WorthSnap, deals: NonNullable<RailGameState['ledger']>, state: RailGameState, end: number): WorthChange[] {
+function changesOf(id: PartId, then: WorthSnap, now: WorthSnap, deals: Deal[], state: RailGameState, end: number): WorthChange[] {
+  if (id !== 'cash') return partChanges(id, then, now, deals);
+  const out: WorthChange[] = [];
+  const lines: Record<string, number> = {};
+  for (const m of state.cashBook ?? []) {
+    if (m.year * 12 + m.month < then.year * 12 + then.month || m.year * 12 + m.month > end) continue;
+    for (const [k, a] of Object.entries(m.lines)) lines[k] = (lines[k] ?? 0) + a;
+  }
+  for (const [label, amount] of Object.entries(lines)) if (Math.abs(amount) >= 0.5) out.push({ label, amount });
+  const rest = (now.parts.cash ?? 0) - (then.parts.cash ?? 0) - out.reduce((s, c) => s + c.amount, 0);
+  if (Math.abs(rest) >= 1) out.push({ label: 'Not itemized', amount: rest });
+  return sorted(out);
+}
+
+/** What a line of the account stands at, and each thing under it: a month's book or a year's page. */
+export type Standing = Pick<WorthSnap, 'parts' | 'items'>;
+
+/** What changed one line of your account other than the cash between two times, thing by thing, or for one thing alone. */
+export function partChanges(id: PartId, then: Standing, now: Standing, deals: Deal[], only?: string): WorthChange[] {
   const v1 = now.parts[id] ?? 0;
   const v0 = then.parts[id] ?? 0;
   const out: WorthChange[] = [];
-  if (id === 'cash') {
-    const lines: Record<string, number> = {};
-    for (const m of state.cashBook ?? []) {
-      if (m.year * 12 + m.month < then.year * 12 + then.month || m.year * 12 + m.month > end) continue;
-      for (const [k, a] of Object.entries(m.lines)) lines[k] = (lines[k] ?? 0) + a;
-    }
-    for (const [label, amount] of Object.entries(lines)) if (Math.abs(amount) >= 0.5) out.push({ label, amount });
-    const rest = v1 - v0 - out.reduce((s, c) => s + c.amount, 0);
-    if (Math.abs(rest) >= 1) out.push({ label: 'Not itemized', amount: rest });
-    return sorted(out);
-  }
   const verbs = VERBS[id];
   if (!verbs) {
-    const d = v1 - v0;
+    const d = only === undefined ? v1 - v0 : (now.items[id]?.[only]?.v ?? 0) - (then.items[id]?.[only]?.v ?? 0);
     if (Math.abs(d) < 0.5) return [];
     const word: Partial<Record<PartId, [string, string]>> = {
       marginLoan: ['Paid down your broker', 'Borrowed more from your broker'],
@@ -378,10 +409,10 @@ function changesOf(id: PartId, then: WorthSnap, now: WorthSnap, deals: NonNullab
   const a = then.items[id] ?? {};
   const b = now.items[id] ?? {};
   const unit = id === 'shares' || id === 'industrials' || id === 'railShorts' ? 'shares' : 'lots';
-  for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) {
+  for (const key of only === undefined ? new Set([...Object.keys(a), ...Object.keys(b)]) : [only]) {
     const x0 = a[key];
     const x1 = b[key];
-    const name = (x1 ?? x0)!.n;
+    const name = (x1 ?? x0)?.n ?? '';
     const w0 = x0?.v ?? 0;
     const w1 = x1?.v ?? 0;
     // Trades on the ledger split what you paid or got from what the market did.
@@ -398,12 +429,12 @@ function changesOf(id: PartId, then: WorthSnap, now: WorthSnap, deals: NonNullab
       traded += k * amt;
       q += k * qty;
       if (side === 'buy' && qty > 0) paid = amt / qty / (id === 'exchange' ? (instrument(key)?.lot ?? 1) : 1);
-      out.push({ label: `${side === 'buy' ? 'Bought' : 'Sold'} ${name}`, amount: k * amt, detail: `${qty.toLocaleString('en-US')} ${qty === 1 ? unit.slice(0, -1) : unit} for ${coin(Math.abs(amt))}` });
+      out.push({ key, label: `${side === 'buy' ? 'Bought' : 'Sold'} ${name}`, amount: k * amt, detail: `${qty.toLocaleString('en-US')} ${qty === 1 ? unit.slice(0, -1) : unit} for ${coin(Math.abs(amt))}` });
     }
     const rest = w1 - w0 - traded;
     if (Math.abs(rest) < 0.5) continue;
-    if (!x0 && !mine.length) out.push({ label: `${name}, ${verbs.came}`, amount: rest, ...(id === 'possessions' ? { detail: 'at what it would fetch if sold' } : {}) });
-    else if (!x1 && !mine.length) out.push({ label: `${name}, ${verbs.went}`, amount: rest });
+    if (!x0 && !mine.length) out.push({ key, label: `${name}, ${verbs.came}`, amount: rest, ...(id === 'possessions' ? { detail: 'at what it would fetch if sold' } : {}) });
+    else if (!x1 && !mine.length) out.push({ key, label: `${name}, ${verbs.went}`, amount: rest });
     else {
       // Bought fresh this period: the market's doing runs from the price you paid.
       const p0 = x0?.p ?? (paid !== undefined ? Math.round(paid * 8) / 8 : undefined);
@@ -412,7 +443,7 @@ function changesOf(id: PartId, then: WorthSnap, now: WorthSnap, deals: NonNullab
       const move = p0 !== undefined && p1 !== undefined ? (Math.abs(p0 - p1) < 1e-9 ? `steady at ${price(p1)}` : `${x0 ? '' : 'bought at '}${price(p0)} to ${price(p1)}`) : '';
       const extra = recount ? `${Math.round(x1!.q! - q).toLocaleString('en-US')} ${unit} by a split, scrip or merger` : '';
       const detail = [move, extra].filter(Boolean).join(', and ');
-      out.push({ label: `${name}, ${verbs.moved}`, amount: rest, ...(detail ? { detail } : {}) });
+      out.push({ key, label: `${name}, ${verbs.moved}`, amount: rest, ...(detail ? { detail } : {}) });
     }
   }
   return sorted(out);

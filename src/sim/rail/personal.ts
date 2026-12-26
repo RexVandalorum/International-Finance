@@ -6,6 +6,7 @@ import { householdBackground } from './backgrounds';
 import { GERMAN_ITEMS, GERMAN_MATCHES, GERMAN_NAMES } from './germanLife';
 import { coin } from './money';
 import { priced } from './prices';
+import { noteIncome } from './yearbook';
 import { isBritain, onEra, refill, inNation } from './era';
 import { CHARITIES, TRIPS, inYear, LEGACY_VARIANT, PAINTINGS, PRICE_SCALE, VARIANTS, type Painting, type Variant, type VariantKind } from './spendingCatalog';
 export { CHARITIES, TRIPS, PAINTINGS, type Charity, type Trip, type Painting, type Variant, type VariantKind } from './spendingCatalog';
@@ -560,7 +561,10 @@ export function personalMonth(state: RailGameState, rng: Rng, news: RailNews[]):
   tidyPersonal(p);
   const bill = upkeep(state);
   // Bills you have not the cash for wait on your choice of what to sell.
-  if (!state.shortfall) state.cash -= bill;
+  if (!state.shortfall) {
+    state.cash -= bill;
+    for (const l of householdLines(state)) noteIncome(state, `home:${l.label}`, -l.monthly);
+  }
   p.standing += (standingTarget(state) - p.standing) * 0.08;
   if (p.spouse && p.children.length < 8 && rng.chance(0.025)) {
     const son = rng.chance(0.5);
