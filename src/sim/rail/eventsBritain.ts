@@ -213,7 +213,7 @@ export const BRITISH_TIMELINE: BritishEvent[] = [
     trend(s, 0.95, 0.94, 18);
     news.push({ pop: 'panic', kind: 'event', text: 'Baring Brothers cannot meet its bills. The house that lent to kings has twenty-one millions out and most of it in the drains of Buenos Ayres. The Governor of the Bank has gone round the City in a cab with a list, and by Saturday it is guaranteed, and the public learns of the panic on the day that there is not going to be one.' });
   }),
-  say('gb-last-broad', 1892, 5, 'The last broad gauge train for Penzance leaves Paddington on Friday the twentieth, and people put pennies on the line for it to run over. By Monday morning four thousand men have moved one hundred and seventy miles of rail two feet four and a quarter inches to the left. At Swindon there are fifteen miles of engines waiting to be broken up.', 'building'),
+  at('gb-last-broad', 1892, 5, (_s, news) => news.push({ pop: 'gaugeDay', kind: 'building', text: 'The last broad gauge train for Penzance leaves Paddington on Friday the twentieth, and people put pennies on the line for it to run over. By Monday morning four thousand men have moved one hundred and seventy miles of rail two feet four and a quarter inches to the left. At Swindon there are fifteen miles of engines waiting to be broken up.' })),
   at('gb-coal-lockout', 1893, 9, (s, news) => {
     s.economy = Math.max(0.78, s.economy - 0.03);
     trend(s, 0.95, 0.96, 7);

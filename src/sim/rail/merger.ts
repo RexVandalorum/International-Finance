@@ -1,6 +1,8 @@
+import { powersJoined } from './runningPowers';
+import { treatiesJoined } from './treaties';
 import { mergeConstructionAccrual } from './constructionAccrual';
 import { mergeLocalAccrual } from './localAccrual';
-import { routeMiles } from './network';
+import { gaugesMeet, routeMiles } from './network';
 import { BOND_COMMISSION } from './building';
 import { bondTerms, canManage, moveBasis, plantOf, worldOf, type RailGameState, type RailNews } from './railGame';
 import { payOut } from './shell';
@@ -114,7 +116,7 @@ export function mergerProblem(state: RailGameState, buyer: string, target: strin
   const a = network.railroads.get(buyer);
   const z = network.railroads.get(target);
   if (!a || !z) return 'No such road.';
-  if (a.gauge !== z.gauge) return 'The two roads are of different gauges. Change one of them first.';
+  if (!gaugesMeet(a.gauge, z.gauge)) return 'The two roads are of different gauges. Change one of them first.';
   if (state.projects.some((p) => p.railroad === target && p.stage === 'charter')) return "Wait until the target's charters are voted on.";
   return mixProblem(state, buyer, target, payment, MERGER_PREMIUM, agreed?.price);
 }
@@ -296,6 +298,8 @@ export function absorb(state: RailGameState, buyer: string, target: string, paym
   // Leases the absorbed road held pass to the buyer.
   for (const c of Object.values(state.companies)) if (c.lease?.to === target) c.lease.to = buyer;
   delete state.companies[target];
+  powersJoined(state, buyer, target);
+  treatiesJoined(state, buyer, target);
   if (state.renamed?.[target]) {
     const { [target]: _gone, ...rest } = state.renamed;
     state.renamed = rest;

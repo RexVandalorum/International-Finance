@@ -513,7 +513,7 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
     if (!selection) return null;
     if (selection.kind === 'railroad') return new Set([selection.id]);
     if (selection.kind === 'baron') return new Set(network.scenario.railroads.filter((r) => ctl(r.id) === selection.id).map((r) => r.id));
-    return new Set((network.edges.get(selection.id) ?? []).map((e) => e.railroad.id));
+    return new Set((network.edges.get(selection.id) ?? []).filter((e) => !e.over).map((e) => e.railroad.id));
   }, [selection, network, controllers, pick?.road]);
 
   const dim = (railroad: string) => (route ? !routeKeysHas(routeKeys, railroad) : focusRailroads ? !focusRailroads.has(railroad) : false);
@@ -821,7 +821,7 @@ function EdgeTown({ network, town, selected, names, ink, onSelect }: { network: 
   const back = (side: number): [number, number] => [x - vx * k * 0.6 - vy * k * side, y - vy * k * 0.6 + vx * k * side];
   const [l, r] = [back(0.75), back(-0.75)];
   const label = LABELS[town.id] ?? (vx > 0.5 ? { dx: -10, dy: 4, anchor: 'end' as const } : vx < -0.5 ? { dx: 10, dy: 4, anchor: 'start' as const } : vy < 0 ? { dx: 0, dy: 16, anchor: 'middle' as const } : { dx: 0, dy: -10, anchor: 'middle' as const });
-  const lines = [...(network.edges.get(town.id) ?? [])].map((e) => {
+  const lines = (network.edges.get(town.id) ?? []).filter((e) => !e.over).map((e) => {
     const gate = network.cities.get(e.to)?.name ?? e.to;
     return `${e.miles} miles from ${gate} by ${network.railroads.has(e.railroad.id) ? `the ${e.railroad.short}` : e.railroad.name.replace(/^The /, 'the ')}`;
   });

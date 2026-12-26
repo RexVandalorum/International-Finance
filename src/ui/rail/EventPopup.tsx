@@ -1,4 +1,5 @@
 import { CallAnswers, CommitteeAnswers } from './InterestPanel';
+import { PowerAnswers } from './TreatyPanel';
 import { LaskerInquiry } from './LaskerInquiry';
 import { SaleLetter } from './SalePanel';
 import { AbroadOffer, SultanTerms, SyndicateOffer } from './VenturesPanel';
@@ -81,6 +82,8 @@ export const POPS: Record<PopId, Pop> = {
   opened: { group: 'business', scene: 'opened', title: 'The Line Is Open', headline: 'The first train runs', mine: true },
   gaugeDay: { group: 'business', scene: 'opened', title: 'The Change of Gauge', headline: 'The South moves one rail', mine: true },
   morgan: { group: 'business', scene: 'hearing', title: 'Mr. Morgan\'s Terms', headline: 'Pay, or be wiped out', mine: true },
+  powers: { group: 'business', scene: 'hearing', title: 'Running Powers', headline: 'A neighbor wants to use your line', mine: true },
+  toll: { group: 'business', scene: 'hearing', title: 'Running Powers', headline: 'The price goes up', mine: true },
   receiver: { group: 'business', scene: 'court', title: 'Receivership', headline: 'A receiver takes your road', mine: true },
   wreck: { group: 'business', scene: 'wreck', title: 'A Wreck', headline: 'Disaster on your line', mine: true },
   strike: { group: 'business', scene: 'strike', title: 'The Men Are Out', headline: 'Strike on your road', mine: true },
@@ -111,6 +114,11 @@ const GERMAN_POPS: Partial<Record<PopId, { title?: string; headline?: string }>>
   receiver: { headline: 'The court puts in a manager' },
   panic: { headline: 'The Exchange in a panic' },
 };
+/** And in Britain. */
+const BRITISH_POPS: Partial<Record<PopId, { title?: string; headline?: string; mine?: boolean }>> = {
+  panic: { headline: 'The City in a panic' },
+  gaugeDay: { title: 'The Last Broad Gauge', headline: 'Four thousand men move one rail', mine: false },
+};
 /** And in Japan. */
 const JAPANESE_POPS: typeof GERMAN_POPS = {
   wedding: { headline: 'Married before the family altar' },
@@ -128,7 +136,7 @@ const JAPANESE_POPS: typeof GERMAN_POPS = {
   receiver: { headline: 'The court puts in a manager' },
   panic: { headline: 'Kabutocho in a panic' },
 };
-const popOf = (id: PopId): Pop => (isGermany(eraOf()) ? { ...POPS[id], ...GERMAN_POPS[id] } : isJapan(eraOf()) ? { ...POPS[id], ...JAPANESE_POPS[id] } : isBritain(eraOf()) && id === 'panic' ? { ...POPS[id], headline: 'The City in a panic' } : POPS[id]);
+const popOf = (id: PopId): Pop => (isGermany(eraOf()) ? { ...POPS[id], ...GERMAN_POPS[id] } : isJapan(eraOf()) ? { ...POPS[id], ...JAPANESE_POPS[id] } : isBritain(eraOf()) && BRITISH_POPS[id] ? { ...POPS[id], ...BRITISH_POPS[id] } : POPS[id]);
 
 export interface PopPrefs {
   /** The master switch: off, no pictures at all, and the news goes only to the Gazette and the tape. */
@@ -246,6 +254,7 @@ export function EventPopup({ queue, onNext, resumeSpeed, morePending = false, on
           {n.pop === 'inquiry' && <LaskerInquiry game={game} act={act} />}
           {n.pop === 'inquiry' && n.railroad && <CommitteeAnswers game={game} act={act} railroad={n.railroad} />}
           {n.pop === 'call' && n.railroad && <CallAnswers game={game} act={act} railroad={n.railroad} />}
+          {n.pop === 'powers' && n.railroad && <PowerAnswers game={game} act={act} railroad={n.railroad} />}
           {n.pop === 'stateOffer' && n.railroad && <SaleLetter game={game} act={act} railroad={n.railroad} popup />}
           {n.pop === 'syndicate' && works && <SyndicateOffer game={game} act={act} works={works} />}
           {n.pop === 'abroad' && n.abroad && <AbroadOffer game={game} act={act} id={n.abroad} />}

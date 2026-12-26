@@ -3,8 +3,9 @@
 // and turns build on these types in later steps.
 
 /** Track gauge. Lines of different gauge cannot swap cars, so freight is
- *  unloaded and reloaded where they meet. */
-export type Gauge = 'standard' | 'broad' | 'provincial';
+ *  unloaded and reloaded where they meet. A mixed line has a third rail, and
+ *  takes the cars of the standard gauge and the broad. */
+export type Gauge = 'standard' | 'broad' | 'provincial' | 'mixed';
 
 /** What moves on the railroads. Passengers are counted in trips, freight in tons. */
 export type Freight = 'grain' | 'livestock' | 'coal' | 'iron' | 'merchandise' | 'passengers';
@@ -342,6 +343,8 @@ export interface RouteLeg {
   to: string;
   miles: number;
   cities: string[];
+  /** Stretches of it over another company's rails, where this one has running powers. */
+  over?: { road: string; from: string; to: string; miles: number }[];
 }
 
 export interface Route {
@@ -353,4 +356,6 @@ export interface Route {
   gaugeBreaks: string[];
   /** Cities where freight changes from one company to another. */
   interchanges: string[];
+  /** How many of those changes are between two members of the Clearing House, who settle for one another's wagons without unloading or arguing. */
+  cleared?: number;
 }

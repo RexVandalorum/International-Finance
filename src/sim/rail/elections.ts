@@ -5,7 +5,8 @@ import { bossRaceLift } from './bossData';
 import type { Rng } from '../rng';
 import { OFFICIALS, type Temper } from './charters';
 import { CONGRESS, LEGISLATURES } from './politics';
-import { isBritain, isGermany, isWorldMap, isJapan } from './era';
+import { isBritain, isGermany, isInterest, isJapan, isWorldMap } from './era';
+import { ELECTION_NOTES, MEMBER_NAMES } from './scenarios/britishParliament';
 import { officialName } from './worldMaps/officials';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 import { playerStates } from './lobbying';
@@ -247,10 +248,18 @@ export function backRace(state: RailGameState, i: number, news: RailNews[]): voi
 /** A name for a new man in this state. */
 function newName(state: RailGameState, body: string, rng: Rng): string {
   const roll = rng.next();
+  if (isInterest(state.scenarioId)) return MEMBER_NAMES[Math.floor(roll * MEMBER_NAMES.length)]!;
   return isWorldMap(state.scenarioId) || isJapan(state.scenarioId) ? officialName(state.scenarioId, body, roll) : NEW_NAMES[Math.floor(roll * NEW_NAMES.length)]!;
 }
 
 const ORDINAL = ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eighth', 'Ninth', 'Tenth', 'Eleventh', 'Twelfth'];
+
+/** How many months before a general election the close seats in Britain are known. */
+const BRITISH_RACE_LEAD = 3;
+const generalElectionIn = (state: RailGameState, months: number) => {
+  const at = state.year * 12 + state.month + months;
+  return GENERAL_ELECTIONS.some(([y, m]) => y * 12 + m === at);
+};
 
 /** The summer before: the close races in the states where you run. Mutates the state. */
 function drawRaces(state: RailGameState, rng: Rng): void {
@@ -260,7 +269,7 @@ function drawRaces(state: RailGameState, rng: Rng): void {
     const towns = onMapCities(network.cities.values()).filter((c) => c.state === body).sort((a, b) => b.population - a.population);
     for (let k = 0; k < RACES_PER_STATE; k++) {
       const town = towns.length ? towns[Math.floor(rng.next() * Math.min(towns.length, 8))]! : undefined;
-      const seat = town ? `the ${town.name} district` : `the ${ORDINAL[Math.floor(rng.next() * ORDINAL.length)]} district`;
+      const seat = town && isInterest(state.scenarioId) ? town.name : town ? `the ${town.name} district` : `the ${ORDINAL[Math.floor(rng.next() * ORDINAL.length)]} district`;
       if (state.races.some((r) => r.body === body && r.seat === seat)) continue;
       const sides = racePartiesOf(state, body);
       state.races.push({ body, seat, friend: newName(state, body, rng), foe: newName(state, body, rng), ...(sides ? { friendParty: sides.friend, foeParty: sides.foe } : {}) });
@@ -305,7 +314,7 @@ export function electionsMonth(state: RailGameState, rng: Rng, news: RailNews[])
     return;
   }
   const britain = isBritain(state.scenarioId);
-  if (!britain && state.legislatures && state.month === RACE_MONTH && legislatureYear(state.year)) drawRaces(state, rng);
+  if (state.legislatures && (britain ? isInterest(state.scenarioId) && generalElectionIn(state, BRITISH_RACE_LEAD) : state.month === RACE_MONTH && legislatureYear(state.year))) drawRaces(state, rng);
   if (!state.legislatures || (britain ? !generalElectionNow(state) : state.month !== ELECTION_MONTH || !legislatureYear(state.year))) return;
   const backedAny = Object.keys(state.campaigns ?? {}).length > 0;
   const warmer: string[] = [];
@@ -342,13 +351,15 @@ export function electionsMonth(state: RailGameState, rng: Rng, news: RailNews[])
   }
   state.campaigns = {};
   const seats = settleRaces(state, rng);
+  if (isInterest(state.scenarioId) && state.interest) state.interest.seats = seats.won;
   const pres = !britain && !isWorldMap(state.scenarioId) && presidentYear(state.year) ? PRESIDENTS[state.year] : undefined;
   const list = (xs: string[]) => xs.map((x) => (x === CONGRESS ? CONGRESS : x)).join(', ');
   if (britain) {
+    const note = isInterest(state.scenarioId) && state.sandbox?.history !== false ? ELECTION_NOTES[`${state.year}-${state.month}`] : undefined;
     news.push({
-      ...(backedAny ? { pop: 'election' as const } : {}),
+      ...(backedAny || seats.backed ? { pop: 'election' as const } : {}),
       kind: 'politics',
-      text: `A general election. The hustings, the beer and the bribery are over, and a new Parliament is returned.${flips.length ? ` ${flipWords(flips)}` : ''}${warmer.length ? ` ${list(warmer)} turn friendlier to the railways.` : ''}${cooler.length ? ` ${list(cooler)} turn cooler.` : ''}${reform > 0.1 ? ' Candidates who ran against the railway kings did well.' : ''} Any members you had bought must be bought again.`,
+      text: `${note ? `The general election is over. ${note}` : `A general election. The hustings, the beer and the bribery are over, and a new Parliament is returned.${flips.length ? ` ${flipWords(flips)}` : ''}`}${seats.backed ? ` Of the ${seats.backed} railway ${seats.backed === 1 ? 'man' : 'men'} you backed, ${seats.won} ${seats.won === 1 ? 'has' : 'have'} been returned.` : ''}${warmer.length ? ` ${list(warmer)} ${warmer.length > 1 ? 'turn' : 'turns'} friendlier to the railways.` : ''}${cooler.length ? ` ${list(cooler)} ${cooler.length > 1 ? 'turn' : 'turns'} cooler.` : ''}${reform > 0.1 ? ' Candidates who ran against the railway kings did well.' : ''} Any members you had bought must be bought again.`,
     });
     return;
   }

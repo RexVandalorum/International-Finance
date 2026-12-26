@@ -2,10 +2,11 @@ import { priced } from '../../sim/rail/prices';
 import { useState, type ReactNode } from 'react';
 import { OFFICE_TITLE, officialsOf } from '../../sim/rail/charters';
 import { CAMPAIGN_TIERS, campaignCost, campaignLift, campaignProblem, nextElection, PRESIDENTS, raceCost, raceOdds, raceProblem } from '../../sim/rail/elections';
+import { HOUSE, railwayMembers, yourMembers } from '../../sim/rail/railwayMembers';
 import { BILLS } from '../../sim/rail/federal';
 import { opinionWord } from '../../sim/rail/opinion';
 import { homeState, officeTitle, runCost, runProblem, winChance, type OfficeKind } from '../../sim/rail/office';
-import { isBritain, inNation, nationOf, isGermany, isJapan, isWorldMap } from '../../sim/rail/era';
+import { isBritain, inNation, nationOf, isGermany, isInterest, isJapan, isWorldMap } from '../../sim/rail/era';
 import { BOSSES, bossesNow } from '../../sim/rail/bosses';
 import { BossRow } from './BossesPanel';
 import { iousIn } from '../../sim/rail/favours';
@@ -60,6 +61,7 @@ export function StateDetail({ network, game, name, act, onSelect, controllers }:
       : [['Party in control', party ? `${party.party}${federal || name === 'Canada' ? '' : `, ${HOLD[party.hold]}`}, since ${party.since}` : 'Not known'] as [string, ReactNode]]),
     ...(house && isBritain(game.scenarioId) ? [['The members', <PartyStrip house={house} />] as [string, ReactNode]] : []),
     ...(federal && nationOf(game.scenarioId) === 'us' && !isWorldMap(game.scenarioId) ? [['President', president ? PRESIDENTS[president]!.name : 'Andrew Johnson'] as [string, ReactNode]] : []),
+    ...(federal && isInterest(game.scenarioId) ? [['Railway directors', <span data-tip={`Members who sit on railway boards, of ${HOUSE}. The more of them, the kinder the House.${yourMembers(game) ? ` You put in ${yourMembers(game)}, who vote for your bills.` : ' Men you back in a close seat vote for your bills.'}`}>{railwayMembers(game)} members{yourMembers(game) ? `, ${yourMembers(game)} of them yours` : ''}</span>] as [string, ReactNode]] : []),
     ['Toward the railroads', <span className={mood < -0.2 ? 'down' : ''}>{moodWord(mood)}</span>],
     ...(game.opinion?.[name] !== undefined ? [['The public', <span className={game.opinion[name]! < -0.15 ? 'down' : ''} data-tip="Your rates, wrecks, strikes and name, and the legislature leans its way">{opinionWord(game.opinion[name]!)}</span>] as [string, ReactNode]] : []),
     ...(iousIn(game, name) ? [['Owed favors', iousIn(game, name)] as [string, ReactNode]] : []),

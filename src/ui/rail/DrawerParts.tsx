@@ -2,6 +2,7 @@ import { worldOf, type RailAction, type RailGameState } from '../../sim/rail/rai
 import { LobbyPanel } from './LobbyPanel';
 import { PoliticsTiles } from './PoliticsTiles';
 import { PoolsPanel } from './PoolsPanel';
+import { TreatiesPanel } from './TreatyPanel';
 import { MorganPanel } from './MorganPanel';
 import { HoldingsPanel } from './HoldingPanel';
 import { AgentsPanel } from './AgentsPanel';
@@ -37,6 +38,7 @@ export function PoliticsDrawer({ network, game, act, onSelect, onClaims }: {
       <AgentsPanel game={game} act={act} posts={['lobby', 'attorney', 'press', 'guards']} onClaims={onClaims} />
       <PoliticsTiles network={network} game={game} act={act} />
       <LobbyPanel network={network} game={game} act={act} onSelect={onSelect} />
+      <TreatiesPanel network={network} game={game} act={act} onSelect={onSelect} />
       <PoolsPanel network={network} game={game} act={act} onSelect={onSelect} />
       <MorganPanel network={network} game={game} act={act} onSelect={onSelect} />
       <HoldingsPanel network={network} game={game} act={act} onSelect={onSelect} />

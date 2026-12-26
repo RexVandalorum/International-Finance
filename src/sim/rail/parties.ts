@@ -5,7 +5,9 @@ import { HOUSE_SIZE, PARTY_RECORD, CONGRESS_BLACK } from './partyRecord';
 import { CONGRESS, LEGISLATURES } from './politics';
 import { campaignLift } from './elections';
 import type { RailGameState, RailNews } from './railGame';
+import { leanSource } from './partyLean';
 import type { StateBillId } from './stateBills';
+import { benchTilt } from './railwayMembers';
 
 // The parties in every house. Each legislature has its seats, party by party,
 // as the record has them for the year (partyRecord.ts), moved a little by the
@@ -176,12 +178,6 @@ function entryAt(scenarioId: string, body: string, at: number): Entry | null {
   return e;
 }
 
-let leanSource: (body: string) => number | undefined = () => undefined;
-/** Where a state's party lean comes from, for a house with no record (states.ts sets it, so this module need not import it). */
-export function setLeanSource(f: (body: string) => number | undefined): void {
-  leanSource = f;
-}
-
 /** A house with no record: two parties, the old way, from the state's lean. */
 function synthetic(state: Pick<RailGameState, 'seed'>, body: string, at: number): Entry {
   const lean = leanSource(body) ?? 0;
@@ -325,7 +321,7 @@ export const PARTY_WEIGHT = 0.6;
 /** How the parties in a house move its feeling for the railroads. */
 export function partyTilt(state: RailGameState, body: string): number {
   if (!houseOf(state, body)) return 0;
-  return Math.max(-0.3, Math.min(0.3, (leanOn(state, body, 'rail') - PARTY_NEUTRAL) * PARTY_WEIGHT));
+  return Math.max(-0.3, Math.min(0.3, (leanOn(state, body, 'rail') - PARTY_NEUTRAL) * PARTY_WEIGHT + benchTilt(state)));
 }
 
 /** The share of a house held by the reform parties: Grangers, Greenbackers, Populists and their heirs. */

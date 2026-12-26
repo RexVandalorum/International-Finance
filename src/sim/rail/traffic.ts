@@ -49,6 +49,8 @@ export const BASE_COST: Record<Freight, number> = {
 /** Dollars a ton (or a passenger) for handing over to another company or reloading at a break of gauge. */
 export const INTERCHANGE_COST = 0.3;
 export const GAUGE_BREAK_COST = 1.5;
+/** The part of the first that two members of the Clearing House are saved. */
+export const CLEARED_PART = 0.5;
 
 /** How sharply shippers favour the cheapest route. Smaller is sharper. */
 const ROUTE_SPREAD = 0.1;
@@ -149,7 +151,7 @@ export function routeCost(network: Network, route: Route, freight: Freight, rate
     const rr = roadIn(network, leg.railroad)!;
     cost += (leg.miles * BASE_RATE[freight] * (rates[rr.id] ?? rr.rateIndex ?? 1)) / 100;
   }
-  return cost + route.interchanges.length * INTERCHANGE_COST + route.gaugeBreaks.length * GAUGE_BREAK_COST;
+  return cost + (route.interchanges.length - (route.cleared ?? 0) * CLEARED_PART) * INTERCHANGE_COST + route.gaugeBreaks.length * GAUGE_BREAK_COST;
 }
 
 /** A handful of distinct routes between two cities: the best, then the best avoiding each railroad it uses. */
@@ -182,7 +184,7 @@ function candidates(to: string, find: (to: string, exclude?: ReadonlySet<string>
   return routes;
 }
 
-const signature = (r: Route) => r.legs.map((l) => `${l.railroad}:${l.from}-${l.to}`).join('/');
+const signature = (r: Route) => r.legs.map((l) => `${l.railroad}:${l.from}-${l.to}${l.over ? '*' : ''}`).join('/');
 
 /** Shares of a flow across its routes, by price. */
 export function shareRoutes(network: Network, routes: Route[], freight: Freight, rates: Rates): RouteOption[] {

@@ -405,15 +405,19 @@ export const IDLE_ACTS: readonly IdleAct[] = [
   { road: 'great-north-scotland', from: 'elgin', to: 'inverness', miles: 37 },
 ];
 
-/** Roads that changed to the narrow gauge while they were still companies of their own, and what the papers said of it. */
-export const BRITISH_GAUGE_CHANGES: readonly { id: string; at: readonly [number, number]; text?: string }[] = [
-  { id: 'oxford-worcester', at: [1852, 5], text: 'The Oxford and Worcester has broken with the Great Western and laid the narrow gauge. One broad rail has been put down as well, to satisfy the Act, and one train has been run along it.' },
-  { id: 'north-devon', at: [1863, 3], text: 'The North Devon lays a third rail, and narrow gauge trains run through to Barnstaple.' },
-  { id: 'great-western', at: [1872, 5], text: 'In a fortnight in May the Great Western takes up the broad gauge from Gloucester to Milford Haven, with every platelayer it has sleeping beside the line. North of Bristol its trains can go anywhere now. West of Bristol there will be a third rail for a while yet.' },
-  { id: 'bristol-exeter', at: [1875, 6], text: 'The Bristol and Exeter mixes its gauge, and coal comes through from the Midlands without being shoveled at Bristol.' },
-  // Worked by the Great Western from the day it bought the South Devon, on whatever rails there were.
-  { id: 'south-devon', at: [1876, 1] },
-  { id: 'cornwall', at: [1876, 2] },
+/**
+ * The retreat of the broad gauge: companies that laid a third rail, and so took
+ * both kinds of train, and companies that took the outer rail up. The third
+ * rail came to Paddington in 1861, and to Exeter in March 1876. The last of
+ * the broad gauge went between the 21st and the 23rd of May 1892.
+ */
+export const BRITISH_GAUGE_CHANGES: readonly { id: string; at: readonly [number, number]; to: 'mixed' | 'standard'; text?: string }[] = [
+  { id: 'oxford-worcester', at: [1852, 5], to: 'standard', text: 'The Oxford and Worcester has broken with the Great Western and laid the narrow gauge. One broad rail has been put down as well, to satisfy the Act, and one train has been run along it.' },
+  { id: 'great-western', at: [1861, 10], to: 'mixed', text: 'There is a third rail at Paddington, inside Mr. Brunel\'s two, and a narrow gauge train has left for Birmingham along it. Mr. Brunel did not live to see it. The Great Western can take any company\'s wagons now, at the cost of keeping up three rails.' },
+  { id: 'north-devon', at: [1863, 3], to: 'mixed', text: 'The North Devon lays a third rail, and narrow gauge trains run through to Barnstaple.' },
+  { id: 'great-western', at: [1872, 5], to: 'mixed', text: 'In a fortnight in May the Great Western takes up the broad gauge from Gloucester to Milford Haven, with every platelayer it has sleeping beside the line. The broad gauge is going home to the West.' },
+  { id: 'bristol-exeter', at: [1875, 6], to: 'mixed', text: 'The Bristol and Exeter mixes its gauge, and coal comes through from the Midlands without being shoveled at Bristol.' },
+  ...(['great-western', 'bristol-exeter', 'south-devon', 'cornwall', 'north-devon'] as const).map((id) => ({ id, at: [1892, 5], to: 'standard' }) as const),
 ];
 
 export const BRITISH_CALENDAR: DatedCalendar = {

@@ -59,7 +59,7 @@ import {
   MIN_FOUNDING_CAPITAL, MIN_OWNERSHIP, RECEIVERSHIP_LIMIT, RECEIVERSHIP_MONTHS, REORGANISATION_RATE,
   surveyProblem, steelYear, upgradeCost, payMix, termsProblem, type BondOffer, type BuildSpec, type ContractTerms, type PayMix, type Project, type Upgrade,
 } from './building';
-import { buildNetwork, doubleTrackMiles, routeMiles, type Network } from './network';
+import { buildNetwork, doubleTrackMiles, routeMiles, type Network, type TrackRight } from './network';
 import { type Pool, type Raid } from './rivals';
 import { regionalPay, regionalUpkeep, type BenefitId, type CraftGroup, type Discipline, type Hours, type LaborPolicy, type UnionPolicy } from './labor';
 import { type BondBlock } from './bondBlocks';
@@ -128,6 +128,8 @@ import { type BidTier, type BossState } from './bosses';
 import { type Favours } from './favours';
 import { leaseDividend, type Lease } from './leases';
 import type { TrunkState } from './trunks';
+import { keepTolls, tollRates, type PowerWay } from './runningPowers';
+import type { TreatyMove } from './treaties';
 import { openTenancy, type Tenancy } from './terminals';
 import { stateLawCostFactor, type RoadLaw, type StateBillId, type StateBills, type StateLawId } from './stateBills';
 import { type BudgetTier, type LobbyistId, type LobbyPreset, type ProjectOrder } from './lobbyist';
@@ -141,7 +143,7 @@ import { iceNews, openShare, variableWinters, type WinterGame } from './winter';
 import { RIOT_WORK, riotRoads } from './gaugeRiot';
 import type { Freight, Gauge, Railroad, RailScenario, Segment } from './types';
 import { takeOvers } from './types';
-import { regaugeMonth, type Regauge } from './gauge';
+import { gaugeUpkeep, regaugeMonth, type Regauge } from './gauge';
 import { crossingService, crossingsOf, lostBridges, recordCrossings, workOnCrossings, type BridgeAsk, type BridgeType, type BridgeWork, type Crossing } from './bridges';
 import { brokerWorth, type BrokerAccount, type BrokerId } from './broker';
 import { type MergerMix, type MergerPayment } from './merger';
@@ -317,7 +319,10 @@ const remember = <T,>(m: Map<string, T>, k: string, v: T) => {
  * again when these all match the last call's: the long key is built only when
  * something changed (or the state was copied, which gives new references).
  */
-type WorldInputs = { scenarioId: string; finds?: Find[]; promoted?: PromotedTown[]; cut?: Record<string, string[]>; founded?: Railroad[]; built?: BuiltSegment[]; upgrades?: TrackUpgrade[]; merged?: Record<string, string>; gauges?: Record<string, Gauge>; renamed?: Record<string, { name: string; short: string }>; sandbox?: Sandbox; wound?: string[]; trunks?: { pairs?: Record<string, number> }; gaugeDay?: { done?: boolean }; beyond?: string[]; japan?: { diet?: boolean }; germany?: { stage?: number } };
+type WorldInputs = { scenarioId: string; finds?: Find[]; promoted?: PromotedTown[]; cut?: Record<string, string[]>; founded?: Railroad[]; built?: BuiltSegment[]; upgrades?: TrackUpgrade[]; merged?: Record<string, string>; gauges?: Record<string, Gauge>; renamed?: Record<string, { name: string; short: string }>; sandbox?: Sandbox; wound?: string[]; trunks?: { pairs?: Record<string, number> }; gaugeDay?: { done?: boolean }; beyond?: string[]; japan?: { diet?: boolean }; germany?: { stage?: number }; interest?: { powers?: TrackRight[]; clearing?: string[]; pairs?: Record<string, number> } };
+
+/** What handing freight between two particular roads costs over the usual: the trunk lines' contracts in Gateway, a ring of treaty companies against an outsider in Britain. */
+const pairsOf = (state: WorldInputs) => state.trunks?.pairs ?? state.interest?.pairs;
 let lastWorld: { sig: unknown[]; world: World } | undefined;
 // A route shape includes weights and spur endpoints, not just company and
 // station ids. Sandbox roads reuse ids between seeds; spun-off roads may
@@ -359,8 +364,11 @@ function worldSignature(state: WorldInputs): unknown[] {
   sig.push(state.gaugeDay?.done);
   sig.push('|');
   for (const k of state.beyond ?? []) sig.push(k);
-  const pairs = state.trunks?.pairs;
+  const pairs = pairsOf(state);
   for (const k in pairs ?? {}) sig.push(k, pairs![k]);
+  for (const p of state.interest?.powers ?? []) sig.push('|', p.road, p.over, p.from, p.to);
+  sig.push('|');
+  for (const id of state.interest?.clearing ?? []) sig.push(id);
   const sb = state.sandbox;
   if (sb) {
     sig.push('|', sb, sb.shift, sb.closed?.length, ...(sb.closed ?? []), sb.absent?.length, ...(sb.absent ?? []), sb.madeRoads?.length, sb.newBarons, sb.newBarons?.length, sb.arrivals);
@@ -407,11 +415,15 @@ function worldFor(state: WorldInputs): World {
   const kept = (x: Railroad) => (cut[x.id]?.length ? x.segments.filter((s) => !cut[x.id]!.includes(pair(s))) : x.segments);
   // A new name changes nothing about where traffic can go: the flows are kept by the shape of the track alone.
   // Contracts and quarrels between roads change which way the freight goes, as a new shape of the track would.
-  const pairs = state.trunks?.pairs;
+  const pairs = pairsOf(state);
   const pairKey = pairs && Object.keys(pairs).length ? `|ix:${Object.entries(pairs).map(([k, v]) => `${k}=${v}`).join(',')}` : '';
+  // Running powers and the Clearing House change the ways through as new track would.
+  const rights = state.interest?.powers ?? [];
+  const clearing = state.interest?.clearing ?? [];
+  const agreedKey = `${rights.length ? `|rp:${rights.map((p) => `${p.road}>${p.over}:${p.from}-${p.to}`).join(',')}` : ''}${clearing.length ? `|ch:${clearing.join(',')}` : ''}`;
   const foundedTrack = founded.filter(r => r.segments.length);
   const foundedShape = foundedTrack.length ? `|ft:${JSON.stringify(foundedTrack.map(roadShape))}` : '';
-  const shapeKey = `${Object.entries(merged).map(([k, v]) => `${k}>${v}`).join(',')}|${Object.entries(gauges).map(([k, v]) => `${k}=${v}`).join(',')}${sandKey}${cutKey}${pairKey}${foundedShape}${state.gaugeDay?.done ? '|shut' : ''}${state.beyond?.length ? `|bx:${state.beyond.join(',')}` : ''}`;
+  const shapeKey = `${Object.entries(merged).map(([k, v]) => `${k}>${v}`).join(',')}|${Object.entries(gauges).map(([k, v]) => `${k}=${v}`).join(',')}${sandKey}${cutKey}${pairKey}${agreedKey}${foundedShape}${state.gaugeDay?.done ? '|shut' : ''}${state.beyond?.length ? `|bx:${state.beyond.join(',')}` : ''}`;
   const nameKey = Object.keys(renamed).length ? `|${Object.entries(renamed).map(([k, v]) => `${k}:${v.name}:${v.short}`).join(',')}` : '';
   const promoted = state.promoted ?? [];
   const trackKey = `${state.scenarioId}|${shapeKey}${promoted.length ? `|v:${JSON.stringify(promoted.map(townShape))}` : ''}|${JSON.stringify(built.map(builtShape))}`;
@@ -464,7 +476,7 @@ function worldFor(state: WorldInputs): World {
     const cities = struckAt.size ? cities0.map((c) => (struckAt.has(c.id) && !c.industry ? { ...c, industry: struckAt.get(c.id)! } : c)) : cities0;
     const lines = base.edgeLines?.length ? { edgeLines: base.edgeLines.filter((l) => lineOpen(l, state.beyond)).map(({ opens: _o, ...l }) => l) } : {};
     const scenario = founded.length || built.length || upgrades.length || promoted.length || struck.length || shapeKey !== '|' || nameKey || stage || base.edgeLines?.length ? { ...base, railroads, barons, ...(cities !== base.cities ? { cities } : {}), ...(shift ? { startYear: base.startYear + shift, endYear: base.endYear + shift } : {}), ...lines } : base;
-    const network = buildNetwork(scenario, pairs, state.gaugeDay?.done);
+    const network = buildNetwork(scenario, pairs, state.gaugeDay?.done, { rights, clearing });
     let plan = flowCache.get(trackKey);
     if (!plan) {
       // New track only adds to the map: start from the routes of the last shape it grew from.
@@ -928,7 +940,7 @@ export type PopId =
   | 'won' | 'lost' | 'cornered' | 'opened' | 'receiver' | 'wreck' | 'strike'
   | 'defected'
   | 'gaugeDay' | 'morgan'
-  | 'call'
+  | 'call' | 'powers' | 'toll'
   | 'margin' | 'panic'
   | 'fortune' | 'richest';
 
@@ -1474,6 +1486,12 @@ export type RailAction =
   | { type: 'lasker'; answer: InquiryAnswer }
   | { type: 'answerCall'; railroad: string; answer: CallAnswer }
   | { type: 'idleAct'; railroad: string; key: string; move: ActMove }
+  | { type: 'treaty'; railroad: string; move: TreatyMove; treaty: string }
+  | { type: 'signTreaty'; railroad: string; other: string; share: number; years: number; shut?: string }
+  | { type: 'seekPower'; railroad: string; over: string; from: string; to: string; how: PowerWay }
+  | { type: 'endPower'; id: string }
+  | { type: 'answerPower'; id: string; yes: boolean }
+  | { type: 'clearing'; railroad: string }
   | { type: 'committee'; railroad: string; answer: CommitteeAnswer | 'ask' }
   | { type: 'answerSale'; railroad: string; answer: SaleAnswer }
   | { type: 'cartel'; id: number; answer: CartelAnswer }
@@ -2123,11 +2141,12 @@ export function monthInput(state: RailGameState, world: World, plants: Record<st
     range: Object.fromEntries(Object.keys(state.companies).map((id) => [id, plants[id]!.range])),
     renewal: Object.fromEntries(Object.keys(state.companies).map((id) => [id, budgets[id]!.cost])),
     worksUpkeep: state.facilities?.length ? Object.fromEntries(Object.keys(state.companies).map((id) => [id, worksUpkeep(state, network, id)])) : undefined,
-    upkeepMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, upkeepFactor(c) * safetyUpkeep(c) * ruinService(state, id) * rails * regionalUpkeep(roadWage(state, id))])),
+    upkeepMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, upkeepFactor(c) * gaugeUpkeep(state, network.railroads.get(id)?.gauge) * safetyUpkeep(c) * ruinService(state, id) * rails * regionalUpkeep(roadWage(state, id))])),
     // Floating debt and bonds stand as they did before this month's earnings and building.
     interest: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, (Math.max(0, c.bondInterest - postedPaper(state, id).interest) + Math.max(0, -(c.treasury - postedLocal(state, id) - postedConstruction(state, id))) * FLOATING_RATE) / 12])),
     shipments: state.industries?.length || state.rivalWorks?.length ? [...(state.industries?.length ? industryShipments(state, world) : []), ...rivalShipments(state, world)] : undefined,
     rebates: state.rebates?.deals.length ? rebateDeals(state) : undefined,
+    tolls: tollRates(state),
     water: usual && bulk ? (waterOpen(state.month) ? 1 : 0) : openShare(state),
   };
 }
@@ -2150,6 +2169,7 @@ export function operate(state: RailGameState, rng: Rng, usual = false): void {
   const accrued = state.operatingAccrual;
   if (accrued && (accrued.year !== state.year || accrued.month !== state.month || accrued.days !== daysIn(state.year, state.month))) throw new Error('Cannot settle an incomplete daily operating ledger.');
   recordRebates(state, traffic.rebates);
+  if (traffic.tolls && !usual) keepTolls(state, traffic.tolls);
   if (markets && traffic.bulk) for (const good of GOODS) {
     // The markets settle later in the month, and find what the roads could not move still waiting.
     keepLate(state, markets.goods[good], good, traffic.bulk.lanes[good] ?? {}, input.bulk?.lanes?.[good] ?? {});

@@ -46,6 +46,7 @@ import { formatDollars, formatDollarsCompact, formatPct } from '../format';
 import { lineCondition, type LinePart } from '../../sim/rail/lineCondition';
 import { MORALE_START } from '../../sim/rail/executives';
 import { moraleWord } from './Officers';
+import { NeighborsSection } from './TreatyPanel';
 import { baronColor, GAUGE_LABEL, type Selection } from './selection';
 import { FinanceTab, Tile } from './FinanceTab';
 import { LaborRelations } from './Labor';
@@ -194,6 +195,7 @@ export function RailDetail({ network, game, selection, onSelect, act, onBuild, o
         <>
           <TrafficTiles game={game} network={network} railroad={rr.id} />
           <RatesLine game={game} railroad={rr.id} network={network} onSelect={onSelect} />
+          <NeighborsSection network={network} game={game} railroad={rr.id} act={act} onSelect={onSelect} />
           <MoneyMix company={company} />
           <CarsWanted company={company} />
           <Divisions network={network} game={game} railroad={rr.id} link={link} />
