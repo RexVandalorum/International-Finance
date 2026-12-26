@@ -32,6 +32,11 @@ function mix(v: unknown): boolean {
 function spec(v: unknown): boolean {
   return record(v) && optional(v.mix, mix);
 }
+/** A page of the Statistician's Office, as the save keeps it. */
+function officeView(v: unknown): boolean {
+  if (!record(v) || !Array.isArray(v.path) || v.path.length > 12 || !record(v.period)) return false;
+  return v.path.every((s) => record(s) && typeof s.k === 'string' && (s.id === undefined || typeof s.id === 'string')) && typeof v.period.unit === 'string' && (typeof v.beside === 'string' || record(v.beside));
+}
 export function validOrderInput(v: unknown): boolean {
   if (!record(v) || !shares(v.qty) || typeof v.asset !== 'string' || !cleanKey(v.asset) ||
       (v.market !== 'rail' && v.market !== 'exchange' && v.market !== 'firm') || (v.side !== 'buy' && v.side !== 'sell' && v.side !== 'cover') ||
@@ -67,6 +72,15 @@ export function validAction(action: RailAction): boolean {
     case 'takeLoan': case 'repayLoan': case 'advance': case 'repayMargin': case 'brokerDeposit': case 'brokerWithdraw': case 'issueBonds': case 'buyLots':
       return positive(action.amount);
     case 'lend': return count(action.request) && positive(action.amount);
+    case 'plate':
+      if (action.do !== 'keep' && !count(action.id)) return false;
+      switch (action.do) {
+        case 'keep': return typeof action.name === 'string' && officeView(action.view);
+        case 'rename': return typeof action.name === 'string';
+        case 'move': return action.by === 1 || action.by === -1;
+        case 'drop': return true;
+        default: return false;
+      }
     case 'foundWorks': return optional(action.co, count) && optional(action.stake, majorityStake);
     case 'buyLocalWorks': return optional(action.co, count);
     case 'buyRivalWorks': return count(action.id) && optional(action.co, count);

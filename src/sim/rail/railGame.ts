@@ -16,6 +16,7 @@ import { type ReceiverWarning } from './receiverWatch';
 import type { WageWarning } from './wagesWatch';
 import type { IllicitMonth } from './illicit';
 import { type Brief } from './boardHire';
+import { plateStep, type OfficePlate, type PlateAction } from './officePlates';
 import { keepWorld, type WorldBook } from './worldBook';
 import { actionCashLabel, keepWorthSnap, noteCash, type CashMonth, type WorthSnap } from './worthBook';
 import { contractSplit, noteStock } from './contractPaper';
@@ -1369,6 +1370,8 @@ export interface RailGameState {
   yearbook?: Yearbook;
   /** The barons' fortunes month by month and the towns' people year by year, for the Statistician's Office. */
   worldBook?: WorldBook;
+  /** The pages of the Statistician's Office you have kept by name. */
+  plates?: OfficePlate[];
   /** Roads of the South that have ever been in receivership. */
   fellRoads?: string[];
   /** Morgan's plans for the South's bankrupt roads. */
@@ -1444,6 +1447,7 @@ export type RailAction =
   | { type: 'boardDelegate'; railroad: string }
   /** Whether this road's annual meeting calls you in when it sits. */
   | { type: 'meetingCall'; railroad: string; call: boolean }
+  | PlateAction
   | { type: 'adjournMeeting'; railroad: string }
   | { type: 'callVote'; railroad: string }
   | { type: 'flee' }
@@ -3443,6 +3447,8 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
     refusal = 'That was not done, because a number in it could not be read. Check the amounts and try again.';
     return state;
   }
+  // Keeping a page of the Office is no move, and can be done when the game is over.
+  if (action.type === 'plate') return plateStep(state, action);
   stepDepth++;
   try {
     const next = stepOnce(state, action);

@@ -1,18 +1,20 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { eighths } from '../../sim/rail/money';
 import { isBritain } from '../../sim/rail/era';
 import type { Network } from '../../sim/rail/network';
-import type { RailGameState } from '../../sim/rail/railGame';
-import { OPENING_VIEW, type Beside, type Fact, type OfficePage, type OfficeView, type Part, type Period, type SplitId, type Step, type Unit } from '../../sim/rail/officeBooks';
+import type { RailAction, RailGameState } from '../../sim/rail/railGame';
+import { OPENING_VIEW, type Beside, type Fact, type OfficePage, type OfficeView, type Period, type SplitId, type Step } from '../../sim/rail/officeBooks';
 import { officeRoads, otherRoads } from '../../sim/rail/officeRoads';
 import { hasRegionMarkets } from '../../sim/rail/regionMarkets';
 import { officePage } from '../../sim/rail/statistician';
 import { formatDollars, formatPct } from '../format';
-import { bullets } from './ActionTiles';
 import { Help } from './Icons';
-import { Bars, Line, shortMonth, trendPoints, type Bar, type LinePoint } from './officeChart';
-import { count, LEAST, SAY, signed, toTheCent } from './officeFigures';
-import { ariaSort, nextSort, sortMark, sortRows, type TableSort } from './tableSort';
+import { Atlas, KeepPlate } from './officeAtlas';
+import { Line, trendPoints } from './officeChart';
+import { CopyTable } from './officeCopy';
+import { count, LEAST, SAY, toTheCent } from './officeFigures';
+import { asking, doorOf, monthOf, ownOrder, PagePicture, pictureOf } from './officePicture';
+import { carried, columnsOf, footOf, linesOf, quoted, sum, tableText, tone } from './officeTable';
+import { ariaSort, nextSort, sortMark, type TableSort } from './tableSort';
 
 // The Statistician's Office: a room over the map where any figure of your own
 // money, of a road or of the country opens into what it is made of. The figures
@@ -35,6 +37,7 @@ const ROOMS: { id: string; label: string; tip: string; path: Step[]; open?: (gam
   { id: 'barons', label: 'The barons', tip: 'What each is worth, and you among them', path: [{ k: 'barons' }] },
   { id: 'markets', label: 'Markets', tip: 'What grain, coal, iron and a day’s work fetch in each region', path: [{ k: 'markets' }], open: hasRegionMarkets },
   { id: 'towns', label: 'Towns', tip: 'How many people live in each, and why it grows', path: [{ k: 'towns' }] },
+  { id: 'plates', label: 'Your atlas', tip: 'The pages you have kept, with the figures of the day', path: [{ k: 'plates' }] },
 ];
 const roomOf = (path: Step[]): string => { const k = path[0]?.k; return ROOMS.some((r) => r.id === k) ? k! : 'roads'; };
 
@@ -75,51 +78,6 @@ const UNITS: { id: 'month' | 'quarter' | 'year' | 'all'; label: string; tip: str
 const ROWS = 40;
 /** Splits a title says nothing of, as the page is a list of just those. */
 const UNSAID: SplitId[] = ['kind', 'item', 'holding', 'baron', 'good'];
-const BARS = 12;
-
-/** What a column holds: a figure every page may have, or one of the page's own by its name. */
-type ColId = 'main' | 'beside' | 'change' | 'earned' | 'cost' | 'cleared' | 'carried' | 'count' | 'price' | 'paid' | 'share' | `more:${string}`;
-interface Col { id: ColId; label: string; tip: string; unit: Unit; value: (p: Part) => number | undefined; show: (p: Part) => ReactNode; tone?: (p: Part) => string; /** Its lines add up to something. */ sums?: boolean }
-
-const carried = (p: { tons?: number; riders?: number }): string => (p.tons ? `${count(p.tons)} tons` : p.riders ? `${count(p.riders)} riders` : '—');
-const carriedTip = (p: { tons?: number; riders?: number }): string | undefined => (p.tons && p.riders ? `And ${count(p.riders)} passengers` : undefined);
-const tone = (n: number | undefined, worse = false, least = 0.5) => (n === undefined || Math.abs(n) < least ? '' : n > 0 !== worse ? 'up' : 'down');
-const sum = (n: number | undefined) => (n === undefined ? '—' : formatDollars(n));
-
-function columnsOf(page: OfficePage, moneyRow: boolean): Col[] {
-  const total = page.main;
-  const unit = page.unit ?? 'money';
-  const say = SAY[unit];
-  const moved = page.split === 'moved' && !!page.asOf;
-  const changed = (p: Part) => (p.beside === undefined ? undefined : p.main - p.beside);
-  // Parts of a hundred that are added to it or taken off it go with their signs.
-  const told = unit === 'usual' && page.split === 'moved';
-  const mainTip = moved ? 'What it added, or took away' : page.asOf ? `What it stood at ${page.asOf}` : unit !== 'money' ? 'The average over the period' : page.spending ? 'What this part cost over the period' : 'What this part came to over the period';
-  const cols: Col[] = [{ id: 'main', unit, label: page.partMeasure ?? (moved ? 'Amount' : page.measure), tip: mainTip, value: (p) => p.main, show: (p) => (told && !p.start ? signed(unit, p.main) : say(p.main)), tone: (p) => (p.main < 0 && (moved || !p.out) ? 'down' : '') }];
-  if (page.besideLabel && page.parts.some((p) => p.beside !== undefined)) {
-    cols.push({ id: 'beside', unit, label: page.besideLabel, tip: 'The same over what the page is set beside', value: (p) => p.beside, show: (p) => (p.beside === undefined ? '—' : say(p.beside)) });
-    cols.push({ id: 'change', unit, label: 'Change', tip: 'This one less the one it is set beside', value: changed, show: (p) => { const d = changed(p); return d === undefined ? '—' : signed(unit, d); }, tone: (p) => tone(changed(p), page.spending, LEAST[unit]) });
-  }
-  for (const x of page.extras ?? []) {
-    if (!page.parts.some((p) => p.more?.[x.id] !== undefined)) continue;
-    cols.push({ id: `more:${x.id}`, unit: x.as, label: x.label, tip: x.tip, value: (p) => p.more?.[x.id], show: (p) => { const v = p.more?.[x.id]; return v === undefined ? '—' : x.tone === 'sign' ? signed(x.as, v) : SAY[x.as](v); }, ...(x.tone === 'down' ? { tone: (p: Part) => ((p.more?.[x.id] ?? 0) <= -LEAST[x.as] ? 'down' : '') } : {}), ...(x.sums ? { sums: true } : {}) });
-  }
-  if (page.traffic) {
-    const from = page.costsFrom ? `. Hauling costs are kept from ${page.costsFrom}, so choose a period that starts there to see them` : '';
-    // An older game has no hauling costs for a while, and a column of dashes says no more than the tile does.
-    const costed = page.cost !== undefined || page.parts.some((p) => p.cost !== undefined);
-    if (page.spending) cols.push({ id: 'earned', unit: 'money', label: 'Earned', tip: 'What the traffic paid', value: (p) => p.earned, show: (p) => sum(p.earned) });
-    else if (costed) cols.push({ id: 'cost', unit: 'money', label: 'Cost to haul', tip: `Running the trains for it, with the wear on the track. Keeping up the line itself is not in it${from}`, value: (p) => p.cost, show: (p) => sum(p.cost) });
-    if (costed) cols.push({ id: 'cleared', unit: 'money', label: 'Cleared', tip: `What it paid less what it cost to haul${from}`, value: (p) => p.cleared, show: (p) => sum(p.cleared), tone: (p) => ((p.cleared ?? 0) < 0 ? 'down' : '') });
-    if (page.parts.some((p) => p.tons || p.riders)) cols.push({ id: 'carried', unit: 'count', label: 'Carried', tip: 'Tons of freight, or passengers', value: (p) => (p.tons ?? 0) || (p.riders ?? 0) || undefined, show: (p) => <span data-tip={carriedTip(p)}>{carried(p)}</span> });
-  }
-  const has = (f: (p: Part) => unknown) => page.parts.some((p) => f(p) !== undefined);
-  if (page.counts && has((p) => p.count)) cols.push({ id: 'count', unit: 'count', label: page.counts, tip: page.counts === 'Tons' ? 'Tons sold over the period' : 'How many are held', value: (p) => p.count, show: (p) => (p.count === undefined ? '—' : count(p.count)) });
-  if (has((p) => p.price)) cols.push({ id: 'price', unit: 'price', label: 'Price', tip: `The market’s price of one ${page.asOf ?? ''}`.trim(), value: (p) => p.price, show: (p) => (p.price === undefined ? '—' : quoted(p.price)) });
-  if (has((p) => p.paid)) cols.push({ id: 'paid', unit: 'money', label: 'Paid you', tip: 'Dividends, coupons and profits over the period', value: (p) => p.paid, show: (p) => sum(p.paid) });
-  if (moneyRow && !page.average && total > 0 && page.parts.every((p) => p.main >= 0)) cols.push({ id: 'share', unit: 'share', label: 'Share', tip: 'Of the whole page', value: (p) => p.main / total, show: (p) => formatPct(p.main / total) });
-  return cols;
-}
 
 /** One tile beside the figure. */
 function FactTile({ label, value, sub, tip, tone: t, onClick }: { label: string; value: ReactNode; sub?: string; tip?: string; tone?: string; onClick?: () => void }) {
@@ -134,7 +92,39 @@ function FactTile({ label, value, sub, tip, tone: t, onClick }: { label: string;
 /** A fact of the page's own as it is printed. */
 const factValue = (f: Fact): ReactNode => (typeof f.value === 'string' ? f.value : f.as === 'share' ? formatPct(f.value).replace('-', '−') : f.as === 'price' ? quoted(f.value) : f.as === 'cents' ? toTheCent(f.value) : f.as === 'count' ? count(f.value) : formatDollars(f.value));
 
-export function StatisticiansOffice({ game, network, at, go }: { game: RailGameState; network: Network; at: OfficeVisit; go: (v: OfficeVisit) => void }) {
+interface OfficeProps { game: RailGameState; network: Network; at: OfficeVisit; go: (v: OfficeVisit) => void; act: (a: RailAction) => void }
+
+export function StatisticiansOffice(props: OfficeProps) {
+  const { game, network, at, go, act } = props;
+  const { view } = at;
+  // Somebody else's road is among the other roads, by whatever way you came to it.
+  const [first] = view.path;
+  const room = first?.k === 'road' && otherRoads(game).includes(first.id) ? 'rivals' : roomOf(view.path);
+  const word = isBritain(game.scenarioId) ? 'railway' : 'railroad';
+  const head = (
+    <>
+      <h2>The Statistician’s Office<Help topic="office" /></h2>
+      <span className="segmented office-rooms" role="group" aria-label="Whose books">
+        {ROOMS.filter((r) => !r.open || r.open(game)).map((r) => <button key={r.id} type="button" className={r.id === room ? 'active' : ''} aria-pressed={r.id === room} data-tip={r.tip} onClick={() => go(visit(at, { ...view, path: r.path, split: undefined, picture: undefined, beside: typeof view.beside === 'object' ? 'before' : view.beside }))}>{word === 'railway' ? r.label.replace('roads', 'railways') : r.label}</button>)}
+      </span>
+    </>
+  );
+  if (room === 'plates') return (
+    <section className="office" aria-label="The Statistician’s Office">
+      <header className="office-head">{head}</header>
+      <Atlas game={game} network={network} open={(v) => go(visit(at, v))} act={act} />
+    </section>
+  );
+  if (room === 'roads' && !officeRoads(game).length) return (
+    <section className="office">
+      <header className="office-head">{head}</header>
+      <p className="office-none">You run no {word} yet. Take the chair of one and its books open here.</p>
+    </section>
+  );
+  return <Page {...props} head={head} />;
+}
+
+function Page({ game, network, at, go, act, head }: OfficeProps & { head: ReactNode }) {
   const page = useMemo(() => officePage(game, network, at.view), [game, network, at.view]);
   const [sort, setSort] = useState<{ key: string; sort: TableSort }>({ key: '', sort: { key: null, desc: false } });
   const [whole, setWhole] = useState('');
@@ -143,23 +133,9 @@ export function StatisticiansOffice({ game, network, at, go }: { game: RailGameS
   const place = JSON.stringify(at.view.path);
   useEffect(() => { room.current?.closest('.drawer')?.scrollTo(0, 0); }, [place]);
   const { view } = page;
-  const roads = officeRoads(game);
-  const move = (change: Partial<OfficeView>) => go(visit(at, { ...view, ...change }));
-  const open = (step: Step) => move({ path: [...view.path, step], split: undefined });
+  const to = (v: OfficeView) => go(visit(at, v));
+  const move = (change: Partial<OfficeView>) => to({ ...view, ...('path' in change ? { picture: undefined } : {}), ...change });
   const word = isBritain(game.scenarioId) ? 'railway' : 'railroad';
-
-  const here = roomOf(view.path);
-  const rooms = (
-    <span className="segmented office-rooms" role="group" aria-label="Whose books">
-      {ROOMS.filter((r) => !r.open || r.open(game)).map((r) => <button key={r.id} type="button" className={r.id === here ? 'active' : ''} aria-pressed={r.id === here} data-tip={r.tip} onClick={() => move({ path: r.path, split: undefined, beside: typeof view.beside === 'object' ? 'before' : view.beside })}>{word === 'railway' ? r.label.replace('roads', 'railways') : r.label}</button>)}
-    </span>
-  );
-  if (here === 'roads' && !roads.length) return (
-    <section className="office">
-      <header className="office-head"><h2>The Statistician’s Office<Help topic="office" /></h2>{rooms}</header>
-      <p className="office-none">You run no {word} yet. Take the chair of one and its books open here.</p>
-    </section>
-  );
 
   const unit = page.unit ?? 'money';
   const say = SAY[unit];
@@ -167,30 +143,17 @@ export function StatisticiansOffice({ game, network, at, go }: { game: RailGameS
   const time = page.split === 'time';
   // A sort lasts while you go down the same split, and the months keep their order until you ask for another.
   const sortKey = time ? 'time' : 'parts';
-  // Lines that take away from one another have no share of the whole.
-  const cols = columnsOf(page, page.split !== 'account' && page.split !== 'moved' && !page.apart);
+  const cols = columnsOf(page);
   const byLane = page.split === 'lane' || page.split === 'from' || page.split === 'to';
-  const chosen: TableSort = (sort.key === sortKey || (sort.key === 'loss' && byLane)) && cols.some((c) => c.id === sort.sort.key) ? sort.sort : time || page.split === 'account' ? { key: null, desc: false } : { key: 'main', desc: true };
+  const chosen: TableSort = (sort.key === sortKey || (sort.key === 'loss' && byLane)) && cols.some((c) => c.id === sort.sort.key) ? sort.sort : ownOrder(page);
   // What is only left over stands under the lines that have a name, whatever the order.
-  const first = page.parts.filter((p) => p.start);
-  const named = sortRows(page.parts.filter((p) => !p.rest && !p.start), chosen, (p, k) => cols.find((c) => c.id === k)?.value(p));
-  const rest = sortRows(page.parts.filter((p) => p.rest), chosen, (p, k) => cols.find((c) => c.id === k)?.value(p));
-  const rows = [...named, ...rest];
-  const col = cols.find((c) => c.id === chosen.key) ?? cols[0]!;
-  const partTip = (p: Part) => bullets(p.label, ...cols.map((c) => { const v = c.id === 'carried' ? carried(p) : c.show(p); return typeof v === 'string' && v !== '—' ? `${c.label} ${v}` : undefined; }));
-  const openPart = (p: Part) => (p.step ? () => open(p.step!) : p.period ? () => move({ period: p.period!, split: undefined }) : p.view ? () => move({ split: undefined, ...p.view! }) : undefined);
+  const { first, named, rest } = linesOf(page, cols, chosen);
   const pageId = JSON.stringify([view.path, page.split]);
   const kept = whole === pageId || named.length <= ROWS + 5 ? named : named.slice(0, ROWS);
   const more = named.slice(kept.length);
-  const drawn = (list: Part[]) => list.filter((p) => { const v = col.value(p); return v !== undefined && Math.abs(v) >= 2 * LEAST[col.unit]; });
-  const bars: Bar[] = (drawn(named).length > 2 ? drawn(named) : drawn(rows)).slice(0, BARS)
-    .map((p) => ({ key: p.key, label: p.label, tip: partTip(p), value: col.value(p)!, ...(col.id === 'main' && p.beside !== undefined && !page.apart ? { beside: p.beside } : {}), ...(p.rest ? { rest: true } : {}), ...(openPart(p) ? { open: openPart(p)! } : {}) }));
-  const asLine = time && page.parts.length > 4;
-  const linePoints: LinePoint[] = asLine ? page.parts.map((p) => ({ key: p.key, label: p.label, short: shortMonth(p.label), value: col.value(p) ?? 0, ...(col.id === 'main' && p.beside !== undefined && !page.apart ? { beside: p.beside } : {}), ...(openPart(p) ? { open: openPart(p)! } : {}) })) : [];
-  const asTrend = !asLine && !bars.length && page.trend.length > 1;
-  const trendSpan = page.trend.length ? `${page.trend[0]!.label} to ${page.trend.at(-1)!.label.replace('Today', 'today')}` : '';
+  const picture = pictureOf(page, cols, chosen, to);
   const change = page.beside === undefined ? undefined : page.main - page.beside;
-  const toMonth = (end: number) => move({ period: page.yearly ? { unit: 'one', year: Math.floor(end / 12) } : { unit: 'month', end } });
+  const toMonth = (end: number) => to(monthOf(page, end));
   // All the years together have no time before them to be set beside.
   const besideValue = typeof view.beside === 'object' ? JSON.stringify(view.beside) : years ? 'none' : view.beside;
   const times = years ? [] : page.times ?? ['before', 'lastYear'];
@@ -201,12 +164,13 @@ export function StatisticiansOffice({ game, network, at, go }: { game: RailGameS
   const splitLabel = (s: SplitId) => (page.splitNames?.[s] ?? (s === page.split && page.splitName && s !== 'holding' ? page.splitName : s === 'time' ? (years ? 'Year' : 'Month') : s === 'road' && word === 'railway' ? 'Railway' : s === 'state' && word === 'railway' ? 'Country' : SPLIT[s].label));
   const plateTitle = !page.split ? page.title : page.split === 'moved' ? `${page.title}, ${(page.splitNames?.moved ?? 'what moved it').toLowerCase()}` : UNSAID.includes(page.split) ? page.title : `${page.title}, by ${splitLabel(page.split).toLowerCase()}`;
   const when = page.asOf ? ` ${page.asOf}` : `, ${page.period}`;
+  const asTrend = picture.kind === 'trend';
+  const byMonths = page.yearly ? 'year by year' : 'month by month';
 
   return (
     <section className="office" ref={room} aria-label="The Statistician’s Office">
       <header className="office-head">
-        <h2>The Statistician’s Office<Help topic="office" /></h2>
-        {rooms}
+        {head}
         <nav className="office-path" aria-label="Where you are">
           <button type="button" className="office-back" disabled={!at.back.length} aria-label="Back to the last page" data-tip="Back to the last page (Backspace)" onClick={() => go(goBack(at))}>◂</button>
           <ol>
@@ -215,6 +179,7 @@ export function StatisticiansOffice({ game, network, at, go }: { game: RailGameS
               return <li key={i}>{last ? <span aria-current="page">{c.label}</span> : <button type="button" className="link" onClick={() => move({ path: c.path, split: undefined })}>{c.label}</button>}</li>;
             })}
           </ol>
+          <KeepPlate key={JSON.stringify([view.path, view.split])} game={game} page={page} act={act} />
         </nav>
       </header>
 
@@ -223,7 +188,7 @@ export function StatisticiansOffice({ game, network, at, go }: { game: RailGameS
           <span className="office-tool" role="group" aria-label="Split by">
             <span className="label">Split by</span>
             <span className="segmented">
-              {page.splits.map((s) => <button key={s} type="button" className={s === page.split ? 'active' : ''} aria-pressed={s === page.split} data-tip={s === 'time' && (years || page.yearly) ? 'Year by year' : SPLIT[s].tip} onClick={() => move({ split: s })}>{splitLabel(s)}</button>)}
+              {page.splits.map((s) => <button key={s} type="button" className={s === page.split ? 'active' : ''} aria-pressed={s === page.split} data-tip={s === 'time' && (years || page.yearly) ? 'Year by year' : SPLIT[s].tip} onClick={() => move({ split: s, picture: s === 'time' || time ? undefined : asking(page, picture.kind === 'map' ? 'map' : 'ranks', s) })}>{splitLabel(s)}</button>)}
             </span>
           </span>
         )}
@@ -280,21 +245,24 @@ export function StatisticiansOffice({ game, network, at, go }: { game: RailGameS
           {page.bare ? <div className="office-plates">
             {page.parts.filter((p) => p.trend?.length).map((p) => (
               <figure key={p.key} className="office-plate">
-                <figcaption><strong>{openPart(p) ? <button type="button" className="link" onClick={openPart(p)}>{p.label}</button> : p.label}{p.note && <span> {p.note}</span>}</strong></figcaption>
+                <figcaption><strong>{p.step ? <button type="button" className="link" onClick={doorOf(page, p, to)}>{p.label}</button> : p.label}{p.note && <span> {p.note}</span>}</strong></figcaption>
                 <Line height={150} unit={unit} name={p.label} points={trendPoints(p.trend!, (end) => move({ path: [...view.path, p.step!], split: undefined, period: { unit: 'month', end } }))} />
               </figure>
             ))}
           </div> : <figure className="office-plate">
-            <figcaption><strong>{plateTitle}</strong><span>{asTrend || (time && page.yearly) ? trendSpan : page.partWhen ? page.partWhen : page.asOf && page.split !== 'moved' && !time ? page.asOf.replace(/^./, (x) => x.toUpperCase()) : page.period}{col.id !== 'main' ? `. ${col.label}` : ''}</span></figcaption>
-            {asLine ? <Line points={linePoints} name={col.label} unit={col.unit} {...(page.besideLabel ? { besideName: page.besideLabel } : {})} />
-              : bars.length ? <Bars bars={bars} say={unit === 'usual' && page.split === 'moved' ? (n) => signed('usual', n) : SAY[col.unit]} from={col.unit === 'usual' && page.split !== 'moved' ? 1 : 0} signed={col.unit !== 'usual' && (col.id === 'cleared' || col.id === 'change' || !page.spending)} {...(page.besideLabel ? { besideName: page.besideLabel } : {})} />
-              : asTrend ? <Line points={trendPoints(page.trend, toMonth)} name={page.measure} unit={unit} />
-              : <p className="quiet">The books hold nothing to draw for this period.</p>}
+            {page.map && <span className="segmented office-draw" role="group" aria-label="Drawn as">
+              {([['map', 'Map', 'As bands along the lines, as wide as what went over them'], ['ranks', time ? 'Line' : 'Bars', time ? 'Month by month' : 'The largest lines, longest first']] as const).map(([id, label, tip]) => {
+                const on = (picture.kind === 'map') === (id === 'map');
+                return <button key={id} type="button" className={on ? 'active' : ''} aria-pressed={on} data-tip={tip} onClick={() => to({ ...view, picture: asking(page, id) })}>{label}</button>;
+              })}
+            </span>}
+            <figcaption><strong>{picture.kind === 'map' ? `${page.title} on the map` : plateTitle}</strong><span>{asTrend || (time && page.yearly) ? picture.span : page.partWhen ? page.partWhen : page.asOf && page.split !== 'moved' && !time ? page.asOf.replace(/^./, (x) => x.toUpperCase()) : page.period}{picture.kind !== 'map' && picture.col.id !== 'main' ? `. ${picture.col.label}` : ''}</span></figcaption>
+            <PagePicture game={game} network={network} page={page} picture={picture} go={to} />
           </figure>}
 
-          {(!time || (years && !asLine)) && page.split && page.trend.length > 2 && (
+          {(!time || (years && picture.kind !== 'line')) && page.split && page.trend.length > 2 && (
             <figure className="office-plate">
-              <figcaption><strong>{page.title}, {page.yearly ? 'year by year' : 'month by month'}</strong><span>{trendSpan}</span></figcaption>
+              <figcaption><strong>{page.title}, {byMonths}</strong><span>{picture.span}</span></figcaption>
               <Line height={170} unit={unit} name={page.measure} points={trendPoints(page.trend, toMonth)} />
             </figure>
           )}
@@ -317,10 +285,10 @@ export function StatisticiansOffice({ game, network, at, go }: { game: RailGameS
                       {cols.map((c) => <td key={c.id} className="num quiet">{c.id === 'main' && !page.average ? say(more.reduce((a, x) => a + x.main, 0)) : ''}</td>)}
                     </tr>
                   );
-                  const to = openPart(p);
+                  const open = doorOf(page, p, to);
                   return (
-                    <tr key={p.key} className={`${to ? 'opens' : ''}${p.rest || p.start ? ' rest' : ''}`} onClick={to}>
-                      <th scope="row">{to ? <button type="button" className="link" data-tip={p.tip} onClick={(e) => { e.stopPropagation(); to(); }}>{p.label}</button> : <span data-tip={p.tip}>{p.label}</span>}{p.note && <span className="quiet small office-word"> {p.note}</span>}</th>
+                    <tr key={p.key} className={`${open ? 'opens' : ''}${p.rest || p.start ? ' rest' : ''}`} onClick={open}>
+                      <th scope="row">{open ? <button type="button" className="link" data-tip={p.tip} onClick={(e) => { e.stopPropagation(); open(); }}>{p.label}</button> : <span data-tip={p.tip}>{p.label}</span>}{p.note && <span className="quiet small office-word"> {p.note}</span>}</th>
                       {cols.map((c) => <td key={c.id} className={`num ${c.tone?.(p) ?? ''}`}>{c.show(p)}</td>)}
                     </tr>
                   );
@@ -333,7 +301,10 @@ export function StatisticiansOffice({ game, network, at, go }: { game: RailGameS
                 </tr>
               </tfoot>}
             </table>
-            {page.shared && <p className="quiet small office-note" data-tip={page.shared}>Shared out by the payroll and usual prices</p>}
+            <div className="office-under">
+              {page.shared && <p className="quiet small office-note" data-tip={page.shared}>Shared out by the payroll and usual prices</p>}
+              <CopyTable text={() => tableText(page, cols, chosen, [...page.crumbs.map((c) => c.label), page.measure].join(', '), splitLabel(page.split!))} />
+            </div>
           </div>
         )}
       </div>
@@ -347,30 +318,6 @@ function againstWhat(view: OfficeView, page: OfficePage): string {
   if (typeof beside === 'object') return `against ${'road' in beside ? 'the ' : ''}${page.besideLabel === 'You' || page.besideLabel === 'Yours' ? page.besideLabel.toLowerCase() : page.besideLabel}`;
   return beside === 'lastYear' ? 'on a year before' : period.unit === 'one' ? `on ${page.besideLabel}` : 'on the period before';
 }
-
-/** The foot of a column: the page's own figure, or the sum of the lines where they have one. */
-function footOf(page: OfficePage, c: Col): ReactNode {
-  const say = SAY[page.unit ?? 'money'];
-  const change = page.beside === undefined ? undefined : page.main - page.beside;
-  const all = (f: (p: Part) => number | undefined) => page.parts.reduce((a, p) => a + (f(p) ?? 0), 0);
-  switch (c.id) {
-    case 'main': return say(page.main);
-    case 'beside': return page.beside === undefined ? '—' : say(page.beside);
-    case 'change': return change === undefined ? '—' : signed(page.unit ?? 'money', change);
-    case 'earned': return sum(page.earned);
-    case 'cost': return sum(page.cost);
-    case 'cleared': return sum(page.cleared);
-    case 'carried': return carried(page);
-    case 'count': return page.counts === 'Tons' ? count(all((p) => p.count)) : '';
-    case 'price': return '';
-    case 'paid': return formatDollars(all((p) => p.paid));
-    case 'share': return formatPct(1, 0);
-    default: return c.sums ? SAY[c.unit](all(c.value)) : '';
-  }
-}
-
-/** A price as the tape prints it, and what is under a dollar in cents. */
-const quoted = (p: number): string => (p >= 1 ? eighths(p) : toTheCent(p));
 
 function Stepper({ page, set }: { page: OfficePage; set: (p: Period) => void }) {
   const { earlier, later } = page;

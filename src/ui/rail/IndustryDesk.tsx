@@ -20,6 +20,7 @@ import { FREIGHT_LABEL } from '../../sim/rail/traffic';
 import { COAL_YEAR } from '../../sim/rail/costs';
 import { PLAYER } from '../../sim/rail/control';
 import { isSouth } from '../../sim/rail/era';
+import { firmBooksOf } from './officeDoor';
 import { formatDollars, formatDollarsCompact } from '../format';
 import { coin, cur } from '../../sim/rail/money';
 import { FILLED, MARK_COLOR, MARK_GLYPH } from './cityMarks';
@@ -300,9 +301,9 @@ export function IndustryWorksDesk({ network, game, act, works, open }: { network
           {co && <CompanySummary game={game} co={co} id={w.id} open={open} cityName={cityName} />}
           {co && <h4 className="label">{alone ? 'The works' : `${w.name}, ${cityName(w.city)}`}</h4>}
           <dl className="fin-tiles exec-summary">
-            <Tile label="Sales" value={formatDollarsCompact(sum('revenue'))} tip={span} />
-            <Tile label="Costs" value={formatDollarsCompact(sum('revenue') - net)} tip={`Freight, stuff, wages, upkeep and interest. ${span}`} />
-            {!(co && alone) && <Tile label="Net" value={formatDollarsCompact(net)} tone={net < 0 ? 'down' : undefined} tip={`Cleared, ${co ? 'to the company' : 'to you'}. ${span}`} />}
+            <Tile label="Sales" value={formatDollarsCompact(sum('revenue'))} office={year.length > 0 && firmBooksOf('works', w.id, { k: 'entry', id: 'sales' })} tip={span} />
+            <Tile label="Costs" value={formatDollarsCompact(sum('revenue') - net)} office={year.length > 0 && firmBooksOf('works', w.id)} tip={`Freight, stuff, wages, upkeep and interest. ${span}`} />
+            {!(co && alone) && <Tile label="Net" value={formatDollarsCompact(net)} office={year.length > 0 && firmBooksOf('works', w.id)} tone={net < 0 ? 'down' : undefined} tip={`Cleared, ${co ? 'to the company' : 'to you'}. ${span}`} />}
             <Tile label="This month" value={formatDollarsCompact(plan.net)} tone={plan.net < 0 ? 'down' : undefined} tip="What it clears this month, as things stand" />
             <Tile label={spec.trade ? 'Handled' : 'Output'} value={spec.unit ? kilo(plan.tons) : `${kilo(plan.tons)} t`} sub={`${perTon(plan.price)} a ${spec.unit ?? 'ton'}`} tip={spec.unit ? `${spec.product[0]!.toUpperCase()}${spec.product.slice(1)} a month, and what each pays` : `Tons a month of ${spec.product}, and its price`} />
             <Tile label="Return" value={w.invested > 0 && year.length ? pct(annual / w.invested) : '—'} tone={annual < 0 ? 'down' : undefined} sub={`On ${formatDollarsCompact(w.invested)} put in`} tip="A year's earnings at the recent pace, against what has been put into it" />

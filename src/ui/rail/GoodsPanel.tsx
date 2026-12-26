@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { GOOD_LABEL, marketsNow, ordinaryPrice, regionNotes, type Good, type GoodsRow } from '../../sim/rail/regionMarkets';
 import { coin } from '../../sim/rail/money';
+import type { Step } from '../../sim/rail/officeBooks';
 import { railsPrice } from '../../sim/rail/industry';
 import { railIndex, trackPrice } from '../../sim/rail/railPrice';
 import { buildPrice } from '../../sim/rail/prices';
@@ -9,6 +10,7 @@ import { formatDate } from '../format';
 import { Sparkline } from '../Sparkline';
 import { Help, Icon } from './Icons';
 import { pickGood, REGION_PICKS, useGood } from './goodPick';
+import { OfficeDoor } from './officeDoor';
 import { WagesTable } from './WagesTable';
 import { priceTip } from './whyView';
 import { ariaSort, nextSort, sortMark, sortRows, useTableSort } from './tableSort';
@@ -34,6 +36,9 @@ export function GoodPicker() {
     </div>
   );
 }
+
+/** A region's page of one good in the Statistician's Office. */
+const marketOf = (good: Good, region: string): Step[] => [{ k: 'markets' }, { k: 'good', id: good }, { k: 'region', id: region }];
 
 interface Line { id: string; name: string; row: GoodsRow; history: number[]; move: number }
 
@@ -97,9 +102,9 @@ function GoodTable({ game, good, bar }: { game: RailGameState; good: Good; bar: 
             return [
               <tr key={l.id} className={shown ? 'open' : ''}>
                 <td><button type="button" className="link" aria-expanded={shown} onClick={() => setOpen(shown ? null : l.id)}>{l.name}</button>{notes[l.id]?.map((n) => <span key={n.tip} className="tag" data-tip={n.tip}>{n.label}</span>)}</td>
-                <td className="num"><strong data-tip={priceTip(game, good, l.id)}>{tonPrice(l.row.price)}</strong></td>
+                <td className="num"><strong data-tip={priceTip(game, good, l.id)}><OfficeDoor to={{ path: marketOf(good, l.id), period: { unit: 'month' } }} tip={priceTip(game, good, l.id)}>{tonPrice(l.row.price)}</OfficeDoor></strong></td>
                 <td className={`num ${l.move > 0 ? 'up' : l.move < 0 ? 'down' : 'quiet'}`}>{signedPct(l.move)}</td>
-                <td className="num">{tonsOf(l.row.stock)}</td>
+                <td className="num"><OfficeDoor to={{ path: [...marketOf(good, l.id), { k: 'store' }], period: { unit: 'month' } }}>{tonsOf(l.row.stock)}</OfficeDoor></td>
                 <td className="num">{net === 0 ? '—' : `${net > 0 ? '+' : '−'}${tonsOf(Math.abs(net))}`}</td>
                 <td><Sparkline values={l.history} width={64} height={18} label={`${l.name}, ${GOOD_LABEL[good].toLowerCase()} prices over ${l.history.length} months`} /></td>
               </tr>,

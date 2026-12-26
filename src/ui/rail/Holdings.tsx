@@ -4,6 +4,7 @@ import { instrument, quote } from '../../sim/rail/exchange';
 import type { Report } from '../../sim/rail/report';
 import { formatDollars } from '../format';
 import { ColumnViewEditor, ViewMenu } from './Controls';
+import { fortuneOf, OfficeDoor, type DoorTo } from './officeDoor';
 
 // The report's Holdings table, with views of the player's own making kept like
 // the Exchange's: a standard view, and up to eight more.
@@ -31,12 +32,18 @@ const onCost = ({ p }: Ctx) => (p.cost ? (p.value - p.cost) / Math.abs(p.cost) :
 const gain = ({ p }: Ctx) => (p.cost === undefined ? 0 : p.value - p.cost);
 const known = ({ p }: Ctx) => p.cost !== undefined && p.cost !== 0;
 
+/** Where the Statistician's Office keeps it. */
+const doorOf = (p: Position): DoorTo | undefined => (
+  p.railroad ? (p.short ? fortuneOf('railShorts', p.railroad) : fortuneOf(p.kind === 'Railroad bonds' ? 'bonds' : 'shares', p.railroad))
+    : p.asset ? fortuneOf('exchange', p.short ? `short:${p.asset}` : p.asset) : fortuneOf('industrials')
+);
+
 const COLS = {
   kind: { label: 'Kind', tip: 'Railroad shares, bonds, other stocks or commodities', show: ({ p }) => p.kind, cls: () => 'quiet' },
   qty: { label: 'Amount', tip: 'Shares or lots you hold', show: ({ p }) => p.qty },
   price: { label: 'Price', tip: 'The last quotation', show: ({ p }) => { const i = p.asset ? instrument(p.asset) : undefined; return i ? quote(i, p.price) : eighths(p.price); } },
   change: { label: 'Change', tip: 'The price against the start of the period this report covers', show: (c) => signed(change(c)), cls: (c) => moved(change(c) * (c.p.short ? -1 : 1)) },
-  value: { label: 'Value', tip: 'What it is worth at the price', show: ({ p }) => formatDollars(p.value) },
+  value: { label: 'Value', tip: 'What it is worth at the price', show: ({ p }) => <OfficeDoor to={doorOf(p)}>{formatDollars(p.value)}</OfficeDoor> },
   share: { label: 'Of all', tip: 'Its part of everything you hold', show: ({ p, total }) => (total > 0 && !p.short ? `${((p.value / total) * 100).toFixed(1)}%` : '—') },
   income: { label: 'Pays a year', tip: 'Dividends or coupons it brings you in a year at present rates', show: ({ p }) => (p.income ? formatDollars(p.income) : '—'), cls: ({ p }) => (p.income < 0 ? 'down' : p.income ? '' : 'quiet') },
   yield: { label: 'Yield', tip: 'What it pays in a year, against what it is worth', show: ({ p }) => (p.income && p.value !== 0 ? `${p.income < 0 ? '−' : ''}${((Math.abs(p.income) / Math.abs(p.value)) * 100).toFixed(1)}%` : '—'), cls: ({ p }) => (p.income ? '' : 'quiet') },
