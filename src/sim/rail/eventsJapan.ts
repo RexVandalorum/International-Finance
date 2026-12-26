@@ -2,13 +2,14 @@ import { JAPAN } from './era';
 import { federal } from './federal';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 
-// Twenty-six years of Japanese history as a railroad man read of it, from the
-// month Count Matsukata was given the treasury to the year the state took over
-// the main lines, with the law of 1892, two wars and three panics between. The
+// Forty-two years of Japanese history as a railroad man read of it, from the
+// month Count Matsukata was given the treasury to the last day of August 1923,
+// with the law of 1892, three wars, four panics and an empire between. The
 // lines open and the companies are founded on their own calendar
 // (scenarios/japaneseCalendar.ts), the deflation and the booms are told in
 // japan.ts, and the Diet is opened there. The armies move in germanWars.ts, and
-// the act of 1906 is in japanPurchase.ts. This is the world around them.
+// the act of 1906 is in japanPurchase.ts. The wide gauge has gaugeBill.ts, and
+// the rice riots of 1918 have riceRiots.ts. This is the world around them.
 
 interface JapaneseEvent {
   scenario: string;
@@ -328,4 +329,99 @@ export const JAPANESE_TIMELINE: JapaneseEvent[] = [
   say('jp-ashio-riot', 1907, 2, 'The miners at Ashio have wrecked the company\'s offices, set fire to the manager\'s store and drunk what was in it. Three companies of soldiers put it down. It is the first time the army has been called to a strike.'),
   say('jp-imperial-railways', 1907, 4, 'A new office with its own seal takes charge of the government\'s railroads. It has engines of nearly a hundred and fifty kinds from the companies it has bought, and one idea, which is that they should all be the same.', 'building'),
   say('jp-end-1907', 1907, 12, 'The year ends with four thousand four hundred and fifty miles of the state\'s railroad in Japan and four hundred and fifty of everybody else\'s. The men who built the rest have been paid in bonds, and are looking about for something to put them in. There is electricity, there is the city, and there is Manchuria.', 'building'),
+  // Electric light, Manchuria and the bill for the war.
+  say('jp-brazil', 1908, 4, 'The Kasato Maru leaves Kobe for Brazil with seven hundred and eighty-one emigrants. They have been told that there is a tree there with gold growing on it. It is coffee.'),
+  say('jp-railway-agency', 1908, 12, 'The state\'s railroads have an agency of their own under the prime minister. Baron Goto Shinpei comes back from Manchuria to run it. He was a doctor, then governed Taiwan, and wants every man in a uniform with a collar and every line rebuilt.', 'building'),
+  at('jp-sugar', 1909, 4, (s, news) => {
+    s.market *= 0.96;
+    mood(s, -0.06, 'the Diet');
+    news.push({ kind: 'market', text: 'Greater Japan Sugar has been paying a steady dividend out of nothing, and buying members of the Diet to keep up the tax on other people\'s sugar. Twenty-three members are arrested. The president, who had been a professor of agriculture and an elder of the church, will shoot himself in July.' });
+  }),
+  say('jp-ito-shot', 1909, 10, 'Prince Ito is shot dead on the railroad platform at Harbin, where he had got down from his train to be saluted. The man who did it is a Korean, An Jung-geun, who shouts hurrah for Korea in Russian and lets himself be taken. He has a list of fifteen reasons. The first is the murder of his queen.'),
+  say('jp-yamanote', 1909, 12, 'The state runs electric cars from Karasumori round the west side of Tokyo to Ueno. It is the shape of a letter that nobody has finished. People are building houses beside it already.', 'building'),
+  say('jp-conversion', 1910, 2, 'Prince Katsura will pay off the old five percent bonds with new ones at four. The bankers were told so over dinner. There has not been so much money about with so little to do since the war, and some of it will have to go into electric roads.', 'market'),
+  say('jp-treason', 1910, 6, 'The police have found some powder and a tin can at a sawmill in Shinano, and in them a plot to kill the Emperor. They have arrested hundreds. Twelve will be hanged in January, including Kotoku the journalist, who had said that he was too busy, and nobody will be told what the evidence was.', 'politics'),
+  at('jp-flood-1910', 1910, 8, (s, news) => {
+    const mine = wreck(s, 0.05, 'jp-tokyo', 'jp-kuki', 'jp-kawagoe', 'jp-takasaki', 'jp-ashikaga', 'jp-chiba');
+    news.push({ kind: 'event', text: `It has rained for a week and the Tone and the Arakawa have come down together. The east of Tokyo is under water to the eaves, and thirteen hundred people are dead in the Kanto.${mine.length ? ` The ${mine.join(' and the ')} ${mine.length > 1 ? 'have' : 'has'} track hanging in the air.` : ''} The government will dig the Arakawa a second river to go round.` });
+  }),
+  say('jp-korea-taken', 1910, 8, 'Korea is annexed on the twenty-ninth. The treaty was signed a week ago and kept back until the police had shut the newspapers. General Terauchi, who arranged it, is governor general. In Tokyo there are flags on the streetcars. In Seoul scholars and officials are killing themselves, and nobody is allowed to print how many.', 'politics'),
+  at('jp-tariff-freedom', 1911, 2, (s, news) => {
+    s.market *= 1.02;
+    news.push({ kind: 'politics', text: 'A new treaty is signed at Washington, and Japan may set its own customs duties for the first time since 1858. It has taken nine foreign ministers and one leg. Rails from Pittsburgh will cost more, and rails from Yawata will cost what Yawata likes.' });
+  }),
+  say('jp-factory-act', 1911, 3, 'The Diet passes a Factory Act. Children under twelve may not work in a mill, and women may not work more than twelve hours a day. The spinners have been given until 1916 to get used to the idea, and fifteen years to stop working the girls at night.', 'politics'),
+  say('jp-city-cars', 1911, 8, 'The city of Tokyo has bought its streetcars from the company for sixty-four million yen. The fare is to be one fare anywhere. On New Year\'s Eve the men will stop the cars over the division of the bonus, and win.', 'market'),
+  say('jp-usui-electric', 1912, 5, 'Electric engines from Germany take over the rack railroad on the Usui Pass. There are twenty-six tunnels in seven miles. The enginemen used to lie on the floor with wet towels on their faces, and one of them has asked to have the last steam engine\'s whistle.', 'building'),
+  say('jp-observation-car', 1912, 6, 'The special express runs through from Shimbashi to Shimonoseki in twenty-five hours, with a glass car at the tail, done up like a temple for the foreigners. From there it is a night to Busan. With good connections a man can be in London in a fortnight, and one or two have been.', 'building'),
+  say('jp-meiji-dies', 1912, 7, 'The Emperor is dead, in the forty-fifth year of his reign. He came to Tokyo in a palanquin and there were no railroads. The funeral will go from Aoyama to Kyoto by train. On the evening it starts General Nogi, who asked his leave to die in 1905, will find that he now has it, and his wife will go with him.'),
+  at('jp-taisho-crisis', 1913, 2, (s, news) => {
+    s.market *= 0.97;
+    mood(s, -0.06, 'the Diet', 'Tokyo');
+    news.push({ kind: 'politics', text: 'The army would not lend the cabinet a minister of war, and so there was no cabinet. A crowd stands round the Diet and will not have Prince Katsura instead. Mr. Ozaki points at him and says that he makes the throne his rampart and the Emperor\'s words his bullets. The Prince goes white, and in three days he goes.' });
+  }),
+  at('jp-sakurajima', 1914, 1, (s, news) => {
+    wreck(s, 0.06, 'jp-kagoshima');
+    news.push({ kind: 'event', text: 'Sakurajima, across the bay from Kagoshima, blows out on both sides and is an island no longer. The weather station had been asked, and had said that nothing would happen. The villagers will put up a stone advising people not to trust in theory.' });
+  }),
+  say('jp-siemens', 1914, 2, 'The navy has been taking commissions, from Siemens on the wireless and from Vickers on a battleship. A clerk at Siemens sold the papers. There is a crowd round the Diet again.', 'politics'),
+  at('jp-war-1914', 1914, 8, (s, news) => {
+    s.creditCrunch = Math.max(s.creditCrunch, 3);
+    s.market *= 0.9;
+    news.push({ kind: 'market', text: 'There is war in Europe, and on the twenty-third Japan declares it too, against Germany, for what Germany has in China. The Exchange falls because London is shut. Silk cannot be sold, there are no ships, and the Kitahama Bank at Osaka, which had its money in a tunnel, does not open. Marquis Inoue says that it is the help of Heaven. Nobody in Kabutocho can see how.' });
+  }),
+  say('jp-tokyo-station', 1914, 12, 'Tokyo Station opens in front of the palace, a thousand feet of red brick with a dome at each end. There is an electric car to Yokohama, and the generals and members of the Diet who were on the first one sat in it between stations for an hour. The Agency has apologized in the newspapers, and gone back to steam until May.', 'building'),
+  at('jp-demands', 1915, 5, (s, news) => {
+    mood(s, -0.03, 'the Diet');
+    news.push({ kind: 'politics', text: 'China has been handed twenty-one demands, and an ultimatum, and has signed most of them. The South Manchuria Railway is to keep its lines for ninety-nine years where the Tsar had twenty-five. The Chinese will keep the day as one of national humiliation. The elder statesmen are angry too, about the manners.' });
+  }),
+  at('jp-war-boom', 1915, 12, (s, news) => {
+    s.market *= 1.04;
+    news.push({ kind: 'market', text: 'It turns out to be the help of Heaven. Europe wants shells, boots, beans and above all ships, and Asia wants everything that Europe has stopped sending. The Exchange has gone up every day for a month. There are people in Kabutocho with telephones in their rickshaws.' });
+  }),
+  say('jp-narikin', 1916, 11, 'A pawn that gets across the board is turned over and becomes gold, and there is a word for that at chess. Now it is a word for a kind of man. Mr. Uchida had one steamer when the war began and has sixteen, and pays sixty percent. Another held up a burning hundred yen note in a restaurant so that a girl could find her shoes.', 'market'),
+  say('jp-gold-stopped', 1917, 9, 'America has forbidden gold to leave, and two days later so does Japan. The country is owed money by everyone, for the first time in its life, and cannot be paid.', 'market'),
+  at('jp-typhoon-1917', 1917, 9, (s, news) => {
+    wreck(s, 0.06, 'jp-tokyo', 'jp-yokohama', 'jp-chiba');
+    news.push({ kind: 'event', text: 'A typhoon comes up Tokyo Bay on the last night of the month with a high tide under it. The sea is in Fukagawa up to the second floor, and more than a thousand people are drowned or missing.' });
+  }),
+  say('jp-tanna', 1918, 4, 'Work begins on a tunnel under the Tanna Basin, so that the Tokaido trains need not climb to Gotemba with an engine at each end. It is five miles long. The engineers have allowed seven years.', 'building'),
+  at('jp-hara', 1918, 9, (s, news) => {
+    mood(s, 0.08, 'the Diet');
+    news.push({ kind: 'politics', text: 'The rice has brought down General Terauchi, and Hara Takashi of the Seiyukai is prime minister. He is the first who sits in the lower house and the first without a title, which he has refused several times. He is for schools, telephones, harbors and railroads, and there is a map of the last in his office with the election results on it.' });
+  }),
+  at('jp-influenza', 1918, 11, (s, news) => {
+    s.economy = Math.max(0.74, s.economy - 0.03);
+    s.market *= 0.93;
+    news.push({ kind: 'event', text: 'The war in Europe is over, and iron and ships have lost half their price in a week. Nobody has had time to think about it. There is influenza in every town and the trains are being run by whoever can stand. Two hundred and fifty thousand people will have died of it by the spring.' });
+  }),
+  say('jp-korea-march', 1919, 3, 'On the first of the month thirty-three Koreans signed a declaration of independence in a restaurant in Seoul, telephoned the police and waited. A student read it aloud in the park. More than a million people have walked through the streets since, calling out one word. The troops have gone by train to where they walk. At a village called Jeamni they shut the men in the church and burned it. The papers here speak of riots.', 'politics'),
+  say('jp-local-law', 1919, 8, 'The laws for private railroads and for light railways are made into one, for what are now called local railroads. A company may borrow twice what its shareholders have paid. It is an official opinion that there is no longer any other kind.', 'building'),
+  at('jp-crash-1920', 1920, 3, (s, news) => {
+    s.creditCrunch = Math.max(s.creditCrunch, 7);
+    s.market *= 0.72;
+    if (s.cycle) Object.assign(s.cycle, { strain: 0.05, warned: -1 });
+    hit(s, 0.92, 'jp-keihan', 'jp-hanshin', 'jp-minoo', 'jp-daiki', 'jp-keihin', 'jp-tobu', 'jp-nankai', 'jp-kobe-himeji');
+    news.push({ pop: 'panic', kind: 'market', text: 'On Monday the fifteenth everything was for sale and there was nobody there. The Exchange has shut for two days, opened, and will shut for a month. Silk was at four thousand three hundred and sixty yen in January and will be eleven hundred in July. The Masuda bank at Osaka, which was the bank to the other banks, has stopped. The gold pawns are being turned over again, face down.' });
+  }),
+  say('jp-railway-ministry', 1920, 5, 'The Railway Agency is made a ministry. There are seven thousand miles of the state\'s line and the minister sits in the cabinet, where he can be got at.', 'building'),
+  at('jp-dock-strike', 1921, 7, (s, news) => {
+    mood(s, -0.03, 'Hyogo');
+    news.push({ kind: 'event', text: 'Thirty thousand men are out at the Kawasaki and Mitsubishi yards at Kobe. They have marched through the town behind a Christian from the slums called Kagawa, who has told them not to hit anybody. The governor has sent for the army.' });
+  }),
+  at('jp-hara-killed', 1921, 11, (s, news) => {
+    s.market *= 0.95;
+    mood(s, -0.08, 'the Diet');
+    news.push({ kind: 'politics', text: 'Hara Takashi is stabbed to death at the gate of Tokyo Station, on his way to a party meeting at Kyoto. The young man who did it is a switchman from Otsuka. He gives no reason that anyone can understand. The prime minister left very little money, and a letter to say that he wished to be buried without his rank.' });
+  }),
+  say('jp-washington', 1922, 2, 'At Washington the admirals have agreed to three Japanese battleships for every five of America\'s and five of England\'s. There are half-built hulls at Kobe and Nagasaki that will not be wanted. There is a good deal of steel plate about, cheap.', 'market'),
+  at('jp-local-lines', 1922, 4, (s, news) => {
+    mood(s, 0.04, 'the Diet');
+    const won = s.japan?.gauge?.won !== undefined;
+    news.push({ kind: 'politics', text: `A new construction law puts a hundred and forty-nine lines on the list, six thousand miles of them, with no word about when, or what they will cost, or who is to ride on them.${won ? ' They will be built when the wide gauge has been paid for. The members did not read that part aloud.' : ' There is one in nearly every district. The late Mr. Hara would have been pleased.'}` });
+  }),
+  say('jp-railway-jubilee', 1922, 10, 'It is fifty years since the first train from Shimbashi to Yokohama. The ministry has found one man who was on it. He is asked what he remembers, and says that he took off his clogs to get in, and they were still at Shimbashi when he got out.', 'building'),
+  say('jp-einstein', 1922, 11, 'Professor Einstein lands at Kobe and has a crowd at every station up to Tokyo. He is asked to explain relativity on the platform at Nagoya. The Kaizo magazine is paying, and says that it is cheaper than a novel.'),
+  say('jp-marunouchi', 1923, 2, 'The Marunouchi Building is finished across from Tokyo Station, on what was a field. It is eight stories high and an American firm put it up in two and a half years with a steam shovel. It has shops on the ground floor, and a rush hour.', 'building'),
+  say('jp-kato-dies', 1923, 8, 'Admiral Kato, the prime minister, died on the twenty-fourth, and there is nobody in his place. The Diet is away. In Tokyo it has been hot and there is a wind getting up from the south. Tomorrow is Saturday, the first of September, when the schools go back, and at noon every house in the city will have a fire lit to cook the rice.', 'event'),
 ];

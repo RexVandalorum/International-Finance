@@ -32,6 +32,7 @@ import { roadLog } from '../../sim/rail/roadLog';
 import { historyOf } from '../../sim/rail/history';
 import { ControlPanel } from './ControlPanel';
 import { PlantSection } from './Plant';
+import { ElectricSection } from './ElectricPanel';
 import { InfrastructureSheet } from './InfrastructureSheet';
 import { infrastructureOf } from '../../sim/rail/infrastructure';
 import { ActionTiles, bullets, type ActionTile } from './ActionTiles';
@@ -222,6 +223,7 @@ export function RailDetail({ network, game, selection, onSelect, act, onBuild, o
         <>
           <PropertyActions network={network} game={game} railroad={rr.id} mine={isMine} onSelect={onSelect} onBuild={onBuild} />
           <PropertyTiles game={game} network={network} railroad={rr.id} />
+          <ElectricSection network={network} game={game} railroad={rr.id} act={act} />
           <WorksDesks network={network} game={game} railroad={rr.id} act={act} onSelect={onSelect} />
           <WarDamage game={game} railroad={rr.id} mine={isMine} act={act} />
           <ArmyLines game={game} railroad={rr.id} act={act} />

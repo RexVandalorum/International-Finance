@@ -27,7 +27,7 @@ function luck(state: RailGameState, what: string): number {
 }
 
 /** Miles as the crow flies. */
-function crow(a: City, b: City): number {
+export function crow(a: City, b: City): number {
   const r = Math.PI / 180;
   const x = (b.lon - a.lon) * r * Math.cos(((a.lat + b.lat) / 2) * r);
   const y = (b.lat - a.lat) * r;

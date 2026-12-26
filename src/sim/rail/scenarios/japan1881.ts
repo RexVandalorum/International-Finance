@@ -2,6 +2,7 @@ import type { Baron, Railroad, RailScenario } from '../types';
 import { japan } from '../worldMaps/japan';
 import { japanWaters } from '../worldMaps/japanWaters';
 import { worldScenario } from '../worldMaps/build';
+import { edgeLinesOf, edgeTownsOf } from './edgeTowns';
 
 // Rails of the Rising Sun: Japan from November 1881.
 //
@@ -9,11 +10,15 @@ import { worldScenario } from '../worldMaps/build';
 // It has spent its money putting down a rebellion, and the lords who were
 // paid off for their provinces have theirs in bonds that lose a little more
 // every month. Prince Iwakura has put the two together. This is the story up
-// to the end of 1907: Matsukata's deflation, the boom that followed it, the
+// to August 1923: Matsukata's deflation, the boom that followed it, the
 // crash of 1890, the first Diet, and the companies that built two thirds of
 // the country's railroads while the government built the rest. Then the law of
 // 1892, two wars fought by timetable, and the act of 1906 that took seventeen
-// companies for the state, the last of them on the first of October 1907.
+// companies for the state, the last of them on the first of October 1907. The
+// men who were paid out put the money into wires, and the years after it are
+// those of the electric roads, the light railways, Manchuria, a war fought by
+// other people, and what the war did to the price of rice. It stops at the end
+// of August 1923, one day before noon on the first of September.
 //
 // Money is in yen, a silver dollar more or less. Mileages are close to the
 // lines as they ran. Capital is approximate, chosen to show each company's
@@ -47,7 +52,8 @@ const railroads: Railroad[] = [
 
 const barons: Baron[] = [
   {
-    id: 'shibusawa', name: 'Shibusawa Eiichi', born: 1840, color: '#1747a6', cash: 380_000,
+    id: 'shibusawa', name: 'Shibusawa Eiichi', born: 1840, color: '#1747a6', cash: 380_000, leaves: 1916, leavesMonth: 7,
+    leavesText: 'Shibusawa Eiichi is seventy-six and has given up the First Bank, his last company. He left sixty others in one letter when he was sixty-nine. He says that he will now give his time to orphans, America and Confucius, and he still sees everyone who calls before breakfast.',
     blurb: 'A farmer\'s son who set out to burn Yokohama, served the last shogun instead, saw Paris, and wrote the new government\'s banking law. He is president of the First National Bank and carries the Analects in his sleeve. He will have a hand in five hundred companies and control of almost none.',
     aims: {
       aggression: 0.2, raiding: 0.2, building: 0.75, pooling: 0.9,
@@ -66,7 +72,8 @@ const barons: Baron[] = [
     },
   },
   {
-    id: 'yanosuke', name: 'Iwasaki Yanosuke', born: 1851, color: '#8c1d2a', heirOf: 'iwasaki',
+    id: 'yanosuke', name: 'Iwasaki Yanosuke', born: 1851, color: '#8c1d2a', heirOf: 'iwasaki', leaves: 1908, leavesMonth: 3, heir: 'koyata',
+    leavesText: 'Iwasaki Yanosuke is dead at fifty-seven of a cancer of the jaw. He leaves two hundred thousand Chinese books, a field in front of the palace with London going up on it, and a son who has just come down from Cambridge.',
     blurb: 'Yataro\'s brother, sixteen years younger, with a year of school in Connecticut. He gave the ships away to make peace and kept the shares, and is buying mines, a shipyard and an empty parade ground in front of the palace.',
     aims: {
       aggression: 0.45, raiding: 0.8, building: 0.55, pooling: 0.5,
@@ -75,7 +82,8 @@ const barons: Baron[] = [
     },
   },
   {
-    id: 'yasuda', name: 'Yasuda Zenjiro', born: 1838, color: '#21862f', cash: 450_000,
+    id: 'yasuda', name: 'Yasuda Zenjiro', born: 1838, color: '#21862f', cash: 450_000, leaves: 1921, leavesMonth: 9,
+    leavesText: 'Yasuda Zenjiro is dead at eighty-two. A young man called at his villa at Oiso to ask for money for a workers\' hotel, was refused, and killed him with a knife and then himself. It is found that he had just given the university a great hall, and had asked that nobody be told, in case it brought callers.',
     blurb: 'He walked to Edo from Toyama at twenty, sold dried fish, changed money in the street, and bought the new government\'s paper when nobody else would. He lives on rice and pickles, inspects every branch himself, and is the richest man in Japan who takes the omnibus.',
     aims: {
       aggression: 0.3, raiding: 0.7, building: 0.4, pooling: 0.6,
@@ -84,7 +92,8 @@ const barons: Baron[] = [
     },
   },
   {
-    id: 'fujita', name: 'Fujita Denzaburo', born: 1841, color: '#d08a00', cash: 330_000,
+    id: 'fujita', name: 'Fujita Denzaburo', born: 1841, color: '#d08a00', cash: 330_000, leaves: 1912, leavesMonth: 3,
+    leavesText: 'Baron Fujita Denzaburo is dead at seventy. He had waited years for an incense box in the shape of a turtle to come up for sale, and bought it ten days ago for ninety thousand yen. His sons have the mines, and do not care for railroads.',
     blurb: 'A sake brewer\'s son from Choshu who made the army\'s boots in the rebellion and was arrested in 1879 for forging banknotes, and let go. His friends say it was politics. He builds tunnels and bridges for the government, and has his eye on a silver mine.',
     aims: {
       aggression: 0.6, raiding: 0.55, building: 0.8, pooling: 0.4,
@@ -103,7 +112,8 @@ const barons: Baron[] = [
     },
   },
   {
-    id: 'amamiya', name: 'Amamiya Keijiro', born: 1846, color: '#0e7c86', cash: 170_000, arrives: 1883, arrivesMonth: 4,
+    id: 'amamiya', name: 'Amamiya Keijiro', born: 1846, color: '#0e7c86', cash: 170_000, arrives: 1883, arrivesMonth: 4, leaves: 1911, leavesMonth: 1,
+    leavesText: 'Amamiya Keijiro is dead at sixty-four at Atami. The lungs that were to have killed him at thirty-seven took their time. He leaves seven million larch trees and eight steam tramways in one company, which nobody else can tell apart.',
     arrivesText: 'Amamiya Keijiro is back from Europe, coughing blood, with a steam flour mill to sell to the navy. He has been rich and ruined twice in silk and silver. He tells Kabutocho that in the next country he comes to he will build railroads.',
     blurb: 'He peddled silkworm eggs out of Kai with a pole on his shoulder, and has made and lost two fortunes at Yokohama. He has weak lungs and no fear of anything. What he buys goes up, and he is usually gone by the time it comes down.',
     aims: {
@@ -148,13 +158,65 @@ const barons: Baron[] = [
     },
   },
   {
-    id: 'sengoku', name: 'Sengoku Mitsugu', born: 1857, color: '#b8543a', cash: 220_000, arrives: 1896, arrivesMonth: 9,
+    id: 'sengoku', name: 'Sengoku Mitsugu', born: 1857, color: '#b8543a', cash: 220_000, arrives: 1896, arrivesMonth: 9, leaves: 1914, leavesMonth: 4,
+    leavesText: 'Sengoku Mitsugu gives up business to be Count Okuma\'s president of railroads. He tells his first caller, a member of the Diet with a branch line in his pocket, to go home.',
     arrivesText: 'Sengoku Mitsugu has thrown in his place in the government service to run the Chikuho for its coalowners. Mitsubishi has asked for him by name. He is the only engineer in Japan whom people cross the street to avoid.',
     blurb: 'An engineer from Tosa with a voice like a foundry. He calls ministers fools to their faces and is usually right. He would have one railroad in Kyushu, laid with heavy rail, and says that dividends are for people who have finished building.',
     aims: {
       aggression: 0.55, raiding: 0.35, building: 0.95, pooling: 0.5,
       targets: ['jp-kyushu', 'jp-chikuho', 'jp-hoshu', 'jp-sanyo'],
       summary: 'Wants all of Kyushu under one timetable, and an end to arguments about the dividend.',
+    },
+  },
+  {
+    id: 'koyata', name: 'Iwasaki Koyata', born: 1879, color: '#8c1d2a', heirOf: 'yanosuke',
+    blurb: 'Yanosuke\'s son, a very large man in an English suit. He read history at Cambridge and came home with ideas about labor and a cello. He is founding an orchestra. The coal is still sold by the ton.',
+    aims: {
+      aggression: 0.35, raiding: 0.5, building: 0.55, pooling: 0.6,
+      targets: ['jp-keihan', 'jp-keihin', 'jp-hanshin'],
+      summary: 'Wants order in the family\'s accounts, and good companies held for thirty years.',
+    },
+  },
+  {
+    id: 'kobayashi', name: 'Kobayashi Ichizo', born: 1873, color: '#6d1f3f', cash: 260_000, arrives: 1907, arrivesMonth: 10,
+    arrivesText: 'Kobayashi Ichizo has left the Mitsui Bank, where he was thought to read too many novels, and come to Osaka to work in a securities house. It failed before he had unpacked. He has been left with an electric road that has no money, no track and a good deal of cabbage on each side of it.',
+    blurb: 'A bank clerk who wanted to write. He had a story in the papers at seventeen. He looks at an empty field and sees eight thousand people who will have to buy a ticket, and asks what they would like at the end of the line.',
+    aims: {
+      aggression: 0.45, raiding: 0.35, building: 0.95, pooling: 0.4,
+      targets: ['jp-minoo', 'jp-hanshin', 'jp-keihan'],
+      plans: [['jp-minoo', 'jp-osaka', 'jp-kobe']],
+      summary: 'Wants the passengers first, and then the railroad to put them on.',
+    },
+  },
+  {
+    id: 'momosuke', name: 'Fukuzawa Momosuke', born: 1868, color: '#2c6e8f', cash: 700_000, arrives: 1908, arrivesMonth: 2,
+    arrivesText: 'Fukuzawa Momosuke sold every share he had in the last week of 1906 and has been resting. He began to speculate in a hospital bed, with his wages from the railroad in Hokkaido. He married the great Fukuzawa\'s daughter, who does not speak to him, and he means to dam the Kiso River.',
+    blurb: 'He made two million yen in the boom and was out before it broke, which in Kabutocho is held to be bad manners. He is seen everywhere with the actress Sadayakko. He has walked up the Kiso in straw sandals to look at the waterfalls.',
+    aims: {
+      aggression: 0.5, raiding: 0.85, building: 0.7, pooling: 0.45,
+      targets: ['jp-aichi', 'jp-keihin', 'jp-ina-electric'],
+      plans: [['jp-aichi', 'jp-nagoya', 'jp-okazaki']],
+      summary: 'Wants falling water, and somebody at the bottom of the hill to buy the current.',
+    },
+  },
+  {
+    id: 'tsutsumi', name: 'Tsutsumi Yasujiro', born: 1889, color: '#7d6a2c', cash: 500_000, arrives: 1920, arrivesMonth: 3,
+    arrivesText: 'Tsutsumi Yasujiro has founded a land company to buy Hakone. He bought Karuizawa three years ago, by the hillside, from villagers who asked to see the money, and he had it brought up in a cart.',
+    blurb: 'A farm boy from Lake Biwa who took a degree at Waseda and lost money at everything until he tried land. He buys what is cheap because it cannot be got to, and then sees about getting there.',
+    aims: {
+      aggression: 0.85, raiding: 0.75, building: 0.6, pooling: 0.1,
+      targets: ['jp-musashino', 'jp-tojo'],
+      summary: 'Wants the hill, the hotel on it, and the only road up.',
+    },
+  },
+  {
+    id: 'goto', name: 'Goto Keita', born: 1882, color: '#3c3c78', cash: 450_000, arrives: 1922, arrivesMonth: 5,
+    arrivesText: 'Goto Keita was nine years in the Railway Ministry, where he wrote provisionally at the head of every paper his chief had to sign, because the chief had asked him who was responsible. He has left it to run a railroad for some gentlemen with a garden city.',
+    blurb: 'A schoolmaster from the hills of Shinano who got to the university at twenty-five. When he wants a railroad he does not argue with its president. He buys the shares, and then he talks to the president.',
+    aims: {
+      aggression: 0.9, raiding: 1, building: 0.75, pooling: 0.15,
+      targets: ['jp-meguro', 'jp-keihin'],
+      summary: 'Wants every line that leaves Tokyo to the southwest, including the ones that belong to other people.',
     },
   },
 ];
@@ -168,13 +230,15 @@ export const japan1881: RailScenario = {
   region: 'Japan',
   startYear: 1881,
   startMonth: 11,
-  endYear: 1907,
+  endYear: 1923,
+  endMonth: 8,
   startingCash: 250_000,
   // Mitsubishi's steamers and ten thousand junks have always carried the country's rice, and go on carrying it.
   coasters: { over: 60, share: { grain: 0.8, livestock: 0.6, coal: 0.85, iron: 0.85, merchandise: 0.65, passengers: 0.45 } },
   currency: '¥',
   opening: 'The government has spent its money on a rebellion and has none left for railroads. The lords have theirs in bonds nobody wants. Count Matsukata has just been given the treasury, and means to make money scarce.',
-  cities: map.cities,
+  cities: [...map.cities, ...edgeTownsOf(japan.id)],
+  edgeLines: edgeLinesOf(japan.id),
   railroads,
   barons,
   bounds: { west: 128.9, east: 146, south: 30.9, north: 45.6 },

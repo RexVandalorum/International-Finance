@@ -13,7 +13,7 @@ export const JAPANESE_HELP: Partial<Record<HelpTopic, Partial<HelpEntry>>> = {
   newTrack: { history: 'The first line ran from Shimbashi to Yokohama in October 1872, part of it on a bank built in the sea because the army would not give up the shore. The Emperor rode in the first train. By 1880 Japanese engineers had taken a line through the Osaka hill without a foreigner on the works.' },
   construction: { history: 'Contractors such as Kajima, Okura and Fujita brought gangs from the country, often men whose farms had gone in the bad years. Convicts cut the roads and dug the coal of Hokkaido until 1894, and died there in hundreds.' },
   improve: { history: 'Rails came from England and later Germany, bridges from England and America. The first Japanese steelworks to roll a rail opened at Yawata in 1901.' },
-  gauge: { history: 'Three feet six was chosen in 1870 on the advice of an English engineer, for a poor country with many hills. Okuma Shigenobu admitted later that he had not known what a gauge was, and called it the mistake of his life.' },
+  gauge: { history: 'Three feet six was chosen in 1870 on the advice of an English engineer, for a poor country with many hills. Okuma Shigenobu admitted later that he had not known what a gauge was, and called it the mistake of his life. The electric roads took four feet eight and a half from 1905, since the law for streetcars let them. Bills and plans to relay the state\'s trunk lines failed in 1911 and 1918.' },
   works: { history: 'The Railway Bureau\'s shops at Shimbashi and Kobe began by putting English engines together. In 1893 Kobe built one of its own, under Richard Trevithick, grandson of the man who built the first.' },
   infrastructure: { history: 'Shimbashi station was drawn by an American, R. P. Bridgens, in stone and brick. In the country a station was a wooden house with a tiled roof, a stove, and a master in white gloves.' },
   charter: {
@@ -95,4 +95,16 @@ export const JAPANESE_HELP: Partial<Record<HelpTopic, Partial<HelpEntry>>> = {
     history: 'Shibusawa lived at Kabutocho in a house like a Venetian palace. Iwasaki bought whole gardens of the old lords at Kiyosumi and Yushima, and had the stones brought by his own steamers.',
   },
   spending: { history: 'The Rokumeikan opened in 1883, so that foreigners could see Japan dance. The ministers\' wives learned the waltz, the papers called it a disgrace, and it was over in four years.' },
+  lightRailways: {
+    title: 'Light railways',
+    game: 'The law of August 1910 lets you lay a short line out of any town that has a railroad, on one paper where it used to take three. The landowners of the valley take about a third of the shares, and you pay the rest from your own purse. It pays you a modest dividend, and its rice, timber and passengers go on to the railroads at the junction, which is where the money is.',
+    points: ['From January 1912 the state makes its profit up to five percent on the cost for the first five years, and from April 1914 for the first ten', 'Each year it brings the railroads there about a sixth of what it cost in trade, or a tenth if it is narrow', 'A line on two foot six costs little more than half as much', 'It takes three years for the villages to get used to it', 'The friendlier the prefecture is, the more the landowners take', 'They will take one off your hands for four fifths of what you put in'],
+    history: 'The Light Railway Law had eight articles. Twenty-three companies had leave under it by March 1911, and hundreds more followed. Old railroads turned themselves into light ones to have the subsidy. Many of the lines were dead by the 1930s, when the bus came.',
+  },
+  abroad: {
+    title: 'The empire\'s railroads',
+    game: 'Shares in railroads that Japan ran in Manchuria, Taiwan and Korea are brought out in Tokyo, and you can take some at the issue and deal in them afterward. The South Manchuria\'s are asked for a thousand times over, so what you are given is a matter of luck, or of friends. The dividend rests on a promise from Tokyo or from the governor on the spot, and the price moves with the market, with trade and with the news from China.',
+    points: ['After the first sale shares are bought and sold at the price of the day', 'Dividends come in January and July'],
+    history: 'The South Manchuria Railway was the southern end of the Russians\' line, taken in the war of 1904 and 1905. It ran coal mines, hotels, a steel works and a strip of Chinese land along the track, and its troubles were made into the reason for the seizure of Manchuria in 1931. In Taiwan each sugar company had a district where the farmers could sell their cane to nobody else. In Korea the land for the railroads was taken at the government\'s price, and the laborers were pressed from the villages. Those who objected in the war of 1904 were shot.',
+  },
 };

@@ -2,6 +2,8 @@ import { trackPrice } from '../../sim/rail/railPrice';
 import { isLondonStop } from '../../sim/rail/underground';
 import { coin } from '../../sim/rail/money';
 import { useCallback, useMemo, useState } from 'react';
+import { inNation } from '../../sim/rail/era';
+import { electricFounding } from '../../sim/rail/electricRoads';
 import { RESERVE_CHOICES, reservedShares } from '../../sim/rail/treasuryStock';
 import { createPortal } from 'react-dom';
 import { bondSizes, CHARTER_COST, DEFAULT_SPEC, MIN_FOUNDING_CAPITAL, MIN_OWNERSHIP, specProblem, stopLevel, surveyRoute, type BuildSpec } from '../../sim/rail/building';
@@ -60,6 +62,8 @@ export function CharterModal({ game, act, onClose, onFounded }: { game: RailGame
   const [via, setVia] = useState<string[]>([]);
   const [spec, setSpec] = useState<BuildSpec>(DEFAULT_SPEC);
   const [buildNow, setBuildNow] = useState(true);
+  const [kind, setKind] = useState<'steam' | 'electric' | 'wide'>('steam');
+  const papers = useMemo(() => (kind === 'steam' ? {} : { electric: true, ...(kind === 'wide' ? { wide: true } : {}) }), [kind]);
 
   const mine = ownShares(total, pct);
   const capital = mine * PAR;
@@ -71,8 +75,8 @@ export function CharterModal({ game, act, onClose, onFounded }: { game: RailGame
 
   // Found the company on paper, to price its bonds and survey its first line as the real thing would be.
   const base = useMemo(
-    () => railStep(game, { type: 'found', name: name.trim() || 'A New Railroad', capital, home, publicShares }),
-    [game, name, capital, home, publicShares],
+    () => railStep(game, { type: 'found', name: name.trim() || 'A New Railroad', capital, home, publicShares, ...papers }),
+    [game, name, capital, home, publicShares, papers],
   );
   const founded = base !== game;
   const network = worldOf(base).network;
@@ -131,7 +135,7 @@ export function CharterModal({ game, act, onClose, onFounded }: { game: RailGame
 
   const found = () => {
     act({
-      type: 'found', name, capital, home, publicShares,
+      type: 'found', name, capital, home, publicShares, ...papers,
       ...(reserve > 0 ? { reserve } : {}),
       ...(offer ? { bonds: { amount: bondSize, bank } } : {}),
       ...(s ? { route: { from, to, spec, ...(via.length ? { via } : {}), ...(buildNow ? {} : { hold: true }) } } : {}),
@@ -150,13 +154,22 @@ export function CharterModal({ game, act, onClose, onFounded }: { game: RailGame
         <fieldset className="charter-part">
           <legend>The company</legend>
           <label className="desk-row"><span>Name</span>
-            <input value={name} maxLength={48} placeholder="Lake Erie and Western Railroad" onChange={(e) => setName(e.target.value)} />
+            <input value={name} maxLength={48} placeholder={inNation(game.scenarioId, 'Lake Erie and Western Railroad', 'Severn and Dee Junction Railway', 'Elbe and Oder Railroad', kind !== 'steam' ? 'Kyoto and Osaka Electric Railway' : 'Musashi and Kai Railway')} onChange={(e) => setName(e.target.value)} />
           </label>
           <label className="desk-row"><span>Chartered in</span>
             <select value={home} onChange={(e) => setHome(e.target.value)}>
               {Object.keys(LEGISLATURES).filter((st) => st !== CONGRESS).map((st) => <option key={st} value={st}>{st}</option>)}
             </select>
           </label>
+          {!electricFounding(game, false) && (
+            <label className="desk-row" data-tip={bullets('An electric road carries more people and less freight, and may be laid beside the state\'s lines', 'The wide gauge meets the other wide electric roads, and changes cars with everyone else', 'Its wires are paid for from the treasury as the track opens')}><span>Papers</span>
+              <select value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}>
+                <option value="steam">A steam railroad</option>
+                <option value="electric">An electric road, common gauge</option>
+                {!electricFounding(game, true) && <option value="wide">An electric road, wide gauge</option>}
+              </select>
+            </label>
+          )}
         </fieldset>
 
         <fieldset className="charter-part">

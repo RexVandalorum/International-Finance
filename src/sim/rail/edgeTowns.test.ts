@@ -17,8 +17,7 @@ const SIDES: Record<string, Record<string, string>> = {
   'south-1865': { 'edge-philadelphia': 'north', 'edge-new-york': 'northeast', 'edge-chicago': 'north', 'edge-monterrey': 'south' },
   'indiana-1840': { 'edge-new-york': 'east', 'edge-baltimore': 'east', 'edge-st-louis': 'west', 'edge-nashville': 'south' },
   'gateway-1847': { 'east-erie': 'east', 'east-central': 'east', 'east-pennsylvania': 'east', 'east-baltimore': 'east', 'edge-nashville': 'south', 'edge-kansas-city': 'west', 'edge-omaha': 'west' },
-  // Japan's, Busan and Dalian, come with the ferries of a later part.
-  'japan-1881': {},
+  'japan-1881': { 'edge-busan': 'west', 'edge-dalian': 'west' },
   'germany-1844': { amsterdam: 'west', antwerp: 'west', paris: 'west', basel: 'south', prague: 'south', vienna: 'south', warsaw: 'east' },
 };
 
@@ -30,7 +29,7 @@ describe.each(RAIL_SCENARIOS.filter((s) => !s.sandboxOnly).map((s) => s.id))('th
   const ids = new Set(s.cities.map((c) => c.id));
 
   it('has edge towns, each off the map on its side and joined to it by a line', () => {
-    if (id !== 'japan-1881') expect(edges.length).toBeGreaterThan(0);
+    expect(edges.length).toBeGreaterThan(0);
     expect(ids.size).toBe(s.cities.length);
     const sides = Object.fromEntries(edges.map((c) => [c.id, edgeSide(s.cities, c)]));
     expect(sides).toEqual(SIDES[id]);

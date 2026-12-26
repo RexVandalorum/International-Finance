@@ -1,4 +1,5 @@
 import { abroadWorth } from '../../sim/rail/abroad';
+import { isJapan } from '../../sim/rail/era';
 import { buyOutPrice, buyOutProblem, rivalValue, rivalWorksOf, theirContext } from '../../sim/rail/capitalists';
 import { onMapCities } from '../../sim/rail/edgeTowns';
 import { blockPrice, firmMoveProblem } from '../../sim/rail/firmControl';
@@ -176,7 +177,7 @@ export function companyRows(game: RailGameState, local: LocalWorks[]): CompanyRo
   }
   const light = lightLines(game);
   if (showsLight(game)) rows.push({ id: 'light', group: 'yours', name: 'Light railways', mark: { icon: 'railcar' }, trade: 'Light railways', towns: [], owner: 'You', page: 'light', ...(light.length ? { net: light.reduce((s, l) => s + (l.last ?? 0), 0) * 12 } : {}) });
-  if (showsAbroad(game)) rows.push({ id: 'abroad', group: 'yours', name: 'Railroads abroad', mark: { icon: 'map' }, trade: 'Railroads abroad', towns: [], owner: 'You', page: 'abroad', ...(abroadWorth(game) > 0 ? { worth: abroadWorth(game), value: abroadWorth(game) } : {}) });
+  if (showsAbroad(game)) rows.push({ id: 'abroad', group: 'yours', name: isJapan(game.scenarioId) ? 'The empire\'s railroads' : 'Railroads abroad', mark: { icon: 'map' }, trade: 'Railroads abroad', towns: [], owner: 'You', page: 'abroad', ...(abroadWorth(game) > 0 ? { worth: abroadWorth(game), value: abroadWorth(game) } : {}) });
   for (const r of rivalWorksOf(game)) {
     if (r.co !== undefined) continue;
     rows.push({
