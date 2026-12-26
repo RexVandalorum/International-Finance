@@ -77,11 +77,11 @@ describe('versioned painted portrait system', () => {
 });
 
 describe('P2 expanded and versioned character library', () => {
-  it('includes 262 distinct faces and all age/gender filter combinations', () => {
-    expect(PAINTED_SITTERS).toHaveLength(262);
-    expect(filteredPaintedSitters('male')).toHaveLength(134);
-    expect(filteredPaintedSitters('female')).toHaveLength(128);
-    expect(filteredPaintedSitters('any','any')).toHaveLength(262);
+  it('includes 291 distinct faces and all age/gender filter combinations', () => {
+    expect(PAINTED_SITTERS).toHaveLength(291);
+    expect(filteredPaintedSitters('male')).toHaveLength(146);
+    expect(filteredPaintedSitters('female')).toHaveLength(145);
+    expect(filteredPaintedSitters('any','any')).toHaveLength(291);
     for (const gender of ['male','female'] as const) for (const age of ['young','mature','senior'] as const) {
       const pool=filteredPaintedSitters(gender,age);
       expect(pool.length).toBeGreaterThan(0);
@@ -161,4 +161,12 @@ it('round-trips an appended P4B4 sitter through artwork, portrait codes and game
   expect(paintedLayers(painted)?.sitter).toMatch(OWN_WEBP);
   expect(readCode(portraitCode(p),DEFAULT_PORTRAIT)?.painted).toEqual(painted);
   expect(parseSave(stringifySave(newRailGame('trunk-lines-1865',271,{name:'P4B4 test',portrait:p}))).player?.portrait.painted).toEqual(painted);
+});
+
+it('round-trips an appended P4B5 sitter through artwork, portrait codes and game saves',()=>{
+  const painted={...DEFAULT_P2_PAINTED_PORTRAIT,sitter:'291' as const,fabric:'slate' as const};
+  const p={...DEFAULT_PORTRAIT,painted};
+  expect(paintedLayers(painted)?.sitter).toMatch(OWN_WEBP);
+  expect(readCode(portraitCode(p),DEFAULT_PORTRAIT)?.painted).toEqual(painted);
+  expect(parseSave(stringifySave(newRailGame('trunk-lines-1865',271,{name:'P4B5 test',portrait:p}))).player?.portrait.painted).toEqual(painted);
 });
