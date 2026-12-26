@@ -43,6 +43,8 @@ export interface City {
   farBank?: string;
   /** A far end off the edge of the map, as Philadelphia is to the Gateway to Chicago: a trunk line arrives from it on its date, and nobody builds to it. */
   edge?: boolean;
+  /** A stop in the London frame, drawn at a larger scale: its true longitude and latitude. It has `edge` too, so that nothing of the country's counts it a town. See underground.ts. */
+  inset?: [number, number];
   /** A great city whose entrance a new road must buy, in dollars at the map's opening prices: land, a depot and the river bridges. See terminals.ts. */
   terminal?: number;
 }

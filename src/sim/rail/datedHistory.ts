@@ -1,5 +1,8 @@
+import type { Network } from './network';
 import { JAPANESE_CALENDAR } from './scenarios/japaneseCalendar';
+import { inLondon, londonCost, londonMiles } from './underground';
 import { buildPrice } from './prices';
+import { lineInHand, lineOpened } from './contractLines';
 import { BOARD, CROWN, PLAYER } from './control';
 import { absorb } from './merger';
 import { isGermany, isInterest, isJapan } from './era';
@@ -34,6 +37,8 @@ export interface Founding {
   crown?: string;
   /** The baron whose road it is, if he is in the game by then. */
   baron?: string;
+  /** A company to dig under London, which nobody floats once you have dug there. */
+  underLondon?: boolean;
 }
 
 /** A road that took up a neighbor, on its date. */
@@ -154,6 +159,8 @@ export function foundCompanies(state: RailGameState, news: RailNews[], then?: (i
     if (g.done.includes(f.id) || monthAt(...f.at) > calendarNow(state)) continue;
     g.done.push(f.id);
     if (state.companies[f.id]) continue;
+    // Nobody floats a company to dig under London where you have dug already.
+    if (f.underLondon && Object.values(state.companies).some((c, i) => c.controller === PLAYER && worldOf(state).network.railroads.get(Object.keys(state.companies)[i]!)?.segments.some(inLondon))) continue;
     const shares = Math.round(f.stock / PAR);
     const stake = Math.round(shares * f.insiders);
     const baron = f.baron && state.playingAs !== f.baron && worldOf(state).scenario.barons.some((b) => b.id === f.baron) ? f.baron : undefined;
@@ -173,6 +180,16 @@ export function foundCompanies(state: RailGameState, news: RailNews[], then?: (i
 /** The part of its capital a board keeps in the till when it pays for a line out of its cash. */
 const TILL = 0.02;
 
+/**
+ * What a line on the calendar costs its company: so much a mile over the country, and by its ground in London.
+ * The towns are handed in, since asking for the world while lines are opening would build it again for each.
+ */
+export function openingCost(state: RailGameState, [, from, to, miles]: Opening, cities: Network['cities']): number {
+  const [a, b] = [cities.get(from), cities.get(to)];
+  const base = a?.inset && b?.inset ? londonCost(from, to, londonMiles(a, b)) : miles * calendarOf(state.scenarioId)!.mileCost;
+  return Math.round(base * buildPrice(state));
+}
+
 /** Lines of history open on their dates, on every road but yours, save those that something holds back for now. Mutates the state. */
 export function openLines(state: RailGameState, news: RailNews[], held?: (o: Opening) => boolean): void {
   const cal = calendarOf(state.scenarioId)!;
@@ -184,17 +201,24 @@ export function openLines(state: RailGameState, news: RailNews[], held?: (o: Ope
   const said = new Map<string, Opening[]>();
   for (const o of due) {
     const [id, from, to, miles] = o;
+    // A contractor of yours who is behind with it keeps the trains waiting.
+    const deal = lineInHand(state, lineKey(o));
+    if (deal && deal.spent < deal.cost) continue;
     g.opened.push(lineKey(o));
     const c = state.companies[id];
     const rr = network.railroads.get(id);
-    if (!c || !rr || c.controller === PLAYER || c.receivership > 0 || !network.cities.has(from) || !network.cities.has(to)) continue;
+    if (!c || !rr || (c.controller === PLAYER && !deal) || c.receivership > 0 || !network.cities.has(from) || !network.cities.has(to)) continue;
     if (rr.segments.some((s) => same(s, from, to)) || state.built.some((b) => b.railroad === id && same(b, from, to))) continue;
+    // Two companies do not dig under the same London street.
+    if (inLondon({ from, to }) && [...network.railroads.values()].some((r) => r.id !== id && r.segments.some((s) => same(s, from, to)))) continue;
     // A line its own management had begun is this line: what was spent on it goes toward the cost.
     const begun = state.projects.find((p) => p.railroad === id && same(p, from, to));
     if (begun) state.projects = state.projects.filter((p) => p !== begun);
     state.built.push({ railroad: id, from, to, miles, opened: state.year + (state.month - 1) / 12 });
-    if (!c.crown) {
-      let cost = Math.max(0, Math.round(miles * cal.mileCost * buildPrice(state)) - (begun?.spent ?? 0));
+    // He found the money, and has been paid in shares.
+    if (deal) lineOpened(state, deal, news);
+    else if (!c.crown) {
+      let cost = Math.max(0, openingCost(state, o, network.cities) - (begun?.spent ?? 0));
       let had = 0;
       if (cal.partPaid) {
         // What the calls have already brought in lies in the till waiting for this.
@@ -220,7 +244,7 @@ export function openLines(state: RailGameState, news: RailNews[], held?: (o: Ope
     const miles = list.reduce((n, o) => n + o[3], 0);
     const lines = list.map((o) => `${name(o[1])} to ${name(o[2])}`);
     const where = lines.length > 1 ? `${lines.slice(0, -1).join(', ')} and ${lines.at(-1)}` : lines[0]!;
-    news.push({ kind: 'building', railroad: id, text: rr.foreign ? `Trains run through from ${where}.` : `The ${rr.short} opens its line from ${where}, ${miles} miles.` });
+    news.push({ kind: 'building', railroad: id, text: rr.foreign ? `Trains run through from ${where}.` : `The ${rr.short} opens its line from ${where}, ${miles} ${miles === 1 ? 'mile' : 'miles'}.` });
   }
 }
 

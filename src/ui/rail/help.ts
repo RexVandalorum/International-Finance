@@ -320,6 +320,35 @@ export const HELP = {
     points: ['Your trains must be able to use the rails, so the gauge has to suit', 'Men you help into the Commons at a general election vote for your bills', 'Other companies may ask for powers over your line, and may go to Parliament if you refuse'],
     history: 'The Midland ran into King\'s Cross over the Great Northern from February 1858, and its coal trains waited in sidings for days. In 1862 it was turned out of the yards. Its own line to St. Pancras opened in 1868. The North Western gave it the same treatment on the way to Scotland, and the Midland built from Settle to Carlisle.',
   },
+  contractLines: {
+    title: 'Contractors\' lines',
+    game: 'A board that has its Act and no money lets the whole line to a contractor, who finds the money and is paid in new shares at their face. Your construction company can take such a line. It pays the men every month, from its own treasury and then from your cash, and the board hands over shares as the work goes on. A tenth is kept back until the trains run. The shares lie in your construction company, to keep for the dividends, to sell, or to borrow on.',
+    points: ['The board gives more shares when its price is low, but a big holding is slow to sell', 'Go three months without paying the men and you lose the line and what was kept back', 'If the company goes to a receiver you keep only the shares you have had', 'Nobody builds for shares after May 1866'],
+    history: 'Between 1850 and 1866 contractors built and paid for a great part of the branch lines of Britain. Thomas Brassey, Morton Peto, Thomas Savin and David Davies took shares and debentures, borrowed on them, and built the next line with the loan. Brassey was careful whose shares he took, and died the richest of them.',
+  },
+  lloyds: {
+    title: 'Lloyd\'s bonds',
+    game: 'A company may not borrow past the limit in its Act. It may admit under its seal that it owes money for work done, and somebody may buy the admission. While your road has a line building you can sell these up to three quarters of the work in hand, at a discount, whatever its debentures stand at. They cost 6% a year and are not in the published accounts. When the finance companies fail in May 1866 the holders want all of it back in five months.',
+    points: ['Give the holders debentures instead, if the charter has room for them', 'What the treasury cannot pay becomes floating debt, and too much of that brings a receiver'],
+    history: 'John Horatio Lloyd, a parliamentary barrister, gave his opinion about 1860 that such an acknowledgment was not a loan. The courts agreed with him. When the London, Chatham and Dover failed in 1866 nobody could say how much of its paper was of this kind, and the shareholders\' committee gave up trying.',
+  },
+  termini: {
+    title: 'London termini',
+    game: 'Every company has its own station in London, and most of them were stopped at the edge of the town. A terminus near the West End or the City takes passengers from the companies that have none so near, so what one gains the others lose. History opens the great stations on their dates. For a road of yours you choose the ground and pay for it as it is built.',
+    points: ['Victoria and Charing Cross are best for the West End, Cannon Street and Moorgate Street for the City, and a road with one of each does best', 'A busy Underground stop at the door makes up for a poor place', 'Until 1859 Parliament keeps the railways out of the middle of the town', 'There is room for only one or two companies at each place, and ground costs more every year'],
+    history: 'A Royal Commission of 1846 drew a ring round the middle of London and advised that no railway should cross it. For fourteen years none did. Then in eight years came Victoria, Charing Cross, Ludgate Hill, Broad Street, Cannon Street and St. Pancras, which cost more than the lines that led to them and turned out perhaps fifty thousand people.',
+  },
+  underground: {
+    title: 'The Underground',
+    game: 'The frame in the North Sea is London on a larger scale. A line there runs from stop to stop, and earns by its passengers. People go from every stop to every other that the lines join, so each new stop brings riders to all the rest. A railroad that comes into London can build there from its own build panel, and you can found a company to do nothing else.',
+    points: ['The first miles to the City pay best. Suburbs are cheap to reach and slow to fill', 'Under the City a mile costs six times what it does through market gardens', 'Main line termini at a stop bring it more passengers', 'Where riders must change from one company to another, a fifth of them take the omnibus'],
+    history: 'The Metropolitan opened on January 10, 1863, and carried nine and a half million people in its first year behind engines that were meant to make no smoke. The District built the southern half of the circle and was ruined by it. Watkin and Forbes, who had the two halves, took until 1884 to join them.',
+  },
+  financeCompanies: {
+    title: 'Finance companies',
+    game: 'From May 1863 a finance company will lend you up to three quarters of what your shares are worth, where a banker stops at half. It counts the shares your construction company was paid in as well. If prices fall it calls for a part, and sells your shares if you cannot find it. In May 1866 it stops payment, and its liquidator wants the whole within two months. The finance companies\' own shares are on the Exchange, with a small part of each paid up. When one fails its holders are called on for the rest.',
+    history: 'The International Financial Society and the General Credit were founded in 1863 on the model of the Pereires\' Crédit Mobilier, and a dozen others followed. They lived by lending on railway shares and contractors\' bills. Overend, Gurney and Company, the greatest bill house in London, had been doing the same in secret since 1857. It sold itself to the public in July 1865 and stopped payment on May 10, 1866. Its shareholders had paid 15 pounds on each share and were made to pay 25 more.',
+  },
   founders: {
     title: 'The founders\' years',
     game: 'From June 1870 to October 1873 you can let a whole new line to a general contractor. He asks 60% more than local contractors, and takes all of it in new shares at par, so no cash leaves the treasury. He sells the shares as he gets them, which presses on the price, and your part of the votes shrinks with every one. The track he leaves is poor. While the fever lasts the public overpays for any road that has not opened yet, and after the crash it will hardly have one as a gift. In March 1873 a commission reads the contracts you signed. In October the contractors fail, and what they have not finished must be built for cash.',

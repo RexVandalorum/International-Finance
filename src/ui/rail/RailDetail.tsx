@@ -1,4 +1,5 @@
 import { unpaidShares } from '../../sim/rail/datedHistory';
+import { LondonStopPage } from './LondonPanel';
 import { earningsView } from './whyView';
 import { toggleCompare, useCompare } from './compare';
 import { Help, Icon } from './Icons';
@@ -99,6 +100,7 @@ export function RailDetail({ network, game, selection, onSelect, act, onBuild, o
 
   if (selection.kind === 'city') {
     const city = network.cities.get(selection.id)!;
+    if (city.inset) return <LondonStopPage network={network} game={game} act={act} city={city} onSelect={onSelect} />;
     if (city.edge) return <EdgeTownPage network={network} game={game} city={city} link={link} />;
     return <CityPanel key={city.id} network={network} game={game} city={city} act={act} onSelect={onSelect} onShares={onShares} />;
   }

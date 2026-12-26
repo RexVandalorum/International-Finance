@@ -64,7 +64,7 @@ export function validAction(action: RailAction): boolean {
     case 'tradeAbroad': return integer(action.face) && action.face !== 0;
     case 'tradeAsset': return integer(action.lots) && action.lots !== 0;
     case 'sellShort': case 'coverShort': return shares(action.lots);
-    case 'takeLoan': case 'repayLoan': case 'repayMargin': case 'brokerDeposit': case 'brokerWithdraw': case 'issueBonds': case 'buyLots':
+    case 'takeLoan': case 'repayLoan': case 'advance': case 'repayMargin': case 'brokerDeposit': case 'brokerWithdraw': case 'issueBonds': case 'buyLots':
       return positive(action.amount);
     case 'lend': return count(action.request) && positive(action.amount);
     case 'foundWorks': return optional(action.co, count) && optional(action.stake, majorityStake);

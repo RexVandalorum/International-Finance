@@ -1,4 +1,5 @@
 import { aidProblem, askAid } from '../japan';
+import { orderTerminus, terminusProblem } from '../london';
 import { makePlea, movePurchase, pleaProblem, purchaseMoveProblem } from '../japanPurchase';
 import { subscribeProblem, subscribeWar } from '../warLoans';
 import { askLeave, leaveProblem } from '../wantedLines';
@@ -35,6 +36,8 @@ import {
 import { orderWork, shareStation, stationShareProblem, workProblem } from '../works';
 import { askFor, deferAsk, fundAsk } from '../worksOfficer';
 import { orderRegauge, regaugeProblem } from '../gauge';
+import { takeLine, takeLineProblem } from '../contractLines';
+import { fundLloyds, fundLloydsProblem, lloydsProblem, lloydsOut, redeemLloyds, redeemLloydsProblem, sellLloyds } from '../financeHouses';
 import { answerCall, callProblem } from '../shareCalls';
 import { moveTreaty, signTreaty, treatyMoveProblem, treatyProblem } from '../treaties';
 import { answerAsk, askAnswerProblem, clearingProblem, endPower, endPowerProblem, joinClearing, powerProblem, seekPower } from '../runningPowers';
@@ -216,6 +219,27 @@ export function roadsStep(state: RailGameState, action: RailAction): RailGameSta
       if ((action.answer !== 'pay' && action.answer !== 'forfeit') || callProblem(state, action.railroad, action.answer)) return state;
       const next = structuredClone(state);
       answerCall(next, action.railroad, action.answer, next.news);
+      return next;
+    }
+    case 'takeLine': {
+      if (takeLineProblem(state, action.key)) return state;
+      const next = structuredClone(state);
+      takeLine(next, action.key, next.news);
+      return next;
+    }
+    case 'terminus': {
+      if (terminusProblem(state, action.railroad, action.stop)) return state;
+      const next = structuredClone(state);
+      orderTerminus(next, action.railroad, action.stop, next.news);
+      return next;
+    }
+    case 'lloyds': {
+      const why = action.move === 'sell' ? lloydsProblem(state, action.railroad, action.amount ?? 0) : action.move === 'fund' ? fundLloydsProblem(state, action.railroad) : redeemLloydsProblem(state, action.railroad);
+      if (why) return state;
+      const next = structuredClone(state);
+      if (action.move === 'sell') sellLloyds(next, action.railroad, Math.round(action.amount!), next.news);
+      else if (action.move === 'fund') fundLloyds(next, action.railroad, next.news);
+      else redeemLloyds(next, action.railroad, lloydsOut(next, action.railroad));
       return next;
     }
     case 'idleAct': {

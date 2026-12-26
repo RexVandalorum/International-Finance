@@ -1,4 +1,6 @@
 import { placeKind } from '../../sim/rail/towns';
+import { inFrame, LONDON_FRAME, THAMES } from '../../sim/rail/scenarios/londonStops';
+import { londonStop } from '../../sim/rail/underground';
 import { spurJunction, type BuildSpec } from '../../sim/rail/building';
 import { memo, useEffect, useMemo, useRef, useState, type PointerEvent, type WheelEvent, type KeyboardEvent } from 'react';
 import type { PriceTag } from './mapLayers';
@@ -645,6 +647,8 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
         })}
       </g>
 
+      {network.scenario.cities.some((c) => c.inset) && <LondonFrame onSelect={onSelect} names={names} picking={!!pick} />}
+
       <g className="track">
         {segments.filter((s) => roads === 'all' || (ctl(s.railroad) === 'player') === (roads === 'mine')).map((s) => {
           const color = baronColor(network, ctl(s.railroad));
@@ -732,6 +736,7 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
       </g>
       <g className="cities">
         {network.scenario.cities.map((c) => {
+          if (c.inset) return <LondonStopMark key={c.id} stop={c} selected={(selection?.kind === 'city' && selection.id === c.id) || (!!route && (route.from === c.id || route.to === c.id))} names={names} ink={ink} onSelect={onSelect} />;
           if (c.edge) return <EdgeTown key={c.id} network={network} town={c} selected={selection?.kind === 'city' && selection.id === c.id} names={names} ink={ink} onSelect={onSelect} />;
           const [x, y] = project(c.lon, c.lat);
           const people = c.population * (grown?.[c.id] ?? 1);
@@ -834,6 +839,45 @@ function EdgeTown({ network, town, selected, names, ink, onSelect }: { network: 
       <circle cx={x} cy={y} r={12} fill="transparent" />
       <path d={`M${tip[0]} ${tip[1]}L${l[0]} ${l[1]}L${r[0]} ${r[1]}Z`} fill={selected ? 'var(--accent)' : 'var(--ink)'} stroke="var(--land)" strokeWidth="1" strokeLinejoin="round" />
       {names && <text x={x + label.dx * Math.min(1, ink * 1.4)} y={y + label.dy * Math.min(1, ink * 1.4)} textAnchor={label.anchor} className="city-label edge">{town.name}</text>}
+    </g>
+  );
+}
+
+/** The frame out at sea with London in it, at a larger scale: its river and its name. A click on it opens London. */
+const LondonFrame = memo(function LondonFrame({ names, picking, onSelect }: { names: boolean; picking: boolean; onSelect: (s: Selection) => void }) {
+  const [x0, y1] = project(LONDON_FRAME.west, LONDON_FRAME.south);
+  const [x1, y0] = project(LONDON_FRAME.east, LONDON_FRAME.north);
+  const river = THAMES.map((p) => project(...inFrame(p))).map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('');
+  return (
+    <g className="london-frame" onClick={(e) => { e.stopPropagation(); if (!picking) onSelect({ kind: 'city', id: 'london' }); }}>
+      <clipPath id="london-clip"><rect x={x0} y={y0} width={x1 - x0} height={y1 - y0} /></clipPath>
+      <rect x={x0} y={y0} width={x1 - x0} height={y1 - y0} fill="var(--land)" stroke="var(--ink)" strokeWidth="1.6" />
+      <rect x={x0 + 3} y={y0 + 3} width={x1 - x0 - 6} height={y1 - y0 - 6} fill="none" stroke="var(--ink)" strokeWidth="0.6" opacity="0.6" />
+      <path d={river} fill="none" stroke="var(--shore)" strokeWidth="9" strokeLinejoin="round" strokeLinecap="round" opacity="0.45" clipPath="url(#london-clip)" />
+      {names && <text x={x0 + 10} y={y0 + 17} className="london-title">London</text>}
+    </g>
+  );
+});
+
+const STOP_LABEL = {
+  right: { dx: 6, dy: 3, anchor: 'start' }, left: { dx: -6, dy: 3, anchor: 'end' },
+  above: { dx: 0, dy: -7, anchor: 'middle' }, below: { dx: 0, dy: 13, anchor: 'middle' },
+} as const;
+
+/** A stop in the London frame: a ring with its name. */
+function LondonStopMark({ stop, selected, names, ink, onSelect }: { stop: City; selected: boolean; names: boolean; ink: number; onSelect: (s: Selection) => void }) {
+  const [x, y] = project(stop.lon, stop.lat);
+  const k = Math.min(1, ink * 1.4);
+  const at = STOP_LABEL[londonStop(stop.id)?.label ?? 'right'];
+  const choose = () => onSelect({ kind: 'city', id: stop.id });
+  return (
+    <g className={`city london-stop${selected ? ' selected' : ''}`} role="button" tabIndex={0} aria-label={`${stop.name}, London`}
+      transform={k < 1 ? `translate(${x} ${y}) scale(${k}) translate(${-x} ${-y})` : undefined}
+      onClick={(e) => { e.stopPropagation(); choose(); }}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(); } }}>
+      <circle cx={x} cy={y} r={13} fill="transparent" />
+      <circle cx={x} cy={y} r={3.4} fill={selected ? 'var(--accent)' : 'var(--paper)'} stroke="var(--ink)" strokeWidth="1.4" />
+      {names && <text x={x + at.dx} y={y + at.dy} textAnchor={at.anchor} className="city-label stop">{stop.name}</text>}
     </g>
   );
 }
@@ -1038,17 +1082,18 @@ function layoutSegments(network: Network, places: SmallPlace[]): DrawnSegment[] 
       const [sx, sy] = project(start.lon, start.lat);
       const [ex, ey] = project(end.lon, end.lat);
       // Track beyond the map runs straight to its edge town, through no town on the way.
-      const beyond = !!(start.edge || end.edge);
+      const inset = !!start.inset;
+      const beyond = !inset && !!(start.edge || end.edge);
       const pts: [number, number][] = [
         [sx, sy],
-        ...(s.via?.length ? s.via.map(([lon, lat]) => project(lon, lat)) : beyond ? [] : townsOnTheWay(sx, sy, ex, ey, places)),
+        ...(s.via?.length ? s.via.map(([lon, lat]) => project(lon, lat)) : beyond || inset ? [] : townsOnTheWay(sx, sy, ex, ey, places)),
         [ex, ey],
       ].map((p) => [p[0]! + nx * off, p[1]! + ny * off] as [number, number]);
       drawn.set(`${s.railroad}|${k}`, pts);
       out.push({
         key: `${s.railroad}|${k}`, railroad: s.railroad, baron: s.baron, gauge: s.gauge, double: s.double,
         // A route laid down by way of its real towns keeps to them, round a valley's bends as well.
-        d: smoothPath(pts, shores, s.via?.length ? VIA_TURN : MAX_TURN),
+        d: smoothPath(pts, inset ? [] : shores, s.via?.length ? VIA_TURN : MAX_TURN),
         ...(beyond ? { beyond } : {}),
       });
     });

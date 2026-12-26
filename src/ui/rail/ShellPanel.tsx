@@ -1,5 +1,6 @@
 import { houseWords } from '../../sim/rail/stateBills';
-import { inNation } from '../../sim/rail/era';
+import { inNation, isInterest } from '../../sim/rail/era';
+import { LinesDesk } from './FinanceHousesPanel';
 import { useState } from 'react';
 import { CONTRACTOR_BOND_RATE } from '../../sim/rail/building';
 import { hired } from '../../sim/rail/lobbyist';
@@ -19,9 +20,10 @@ import { CoinInput } from './CoinInput';
 
 const skillWord = (s: number) => (s >= 0.8 ? 'first rate' : s >= 0.6 ? 'able' : s >= 0.45 ? 'middling' : 'green');
 
-type ShellTab = 'overview' | 'shares' | 'officers' | 'finances' | 'holdings';
+type ShellTab = 'overview' | 'lines' | 'shares' | 'officers' | 'finances' | 'holdings';
 const TABS: { id: ShellTab; label: string; icon: IconName; tip: string }[] = [
   { id: 'overview', label: 'Overview', icon: 'control', tip: 'What it has paid and how much talk there is' },
+  { id: 'lines', label: 'Lines', icon: 'shovel', tip: 'Lines it builds for other companies, and is paid for in shares' },
   { id: 'shares', label: 'Shares', icon: 'stock', tip: 'Who holds the company, and who else to cut in' },
   { id: 'officers', label: 'Officers', icon: 'hire', tip: 'President, treasurer and counsel' },
   { id: 'finances', label: 'Finances', icon: 'pay', tip: 'Treasury, capital, what it pays out, and its books by year' },
@@ -48,7 +50,7 @@ export function ShellDesk({ game, act }: { game: RailGameState; act: (a: RailAct
     <div className="company-desk">
       <p className="quiet small">{s.charter ? `${s.charter} charter` : 'Chartered'} · organized {s.founded}</p>
       <nav className="detail-tabs" role="tablist" aria-label="Construction company">
-        {TABS.map((t) => (
+        {TABS.filter((t) => t.id !== 'lines' || isInterest(game.scenarioId)).map((t) => (
           <button key={t.id} role="tab" aria-selected={tab === t.id} aria-label={t.label} data-tip={t.tip} className={tab === t.id ? 'active' : ''} onClick={() => setTab(t.id)}>
             <Icon name={t.icon} />{tab === t.id && <span>{t.label}</span>}
           </button>
@@ -65,6 +67,7 @@ export function ShellDesk({ game, act }: { game: RailGameState; act: (a: RailAct
           <p className={`small ${s.exposure >= 4 ? 'down' : 'quiet'}`} data-tip={`About a ${formatPct(exposeChance(game), 1)} chance a month the story breaks.`}>{exposureWord(s.exposure)}</p>
         </>
       )}
+      {tab === 'lines' && <LinesDesk game={game} act={act} />}
       {tab === 'shares' && <><Ownership game={game} s={s} act={act} /><CutIn game={game} act={act} /></>}
       {tab === 'officers' && <Officers game={game} s={s} act={act} />}
       {tab === 'finances' && <Books game={game} s={s} act={act} />}

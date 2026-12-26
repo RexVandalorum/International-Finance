@@ -1,4 +1,5 @@
 import { trackPrice } from '../../sim/rail/railPrice';
+import { isLondonStop } from '../../sim/rail/underground';
 import { coin } from '../../sim/rail/money';
 import { useCallback, useMemo, useState } from 'react';
 import { RESERVE_CHOICES, reservedShares } from '../../sim/rail/treasuryStock';
@@ -217,7 +218,7 @@ export function CharterModal({ game, act, onClose, onFounded }: { game: RailGame
           </div>
           {from && to && (
             <>
-              <ContractForm spec={spec.contractor === 'shell' && !shellActive(game) ? DEFAULT_SPEC : spec} setSpec={setSpec} year={game.year} game={withRoute} railroad={id} total={s?.cost ?? 0} quote={quote}
+              <ContractForm london={stops.some(isLondonStop)} spec={spec.contractor === 'shell' && !shellActive(game) ? DEFAULT_SPEC : spec} setSpec={setSpec} year={game.year} game={withRoute} railroad={id} total={s?.cost ?? 0} quote={quote}
                 routes={routes} best={best} pickRoute={pickRoute} bondInterest={bondInterest} />
               {routeProblem && <p className="small down">{routeProblem}</p>}
               {s && route && (

@@ -100,6 +100,7 @@ export function edgeSide(cities: readonly City[], town: City): 'north' | 'south'
 
 /** Why no line may be built to an edge town. */
 export function offMapReason(scenario: Pick<RailScenario, 'cities' | 'edgeLines'>, town: City): string {
+  if (town.inset) return `${town.name} is a stop in London, and only London's own lines run there.`;
   const lines = (scenario.edgeLines ?? []).filter((l) => l.edge === town.id);
   const how = lines.length ? ' Lines beyond the map carry its traffic to the towns where they come in.' : ' Its line comes over the edge on its own date.';
   return `${town.name} lies off the map to the ${edgeSide(scenario.cities, town)}, and no one builds to it from here.${how}`;

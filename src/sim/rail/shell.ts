@@ -537,7 +537,7 @@ export function organizeShell(state: RailGameState, name: string, plan: Founding
   state.shell = s;
   if (sums.capital > 0) bookYear(state, s).paidIn += sums.capital;
   const names = [...friends.map(friendLabel), ...Object.keys(placed).map((b) => `members of ${b}`)];
-  news.push({ kind: 'personal', text: `${s.name} is organized under a ${sums.charter} charter${sums.squaring > 0 ? `, after ${coin(sums.squaring)} changes hands in the right rooms` : ''}.${names.length ? ` Shares go to ${names.join(', ')}. You keep ${Math.round(ownShare(s) * 1000) / 10}%.` : ''}${sums.capital > 0 ? ` You pay in ${coin(sums.capital)} of capital.` : ''}` });
+  news.push({ kind: 'personal', text: `${s.name} is organized under ${sums.charter === 'England' ? 'an English' : `a ${sums.charter}`} charter${sums.squaring > 0 ? `, after ${coin(sums.squaring)} changes hands in the right rooms` : ''}.${names.length ? ` Shares go to ${names.join(', ')}. You keep ${Math.round(ownShare(s) * 1000) / 10}%.` : ''}${sums.capital > 0 ? ` You pay in ${coin(sums.capital)} of capital.` : ''}` });
 }
 
 export function congressProblem(state: RailGameState): string | null {

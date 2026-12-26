@@ -25,7 +25,8 @@ const SIDES: Record<string, Record<string, string>> = {
 // The sandbox's own maps have no edge towns.
 describe.each(RAIL_SCENARIOS.filter((s) => !s.sandboxOnly).map((s) => s.id))('the edge towns of %s', (id) => {
   const s = getRailScenario(id);
-  const edges = s.cities.filter((c) => c.edge);
+  // London's stops are drawn in their own frame (railwayLondon.test.ts).
+  const edges = s.cities.filter((c) => c.edge && !c.inset);
   const ids = new Set(s.cities.map((c) => c.id));
 
   it('has edge towns, each off the map on its side and joined to it by a line', () => {

@@ -1,7 +1,7 @@
 import { JAPANESE_WORKS } from './japaneseWords';
 import { populationNow } from './growth';
 import { PLAYER } from './control';
-import { inNation, onEra } from './era';
+import { eraOf, inNation, isInterest, onEra } from './era';
 import { difficultyOf } from './difficulty';
 import { placeKind } from './towns';
 import { contractorById, CONTRACTOR_CREDIT, termsFactor, type ContractTerms, type PayMix } from './building';
@@ -140,6 +140,7 @@ export interface WorkOrder extends Facility {
 export function siteProblem(city: City, kind: WorkKind, people = city.population): string | null {
   const needs = WORKS[kind].needs;
   if (needs) return city.industry === needs ? null : NO_RESOURCE[needs];
+  if (kind === 'station' && city.id === 'london' && isInterest(eraOf())) return 'Each company builds its own terminus in London. See the page of London itself.';
   if (kind === 'station' && placeKind({ population: people }) !== 'city') return 'Union stations are for cities.';
   if (kind === 'yard' && people < 8_000) return 'Too small a place for yards and shops.';
   if (kind === 'elevator' && !(city.port === 'lake' || city.port === 'river' || (city.ships?.grain ?? 0) > 0 || (city.draws?.grain ?? 0) > 0)) return 'No grain trade here to speak of.';

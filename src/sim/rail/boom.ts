@@ -1,9 +1,11 @@
 import { contractorById, GENERAL, GENERAL_CONTRACTOR, payMix, type BuildSpec, type Project } from './building';
 import { PLAYER } from './control';
 import { STOCK_FLOOR } from './contractPaper';
-import { isGermany } from './era';
+import { calendarNow, historyOn as onDates } from './datedHistory';
+import { isGermany, isInterest } from './era';
 import { hash } from './executives';
 import { germanNow, germanyOf, historyOn } from './germany';
+import { interestOf } from './interest';
 import { coin } from './money';
 import { shake, unopened } from './prospects';
 import { parOf, worldOf, type RailGameState, type RailNews } from './railGame';
@@ -27,6 +29,9 @@ const FOUNDERS: readonly (readonly [year: number, fever: number])[] = [
 /** The day the general contractors open their offices, and the day they shut them. */
 export const GENERAL_FROM = at(1870, 6);
 export const GENERAL_TO = at(1873, 10);
+/** In Britain Peto and his friends build for shares from the revival of 1859 until Overend, Gurney and Company fails. */
+export const BRITISH_GENERAL_FROM = at(1859, 6);
+export const BRITISH_GENERAL_TO = at(1866, 5);
 /** The commission that Lasker's speech brought about sends for contracts, and the months it waits for an answer. */
 export const LASKER = at(1873, 3);
 export const ANSWER_MONTHS = 2;
@@ -75,6 +80,7 @@ export function founders(state: RailGameState): number {
 
 /** Whether a line can be let to a general contractor. */
 export function generalOffered(state: RailGameState): boolean {
+  if (isInterest(state.scenarioId)) return onDates(state) && calendarNow(state) >= BRITISH_GENERAL_FROM && calendarNow(state) < BRITISH_GENERAL_TO;
   return isGermany(state.scenarioId) && historyOn(state) && germanNow(state) >= GENERAL_FROM && germanNow(state) < GENERAL_TO;
 }
 
@@ -95,7 +101,7 @@ export function generalRefuses(state: RailGameState, railroad: string): string |
 /** Shares at par have gone to a general contractor. Mutates the state. */
 export function noteGeneral(state: RailGameState, railroad: string, face: number, mine: boolean): void {
   if (face <= 0) return;
-  const paper = (germanyOf(state).paper ??= {});
+  const paper = ((isInterest(state.scenarioId) ? interestOf(state) : germanyOf(state)).paper ??= {});
   const p = (paper[railroad] ??= { face: 0, fresh: 0, mine: 0 });
   p.face += face;
   p.fresh += face;
@@ -104,7 +110,7 @@ export function noteGeneral(state: RailGameState, railroad: string, face: number
 
 /** The contractor's man stands on the Exchange with the month's shares. Mutates the state. */
 function sell(state: RailGameState): void {
-  const paper = state.germany?.paper;
+  const paper = (state.germany ?? state.interest)?.paper;
   if (!paper) return;
   for (const [id, p] of Object.entries(paper)) {
     const c = state.companies[id];
@@ -212,6 +218,15 @@ function contractorsFail(state: RailGameState, news: RailNews[]): void {
     if ((p.owner ?? PLAYER) !== PLAYER || state.companies[p.railroad]?.controller !== PLAYER) continue;
     news.push({ kind: 'building', railroad: p.railroad, text: `The general contractor on the ${shortOf(state, p.railroad)} line to ${nameOf(state, p.to)} cannot sell another share, and has gone. ${p.spent > 0 ? `What he has left undone will cost ${coin(p.cost - p.spent)}` : `The line will cost ${coin(p.cost)}`} from local contractors, and they want cash.` });
   }
+}
+
+/** The British contractors sell what they are paid in, until the month nobody will buy it. Mutates the state. */
+export function britishContractorsMonth(state: RailGameState, news: RailNews[]): void {
+  sell(state);
+  const g = interestOf(state);
+  if (!onDates(state) || g.done.includes('contractors-fail') || calendarNow(state) < BRITISH_GENERAL_TO) return;
+  g.done.push('contractors-fail');
+  contractorsFail(state, news);
 }
 
 /** The founders' years, by the month. Mutates the state. */

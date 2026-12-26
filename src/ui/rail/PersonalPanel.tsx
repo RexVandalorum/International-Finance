@@ -20,6 +20,7 @@ import { Likeness } from '../paint/Likeness';
 import { BaronPortrait } from '../paint/BaronPortrait';
 import { DEFAULT_PORTRAIT } from '../../sim/rail/player';
 import { backersDue, backgroundOf, buyOutProblem, MISSED_LIMIT } from '../../sim/rail/backgrounds';
+import { AdvanceDesk } from './FinanceHousesPanel';
 import { onMapCities } from '../../sim/rail/edgeTowns';
 
 export function standingWord(s: number): string {
@@ -77,7 +78,7 @@ export function PersonalPanel({ network, game, act, requestedTab }: { network: N
           </button>
         ))}
       </nav>
-      {tab === 'banker' && <LoanDesk game={game} act={act} />}
+      {tab === 'banker' && <><LoanDesk game={game} act={act} /><AdvanceDesk game={game} act={act} /></>}
       {tab === 'spending' && <SpendingDesk game={game} act={act} home={homeCity?.name ?? ''} toGallery={() => setTab('gallery')} />}
       {tab === 'gallery' && <GalleryDesk game={game} act={act} />}
       {tab === 'society' && <>
