@@ -6,6 +6,12 @@ import { actsMonth, type ActBooks } from './idleActs';
 import { callsMonth, seedCalls, type CallBooks } from './shareCalls';
 import { londonMonth, seedLondon, type LondonBooks } from './london';
 import { committeesMonth, type CommitteeBooks } from './committees';
+import { brakesMonth, type BrakeBooks } from './brakes';
+import { commissionMonth, type CommissionBooks } from './commission';
+import { docksMonth, seedDocks, type DockBooks } from './docks';
+import { greatWorksMonth, type GreatBooks } from './greatWorks';
+import { raceMonth, type RaceBooks } from './raceNorth';
+import { guaranteeMonth, type GuaranteeBooks } from './barings';
 import { PLAYER } from './control';
 import { calendarNow, datedMergers, foundCompanies, historyOn, monthAt, openLines, type DatedBooks } from './datedHistory';
 import { isInterest } from './era';
@@ -21,13 +27,29 @@ import { BRITISH_GAUGE_CHANGES, BRITISH_NAMES } from './scenarios/britishCalenda
 // that nobody has the money to use (idleActs.ts), and the accounts of
 // Mr. Hudson and those who kept them the same way (committees.ts). After that
 // they fight over one another's districts, sign treaties (treaties.ts), and
-// run their trains over one another's rails (runningPowers.ts).
+// run their trains over one another's rails (runningPowers.ts). From the
+// seventies the State takes a hand: commissioners hear the traders
+// (commission.ts), and the brake is made law (brakes.ts), while the companies
+// bridge the firths (greatWorks.ts), fight for the coal (docks.ts) and race
+// one another to Scotland (raceNorth.ts).
 
 export interface InterestState extends DatedBooks, CallBooks, ActBooks, CommitteeBooks, TreatyBooks, PowerBooks, ContractBooks, FinanceBooks {
   /** Shares given to the general contractors, by road (boom.ts). */
   paper?: Record<string, GeneralPaper>;
   /** The companies' termini in London (london.ts). */
   london?: LondonBooks;
+  /** Complaints before the Railway Commissioners, and the rates they and Parliament hold down (commission.ts). */
+  commission?: CommissionBooks;
+  /** The block, the lock and the brake (brakes.ts). */
+  brakes?: BrakeBooks;
+  /** The Settle line, the Tay, the Severn and the Forth (greatWorks.ts). */
+  great?: GreatBooks;
+  /** The races to the North (raceNorth.ts). */
+  race?: RaceBooks;
+  /** Coal docks (docks.ts). */
+  docks?: DockBooks;
+  /** Your name on the Bank's paper for Barings (barings.ts). */
+  guarantee?: GuaranteeBooks;
   /** Railway men you put into the House of Commons at the last general election. */
   seats?: number;
 }
@@ -49,6 +71,7 @@ export function seedInterest(state: RailGameState): void {
   seedCalls(state);
   seedClearing(state);
   seedLondon(state);
+  seedDocks(state);
 }
 
 /** How the City stood in January 1848, ten weeks after the panic, against an ordinary year. */
@@ -116,6 +139,12 @@ export function interestMonth(state: RailGameState, news: RailNews[]): void {
   callsMonth(state, news);
   britishContractorsMonth(state, news);
   financeMonth(state, news);
+  brakesMonth(state, news);
+  raceMonth(state, news);
+  guaranteeMonth(state, news);
   treatiesMonth(state, news);
+  commissionMonth(state, news);
+  docksMonth(state, news);
+  greatWorksMonth(state, news);
   powersMonth(state, news);
 }

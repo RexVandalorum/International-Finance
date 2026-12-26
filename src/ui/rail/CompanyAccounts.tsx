@@ -1,8 +1,7 @@
 import { Fragment, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { formatDollars, formatPct } from '../format';
 import { ColumnViewEditor, ViewMenu } from './Controls';
-import { eighths } from './Ticker';
-import { coin } from '../../sim/rail/money';
+import { coin, eighths } from '../../sim/rail/money';
 import { Icon, type IconName } from './Icons';
 
 /** Company comparisons use either live/last-posted accounts or a closed report,

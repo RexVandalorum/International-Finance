@@ -211,7 +211,7 @@ export function billOdds(state: RailGameState, id: string): number {
   return Math.max(0.1, Math.min(0.85, 0.36 + 0.2 * mood + (mine ? men - state.notoriety / 400 : -men)));
 }
 
-function grant(state: RailGameState, p: Omit<Power, 'id' | 'since'>): Power {
+export function grant(state: RailGameState, p: Omit<Power, 'id' | 'since'>): Power {
   const g = interestOf(state);
   const power = { id: `rp${state.nextId++}`, since: calendarNow(state), ...p };
   g.powers = [...powersOf(state), power];

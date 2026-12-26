@@ -1,4 +1,6 @@
+import { PLAYER } from './control';
 import { INTEREST } from './era';
+import { federal } from './federal';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 
 // Sixty-six years of British history as a railwayman read of it, from the
@@ -39,6 +41,9 @@ function perMile(state: RailGameState, sum: number): void {
 
 /** Lines that serve any of these towns. */
 const serving = (state: RailGameState, ...towns: string[]) => running(state).filter((r) => r.segments.some((s) => towns.includes(s.from) || towns.includes(s.to))).map((r) => r.id);
+
+/** Whether trains run straight from one town to another, whoever built it. */
+const lineOpen = (state: RailGameState, a: string, b: string) => running(state).some((r) => !(state.companies[r.id]!.controller === PLAYER) && r.segments.some((s) => (s.from === a && s.to === b) || (s.from === b && s.to === a)));
 
 /** A crash of the money market. */
 function crash(state: RailGameState, market: number, economy: number, crunch: number): void {
@@ -193,12 +198,6 @@ export const BRITISH_TIMELINE: BritishEvent[] = [
     hit(s, 0.93, 'caledonian', 'north-british', 'glasgow-ayr', 'highland', 'great-north-scotland');
     news.push({ pop: 'panic', kind: 'event', text: 'The City of Glasgow Bank shuts its doors, owing six millions more than it has. It was never limited. Every holder of a hundred pounds of its stock is called on for two thousand seven hundred and fifty more, and four in five of them are ruined. The directors are taken to prison in cabs.' });
   }),
-  at('gb-tay-bridge', 1879, 12, (s, news) => {
-    hit(s, 0.86, 'north-british');
-    const c = s.companies['north-british'];
-    if (c) c.treasury -= 250_000;
-    news.push({ pop: 'disaster', kind: 'scandal', railroad: 'north-british', text: 'On the Sunday after Christmas, in a gale, the high girders of the new Tay Bridge go down into the firth with the Edinburgh mail inside them. Seventy-five people are in the train and not one is saved. Sir Thomas Bouch was knighted for the bridge in June. The wreck commissioner will find it badly designed, badly built and badly kept up.' });
-  }),
   at('gb-great-snow', 1881, 1, (s, news) => {
     for (const id of ['great-western', 'south-western', 'south-devon', 'cornwall', 'bristol-exeter']) {
       const c = s.companies[id];
@@ -215,13 +214,21 @@ export const BRITISH_TIMELINE: BritishEvent[] = [
     trend(s, 0.94, 0.96, 18);
     news.push({ kind: 'event', text: 'The unemployed meet in Trafalgar Square and go home by way of Pall Mall, breaking the windows of the clubs. Prices have been falling for a dozen years, farms in Essex are let for nothing, and a royal commission is sitting on the depression of trade.' });
   }),
-  say('gb-severn-tunnel', 1886, 9, 'Goods trains go through the Severn Tunnel. It is four miles long and took fourteen years, and at one time a spring broke in and drowned the whole of it. It takes six great pumps to keep the river out. Mr. Walker the contractor paid for a chapel for the men and a hospital, and needed both.', 'building'),
-  say('gb-race-1888', 1888, 8, 'The companies are racing one another to Edinburgh. It took nine hours to King\'s Cross or Euston in May, eight in July, and seven and a half this week. Crowds wait at Preston to see the engines changed. Nobody will say that it is a race, and everyone has a bet on it.', 'building'),
-  at('gb-armagh', 1889, 6, (s, news) => {
-    perMile(s, -120);
-    news.push({ kind: 'scandal', text: 'A Sunday school excursion from Armagh sticks on a hill, and the back half of the train is uncoupled and left on the slope with stones behind the wheels. Eighty die, a third of them children. In ten weeks Parliament has done what it had put off for twenty years. Every line must have the block, the lock and the continuous brake, and must pay for them.' });
+  at('gb-severn-tunnel', 1886, 12, (s, news) => {
+    if (lineOpen(s, 'bristol', 'newport-wales')) news.push({ kind: 'building', text: 'Passengers go through the Severn Tunnel, three months behind the first goods train. It is four miles long and took fourteen years, and at one time a spring broke in and drowned the whole of it. It takes six great pumps to keep the river out. Mr. Walker the contractor paid for a chapel for the men and a hospital, and needed both.' });
   }),
-  say('gb-forth-bridge', 1890, 3, 'The Prince of Wales drives the last rivet of the Forth Bridge, which is gilded, and says that it is the last because it is raining. There are six and a half million others. The bridge has cost three millions and fifty-seven lives, and after the Tay nobody meant it to look anything but strong.', 'building'),
+  say('gb-traffic-act', 1888, 8, 'By a new Railway and Canal Traffic Act the Railway Commission is to sit for good, with a judge at the head of it. Every company must write out all its rates afresh, by classes, and the Board of Trade will say what each may be at the most. The North Western has thirteen million of them.', 'politics'),
+  at('gb-armagh', 1889, 6, (s, news) => {
+    // Parliament may have made it law already.
+    const f = federal(s);
+    const already = f.passed.includes('safety');
+    if (!already) f.passed.push('safety');
+    f.bills = f.bills.filter((b) => b.id !== 'safety');
+    news.push({ kind: 'scandal', text: `A Sunday school excursion from Armagh sticks on a hill, and the back half of the train is uncoupled and left on the slope with stones behind the wheels. Eighty die, a third of them children. ${already ? 'The brake that would have held it has been the law for some time, and the company was going to see about it.' : 'In ten weeks Parliament has done what it had put off for twenty years. Every line must have the block, the lock and the continuous brake, and must pay for them.'}` });
+  }),
+  at('gb-forth-bridge', 1890, 3, (s, news) => {
+    if (lineOpen(s, 'edinburgh', 'dunfermline')) news.push({ kind: 'building', text: 'The Prince of Wales drives the last rivet of the Forth Bridge, which is gilded, and says that it is the last because it is raining. There are six and a half million others. The bridge has cost three millions and fifty-seven lives, and after the Tay nobody meant it to look anything but strong.' });
+  }),
   at('gb-baring', 1890, 11, (s, news) => {
     crash(s, 0.89, 0.03, 6);
     trend(s, 0.95, 0.94, 18);
@@ -234,8 +241,6 @@ export const BRITISH_TIMELINE: BritishEvent[] = [
     hit(s, 0.93, 'midland', 'manchester-sheffield', 'lancashire-yorkshire', 'south-yorkshire', 'hull-barnsley');
     news.push({ kind: 'event', text: 'Three hundred thousand miners in the Midlands and the North are locked out over a quarter of their wages. The coal trains have stopped. At Featherstone the soldiers fire on a crowd, and two men who were only looking on are killed.' });
   }),
-  say('gb-rates-frozen', 1894, 8, 'The companies revised their rates at the New Year of 1893, as they were told to, and put every one of them up to the limit. By a new Act no rate may go higher than it stood in 1892 unless the company can prove it reasonable, and the court does not find anything reasonable. The price of carrying goods in Britain is fixed, whatever happens to the price of coal and men.', 'politics'),
-  say('gb-race-1895', 1895, 8, 'Racing again, and this time to Aberdeen. The night trains from Euston and King\'s Cross come together at Kinnaber Junction, where whoever is offered first goes first. On the last night the West Coast does five hundred and forty miles in eight hours and thirty-two minutes, with the passengers holding on to the seats.', 'building'),
   say('gb-motor-cars', 1896, 11, 'A motor car need no longer have a man walking in front of it. Thirty of them set out from the Metropole Hotel for Brighton, in the rain. It is said that one of those that finished had come by train.', 'politics'),
   at('gb-diamond-jubilee', 1897, 6, (s, news) => {
     trend(s, 1.04, 1.05, 16);

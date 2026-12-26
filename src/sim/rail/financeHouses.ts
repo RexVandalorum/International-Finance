@@ -9,6 +9,7 @@ import { personalLoan } from './loans';
 import { marginLoan, pledged } from './margin';
 import { coin } from './money';
 import { bondRoom, floatingDebt, putInReceiver, worldOf, type RailGameState, type RailNews } from './railGame';
+import { fileApart } from './worthBook';
 
 // The finance companies, 1863 to 1866. A dozen of them were got up in the
 // City on the French pattern to do what no banker would, which was to lend on
@@ -193,7 +194,8 @@ export function takeAdvance(state: RailGameState, amount: number): void {
   state.cash += amount;
 }
 
-export function repayAdvance(state: RailGameState, amount: number): void {
+/** Pay so much of it back, or as much as there is cash for. Returns what was paid. */
+export function repayAdvance(state: RailGameState, amount: number): number {
   const g = interestOf(state);
   const n = Math.max(0, Math.min(amount, state.cash, g.advance ?? 0));
   state.cash -= n;
@@ -202,6 +204,7 @@ export function repayAdvance(state: RailGameState, amount: number): void {
     delete g.advance;
     delete g.advanceDue;
   }
+  return n;
 }
 
 /** Sell what must be sold to pay so much of it. What cannot be found stands against you at your banker's. Mutates the state. */
@@ -232,7 +235,10 @@ function advanceMonth(state: RailGameState, news: RailNews[]): void {
   if (!g.advance) return;
   const now = calendarNow(state);
   const interest = (g.advance * ADVANCE_RATE) / 12;
-  if (state.cash >= interest) state.cash -= interest;
+  if (state.cash >= interest) {
+    state.cash -= interest;
+    fileApart(state, 'Interest to your banker', -interest);
+  }
   else g.advance += interest;
   if (now >= OVEREND && g.advanceDue === undefined) {
     g.advanceDue = now + ADVANCE_GRACE;
@@ -243,7 +249,7 @@ function advanceMonth(state: RailGameState, news: RailNews[]): void {
     if (now < g.advanceDue) return;
     const owed = g.advance;
     const sold = state.cash < owed ? sellUp(state, owed) : [];
-    repayAdvance(state, owed);
+    fileApart(state, 'An advance on your shares', -repayAdvance(state, owed));
     const rest = g.advance ?? 0;
     if (rest > 0) {
       state.personalLoan = personalLoan(state) + rest;
@@ -258,7 +264,7 @@ function advanceMonth(state: RailGameState, news: RailNews[]): void {
   if (debts <= worth * ADVANCE_CALL + 1) return;
   const call = Math.min(g.advance, Math.ceil(debts - worth * ADVANCE_PART));
   const sold = state.cash < call ? sellUp(state, call) : [];
-  repayAdvance(state, call);
+  fileApart(state, 'An advance on your shares', -repayAdvance(state, call));
   news.push({ kind: 'finance', text: `Your shares have fallen, and the finance company asks for ${coin(call)} of its advance.${sold.length ? ` You do not have it, and it sells ${sold.join(', ')}.` : ' You pay it.'}` });
 }
 

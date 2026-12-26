@@ -171,7 +171,9 @@ const BRITISH_RULES: Record<string, BridgeRule> = {
   'Firth of Forth': { opens: 1890, premium: 2, years: 10, navigable: true },
   Humber: { opens: 1900, premium: 2, years: 10, navigable: true },
 };
-onEra((id) => refill(BRIDGE_RULES, worldWaters(id)?.rules ?? (isIndiana(id) ? INDIANA_RULES : isGateway(id) ? GATEWAY_RULES : isBritain(id) ? BRITISH_RULES : isGermany(id) ? GERMAN_RULES : isPacific(id) ? WESTERN_RULES : isSouth(id) ? SOUTHERN_RULES : AMERICAN_RULES)));
+/** In the Railway Interest nobody tries the great firths before their day but you. */
+const INTEREST_RULES: Record<string, BridgeRule> = Object.fromEntries(Object.entries(BRITISH_RULES).map(([k, r]) => [k, k === 'Menai Strait' ? r : { ...r, bar: true }]));
+onEra((id) => refill(BRIDGE_RULES, worldWaters(id)?.rules ?? (isIndiana(id) ? INDIANA_RULES : isGateway(id) ? GATEWAY_RULES : isInterest(id) ? INTEREST_RULES : isBritain(id) ? BRITISH_RULES : isGermany(id) ? GERMAN_RULES : isPacific(id) ? WESTERN_RULES : isSouth(id) ? SOUTHERN_RULES : AMERICAN_RULES)));
 
 /** A river whose crossing a road chooses, and which can take its bridge away. */
 export function isMajorRiver(name: string): boolean {

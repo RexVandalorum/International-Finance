@@ -42,6 +42,12 @@ import { askFor, deferAsk, fundAsk } from '../worksOfficer';
 import { orderRegauge, regaugeProblem } from '../gauge';
 import { takeLine, takeLineProblem } from '../contractLines';
 import { fundLloyds, fundLloydsProblem, lloydsProblem, lloydsOut, redeemLloyds, redeemLloydsProblem, sellLloyds } from '../financeHouses';
+import { answerGuarantee, guaranteeProblem } from '../barings';
+import { brakeProblem, fitBrakes } from '../brakes';
+import { answerCase, askRise, askThrough, caseProblem, proofProblem, reviseRates, revisionOpen, throughProblem } from '../commission';
+import { dockProblem, orderDock } from '../docks';
+import { greatProblem, takeGreat } from '../greatWorks';
+import { betProblem, placeBet, raceProblem, setRace } from '../raceNorth';
 import { answerCall, callProblem } from '../shareCalls';
 import { moveTreaty, signTreaty, treatyMoveProblem, treatyProblem } from '../treaties';
 import { answerAsk, askAnswerProblem, clearingProblem, endPower, endPowerProblem, joinClearing, powerProblem, seekPower } from '../runningPowers';
@@ -279,6 +285,67 @@ export function roadsStep(state: RailGameState, action: RailAction): RailGameSta
       if (terminusProblem(state, action.railroad, action.stop)) return state;
       const next = structuredClone(state);
       orderTerminus(next, action.railroad, action.stop, next.news);
+      return next;
+    }
+    case 'rateCase': {
+      if ((action.answer !== 'settle' && action.answer !== 'fight') || caseProblem(state, action.id, action.answer)) return state;
+      const next = structuredClone(state);
+      answerCase(next, action.id, action.answer, next.news);
+      return next;
+    }
+    case 'throughRates': {
+      if (throughProblem(state, action.railroad, action.other)) return state;
+      const next = structuredClone(state);
+      askThrough(next, action.railroad, action.other, next.news);
+      return next;
+    }
+    case 'reviseRates': {
+      if (!revisionOpen(state, action.railroad)) return state;
+      const next = structuredClone(state);
+      reviseRates(next, action.railroad, action.raise === true, next.news);
+      return next;
+    }
+    case 'proveRates': {
+      if (proofProblem(state, action.railroad)) return state;
+      const next = structuredClone(state);
+      askRise(next, action.railroad, next.news);
+      return next;
+    }
+    case 'fitBrakes': {
+      const debentures = action.debentures === true;
+      if (brakeProblem(state, action.railroad, debentures)) return state;
+      const next = structuredClone(state);
+      fitBrakes(next, action.railroad, debentures, next.news);
+      return next;
+    }
+    case 'greatWork': {
+      if (greatProblem(state, action.railroad, action.work, action.plan)) return state;
+      const next = structuredClone(state);
+      takeGreat(next, action.railroad, action.work, action.plan, next.news);
+      return next;
+    }
+    case 'raceMove': {
+      if (!['race', 'keep', 'terms'].includes(action.move) || raceProblem(state, action.railroad, action.move)) return state;
+      const next = structuredClone(state);
+      setRace(next, action.railroad, action.move, next.news);
+      return next;
+    }
+    case 'raceBet': {
+      if (betProblem(state, action.sum)) return state;
+      const next = structuredClone(state);
+      placeBet(next, action.side, action.sum);
+      return next;
+    }
+    case 'coalDock': {
+      if (dockProblem(state, action.railroad, action.port, action.room)) return state;
+      const next = structuredClone(state);
+      orderDock(next, action.railroad, action.port, action.room, next.news);
+      return next;
+    }
+    case 'guarantee': {
+      if (guaranteeProblem(state, action.sum)) return state;
+      const next = structuredClone(state);
+      answerGuarantee(next, action.sum, next.news);
       return next;
     }
     case 'lloyds': {

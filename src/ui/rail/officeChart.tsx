@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import type { TrendPoint } from '../../sim/rail/officeBooks';
-import { formatDollars, formatDollarsCompact } from '../format';
+import type { TrendPoint, Unit } from '../../sim/rail/officeBooks';
+import { FINE, SAY, SHORT } from './officeFigures';
 
 // The Office's two pictures: ranked bars for the parts of a figure, and a line
 // for its months. Each has one ink of its own, and what it is set beside is
@@ -8,25 +8,25 @@ import { formatDollars, formatDollarsCompact } from '../format';
 
 export interface Bar { key: string; label: string; tip: string; value: number; beside?: number; open?: () => void; rest?: boolean }
 
-/** Bars from one zero line, longest scale shared. Losses run to the left of it. */
-export function Bars({ bars, say, besideName, signed }: { bars: Bar[]; say: (n: number) => string; besideName?: string; signed?: boolean }) {
-  const all = bars.flatMap((b) => [b.value, b.beside ?? 0]);
-  const lo = Math.min(0, ...all);
-  const hi = Math.max(0, ...all);
+/** Bars from one line, which is nothing unless told otherwise, longest scale shared. Losses run to the left of it. */
+export function Bars({ bars, say, besideName, signed, from: base = 0 }: { bars: Bar[]; say: (n: number) => string; besideName?: string; signed?: boolean; from?: number }) {
+  const all = bars.flatMap((b) => [b.value, b.beside ?? base]);
+  const lo = Math.min(base, ...all);
+  const hi = Math.max(base, ...all);
   const span = hi - lo || 1;
   const at = (x: number) => ((x - lo) / span) * 100;
   return (
     <div className="office-bars" role="list" aria-label="The largest lines, as bars">
       {bars.map((b) => {
-        const from = Math.min(at(0), at(b.value));
-        const width = Math.abs(at(b.value) - at(0));
+        const from = Math.min(at(base), at(b.value));
+        const width = Math.abs(at(b.value) - at(base));
         const inner = (
           <>
             <span className="office-bar-name">{b.label}</span>
             <span className="office-bar-track" aria-hidden="true">
-              <span className={`office-bar${b.rest ? ' rest' : ''}${signed && b.value < 0 ? ' loss' : ''}`} style={{ left: `${from}%`, width: `${width}%` }} />
+              <span className={`office-bar${b.rest ? ' rest' : ''}${signed && b.value < 0 ? ' loss' : b.value < base ? ' under' : ''}`} style={{ left: `${from}%`, width: `${width}%` }} />
               {b.beside !== undefined && <span className="office-bar-was" style={{ left: `${at(b.beside)}%` }} />}
-              {lo < 0 && <span className="office-bar-zero" style={{ left: `${at(0)}%` }} />}
+              {lo < base && <span className="office-bar-zero" style={{ left: `${at(base)}%` }} />}
             </span>
             <span className="office-bar-sum">{say(b.value)}</span>
           </>
@@ -73,7 +73,8 @@ function useWidth(): [React.RefObject<HTMLDivElement | null>, number] {
 export interface LinePoint { key: string; label: string; short: string; value: number; beside?: number; within?: boolean; open?: () => void }
 
 /** A line of months or years. The ones in the period stand on a shaded ground when the line runs longer than it. */
-export function Line({ points, name, besideName, height = 230 }: { points: LinePoint[]; name: string; besideName?: string; height?: number }) {
+export function Line({ points, name, besideName, height = 230, unit = 'money' }: { points: LinePoint[]; name: string; besideName?: string; height?: number; unit?: Unit }) {
+  const say = SAY[unit];
   const [box, width] = useWidth();
   const [over, setOver] = useState<number | null>(null);
   const beside = points.some((p) => p.beside !== undefined);
@@ -87,8 +88,8 @@ export function Line({ points, name, besideName, height = 230 }: { points: LineP
   const hi = top + pad;
   const ticks = steps(lo, hi);
   // A line that hardly moves needs its dollars in full, or every step of the scale would read the same.
-  const short = ticks.map(formatDollarsCompact);
-  const scale = new Set(short).size === short.length ? short : ticks.map(formatDollars);
+  const short = ticks.map(SHORT[unit]);
+  const scale = new Set(short).size === short.length ? short : ticks.map(FINE[unit]);
   const m = { l: scale === short ? 58 : Math.max(58, ...scale.map((t) => t.length * 6.4 + 10)), r: 14, t: 10, b: 24 };
   const x = (i: number) => m.l + (points.length === 1 ? 0.5 : i / (points.length - 1)) * (width - m.l - m.r);
   const y = (v: number) => m.t + (1 - (v - lo) / (hi - lo || 1)) * (height - m.t - m.b);
@@ -102,7 +103,7 @@ export function Line({ points, name, besideName, height = 230 }: { points: LineP
   const shown = over !== null ? points[over] : undefined;
   return (
     <div className="office-line" ref={box} onPointerLeave={() => setOver(null)}>
-      <svg width={width} height={height} role="img" aria-label={`${name}, ${points[0]?.label} to ${points.at(-1)?.label}, from ${formatDollars(points[0]?.value ?? 0)} to ${formatDollars(points.at(-1)?.value ?? 0)}`}>
+      <svg width={width} height={height} role="img" aria-label={`${name}, ${points[0]?.label} to ${points.at(-1)?.label}, from ${say(points[0]?.value ?? 0)} to ${say(points.at(-1)?.value ?? 0)}`}>
         {ground && <rect className="office-within" x={ground[0]} y={m.t} width={ground[1]! - ground[0]!} height={height - m.t - m.b} />}
         {ticks.map((t, i) => (
           <g key={t}>
@@ -129,8 +130,8 @@ export function Line({ points, name, besideName, height = 230 }: { points: LineP
       {shown && over !== null && (
         <div className="office-tag" style={{ left: `${Math.min(Math.max(x(over), 70), width - 70)}px` }} aria-hidden="true">
           <strong>{shown.label}</strong>
-          <span>{formatDollars(shown.value)}</span>
-          {shown.beside !== undefined && <span className="quiet">{besideName} {formatDollars(shown.beside)}</span>}
+          <span>{say(shown.value)}</span>
+          {shown.beside !== undefined && <span className="quiet">{besideName} {say(shown.beside)}</span>}
         </div>
       )}
       {beside && <p className="office-key"><span className="office-key-now" aria-hidden="true" /> {name} <span className="office-key-was line" aria-hidden="true" /> {besideName}</p>}

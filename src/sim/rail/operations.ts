@@ -342,6 +342,8 @@ export interface OperateInput {
   rebates?: RebateDeal[];
   /** The main lines' termini at each stop in London, which feed the lines under it. */
   termini?: Record<string, number>;
+  /** What the docks a company owns leave it in a year, in pounds. */
+  dues?: Record<string, number>;
   /** The share of the month the boats run on the lakes and canals, 0 to 1. By the fixed season when missing. */
   water?: number;
   /** Roads whose every shipment is wanted, not only the largest. */
@@ -354,7 +356,7 @@ export interface OperateInput {
 
 /** Only the inputs needed by local traffic, independent of the route solver. */
 export type LocalRateInput = Pick<OperateInput, 'network' | 'year' | 'month' | 'years' | 'economy' | 'costLevel' | 'rateLevel' |
-  'costMultiplier' | 'disruption' | 'service' | 'boost' | 'scale' | 'growth' | 'termini'>;
+  'costMultiplier' | 'disruption' | 'service' | 'boost' | 'scale' | 'growth' | 'termini' | 'dues'>;
 
 export interface LocalOperatingRate {
   revenue: number;
@@ -400,6 +402,14 @@ export interface LocalStretches {
 
 /** Shared with the full monthly engine; returns the unadjusted local basis, and with `split` how much of it each stretch of line brings in. */
 function localBasis(input: LocalRateInput, rr: Railroad, growth: (id: string) => number, split = false): { revenue: number; cost: number; parts?: Record<StretchKey, number> } {
+  const dues = input.dues?.[rr.id];
+  const lines = linesBasis(input, rr, growth, split);
+  // The quay is paid for what goes over it, and its own men are paid out of that first.
+  return dues ? { ...lines, revenue: lines.revenue + dues / 12 } : lines;
+}
+
+/** The same for a road's lines alone. */
+function linesBasis(input: LocalRateInput, rr: Railroad, growth: (id: string) => number, split = false): { revenue: number; cost: number; parts?: Record<StretchKey, number> } {
   if (!rr.segments.some(inLondon)) return countryBasis(input, rr, growth, split);
   // What a road earns under London goes by its passengers, and the rest of its line by the mile.
   const outside = rr.segments.filter((seg) => !inLondon(seg));

@@ -6,7 +6,8 @@ import type { CarriedFlow, MonthResult } from './operations';
 import { packBook, packFigures, unpackBook, unpackFigures } from './packFigures';
 import { parseSave, stringifySave } from './saveGame';
 import { OPENING_VIEW, type OfficeView, type Part, type Period } from './officeBooks';
-import { officePage, officeRoads, periodLabel, splitsOf, stepPeriod } from './statistician';
+import { officeRoads } from './officeRoads';
+import { officePage, periodLabel, splitsOf, stepPeriod } from './statistician';
 import { cashMonth, keepYearPage, noteIncome, noteSales } from './yearbook';
 
 const ROAD = 'pennsylvania';

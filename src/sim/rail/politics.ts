@@ -1,4 +1,5 @@
 import { JAPAN_NATIONAL, japanBody } from './japanesePolitics';
+import { commissionCap } from './commission';
 import { priced } from './prices';
 import { federalRateCap } from './federal';
 import { AID_BOOST, AID_FLOOR, hasGain } from './lobbying';
@@ -200,7 +201,7 @@ export function grangerStates(state: RailGameState, railroad: string): string[] 
 
 /** Highest share of the standard tariff a railroad may charge under the laws where it runs. */
 export function relativeRateCap(state: RailGameState, railroad: string): number {
-  return Math.min(grangerStates(state, railroad).length || roadRateLaw(state, railroad) ? GRANGER_CAP : Infinity, federalRateCap(state));
+  return Math.min(grangerStates(state, railroad).length || roadRateLaw(state, railroad) ? GRANGER_CAP : Infinity, federalRateCap(state), commissionCap(state, railroad));
 }
 
 /** Highest rate index a railroad may charge under the laws where it runs: the law's share of this year's standard tariff. */

@@ -200,6 +200,13 @@ export function noteCash(state: RailGameState, label: string, amount: number, wh
   if (Math.abs(amount) < 0.005) return;
   const m = cashMonth(state, when);
   m.lines[label] = (m.lines[label] ?? 0) + amount;
+  if (Math.abs(m.lines[label]) < 0.005) delete m.lines[label];
+}
+
+/** Put part of what the British month does to your cash under a line of its own, and take it out of the one the whole month is booked under. Mutates the state. */
+export function fileApart(state: RailGameState, label: string, amount: number): void {
+  noteCash(state, label, amount);
+  noteCash(state, 'Calls on shares', -amount);
 }
 
 /**
@@ -231,6 +238,8 @@ export function actionCashLabel(a: RailAction, names: (railroad: string) => stri
     case 'tradeBonds': case 'retireBonds': case 'buyBondBlock': return 'Bought and sold railroad bonds';
     case 'repayMargin': return 'Paid down your broker\'s loan';
     case 'treaty': case 'signTreaty': case 'seekPower': case 'endPower': case 'answerPower': case 'clearing': return 'Treaties with other companies';
+    case 'raceBet': return 'A bet on the race to the North';
+    case 'guarantee': return 'The guarantee for Barings';
     case 'takeLine': return 'Lines you are building for other companies';
     case 'advance': return 'An advance on your shares';
     case 'answerCall': return `Paid the call on the ${names(a.railroad)}`;

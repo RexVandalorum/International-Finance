@@ -5,6 +5,9 @@ import { logRoads } from './roadLog';
 import type { StrategicLedger } from './strategicTrades';
 import { billDue, billingOf, constructionEnabled, postedConstruction, postedPaper, type ConstructionAccrual, type DailyJob } from './constructionAccrual';
 import { datedNews, dateAt, lastDate, type NewsDate } from './chronology';
+import { dockDraws, dockDues, type DockBooks } from './docks';
+import { forthLift, type GreatPlan, type GreatWorkId } from './greatWorks';
+import { raceLift, type Coast, type RaceMove } from './raceNorth';
 import { localOperatingRate, type LocalRateInput, type LocalOperatingRate } from './operations';
 import { postedLocal, reconcileLocalResult, type OperatingAccrual } from './localAccrual';
 import { daysIn, exchangeDay, newClock, type SimulationClock } from './calendar';
@@ -13,6 +16,7 @@ import { type ReceiverWarning } from './receiverWatch';
 import type { WageWarning } from './wagesWatch';
 import type { IllicitMonth } from './illicit';
 import { type Brief } from './boardHire';
+import { keepWorld, type WorldBook } from './worldBook';
 import { actionCashLabel, keepWorthSnap, noteCash, type CashMonth, type WorthSnap } from './worthBook';
 import { contractSplit, noteStock } from './contractPaper';
 import { type Claim, type ClaimChoice } from './claims';
@@ -324,7 +328,7 @@ const remember = <T,>(m: Map<string, T>, k: string, v: T) => {
  * again when these all match the last call's: the long key is built only when
  * something changed (or the state was copied, which gives new references).
  */
-type WorldInputs = { scenarioId: string; finds?: Find[]; promoted?: PromotedTown[]; cut?: Record<string, string[]>; founded?: Railroad[]; built?: BuiltSegment[]; upgrades?: TrackUpgrade[]; merged?: Record<string, string>; gauges?: Record<string, Gauge>; renamed?: Record<string, { name: string; short: string }>; sandbox?: Sandbox; wound?: string[]; trunks?: { pairs?: Record<string, number> }; gaugeDay?: { done?: boolean }; beyond?: string[]; japan?: { diet?: boolean; wires?: boolean }; germany?: { stage?: number }; interest?: { powers?: TrackRight[]; clearing?: string[]; pairs?: Record<string, number> } };
+type WorldInputs = { scenarioId: string; finds?: Find[]; promoted?: PromotedTown[]; cut?: Record<string, string[]>; founded?: Railroad[]; built?: BuiltSegment[]; upgrades?: TrackUpgrade[]; merged?: Record<string, string>; gauges?: Record<string, Gauge>; renamed?: Record<string, { name: string; short: string }>; sandbox?: Sandbox; wound?: string[]; trunks?: { pairs?: Record<string, number>; docks?: DockBooks }; gaugeDay?: { done?: boolean }; beyond?: string[]; japan?: { diet?: boolean; wires?: boolean }; germany?: { stage?: number }; interest?: { powers?: TrackRight[]; clearing?: string[]; pairs?: Record<string, number>; docks?: DockBooks } };
 
 /** What handing freight between two particular roads costs over the usual: the trunk lines' contracts in Gateway, a ring of treaty companies against an outsider in Britain. */
 const pairsOf = (state: WorldInputs) => state.trunks?.pairs ?? state.interest?.pairs;
@@ -374,6 +378,8 @@ function worldSignature(state: WorldInputs): unknown[] {
   for (const p of state.interest?.powers ?? []) sig.push('|', p.road, p.over, p.from, p.to);
   sig.push('|');
   for (const id of state.interest?.clearing ?? []) sig.push(id);
+  sig.push('|');
+  for (const b of state.interest?.docks?.built ?? []) sig.push(b.port, b.room);
   const sb = state.sandbox;
   if (sb) {
     sig.push('|', sb, sb.shift, sb.closed?.length, ...(sb.closed ?? []), sb.absent?.length, ...(sb.absent ?? []), sb.madeRoads?.length, sb.newBarons, sb.newBarons?.length, sb.arrivals);
@@ -426,9 +432,12 @@ function worldFor(state: WorldInputs): World {
   const rights = state.interest?.powers ?? [];
   const clearing = state.interest?.clearing ?? [];
   const agreedKey = `${rights.length ? `|rp:${rights.map((p) => `${p.road}>${p.over}:${p.from}-${p.to}`).join(',')}` : ''}${clearing.length ? `|ch:${clearing.join(',')}` : ''}`;
+  // A coal dock draws coal to its town.
+  const quays = dockDraws(state.interest?.docks);
+  const quayKey = Object.keys(quays).length ? `|dk:${Object.entries(quays).map(([k, v]) => `${k}=${v}`).join(',')}` : '';
   const foundedTrack = founded.filter(r => r.segments.length);
   const foundedShape = foundedTrack.length ? `|ft:${JSON.stringify(foundedTrack.map(roadShape))}` : '';
-  const shapeKey = `${Object.entries(merged).map(([k, v]) => `${k}>${v}`).join(',')}|${Object.entries(gauges).map(([k, v]) => `${k}=${v}`).join(',')}${sandKey}${cutKey}${pairKey}${agreedKey}${foundedShape}${state.gaugeDay?.done ? '|shut' : ''}${state.beyond?.length ? `|bx:${state.beyond.join(',')}` : ''}`;
+  const shapeKey = `${Object.entries(merged).map(([k, v]) => `${k}>${v}`).join(',')}|${Object.entries(gauges).map(([k, v]) => `${k}=${v}`).join(',')}${sandKey}${cutKey}${pairKey}${agreedKey}${quayKey}${foundedShape}${state.gaugeDay?.done ? '|shut' : ''}${state.beyond?.length ? `|bx:${state.beyond.join(',')}` : ''}`;
   const nameKey = Object.keys(renamed).length ? `|${Object.entries(renamed).map(([k, v]) => `${k}:${v.name}:${v.short}`).join(',')}` : '';
   const promoted = state.promoted ?? [];
   const trackKey = `${state.scenarioId}|${shapeKey}${promoted.length ? `|v:${JSON.stringify(promoted.map(townShape))}` : ''}|${JSON.stringify(built.map(builtShape))}`;
@@ -478,7 +487,8 @@ function worldFor(state: WorldInputs): World {
     }) : newBarons.length ? [...barons0, ...newBarons] : barons0;
     const struckAt = new Map(struck.map((f) => [f.city, f.industry]));
     const cities0 = townsAt(promoted.length ? [...base.cities, ...promotedCities(promoted)] : base.cities, stage);
-    const cities = struckAt.size ? cities0.map((c) => (struckAt.has(c.id) && !c.industry ? { ...c, industry: struckAt.get(c.id)! } : c)) : cities0;
+    const cities1 = quayKey ? cities0.map((c) => (quays[c.id] ? { ...c, draws: { ...c.draws, coal: (c.draws?.coal ?? 0) + quays[c.id]! } } : c)) : cities0;
+    const cities = struckAt.size ? cities1.map((c) => (struckAt.has(c.id) && !c.industry ? { ...c, industry: struckAt.get(c.id)! } : c)) : cities1;
     const lines = base.edgeLines?.length ? { edgeLines: base.edgeLines.filter((l) => lineOpen(l, state.beyond)).map(({ opens: _o, ...l }) => l) } : {};
     const scenario = founded.length || built.length || upgrades.length || promoted.length || struck.length || shapeKey !== '|' || nameKey || stage || base.edgeLines?.length ? { ...base, railroads, barons, ...(cities !== base.cities ? { cities } : {}), ...(shift ? { startYear: base.startYear + shift, endYear: base.endYear + shift } : {}), ...lines } : base;
     const network = buildNetwork(scenario, pairs, state.gaugeDay?.done, { rights, clearing });
@@ -947,6 +957,7 @@ export type PopId =
   | 'gaugeDay' | 'morgan'
   | 'wideGauge' | 'wideWon' | 'rice'
   | 'call' | 'powers' | 'toll' | 'lloyds' | 'advance'
+  | 'rateCase' | 'rates' | 'brakes' | 'greatWork' | 'race' | 'dock' | 'guarantee'
   | 'margin' | 'panic'
   | 'fortune' | 'richest';
 
@@ -1359,6 +1370,8 @@ export interface RailGameState {
   carriage?: Record<string, CarriageBook>;
   /** A page for each year closed, kept for good, for the statistician. */
   yearbook?: Yearbook;
+  /** The barons' fortunes month by month and the towns' people year by year, for the Statistician's Office. */
+  worldBook?: WorldBook;
   /** Roads of the South that have ever been in receivership. */
   fellRoads?: string[];
   /** Morgan's plans for the South's bankrupt roads. */
@@ -1511,6 +1524,16 @@ export type RailAction =
   | { type: 'clearing'; railroad: string }
   | { type: 'takeLine'; key: string }
   | { type: 'terminus'; railroad: string; stop: string }
+  | { type: 'rateCase'; id: string; answer: 'settle' | 'fight' }
+  | { type: 'throughRates'; railroad: string; other: string }
+  | { type: 'reviseRates'; railroad: string; raise: boolean }
+  | { type: 'proveRates'; railroad: string }
+  | { type: 'fitBrakes'; railroad: string; debentures?: boolean }
+  | { type: 'greatWork'; railroad: string; work: GreatWorkId; plan: GreatPlan | 'stop' }
+  | { type: 'raceMove'; railroad: string; move: RaceMove }
+  | { type: 'raceBet'; side: Coast; sum: number }
+  | { type: 'coalDock'; railroad: string; port: string; room: number }
+  | { type: 'guarantee'; sum: number }
   | { type: 'lloyds'; railroad: string; move: 'sell' | 'fund' | 'redeem'; amount?: number }
   | { type: 'advance'; move: 'take' | 'repay'; amount: number }
   | { type: 'committee'; railroad: string; answer: CommitteeAnswer | 'ask' }
@@ -2083,12 +2106,13 @@ function localInputs(state: RailGameState, world: World, plants: Record<string, 
     costMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, conditionCost(c.condition) * wageCostFactor(c) * regionalPay(roadWage(state, id)) * doubleTrackSaving(network.railroads.get(id)!) * runningCostFactor(c) * worksCostFactor(state, id) * federalCostFactor(state) * stateLawCostFactor(state, id) * (c.controller === PLAYER ? runningTrait(state) : 1) * (1 + DELAY_COST * (delay[id] ?? 0)) * fuelFactor(plants[id]!.tech, plants[id]!.rails, scenario.startYear) * ruinService(state, id) * electricSaving(state, network, id)])),
     delay,
     ...(state.interest?.london ? { termini: terminiAt(state) } : {}),
+    ...(state.interest?.docks ? { dues: dockDues(state) } : {}),
     disruption: (() => {
       const riot = new Set(riotRoads(state, world.network));
       return Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, strikeEffect(c.strike) * (riot.has(id) ? RIOT_WORK : 1)]));
     })(),
     service: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, serviceFactor(c, state.month) * dilapidation(c.condition) * crossingService(state, id, network) * ruinService(state, id) * warService(state, id) * saleService(state, id)])),
-    boost: state.facilities?.length || state.press?.booms?.length || Object.keys(state.germany?.coal ?? {}).length || state.germany?.light || state.germany?.canal || state.japan?.electric || state.japan?.light || places.length ? Object.fromEntries(Object.keys(state.companies).map((id) => [id, wellPlaced(places, id, newWays(state, network, id, pfennigs(state, id, boomed(worksBoost(state, network, id), pressBoost(state, id)))))])) : undefined,
+    boost: state.facilities?.length || state.press?.booms?.length || Object.keys(state.germany?.coal ?? {}).length || state.germany?.light || state.germany?.canal || state.japan?.electric || state.japan?.light || places.length || state.interest?.race?.fame || state.interest?.great?.partners ? Object.fromEntries(Object.keys(state.companies).map((id) => [id, northward(state, id, wellPlaced(places, id, newWays(state, network, id, pfennigs(state, id, boomed(worksBoost(state, network, id), pressBoost(state, id))))))])) : undefined,
   };
 }
 
@@ -2358,6 +2382,14 @@ function newWays(state: RailGameState, network: Network, id: string, boost: Part
 function wellPlaced(places: readonly LondonPlace[], id: string, boost: Partial<Record<RevenueSource, number>>): Partial<Record<RevenueSource, number>> {
   const at = places.find((x) => x.road === id);
   return at ? { ...boost, passengers: (boost.passengers ?? 1) * at.passengers, local: (boost.local ?? 1) * at.local } : boost;
+}
+
+/** What a race to the North and the Forth Bridge do to the companies that had a hand in them. */
+function northward(state: RailGameState, id: string, boost: Partial<Record<RevenueSource, number>>): Partial<Record<RevenueSource, number>> {
+  const fame = raceLift(state, id);
+  const forth = forthLift(state, id);
+  if (fame === 1 && !forth) return boost;
+  return { ...boost, passengers: (boost.passengers ?? 1) * fame * (forth?.passengers ?? 1), ...(forth ? { merchandise: (boost.merchandise ?? 1) * forth.merchandise } : {}) };
 }
 
 /** A newspaper boom lifts every kind of traffic on the road, on top of what its works bring. */
@@ -3381,7 +3413,9 @@ export function newRailGame(scenarioId: string, seed: number, opts?: NewGameOpti
   delete state.worthBook;
   delete state.cashBook;
   delete state.yearbook;
+  delete state.worldBook;
   keepWorthSnap(state, roadNames(state));
+  keepWorld(state, state.year * 12 + state.month - 2);
   return state;
 }
 

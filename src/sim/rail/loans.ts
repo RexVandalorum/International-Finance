@@ -1,4 +1,5 @@
 import { creditProblem, loanLimitBackground, loanRateBackground, uncalledDebt } from './backgrounds';
+import { pledgedToBank, signedRate } from './barings';
 import { strainPremium } from './cycle';
 import { sellAssets } from './legal';
 import { marginLoan, pledged } from './margin';
@@ -33,12 +34,14 @@ export function collateral(state: RailGameState): { shares: number; goods: numbe
 /** The most he will have out to you at once. */
 export function loanLimit(state: RailGameState): number {
   const c = collateral(state);
-  return Math.floor(((c.shares * LOAN_ON_SHARES + c.goods * LOAN_ON_GOODS) * loanLimitBackground(state) * standingLoanLimit(state)) / LOAN_STEP) * LOAN_STEP;
+  const most = (c.shares * LOAN_ON_SHARES + c.goods * LOAN_ON_GOODS) * loanLimitBackground(state) * standingLoanLimit(state);
+  // Your name is on the Bank's paper for so much already.
+  return Math.floor(Math.max(0, most - pledgedToBank(state)) / LOAN_STEP) * LOAN_STEP;
 }
 
 /** Interest a year: more costly for the notorious, when money is tight, and most costly in a crunch; cheaper for a man society receives. */
 export function loanRate(state: RailGameState): number {
-  return Math.max(0.03, LOAN_RATE + standingLoanRate(state) + (state.notoriety / 100) * 0.06 + (state.creditCrunch > 0 ? 0.06 : strainPremium(state)) + loanRateBackground(state));
+  return Math.max(0.03, LOAN_RATE + standingLoanRate(state) + (state.notoriety / 100) * 0.06 + (state.creditCrunch > 0 ? 0.06 : strainPremium(state)) + loanRateBackground(state) - signedRate(state));
 }
 
 /** What more you could borrow today. */

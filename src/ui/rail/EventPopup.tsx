@@ -1,6 +1,7 @@
 import { CallAnswers, CommitteeAnswers } from './InterestPanel';
 import { AdvanceAnswer, LloydsAnswers } from './FinanceHousesPanel';
 import { PowerAnswers } from './TreatyPanel';
+import { BrakeAnswers, CaseAnswers, GreatAnswers, GuaranteeAnswers, RaceAnswers, RevisionAnswers } from './RegulationPanel';
 import { LaskerInquiry } from './LaskerInquiry';
 import { SaleLetter } from './SalePanel';
 import { PurchaseLetter, WarLoanBook } from './JapanDiet';
@@ -93,6 +94,13 @@ export const POPS: Record<PopId, Pop> = {
   powers: { group: 'business', scene: 'hearing', title: 'Running Powers', headline: 'A neighbor wants to use your line', mine: true },
   lloyds: { group: 'business', scene: 'court', title: 'Lloyd\'s Bonds', headline: 'The liquidators want their money', mine: true },
   advance: { group: 'markets', scene: 'margin', title: 'The Liquidator', headline: 'Your advance is called in', mine: true },
+  rateCase: { group: 'business', scene: 'hearing', title: 'The Railway Commission', headline: 'The traders want your rates down', mine: true },
+  rates: { group: 'business', scene: 'hearing', title: 'The New Rates', headline: 'What you may charge, and what you do', mine: true },
+  brakes: { group: 'business', scene: 'wreck', title: 'The Board of Trade', headline: 'The block, the lock and the brake', mine: true },
+  greatWork: { group: 'business', scene: 'mine', title: 'The Engineers', headline: 'Drawings on the board room table', mine: true },
+  race: { group: 'business', scene: 'opened', title: 'The Race to the North', headline: 'Two trains and one record', mine: true },
+  dock: { group: 'business', scene: 'opened', title: 'A New Dock', headline: 'The coal finds another way out', mine: true },
+  guarantee: { group: 'markets', scene: 'panic', title: 'The Governor Calls', headline: 'He would like your name', mine: true },
   toll: { group: 'business', scene: 'hearing', title: 'Running Powers', headline: 'The price goes up', mine: true },
   receiver: { group: 'business', scene: 'court', title: 'Receivership', headline: 'A receiver takes your road', mine: true },
   wreck: { group: 'business', scene: 'wreck', title: 'A Wreck', headline: 'Disaster on your line', mine: true },
@@ -271,6 +279,12 @@ export function EventPopup({ queue, onNext, resumeSpeed, morePending = false, on
           {n.pop === 'lloyds' && n.railroad && <LloydsAnswers game={game} act={act} railroad={n.railroad} />}
           {n.pop === 'advance' && <AdvanceAnswer game={game} act={act} />}
           {n.pop === 'powers' && n.railroad && <PowerAnswers game={game} act={act} railroad={n.railroad} />}
+          {n.pop === 'rateCase' && n.railroad && <CaseAnswers game={game} act={act} railroad={n.railroad} />}
+          {n.pop === 'rates' && n.railroad && <RevisionAnswers game={game} act={act} railroad={n.railroad} />}
+          {n.pop === 'brakes' && n.railroad && <BrakeAnswers game={game} act={act} railroad={n.railroad} />}
+          {n.pop === 'greatWork' && n.railroad && <GreatAnswers game={game} act={act} railroad={n.railroad} />}
+          {n.pop === 'race' && <RaceAnswers game={game} act={act} railroad={n.railroad} />}
+          {n.pop === 'guarantee' && <GuaranteeAnswers game={game} act={act} />}
           {n.pop === 'stateOffer' && n.railroad && <SaleLetter game={game} act={act} railroad={n.railroad} popup />}
           {n.pop === 'stateOffer' && n.railroad && <PurchaseLetter game={game} act={act} railroad={n.railroad} popup />}
           {n.pop === 'rice' && <RiceAnswers game={game} act={act} />}
