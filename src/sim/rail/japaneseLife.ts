@@ -189,4 +189,13 @@ export const JAPANESE_ALONE: Entry[] = [
   { text: 'Kept the feast of Ebisu at the shop in Nihonbashi. Forty apprentices ate sea bream and pretended to buy and sell the furniture.', background: 'edoMerchant', months: [10], standing: 0.2 },
   { text: 'Walked through the mill at midnight under the electric lamps. Nine thousand spindles, and not one of them stops for you.', background: 'cottonMan', from: 1886 },
   { text: 'Went over the price of Indian cotton with three other spinners until morning. You are agreed that it is an outrage.', background: 'cottonMan' },
+  { text: 'Slept in the garden with the family and the servants under mosquito nets, as all Tokyo did, and listened to the ground.', from: 1923.7, to: 1923.95 },
+  { text: 'Had your head clerk read you the new building rules for the capital. Your street is to be moved eleven feet to the north.', from: 1924.2, to: 1926 },
+  { text: 'Bought a wireless set in a cabinet. The household knelt in front of it for the weather.', from: 1925.25, to: 1927, cash: -200 },
+  { text: 'Walked down the Ginza to look at the bobbed hair. It walked up the Ginza to look at you.', from: 1926, to: 1931.7 },
+  { text: 'Was taken to a cafe by your nephews. The waitresses sit down with you, and the bill sits down with you later.', from: 1926, to: 1931.7, cash: -60 },
+  { text: 'Rode the subway from Asakusa to Ueno and back, and then again, on business.', from: 1928, to: 1930, standing: 0.1 },
+  { text: 'Gave up your motor car for a month, to set an example in the matter of the gold. Your chauffeur walked behind you with the umbrella.', from: 1929.7, to: 1930.5, standing: 0.4 },
+  { text: 'Did mental arithmetic with your grandson on the price of silk. He asked if it could go below nothing.', from: 1930.4, to: 1931.7 },
+  { text: 'Had a policeman put at your gate, at the policeman\'s suggestion. He would like it understood that it is nothing in particular.', from: 1930.9, to: 1931.7 },
 ];

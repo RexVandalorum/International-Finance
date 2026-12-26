@@ -18,6 +18,7 @@ import { seaBetween } from './rivers';
 import { makeSave, readSave } from './saveGame';
 import { JAPANESE_FOUNDINGS, JAPANESE_MERGERS, JAPANESE_OPENINGS } from './scenarios/japaneseCalendar';
 import { japan1881 } from './scenarios/japan1881';
+import { breathe } from './testYield';
 
 const ID = 'japan-1881';
 const game = (pick: Parameters<typeof newRailGame>[2] = { name: 'Oda Nobuo' }) => newRailGame(ID, 5, pick);
@@ -55,7 +56,7 @@ describe('Rails of the Rising Sun, 1881', () => {
     const when = JAPANESE_TIMELINE.map((e) => e.year * 12 + e.month);
     expect(when).toEqual([...when].sort((a, b) => a - b));
     expect(when[0]).toBeGreaterThanOrEqual(1881 * 12 + 11);
-    expect(when.at(-1)).toBeLessThanOrEqual(1923 * 12 + 8);
+    expect(when.at(-1)).toBeLessThanOrEqual(1931 * 12 + 9);
     expect(new Set(JAPANESE_TIMELINE.map((e) => e.id)).size).toBe(JAPANESE_TIMELINE.length);
     for (const e of JAPANESE_TIMELINE) {
       const news: RailGameState['news'] = [];
@@ -262,40 +263,50 @@ describe('the purchase of 1906', () => {
   });
 });
 
-describe('from 1881 to August 1923', () => {
-  it('builds history\'s lines, sells the Hokkaido coal road, opens the Diet, sells the seventeen roads to the state, runs its cars on wires and is summed up', () => {
-    let g = run(game(), 1885, 3);
+describe('from 1881 to September 1931', () => {
+  it('builds history\'s lines, sells the Hokkaido coal road, opens the Diet, sells the seventeen roads to the state, runs its cars on wires and is summed up', async () => {
+    // A year at a time, so that the test runner can get a word in.
+    const on = async (s: RailGameState, year: number, month: number) => {
+      while (s.year < year) {
+        s = run(s, s.year + 1, 1);
+        await breathe();
+      }
+      return run(s, year, month);
+    };
+    let g = await on(game(), 1885, 3);
     expect(miles(g, 'jp-nippon')).toBeGreaterThan(60);
     expect(g.companies['jp-hankai']).toBeDefined();
     expect(g.market).toBeLessThan(1);
-    g = run(g, 1889, 12);
+    g = await on(g, 1889, 12);
     expect(miles(g, 'jp-state')).toBeGreaterThan(450);
     expect(g.companies['jp-horonai']?.crown).toBeUndefined();
-    g = run(g, 1890, 12);
+    g = await on(g, 1890, 12);
     expect([CONGRESS, stageOf(), g.japan!.diet]).toEqual(['the Diet', 1, true]);
     expect(g.legislatures!['the Cabinet']).toBeUndefined();
     const back = readSave(JSON.parse(JSON.stringify(makeSave(g))))!;
     expect(back).toBeTruthy();
-    g = run(g, 1899, 1);
+    g = await on(g, 1899, 1);
     expect(miles(g, 'jp-state')).toBeGreaterThan(650);
     expect(g.companies['jp-chikuho']).toBeUndefined();
-    g = run(g, 1907, 12);
+    g = await on(g, 1907, 12);
     for (const id of ['jp-nippon', 'jp-sanyo', 'jp-kyushu', 'jp-kansai', 'jp-horonai']) expect(g.companies[id]!.crown, id).toBe('Japan');
     expect(g.companies['jp-tobu']!.crown).toBeUndefined();
     expect(electricOf(g, 'jp-hanshin')!.wired).toBeGreaterThan(15);
-    g = run(g, 1915, 1);
+    g = await on(g, 1915, 1);
     expect(g.companies['jp-tojo']).toBeDefined();
     expect(sitesOf(g, 'jp-minoo').map((s) => [s.kind, !!s.opera])).toEqual([['houses', false], ['resort', true], ['ground', false]]);
     expect(electricOf(g, 'jp-minoo')!.lift).toBeGreaterThan(0);
     expect(gaugePlan(g)).toMatchObject({ went: { first: 'lost' } });
-    while (!g.finished && g.year < 1925) g = railStep(g, { type: 'endTurn' });
+    g = await on(g, 1931, 1);
+    while (!g.finished && g.year < 1933) g = railStep(g, { type: 'endTurn' });
     expect(g.finished).toBeTruthy();
-    expect([g.year, g.month]).toEqual([1923, 8]);
+    expect([g.year, g.month]).toEqual([1931, 9]);
     expect(worldOf(g).network.railroads.get('jp-minoo')!.short).toBe('Hankyu');
-    for (const id of ['jp-minoo', 'jp-keisei', 'jp-daiki', 'jp-aichi', 'jp-musashino', 'jp-meguro', 'jp-kobe-himeji']) expect(miles(g, id), id).toBeGreaterThan(0);
+    for (const id of ['jp-minoo', 'jp-keisei', 'jp-daiki', 'jp-aichi', 'jp-musashino', 'jp-meguro', 'jp-hyogo', 'jp-odakyu', 'jp-toyoko', 'jp-hanwa', 'jp-sangu-express', 'jp-shonan']) expect(miles(g, id), id).toBeGreaterThan(0);
     // The neighbors keep to their own districts, as they did.
     for (const id of ['jp-hanshin', 'jp-minoo', 'jp-keihan']) expect(miles(g, id), id).toBeLessThan(90);
-    expect(g.companies['jp-tojo']).toBeUndefined();
+    for (const id of ['jp-tojo', 'jp-kobe-himeji', 'jp-keishin', 'jp-shin-keihan']) expect(g.companies[id], id).toBeUndefined();
+    expect(worldOf(g).network.railroads.get('jp-keio')!.short).toBe('Keio');
     expect(readSave(JSON.parse(JSON.stringify(makeSave(g))))).toBeTruthy();
   }, 300_000);
 });

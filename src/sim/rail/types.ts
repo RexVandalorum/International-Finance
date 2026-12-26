@@ -156,6 +156,8 @@ export interface HoldingRules {
   borrows?: number;
   /** From this date it pays its holders out of new borrowing, this share of its stocks' price each half-year. */
   milks?: { at: [number, number]; share: number };
+  /** The shortest road it troubles with, in miles, in a country of short roads. */
+  least?: number;
   /** When it stops buying, and whether a panic stops it sooner. */
   until: [number, number];
   stopsInPanic?: boolean;

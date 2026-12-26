@@ -1,3 +1,5 @@
+import type { Nation } from '../../sim/rail/era';
+
 // The notes behind the question marks: what a thing means in the game, and
 // what it was in the railroad world of 1865 to 1880.
 
@@ -455,6 +457,30 @@ export const HELP = {
     points: ['A power house sells light to a town', 'Houses are sold on installments over four years, and the people in them ride for good', 'A resort, a ball ground and a store in the terminus fill the cars when nobody is going to work', 'All of it is booked as the road\'s local business, and rises with prices', 'It takes two years for people to have the habit of a place', 'Houses go up outside any town on the line but the great city it runs from'],
     history: 'The Hanshin opened between Osaka and Kobe on April 12, 1905, beside the government\'s trains, under a law meant for streetcars. The Minoo Arima bought the fields along its line before it opened, and sold them as houses with gardens in the summer of 1910. Its bath at Takarazuka followed in 1911 and the girls\' opera in 1914. By 1929 it had a department store of eight floors over its terminus, and every private railroad in Japan has been arranged in that way since.',
   },
+  earthquake: {
+    title: 'The earthquake',
+    game: 'On September 1, 1923 any road with line near Tokyo or Yokohama has a part of it thrown down. Its Property tab says how much, and the board can mend it slowly, steadily or in a rush. What stood beside a line in the two burned cities is shut for nine months. You are asked once what your trains are for that month.',
+    points: ['Free trains are paid for by your roads, and a gift by you', 'All hands to the line mends some of it at once', 'Electric roads out of Tokyo gain up to three tenths more local business over the next five years, as people move out along them', 'From September 1925 an electric road may dig a line under a city of a million and a half'],
+    history: 'More than a hundred thousand people died, most of them in the fires, and several thousand Koreans were murdered on a rumor. The Tokaido line was whole again on October 28. In 1920 about a third of the people of greater Tokyo lived outside the old city, and by 1930 well over half of them did.',
+  },
+  buses: {
+    title: 'Buses',
+    game: 'From January 1924 buses run on the highways beside every railroad in Japan and take some of its short trips, more each year. A steam road loses more than an electric one. Your road can put on buses of its own from its Property tab, one highway at a time.',
+    points: ['A road with its own buses on every highway keeps four fifths of what it would have lost', 'They bring a little more business to its stations', 'Long journeys are hardly touched, and parcels a little', 'Other companies see to theirs from 1926'],
+    history: 'Tokyo put eight hundred Ford trucks into service after the earthquake, and there were buses in every town within five years. The motor traffic law of April 1931 gave out one license to a highway, as a rule to the railroad.',
+  },
+  bankPanic: {
+    title: 'The bank panic of 1927',
+    game: 'In March 1927 a minister says that a bank has failed, and people line up at all of them. You have a month to say what is to be done with your money and your roads\'. In April a good many banks shut. If yours is one of them, about a third of your cash and of your roads\' treasuries is shut up in it, and a part of that comes back in December.',
+    points: ['Moving it to one of the big five costs a little and is safe', 'Paying in where the crowd can see is a wager on the bank, and on your name', 'Money is short for months afterward, and cheap for electric roads after that'],
+    history: 'Thirty-seven banks stopped, among them the Bank of Taiwan and the Fifteenth, which was the bank of the peers. The savings of the country went to five large banks and stayed there.',
+  },
+  familyHouse: {
+    title: 'A house of your own',
+    game: 'From October 1909, with two railroads and enough shares, you may put your railroad shares under a company that you own. Your roads then buy their coal and copper together and save a little on running costs. You can sell up to nearly half of the house to strangers, who have no vote in your roads, and the bank will lend on the rest.',
+    points: ['What the strangers hold rises and falls with the shares, and takes its part of each half year\'s dividends', 'You get less than it is worth when you sell a part, and pay more to have it back', 'When the shares fall the bank asks for money back each month', 'The Yasuda and Toho Electric Power have houses as well, and buy roads through them'],
+    history: 'Mitsui Gomei was founded in October 1909. Mitsubishi, Sumitomo and Yasuda had their own, and lesser men had lesser ones. The occupation broke them up from 1946.',
+  },
   branchLines: {
     title: 'The state\'s branch lines',
     game: 'From July 1908 the lines the state means to build to a town on a road of yours are listed with their dates. A gift to the chest of the Seiyukai, and a word about one of them, may have it opened up to two years sooner. Its trains bring your road what they carry.',
@@ -657,3 +683,16 @@ export const HELP = {
 } satisfies Record<string, HelpEntry>;
 
 export type HelpTopic = keyof typeof HELP;
+
+/** The notes that were written for one country outside America, whose history is that country's and is told there. */
+export const NOTES_OF: Readonly<Record<Exclude<Nation, 'us'>, readonly HelpTopic[]>> = {
+  gb: ['calls', 'committee', 'idleActs', 'treaties', 'runningPowers', 'contractLines', 'lloyds', 'termini', 'underground', 'tubes', 'railwaymen', 'tunnel', 'commission', 'blockBrake', 'greatWorks', 'coalDocks', 'raceNorth', 'barings', 'financeCompanies'],
+  de: ['crown', 'founders', 'purchase', 'syndicates', 'lightRailways', 'abroad', 'houseBanks', 'staff'],
+  jp: ['electricRoads', 'branchLines', 'wantedLines', 'earthquake', 'buses', 'bankPanic', 'familyHouse'],
+};
+
+/** A note as it is read in a country, with what is said of it there put over it. The history of another country is left out. */
+export function noteIn(topic: HelpTopic, nation: Nation, said: Partial<Record<HelpTopic, Partial<HelpEntry>>>): HelpEntry {
+  const note: HelpEntry = HELP[topic];
+  return nation === 'us' || NOTES_OF[nation].includes(topic) ? { ...note, ...said[topic] } : { ...note, history: undefined, ...said[topic] };
+}

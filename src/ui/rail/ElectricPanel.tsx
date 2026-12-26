@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { PLAYER } from '../../sim/rail/control';
 import {
-  BIG_CITY, electricOf, fareGain, HOUSES_MONTHS, HOUSES_SELL, isElectric, operaCost, operaProblem, SITE_KINDS, siteCost, siteProblem, SITES, sitesOf, siteYear, STORE_CITY, wiredPart, wiresCome, wiresCost, wiresProblem, WIRES_SAVE,
+  BIG_CITY, electricOf, fareGain, HOUSES_MONTHS, HOUSES_SELL, isElectric, operaCost, operaProblem, SITE_KINDS, siteCost, siteProblem, SITES, sitesOf, siteYear, STORE_CITY, SUBWAY_CITY, wiredPart, wiresCome, wiresCost, wiresProblem, WIRES_SAVE,
 } from '../../sim/rail/electricRoads';
 import { calendarNow } from '../../sim/rail/datedHistory';
 import { citiesServed, routeMiles, type Network } from '../../sim/rail/network';
@@ -69,7 +69,7 @@ export function ElectricSection({ network, game, act, railroad }: Props & { netw
             return (
               <button key={k} type="button" className="secondary" disabled={!!why} onClick={() => act({ type: 'lineSite', railroad, kind: k, city: at })}
                 data-tip={why ? `${SITES[k].blurb}\n${why}` : bullets(SITES[k].blurb, k === 'houses' ? `Sold for about ${formatDollarsCompact(cost * HOUSES_SELL)} over ${HOUSES_MONTHS / 12} years, then ${formatDollarsCompact(y.fares)} a year in fares` : `About ${formatDollarsCompact(y.earns + y.fares)} a year once it is known`, `Opens in ${SITES[k].months} months`,
-                  k === 'store' ? `Wants a city of ${people(STORE_CITY)}` : k !== 'power' && `Wants a city of ${people(BIG_CITY)} on the line`)}>
+                  k === 'store' ? `Wants a city of ${people(STORE_CITY)}` : k === 'subway' ? `Wants a city of ${people(SUBWAY_CITY)}` : k !== 'power' && `Wants a city of ${people(BIG_CITY)} on the line`)}>
                 {SITES[k].label}{!why || why.startsWith('Takes') ? `, ${formatDollarsCompact(cost)}` : ''}
               </button>
             );

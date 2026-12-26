@@ -7,6 +7,7 @@ import { LaskerInquiry } from './LaskerInquiry';
 import { SaleLetter } from './SalePanel';
 import { PurchaseLetter, WarLoanBook } from './JapanDiet';
 import { RiceAnswers } from './ElectricPanel';
+import { BankAnswers, QuakeAnswers } from './CrisisPanel';
 import { AbroadOffer, SultanTerms, SyndicateOffer } from './VenturesPanel';
 import { inNation, isGermany, isJapan, eraOf, isBritain, familyName } from '../../sim/rail/era';
 import { NpcPortrait } from '../paint/NpcPortrait';
@@ -79,6 +80,10 @@ export const POPS: Record<PopId, Pop> = {
   wideGauge: { group: 'politics', scene: 'election', title: 'In the Diet', headline: 'A bill for the wide gauge', mine: true },
   wideWon: { group: 'politics', scene: 'election', title: 'In the Diet', headline: 'The wide gauge is carried', mine: false },
   rice: { group: 'economy', scene: 'panic', title: 'The Rice Riots', headline: 'The whole country is in the street', mine: true },
+  quake: { group: 'economy', scene: 'wreck', title: 'The Earthquake', headline: 'Tokyo and Yokohama are destroyed', mine: true },
+  bankRun: { group: 'economy', scene: 'panic', title: 'A Slip of the Tongue', headline: 'There is a line outside the bank', mine: true },
+  bankShut: { group: 'business', scene: 'papers', title: 'Your Bank', headline: 'The bronze doors stay shut', mine: true },
+  gold: { group: 'economy', scene: 'margin', title: 'The Return to Gold', headline: 'A yen is worth its weight again', mine: false },
   crownRuns: { group: 'politics', scene: 'charter', title: 'The State', headline: 'The King\'s officials take over your railroad', mine: true },
   mobilized: { group: 'politics', scene: 'charter', title: 'Mobilization', headline: 'The army takes the railroads', mine: true },
   charterLost: { group: 'politics', scene: 'charter', title: 'In the Legislature', headline: 'Your charter is refused', mine: true },
@@ -299,6 +304,8 @@ export function EventPopup({ queue, onNext, resumeSpeed, morePending = false, on
           {n.pop === 'stateOffer' && n.railroad && <SaleLetter game={game} act={act} railroad={n.railroad} popup />}
           {n.pop === 'stateOffer' && n.railroad && <PurchaseLetter game={game} act={act} railroad={n.railroad} popup />}
           {n.pop === 'rice' && <RiceAnswers game={game} act={act} />}
+          {n.pop === 'quake' && <QuakeAnswers game={game} act={act} />}
+          {n.pop === 'bankRun' && <BankAnswers game={game} act={act} />}
           {n.pop === 'warLoan' && <WarLoanBook game={game} act={act} />}
           {n.pop === 'syndicate' && works && <SyndicateOffer game={game} act={act} works={works} />}
           {n.pop === 'abroad' && n.abroad && <AbroadOffer game={game} act={act} id={n.abroad} />}

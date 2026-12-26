@@ -351,4 +351,51 @@ export const JAPANESE_EPISODES: Episode[] = [
     ],
     milestones: [['December 1915', 'The boom begins'], ['September 12, 1917', 'Gold may not leave'], ['November 1918', 'The first fall'], ['March 15, 1920', 'The crash'], ['May 24, 1920', 'The Seventy-Fourth Bank at Yokohama shuts']],
   },
+  {
+    id: 'jp-earthquake', scenario: S, title: 'The earthquake', years: 'September 1923',
+    paragraphs: [
+      'At 11.58 on the morning of Saturday, September 1, 1923 the bed of Sagami Bay moved. Yokohama fell down in half a minute. In Tokyo the charcoal was lit for lunch, a gale was blowing, and there were more than a hundred fires within the hour. They burned until Monday. About a hundred and five thousand people died. Some thirty-eight thousand of them were in one open yard by the Sumida, where they had gone for safety with their bedding, and the bedding caught.',
+      'At Nebukawa a hillside swept the station and the train that was standing in it into the sea, with more than a hundred people. The Tokaido line was cut in many places and was whole again on October 28. The railroads carried people out of the city for nothing, on the roofs of the cars.',
+      'By that evening there was a rumor that Koreans were burning the city and poisoning the wells. The police repeated it and the Home Ministry sent it to the provinces. Men with clubs, swords and fire hooks stopped people at crossings and stations and killed those who spoke with an accent. Soldiers and police killed some themselves. Koreans who counted afterward found some six thousand dead. The government admitted to a few hundred. Several hundred Chinese were killed as well, and a military police captain strangled the anarchist Osugi Sakae, Ito Noe and a nephew of six. A few of the vigilantes were tried, and most of those were pardoned within the year.',
+      'Goto Shinpei asked for four billion yen to build a new capital and got about half a billion. People did not wait for it. They moved out along the railroads, to the west and the south, and did not come back.',
+    ],
+    milestones: [['11.58, September 1', 'The first shock'], ['September 2', 'Martial law, and the rumor'], ['September 3', 'The fires are out'], ['October 28, 1923', 'The Tokaido line is whole'], ['March 1930', 'The Emperor drives round the finished city']],
+  },
+  {
+    id: 'jp-panic-1927', scenario: S, title: 'The bank panic', years: 'March to May 1927',
+    paragraphs: [
+      'After the earthquake the Bank of Japan took on bills that could not be paid in the burned districts. More than four hundred million yen of them came in, and a great many had nothing to do with the earthquake. By 1926 half were still there, most of them owed by a few large firms. The largest was Suzuki of Kobe, and behind it was the Bank of Taiwan.',
+      'In March 1927 the Diet was asked to turn them into bonds. On the fourteenth the finance minister, Kataoka Naoharu, was handed a note, and told the committee that the Tokyo Watanabe Bank had failed. It had said that it might, and had since found the money. The next day it used what he had said as a reason to close.',
+      'The Bank of Taiwan closed on April 18, and the Fifteenth Bank, where the Imperial Household and the peers had their accounts, on April 21. All the banks shut for two days and nobody had to pay a debt for three weeks. The Bank of Japan printed notes with nothing on the back and flew them to the branches. Takahashi Korekiyo came out of retirement at seventy-two to do it, and went home again after forty-two days.',
+      'Thirty-seven banks had stopped. A new law shut most of the small ones. The savings of the country went to the Mitsui, the Mitsubishi, the Sumitomo, the Yasuda and the Daiichi, and they lent them to people they knew. Electric railroads and power companies were very well known.',
+    ],
+    milestones: [['March 14, 1927', 'Mr. Kataoka is mistaken'], ['April 5', 'Suzuki stops'], ['April 18', 'The Bank of Taiwan closes'], ['April 21', 'The Fifteenth Bank closes'], ['May 13', 'Debts may be collected again']],
+  },
+  {
+    id: 'jp-gold-1930', scenario: S, title: 'Gold, and the depression', years: '1930 to 1931',
+    paragraphs: [
+      'Every other power had gone back to gold after the war. Inoue Junnosuke, the finance minister of the Hamaguchi cabinet, thought that Japanese prices and Japanese firms were fat, and that gold would make them thin. He went about the country in 1929 asking housewives to save. The ban on sending gold abroad was lifted on January 11, 1930, at the old value of the yen, which was more than it was worth.',
+      'New York had fallen two and a half months before. In 1930 the price of silk fell by almost half, and rice by a third after the best harvest on record. The railroads built in the easy years opened one after another with nobody to ride on them. Men who had lost their work in the cities walked home along the tracks to villages that could not feed them. The harvest failed in the north in 1931, and the police of Aomori and Akita began to keep count of the girls who had been sold.',
+      'Britain left gold on September 21, 1931, three days after the army blew up its own railroad at Mukden. The banks bought dollars. Inoue sold them, and lost some seven hundred million yen of gold before a new cabinet gave it up in December. He was shot in February 1932 and Baron Dan of the Mitsui in March, by young men who had taken the same oath.',
+    ],
+    milestones: [['January 11, 1930', 'Gold may leave'], ['October 1930', 'The rich harvest'], ['September 18, 1931', 'Mukden'], ['September 21, 1931', 'Britain leaves gold'], ['December 13, 1931', 'Japan does'], ['March 5, 1932', 'Baron Dan is killed at the door of the Mitsui Bank']],
+  },
+  {
+    id: 'jp-zaibatsu', scenario: S, title: 'The family houses', years: '1909 to 1947',
+    paragraphs: [
+      'In 1909 the eleven families of the Mitsui made themselves a partnership, and it owned the Mitsui Bank and the trading company, which had been made into joint stock companies the same day. The Iwasaki, the Sumitomo and the Yasuda followed. They called the head company by different names, and the newspapers called all of them zaibatsu.',
+      'The head company held enough of each company below to choose its directors, and those companies held others. It took a commission, borrowed on the shares, and looked over every appointment and most of the furniture. A family could steer ten times what it owned. Many smaller men copied it, with an electric railroad where the Mitsui had a bank.',
+      'The companies that the four greatest houses steered had about a tenth of the paid-up capital of Japan in 1937, and a quarter by the end of the war. The young officers hated them, and in the war the same houses built what the officers asked for. The occupation had their shares taken out of the vaults in 1946, and sold them to the public over the next five years.',
+    ],
+    milestones: [['October 1909', 'Mitsui Gomei'], ['1912', 'The Yasuda Hozensha becomes a partnership'], ['1917', 'Mitsubishi Goshi begins to set its businesses up as companies'], ['1946', 'The shares are taken away in trucks']],
+  },
+  {
+    id: 'jp-buses', scenario: S, title: 'The bus', years: '1924 to 1933',
+    paragraphs: [
+      'The earthquake burned most of the streetcars of Tokyo. The city cabled to America for a thousand Ford trucks, was sent eight hundred, and had benches put in them. They began to run on January 18, 1924, and were to be sold when the streetcars were back. People liked them. They were called Entaro, after a comedian who came on to the sound of a horse omnibus horn.',
+      'By 1930 there were thousands of bus companies, most with one or two cars. They ran along the highway beside the railroad, stopped wherever a hand was up, and charged less. Railroads that had a car every ten minutes did not suffer much. Little steam roads with six trains a day lost half their passengers. The railroads bought the bus men out where they could and ran buses of their own where they could not.',
+      'A law of April 1931, in force from October 1933, made every line of buses ask for a license. It meant to have one company to a highway. For the next fifty years that company was very often the railroad.',
+    ],
+    milestones: [['January 18, 1924', 'The city of Tokyo\'s Fords'], ['December 1930', 'The state\'s first bus, from Okazaki'], ['April 1931', 'The motor traffic law'], ['October 1, 1933', 'It comes into force']],
+  },
 ];

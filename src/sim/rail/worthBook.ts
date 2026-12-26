@@ -18,6 +18,8 @@ import { ABROAD, abroadHeld, abroadIds, abroadSellAt } from './abroad';
 import { lightLines, lightSale } from './lightRailways';
 import { SCHEMES } from './schemes';
 import { cashMonth } from './yearbook';
+import { PANIC_LINE } from './bankPanic';
+import { HOUSE_LINE } from './familyHouse';
 
 // The book behind the net worth in the report: what each line of your own
 // account stood at as each month closed, item by item, and where your cash
@@ -175,8 +177,8 @@ export function worthSnap(state: RailGameState, names: (railroad: string) => str
   put('possessions', total(things), things);
 
   put('marginLoan', -(state.marginLoan ?? 0));
-  put('personalLoan', -(state.personalLoan ?? 0) - (state.interest?.advance ?? 0));
-  put('backers', -backersCapital(state));
+  put('personalLoan', -(state.personalLoan ?? 0) - (state.interest?.advance ?? 0) - (state.japan?.house?.debt ?? 0));
+  put('backers', -backersCapital(state) - (state.japan?.house?.claim ?? 0));
   return { year: state.year, month: state.month, parts, items };
 }
 
@@ -204,9 +206,9 @@ export function noteCash(state: RailGameState, label: string, amount: number, wh
 }
 
 /** Put part of what the British month does to your cash under a line of its own, and take it out of the one the whole month is booked under. Mutates the state. */
-export function fileApart(state: RailGameState, label: string, amount: number): void {
+export function fileApart(state: RailGameState, label: string, amount: number, from = 'Calls on shares'): void {
   noteCash(state, label, amount);
-  noteCash(state, 'Calls on shares', -amount);
+  noteCash(state, from, -amount);
 }
 
 /**
@@ -259,7 +261,9 @@ export function actionCashLabel(a: RailAction, names: (railroad: string) => stri
     case 'firmDividend': return a.firm === 'line' ? 'Your shipping lines' : 'Your works';
     case 'buyLots': case 'buyLot': case 'buildHouses': case 'sellLots': return 'Town lots';
     case 'charter': case 'charterSpur': case 'charterRoute': case 'startProject': case 'upgrade': case 'orderWork': case 'shareStation': case 'regauge': case 'fundWork': case 'buildCrossing': return 'Building and charters';
-    case 'charity': case 'riceRiot': return 'Gifts to charity';
+    case 'charity': case 'riceRiot': case 'quakeAnswer': return 'Gifts to charity';
+    case 'bankAnswer': return PANIC_LINE;
+    case 'familyHouse': return HOUSE_LINE;
     case 'marry': return 'Your marriage';
     case 'adopt': case 'chooseHeir': return 'Your heir';
     case 'moveHome': return 'Moving house';
