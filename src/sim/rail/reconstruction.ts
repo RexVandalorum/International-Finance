@@ -4,6 +4,7 @@ import { coin } from './money';
 import { routeMiles } from './network';
 import { priced } from './prices';
 import { startingTech, type Tech } from './technology';
+import { noSteel } from './warControls';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 
 // The South after the war. Many roads come out of it with whole stretches of
@@ -16,7 +17,8 @@ import { worldOf, type RailGameState, type RailNews } from './railGame';
 //
 // The earthquake of 1923 leaves the lines round Tokyo in the same state
 // (kantoQuake.ts). There the army lends its engineers, the wounds are short, and
-// they are closed in months and not in years.
+// they are closed in months and not in years. The raids of 1945 (airRaids.ts) leave more
+// than anybody has steel to mend.
 
 /** What it costs to put back a mile of wrecked line, in the money of 1865, before the scenario's own building costs. */
 export const REBUILD_PER_MILE = 6_000;
@@ -30,10 +32,12 @@ export const RUSH_PACE = 0.08;
 /** The same after the earthquake: a mile of electric road in Japan at the prices of 1881, and how much faster it goes. */
 export const REBUILD_JP = 24_000;
 const JP_PACE = 4;
+/** And after the raids of 1945, with whatever can be pulled out of the ashes. */
+const WAR_PACE = 0.15;
 export type RebuildPace = 'slow' | 'board' | 'rush';
 const PACES: Record<RebuildPace, number> = { slow: SLOW_PACE, board: BOARD_PACE, rush: RUSH_PACE };
 /** What part of a road is mended in a month. */
-export const rebuildPace = (state: Pick<RailGameState, 'scenarioId'>, pace: RebuildPace): number => PACES[pace] * (isJapan(state.scenarioId) ? JP_PACE : 1);
+export const rebuildPace = (state: RailGameState, pace: RebuildPace): number => PACES[pace] * (isJapan(state.scenarioId) ? JP_PACE : 1) * (noSteel(state) ? WAR_PACE : 1);
 
 /** The share of a road's line out of service. */
 export const ruinOf = (state: Pick<RailGameState, 'ruin'>, id: string): number => state.ruin?.[id] ?? 0;

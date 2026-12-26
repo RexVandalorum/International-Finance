@@ -481,6 +481,24 @@ export const HELP = {
     points: ['What the strangers hold rises and falls with the shares, and takes its part of each half year\'s dividends', 'You get less than it is worth when you sell a part, and pay more to have it back', 'When the shares fall the bank asks for money back each month', 'The Yasuda and Toho Electric Power have houses as well, and buy roads through them'],
     history: 'Mitsui Gomei was founded in October 1909. Mitsubishi, Sumitomo and Yasuda had their own, and lesser men had lesser ones. The occupation broke them up from 1946.',
   },
+  warControls: {
+    title: 'The war economy',
+    game: 'From July 1937 the state takes business in hand. Gasoline goes first, so the buses stop and the trains are fuller every year. In September 1939 fares are stopped where they stand while other prices go on up. The Politics drawer says how full the trains are and what a fare is worth.',
+    points: ['From April 1939 no company may pay more than ten percent on the par of its shares, and from October 1940 eight', 'From August 1941 there is no steel, so no new line and nothing beside one', 'Track and cars wear out faster than money can mend them', 'The state takes the lines under Tokyo in July 1941 and the power houses in April 1942, and pays about what they cost', 'Stores, theaters and ball grounds bring in less and less', 'Each December from 1941 to 1944 a part of your cash goes into war bonds that pay three and a half percent and may not be sold'],
+    history: 'The National Mobilization Law of April 1938 let the cabinet order anything it liked without the Diet. Passengers on the private railroads about doubled between 1936 and 1944. The bonds were paid in the end, in yen that had lost ninety-nine parts in a hundred of what they bought.',
+  },
+  warOrders: {
+    title: 'Orders from the ministry',
+    game: 'From August 1938 the Railway Ministry may put two companies together. Each private road of yours gets a letter in time, with the name of the other. You can go in with them, offer to take them in, or say no. From August 1943 the state also takes lines that it needs for the war, and pays for them in bonds that may not be sold.',
+    points: ['The larger your road is beside the other, the likelier you are to be let take it in', 'A road that says no gets no rails that year and is asked again in twelve months. The oftener it has said no, the likelier it is to be left alone', 'From January 1944 a refusal that fails ends in an order, at a worse price', 'The state wants roads on its own gauge, at least twenty-five miles long', 'A friendly Diet and a good lobbyist raise your odds, and a bad name lowers them'],
+    history: 'Between 1938 and 1944 the private railroads round Tokyo and Osaka were made into a few large ones. Tsutsumi Yasujiro of the Musashino would not sell, and the Hanshin, the Tobu and the Keisei kept their names too. The state bought twenty-two lines in 1943 and 1944. Their owners were told that they would have them back.',
+  },
+  airRaids: {
+    title: 'The raids',
+    game: 'In July 1944 you are asked what to do before the airplanes come. From March to August 1945 the cities burn on the dates they did. A road loses line and cars with the towns at each end, what stood beside it there is gone, and the towns lose their people. Your works in them lose most of what was inside.',
+    points: ['Spreading the cars about saves two fifths of what a road would lose', 'Looking after the people saves nothing in the books, and is remembered', 'The board of a road mends it as well as it can, from its Property tab'],
+    history: 'Sixty-seven cities were burned, and Hiroshima and Nagasaki were destroyed by atomic bombs. The number most often given for the dead is about three hundred and thirty thousand, and some counts are much higher. Eight and a half million people lost their homes or left them. The trains ran on nearly every line on the day of the surrender.',
+  },
   branchLines: {
     title: 'The state\'s branch lines',
     game: 'From July 1908 the lines the state means to build to a town on a road of yours are listed with their dates. A gift to the chest of the Seiyukai, and a word about one of them, may have it opened up to two years sooner. Its trains bring your road what they carry.',
@@ -688,7 +706,7 @@ export type HelpTopic = keyof typeof HELP;
 export const NOTES_OF: Readonly<Record<Exclude<Nation, 'us'>, readonly HelpTopic[]>> = {
   gb: ['calls', 'committee', 'idleActs', 'treaties', 'runningPowers', 'contractLines', 'lloyds', 'termini', 'underground', 'tubes', 'railwaymen', 'tunnel', 'commission', 'blockBrake', 'greatWorks', 'coalDocks', 'raceNorth', 'barings', 'financeCompanies'],
   de: ['crown', 'founders', 'purchase', 'syndicates', 'lightRailways', 'abroad', 'houseBanks', 'staff'],
-  jp: ['electricRoads', 'branchLines', 'wantedLines', 'earthquake', 'buses', 'bankPanic', 'familyHouse'],
+  jp: ['electricRoads', 'branchLines', 'wantedLines', 'earthquake', 'buses', 'bankPanic', 'familyHouse', 'warControls', 'warOrders', 'airRaids'],
 };
 
 /** A note as it is read in a country, with what is said of it there put over it. The history of another country is left out. */

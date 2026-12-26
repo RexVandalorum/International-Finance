@@ -15,15 +15,19 @@ import { warsMonth, type GermanWar, type Service, type WarId } from './germanWar
 import { DIET_OPENS } from './japanesePolitics';
 import './japaneseParties';
 import { purchaseMonth, type Purchase } from './japanPurchase';
+import { raidsMonth } from './airRaids';
+import { endsMonth } from './japanEnds';
 import { quakeMonth } from './kantoQuake';
 import { laterMonth } from './laterJapan';
 import type { LightRailway } from './lightRailways';
 import { coin } from './money';
 import { effectiveMood, CONGRESS } from './politics';
 import { riceMonth } from './riceRiots';
+import { controlsMonth, type ControlBook } from './warControls';
 import { loansMonth, type WarLoan } from './warLoans';
+import { ordersMonth } from './warOrders';
 import { heldBack, leavesMonth, type Leaves } from './wantedLines';
-import { PAR, worldOf, type RailGameState, type RailNews } from './railGame';
+import { PAR, railNetWorth, worldOf, type RailGameState, type RailNews } from './railGame';
 
 // Japan's railroads from 1881. The state had built what there was, and had no
 // money to build more, so it lent its name to private men: eight percent for
@@ -40,7 +44,9 @@ import { PAR, worldOf, type RailGameState, type RailNews } from './railGame';
 // comes first (branchLines.ts). The earthquake of 1923 (kantoQuake.ts), the bus
 // (buses.ts), the bank panic of 1927 and the gold of 1930 (bankPanic.ts) try
 // what they have made of it, and most of the rich hold what is left through a
-// house of their own (familyHouse.ts).
+// house of their own (familyHouse.ts). From 1937 the war takes all of it in hand,
+// a piece at a time (warControls.ts, warOrders.ts), and then the raids come
+// (airRaids.ts), and the wireless at noon (japanEnds.ts).
 
 /** What the treasury does for a road: makes its dividend up to a promised rate, or pays it for every mile it opens. */
 export interface Aid {
@@ -84,12 +90,16 @@ export interface JapanState extends DatedBooks {
   /** The month by which your trains must be told what they are for (kantoQuake.ts), and what you had when the ground moved. */
   quake?: number;
   before?: number;
+  /** What you had when the depression was at its end, in September 1931. */
+  after?: number;
   /** The highways each road of yours runs buses on (buses.ts). */
   buses?: Record<string, number>;
   /** Where your money was in April 1927 (bankPanic.ts). */
   bank?: BankBook;
   /** The company you hold your railroads through (familyHouse.ts). */
   house?: House;
+  /** The war years from 1937: what the state has frozen, joined and taken of yours (warControls.ts, warOrders.ts, airRaids.ts). */
+  control?: ControlBook;
 }
 
 export type AidKind = 'dividend' | 'mile';
@@ -137,7 +147,7 @@ export function seedJapan(state: RailGameState): void {
   }
 }
 
-/** Kabutocho and business against an ordinary year: Matsukata's deflation, the company boom, the crash of 1890, the second boom on China's indemnity and the two bad years it was paid for in, the great rise after the war with Russia, which broke in January 1907, and the greater one that other people's war made and March 1920 ended. */
+/** Kabutocho and business against an ordinary year: Matsukata's deflation, the company boom, the crash of 1890, the second boom on China's indemnity and the two bad years it was paid for in, the great rise after the war with Russia, which broke in January 1907, the greater one that other people's war made and March 1920 ended, Mr. Takahashi's cheap money of 1932, and from 1937 a market that is not allowed to fall. */
 const MONEY: readonly (readonly [year: number, market: number, economy: number])[] = [
   [1881.8, 0.95, 0.97], [1882.5, 0.85, 0.9], [1883.5, 0.8, 0.84], [1884.5, 0.74, 0.8], [1885.5, 0.78, 0.83], [1886.4, 1, 0.94], [1887.5, 1.15, 1.04], [1888.5, 1.15, 1.07],
   [1889.6, 1.24, 1.08], [1890.05, 1.1, 1], [1890.4, 0.86, 0.92], [1890.8, 0.8, 0.88], [1891.5, 0.87, 0.93], [1892.3, 0.92, 0.97], [1893.5, 1.06, 1.01],
@@ -147,9 +157,11 @@ const MONEY: readonly (readonly [year: number, market: number, economy: number])
   [1917.8, 1.24, 1.16], [1918.6, 1.26, 1.17], [1918.92, 0.98, 1.08], [1919.5, 1.22, 1.12], [1920.1, 1.55, 1.18], [1920.3, 0.95, 1], [1920.6, 0.74, 0.88], [1921.6, 0.88, 0.94], [1922.2, 0.86, 0.94], [1923.2, 0.84, 0.95], [1923.65, 0.86, 0.95],
   [1923.8, 0.74, 0.88], [1924.3, 0.88, 0.96], [1924.9, 0.8, 0.94], [1926.1, 0.94, 0.97], [1927.15, 0.92, 0.95], [1927.35, 0.68, 0.86], [1928.4, 0.92, 0.95], [1929.2, 0.9, 0.96], [1929.8, 0.76, 0.92],
   [1930.1, 0.72, 0.89], [1930.45, 0.58, 0.82], [1930.85, 0.44, 0.77], [1931.4, 0.58, 0.8], [1931.75, 0.52, 0.79],
+  [1931.94, 0.56, 0.8], [1932.15, 0.86, 0.86], [1932.4, 0.72, 0.85], [1932.95, 1.04, 0.95], [1933.6, 1, 0.98], [1934.2, 1.08, 1.01], [1934.9, 0.96, 1], [1936.1, 1.04, 1.03], [1936.2, 0.88, 1.02], [1937.15, 1.2, 1.1],
+  [1937.75, 0.88, 1.08], [1938.8, 0.98, 1.09], [1939.65, 0.94, 1.09], [1940.3, 1.06, 1.09], [1940.8, 0.9, 1.06], [1941.62, 0.78, 1.04], [1942.1, 1, 1.05], [1943.4, 0.98, 1.03], [1944.2, 0.92, 0.99], [1944.9, 0.86, 0.94], [1945.3, 0.76, 0.84], [1945.75, 0.66, 0.74],
 ];
-/** The years of easy money in the war, and the most that good times strain it. */
-const WAR_GOLD = [1915.6, 1920.1] as const;
+/** The years of easy money in each war, and the most that good times strain it. */
+const WAR_MONEY = [[1915.6, 1920.1], [1937.6, 1946]] as const;
 const WAR_STRAIN = 0.45;
 /** How far the market and trade go toward that in a month. */
 const PULL = 0.4;
@@ -167,8 +179,8 @@ function money(state: RailGameState): void {
   if (state.sandbox || y >= MONEY.at(-1)![0]) return;
   state.market += PULL * (along(MONEY, y, 1) - state.market);
   state.economy += PULL * (along(MONEY, y, 2) - state.economy);
-  // Gold was coming in by every ship in the war, and no bank broke until March 1920.
-  if (state.cycle && y >= WAR_GOLD[0] && y < WAR_GOLD[1]) state.cycle.strain = Math.min(state.cycle.strain, WAR_STRAIN);
+  // Gold was coming in by every ship in the first, and no bank broke until March 1920. In the second no bank was let.
+  if (state.cycle && WAR_MONEY.some(([from, to]) => y >= from && y < to)) state.cycle.strain = Math.min(state.cycle.strain, WAR_STRAIN);
 }
 
 const shortOf = (state: RailGameState, id: string) => worldOf(state).network.railroads.get(id)?.short ?? id;
@@ -319,6 +331,11 @@ export function japanMonth(state: RailGameState, news: RailNews[]): void {
     busMonth(state, news);
     bankMonth(state, news);
     goldMonth(state, news);
+    controlsMonth(state, news);
+    ordersMonth(state, news);
+    raidsMonth(state, news);
+    endsMonth(state, news);
+    if (calendarNow(state) === monthAt(1931, 9)) g.after = Math.round(railNetWorth(state));
   }
   houseMonth(state, news);
 }

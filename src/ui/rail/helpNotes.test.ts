@@ -13,7 +13,7 @@ describe('the notes behind the question marks', () => {
   });
 
   it('are written in the game\'s own style', () => {
-    for (const topic of ['earthquake', 'buses', 'bankPanic', 'familyHouse'] satisfies HelpTopic[]) {
+    for (const topic of ['earthquake', 'buses', 'bankPanic', 'familyHouse', 'warControls', 'warOrders', 'airRaids'] satisfies HelpTopic[]) {
       const n = noteIn(topic, 'jp', JAPANESE_HELP);
       expect([n.title, n.game, n.history, ...(n.points ?? [])].join(' '), topic).not.toMatch(/[:;—]/);
     }

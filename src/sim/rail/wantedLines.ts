@@ -6,6 +6,7 @@ import { influence } from './lobbying';
 import { HISTORIC_WIRES } from './scenarios/japaneseElectric';
 import { crow } from './promoters';
 import { CONGRESS, effectiveMood } from './politics';
+import { noSteel } from './warControls';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 
 // The Railway Construction Law of June 1892 wrote thirty-three lines into the
@@ -35,13 +36,16 @@ export const WANTED_LINES: readonly WantedLine[] = [
   { id: 'ou', name: 'The Ou Line', first: true, towns: [t('fukushima', 'yonezawa', 'yamagata', 'shinjo', 'yokote', 'akita', 'odate', 'hirosaki', 'aomori')], tip: 'The back of the northeast, over three passes' },
   { id: 'hokuetsu', name: 'The Hokuetsu Line', first: true, towns: [t('naoetsu', 'nagaoka', 'niigata')], tip: 'Naoetsu to Niigata, past the oil wells' },
   { id: 'kure', name: 'The Kure Line', first: true, towns: [t('hiroshima', 'kure')], tip: 'Sixteen miles to the naval yard' },
-  { id: 'sanin', name: 'The San-in Line', first: true, towns: [t('maizuru', 'fukuchiyama', 'toyooka', 'tottori', 'yonago', 'matsue', 'hamada', 'yamaguchi'), t('himeji', 'tottori'), t('okayama', 'tsuyama', 'yonago')], tip: 'The navy at Maizuru, and the forgotten side of the country beyond it' },
+  { id: 'sanin', name: 'The San-in Line', first: true, towns: [t('maizuru', 'fukuchiyama', 'toyooka', 'tottori', 'yonago', 'matsue', 'hamada', 'yamaguchi'), t('hamada', 'shimonoseki'), t('himeji', 'tottori'), t('okayama', 'tsuyama', 'yonago')], tip: 'The navy at Maizuru, and the forgotten side of the country beyond it' },
   { id: 'hisatsu', name: 'The Kagoshima Line', first: true, towns: [t('yatsushiro', 'sendai-satsuma', 'kagoshima'), t('yatsushiro', 'kokubu', 'kagoshima')], tip: 'The last of Kyushu, to the town half the generals come from' },
   { id: 'nippo', name: 'The East Kyushu Line', towns: [t('nakatsu', 'oita', 'nobeoka', 'miyazaki', 'kagoshima'), t('miyazaki', 'kokubu')], tip: 'Down the coast that nobody has got round to' },
   { id: 'shikoku', name: 'The Shikoku Lines', towns: [t('kotohira', 'niihama', 'matsuyama', 'uwajima'), t('takamatsu', 'tokushima'), t('waki', 'kochi'), t('kotohira', 'kochi')], tip: 'An island of short railroads that do not meet' },
   { id: 'kisei', name: 'The Kii Coast Line', towns: [t('wakayama', 'tanabe', 'tsu')], tip: 'Round the bottom of the Kii mountains, by a hundred tunnels' },
   { id: 'banetsu', name: 'The Ban-etsu Line', towns: [t('wakamatsu', 'niigata'), t('wakamatsu', 'nagaoka')], tip: 'From Aizu to the Japan Sea, down the gorge of the Agano' },
   { id: 'uetsu', name: 'The Uetsu Line', towns: [t('niigata', 'sakata', 'akita'), t('shinjo', 'sakata')], tip: 'Along the coast from Niigata to the rice harbor at Sakata' },
+  { id: 'takayama', name: 'The Takayama Line', towns: [t('gifu', 'toyama')], tip: 'Over the roof of Honshu by the gorge of the Hida, with snow to the eaves' },
+  { id: 'suigun', name: 'The Suigun Line', towns: [t('mito', 'koriyama')], tip: 'Up the Kuji from Mito to the silk of Koriyama' },
+  { id: 'kamaishi', name: 'The Kamaishi Line', towns: [t('morioka', 'kamaishi')], tip: 'Down to the iron works on the coast, by a pass that needs a railroad to turn round inside a mountain' },
 ];
 
 /** The month the law came into force. */
@@ -81,6 +85,8 @@ function beyondDistrict(state: RailGameState, railroad: string, from: string, to
 /** Why a road may not build between two towns, because the law keeps the line for the state, or null. */
 export function keptForState(state: RailGameState, railroad: string, from: string, to: string): string | null {
   if (!lawInForce(state)) return null;
+  const steel = noSteel(state);
+  if (steel) return steel;
   const line = wantedLine(from, to);
   if (line ? leaveFor(state, line.id)?.road === railroad : !beyondDistrict(state, railroad, from, to)) return null;
   // What a company was chartered for before the law, or by its own act since, it may build.

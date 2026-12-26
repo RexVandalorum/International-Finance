@@ -6,6 +6,7 @@ import { coin } from './money';
 import { routeMiles, type Network } from './network';
 import type { RevenueSource } from './operations';
 import { priced } from './prices';
+import { fuel } from './warControls';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 
 // Buses. The earthquake left Tokyo without its streetcars, and in January 1924
@@ -19,7 +20,7 @@ import { worldOf, type RailGameState, type RailNews } from './railGame';
 // road with a car every ten minutes. A road that puts buses of its own on the
 // same highways keeps most of what the others would have had, and is fed at
 // its stations besides. From 1931 there is a law that means to have one company
-// on each highway.
+// on each highway. From 1938 there is no gasoline, and the trains have them back.
 
 /** The month the first of them ran, and how much of a steam road's local business they have had by each month after. */
 export const BUSES_FROM = monthAt(1924, 1);
@@ -67,11 +68,11 @@ function ownPart(state: RailGameState, network: Network, id: string): number {
 }
 
 /** What other men's buses would have of a road's local business if it did nothing. */
-export const busThreat = (state: RailGameState, network: Network, id: string): number => (busesRun(state) ? along(calendarNow(state)) * (1 - (1 - WIRED_LOSES) * wiredPart(state, network, id)) : 0);
+export const busThreat = (state: RailGameState, network: Network, id: string): number => (busesRun(state) ? along(calendarNow(state)) * fuel(state) * (1 - (1 - WIRED_LOSES) * wiredPart(state, network, id)) : 0);
 /** What they have of it with the road's own buses about, and what those bring in. */
 export function busLoss(state: RailGameState, network: Network, id: string, own = ownPart(state, network, id)): { lost: number; fed: number } {
   const threat = busThreat(state, network, id);
-  return { lost: threat * (1 - KEPT * own), fed: busesRun(state) ? FED * own : 0 };
+  return { lost: threat * (1 - KEPT * own), fed: busesRun(state) ? FED * own * fuel(state) : 0 };
 }
 
 /** Traffic with buses on the highways, against traffic without. */
@@ -95,6 +96,7 @@ export function busProblem(state: RailGameState, id: string): string | null {
   if (!busesRun(state) || !c) return 'There are none in Japan yet.';
   if (state.finished) return 'The game is over.';
   if (c.controller !== PLAYER) return 'You do not run this road.';
+  if (fuel(state) < 1) return 'There is no gasoline for another.';
   if (c.receivership > 0) return 'The receiver will not hear of it.';
   if (!highways(network, id)) return 'The road has no trains to meet.';
   if (busLines(state, id) >= highways(network, id)) return 'The road has a bus on every highway beside it.';

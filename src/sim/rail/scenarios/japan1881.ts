@@ -10,7 +10,7 @@ import { edgeLinesOf, edgeTownsOf } from './edgeTowns';
 // It has spent its money putting down a rebellion, and the lords who were
 // paid off for their provinces have theirs in bonds that lose a little more
 // every month. Prince Iwakura has put the two together. This is the story up
-// to September 1931: Matsukata's deflation, the boom that followed it, the
+// to August 1945: Matsukata's deflation, the boom that followed it, the
 // crash of 1890, the first Diet, and the companies that built two thirds of
 // the country's railroads while the government built the rest. Then the law of
 // 1892, two wars fought by timetable, and the act of 1906 that took seventeen
@@ -20,8 +20,10 @@ import { edgeLinesOf, edgeTownsOf } from './edgeTowns';
 // other people, and what the war did to the price of rice. At noon on the first
 // of September 1923 the ground moves. After it come the suburbs, the buses, the
 // bank panic of 1927, and gold, which the country went back to in the month
-// that everybody else was finding out what it cost. It stops in the last days
-// of September 1931, with a small bang on a railroad outside Mukden.
+// that everybody else was finding out what it cost. In September 1931 there is
+// a small bang on a railroad outside Mukden, and fourteen years later, at noon
+// on the fifteenth of August 1945, it is over. Between the two the state takes
+// everything in hand, joins what it likes, buys what it needs, and loses it.
 //
 // Money is in yen, a silver dollar more or less. Mileages are close to the
 // lines as they ran. Capital is approximate, chosen to show each company's
@@ -150,7 +152,8 @@ const barons: Baron[] = [
     },
   },
   {
-    id: 'nezu', name: 'Nezu Kaichiro', born: 1860, color: '#5b7f1f', cash: 420_000, arrives: 1896, arrivesMonth: 6,
+    id: 'nezu', name: 'Nezu Kaichiro', born: 1860, color: '#5b7f1f', cash: 420_000, arrives: 1896, arrivesMonth: 6, leaves: 1940, leavesMonth: 1,
+    leavesText: 'Nezu Kaichiro is dead at seventy-nine. He bought some two dozen sick railroads in his life and put them on their feet. The tea bowls go to a museum, and his son has been told what each of them cost.',
     arrivesText: 'Nezu Kaichiro has come up to Tokyo from Kai with his father\'s money, which was made in sake, land and pawned kimono. He asks the brokers of Kabutocho which companies are in the worst trouble, and writes the names down.',
     blurb: 'He buys companies that are being buried, sends away the president, sells the carriage, counts the pencils, and pays a dividend. He is tight with everyone but dealers in old tea bowls. The papers call him the scrap merchant of companies, and mean it as an insult.',
     aims: {
@@ -192,7 +195,8 @@ const barons: Baron[] = [
     },
   },
   {
-    id: 'momosuke', name: 'Fukuzawa Momosuke', born: 1868, color: '#2c6e8f', cash: 700_000, arrives: 1908, arrivesMonth: 2,
+    id: 'momosuke', name: 'Fukuzawa Momosuke', born: 1868, color: '#2c6e8f', cash: 700_000, arrives: 1908, arrivesMonth: 2, leaves: 1938, leavesMonth: 2,
+    leavesText: 'Fukuzawa Momosuke has died. He dammed the Kiso in seven places and sold the light to Osaka. He said that the only thing he had ever been good at was stopping, and that he had learned it in January 1907.',
     arrivesText: 'Fukuzawa Momosuke sold every share he had in the last week of 1906 and has been resting. He began to speculate in a hospital bed, with his wages from the railroad in Hokkaido. He married the great Fukuzawa\'s daughter, who does not speak to him, and he means to dam the Kiso River.',
     blurb: 'He made two million yen in the boom and was out before it broke, which in Kabutocho is held to be bad manners. He is seen everywhere with the actress Sadayakko. He has walked up the Kiso in straw sandals to look at the waterfalls.',
     aims: {
@@ -220,6 +224,17 @@ const barons: Baron[] = [
       aggression: 0.9, raiding: 1, building: 0.75, pooling: 0.15,
       targets: ['jp-meguro', 'jp-keihin'],
       summary: 'Wants every line that leaves Tokyo to the southwest, including the ones that belong to other people.',
+    },
+  },
+  {
+    id: 'ayukawa', name: 'Ayukawa Yoshisuke', born: 1880, color: '#7a2f5c', cash: 6_000_000, arrives: 1933, arrivesMonth: 3, leaves: 1937, leavesMonth: 12,
+    arrivesText: 'Ayukawa Yoshisuke of Nippon Sangyo has more money than he can count, and it belongs to fifty thousand people he has never met. He is putting it into fish, phonographs and motor cars. He says that he will look at a railroad if there is a factory at the end of it.',
+    leavesText: 'Ayukawa Yoshisuke has gone to Manchuria, and has taken Nissan with him, in a special train. The army asked him how to run a country like a company, and he told them. He has sold what railroad shares he had.',
+    blurb: 'An engineer who told nobody that he had a degree and went to work at a foundry in Buffalo for five dollars a week. He sells shares to schoolteachers and barbers, which the old houses think is like letting them into the bath.',
+    aims: {
+      aggression: 0.6, raiding: 0.8, building: 0.5, pooling: 0.3,
+      targets: ['jp-keihin', 'jp-hyogo', 'jp-keisei'],
+      summary: 'Wants a factory at each end of the line, and the public to pay for all three.',
     },
   },
   // The companies that hold other companies, which sit in a road's chair as a baron does (holding.ts).
@@ -269,8 +284,8 @@ export const japan1881: RailScenario = {
   region: 'Japan',
   startYear: 1881,
   startMonth: 11,
-  endYear: 1931,
-  endMonth: 9,
+  endYear: 1945,
+  endMonth: 8,
   startingCash: 250_000,
   // Mitsubishi's steamers and ten thousand junks have always carried the country's rice, and go on carrying it.
   coasters: { over: 60, share: { grain: 0.8, livestock: 0.6, coal: 0.85, iron: 0.85, merchandise: 0.65, passengers: 0.45 } },

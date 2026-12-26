@@ -345,7 +345,7 @@ export function japanGoals(state: RailGameState): { label: string; value: string
   const well = Object.values(served).filter((x) => x === 'time').length;
   const line = alongYourLines(state);
   const wide = g?.gauge;
-  const worth = Math.round(railNetWorth(state));
+  const worth = g?.after ?? Math.round(railNetWorth(state));
   return [
     { label: 'A private railroad still', value: !p?.passed ? 'Not yet tested' : !mine.length ? 'No, you run no railroad now' : over ? `Yes, the ${short(state, mine[0]!)}, ${Math.round(milesOf(state, mine[0]!))} miles` : 'Not yet settled', tip: 'Run a private railroad of your own when the state has bought the rest.' },
     { label: 'The best price', value: yours ? (yours.pct >= best ? `Yes, ${coin(yours.each, 2)} a share for the ${short(state, yours.id)}` : `No, ${Math.round(yours.pct * 100)} for each 100 of the ${short(state, yours.id)}, and another road got ${Math.round(best * 100)}`) : 'You have sold nothing to the state', tip: 'Sell a road of yours to the state for more, against the par of its shares, than any other road gets.' },

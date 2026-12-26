@@ -24,7 +24,7 @@ import type { RailGameState, RailNews } from './railGame';
 // owners may sell to it and to nobody else. Prices are percent of what has
 // been paid on the shares.
 
-export type AbroadId = 'anatolian' | 'venezuela' | 'shantung' | 'baghdad' | 'mantetsu' | 'taiwan' | 'keibin';
+export type AbroadId = 'anatolian' | 'venezuela' | 'shantung' | 'baghdad' | 'mantetsu' | 'taiwan' | 'keibin' | 'mangyo';
 
 export interface AbroadSpec {
   name: string;
@@ -81,24 +81,31 @@ export const ABROAD: Readonly<Record<AbroadId, AbroadSpec>> = {
   },
   mantetsu: {
     name: 'South Manchuria Railway', short: 'South Manchuria', japan: true, drawn: true, from: [1906, 9], until: [1906, 10], issue: 100, most: 400_000,
-    quotes: [[1906.75, 150], [1906.95, 420], [1907.05, 390], [1907.3, 220], [1907.95, 140], [1909, 165], [1911, 200], [1913, 185], [1914.6, 165], [1916, 230], [1918, 310], [1920.15, 430], [1920.4, 240], [1922, 235], [1923.7, 230], [1924.5, 205], [1927.2, 240], [1927.4, 205], [1929.3, 225], [1930.1, 165], [1930.8, 105], [1931.65, 78], [1931.75, 72]],
-    pays: [[1906, 6], [1910, 7], [1913, 8], [1918, 10], [1927, 11], [1930, 8], [1931, 6]],
+    quotes: [[1906.75, 150], [1906.95, 420], [1907.05, 390], [1907.3, 220], [1907.95, 140], [1909, 165], [1911, 200], [1913, 185], [1914.6, 165], [1916, 230], [1918, 310], [1920.15, 430], [1920.4, 240], [1922, 235], [1923.7, 230], [1924.5, 205], [1927.2, 240], [1927.4, 205], [1929.3, 225], [1930.1, 165], [1930.8, 105], [1931.65, 78], [1931.75, 72], [1932.2, 108], [1933.2, 138], [1934.2, 126], [1936.2, 108], [1937.2, 118], [1937.7, 102], [1939, 122], [1940.5, 134], [1941.65, 118], [1942.2, 132], [1944.5, 126], [1945.3, 104], [1945.6, 82]],
+    pays: [[1906, 6], [1910, 7], [1913, 8], [1918, 10], [1927, 11], [1930, 8], [1931, 6], [1933, 8]],
     promise: 'The government holds half of it, and promises the public six percent',
     blurb: 'Dalian to Changchun, four hundred and forty miles, with the coal mine at Fushun, a harbor, hotels, and the policing of a strip of China on both sides of the track. It was the Tsar\'s until last year. China was asked to sign.',
   },
   taiwan: {
     name: 'Taiwan Sugar', short: 'Taiwan Sugar', japan: true, from: [1906, 11], until: [1907, 1], issue: 130, most: 300_000,
-    quotes: [[1906.9, 130], [1907.05, 165], [1907.9, 115], [1909.5, 160], [1912, 185], [1914.6, 170], [1916.5, 290], [1918.5, 420], [1920.15, 760], [1920.4, 330], [1921.5, 240], [1923.7, 250], [1924.5, 240], [1927.2, 270], [1927.4, 215], [1929.3, 225], [1930.1, 180], [1930.8, 125], [1931.75, 105]],
-    pays: [[1906, 10], [1910, 12], [1915, 15], [1917, 30], [1920, 60], [1921, 20], [1922, 12], [1925, 15], [1930, 11], [1931, 8]],
+    quotes: [[1906.9, 130], [1907.05, 165], [1907.9, 115], [1909.5, 160], [1912, 185], [1914.6, 170], [1916.5, 290], [1918.5, 420], [1920.15, 760], [1920.4, 330], [1921.5, 240], [1923.7, 250], [1924.5, 240], [1927.2, 270], [1927.4, 215], [1929.3, 225], [1930.1, 180], [1930.8, 125], [1931.75, 105], [1932.9, 165], [1934.2, 196], [1937.2, 226], [1938, 190], [1940.3, 204], [1942.2, 176], [1944.2, 142], [1945, 84], [1945.6, 40]],
+    pays: [[1906, 10], [1910, 12], [1915, 15], [1917, 30], [1920, 60], [1921, 20], [1922, 12], [1925, 15], [1930, 11], [1931, 8], [1933, 11], [1941, 9], [1944, 5]],
     promise: 'The Government General fixes who may buy the cane, and at what price',
     blurb: 'The Mitsui\'s mills at the south of the island, and three hundred miles of narrow railroad through the cane. A farmer there has a saying that the greatest fool is the one who grows cane for the company to weigh.',
   },
   keibin: {
     name: 'Chosen Light Railway', short: 'Chosen Light', japan: true, from: [1916, 3], until: [1916, 5], issue: 100, most: 250_000,
-    quotes: [[1916.2, 100], [1917.5, 112], [1918.5, 122], [1920.15, 150], [1920.4, 92], [1922, 96], [1923.7, 101], [1927.2, 104], [1927.4, 95], [1930.8, 78], [1931.75, 72]],
+    quotes: [[1916.2, 100], [1917.5, 112], [1918.5, 122], [1920.15, 150], [1920.4, 92], [1922, 96], [1923.7, 101], [1927.2, 104], [1927.4, 95], [1930.8, 78], [1931.75, 72], [1933, 92], [1937.2, 106], [1941.6, 98], [1944.5, 94], [1945.6, 62]],
     pays: [[1916, 7], [1919, 8]],
     promise: 'The Government General of Korea makes it up to seven percent, and then to eight',
     blurb: 'Taegu to the sea at Pohang, on two foot six. The land was taken at the Government General\'s own valuation, as land in Korea has been since 1910.',
+  },
+  mangyo: {
+    name: 'Manchuria Heavy Industries', short: 'Manchuria Heavy', japan: true, from: [1937, 12], until: [1938, 2], issue: 116, most: 2_000_000,
+    quotes: [[1937.9, 116], [1938.8, 132], [1939.6, 124], [1940.6, 108], [1941.65, 92], [1942.2, 104], [1943, 96], [1944.5, 88], [1945.3, 66], [1945.6, 44]],
+    pays: [[1937, 10], [1941, 8], [1943, 6]],
+    promise: 'The government of Manchukuo holds half of it, takes half as much as you do, and promises six percent',
+    blurb: 'Mr. Ayukawa has moved the whole of Nissan to Manchuria, at the army\'s invitation, to make steel, trucks and airplanes there with American money. The iron, the coal and the land were other people\'s. The Americans have not sent the money.',
   },
 };
 export const ABROAD_IDS = (Object.keys(ABROAD) as AbroadId[]).filter((id) => !ABROAD[id].japan);

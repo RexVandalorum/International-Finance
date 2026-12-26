@@ -532,6 +532,16 @@ export const JAPANESE_HISTORIES: Record<string, RoadHistory> = {
       [2005, 'Still running, and carries bicycles for nothing.'],
     ],
   },
+  'jp-sanshin': {
+    founders: 'The Toyokawa Railway, and the companies that wanted dams on the Tenryu.',
+    milestones: [
+      [1927, 'Founded in December.'],
+      [1929, 'Kawamura Kaneto, an Ainu surveyor from Hokkaido, takes the line through the gorge with a party of his own people. He goes on to run the building of part of it.'],
+      [1930, 'Korean laborers strike in the summer, because they have not been paid. The police break it up with several hundred men.'],
+      [1937, 'Finished in August, with a hundred and seventy-one tunnels in the middle section alone.'],
+      [1943, 'Bought by the state in August, with the Ina and the lines at either end of them. They are the Iida Line today.'],
+    ],
+  },
   'jp-ise-electric': {
     founders: 'As the Ise Railway, landowners round Tsu. As the Ise Electric, the banker Kumazawa Kazue.',
     milestones: [

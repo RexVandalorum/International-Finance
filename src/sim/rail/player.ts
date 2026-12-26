@@ -176,6 +176,7 @@ export const BARON_PORTRAITS: Record<string, Portrait> = {
   kobayashi: { face: 2, skin: 1, hair: 'parted', hairColor: 'black', whiskers: 'none', hat: 'none', collar: 'bowtie', painted: { version: 2, sitter: '05', backdrop: 'library', framing: 'bust', mirror: false, fabric: 'slate', ornament: 'none' } },
   momosuke: { face: 1, skin: 1, hair: 'parted', hairColor: 'black', whiskers: 'mustache', hat: 'none', collar: 'cravat', painted: { version: 2, sitter: '15', backdrop: 'olive', framing: 'bust', mirror: true, fabric: 'warm', ornament: 'none' } },
   tsutsumi: { face: 0, skin: 1, hair: 'parted', hairColor: 'black', whiskers: 'none', hat: 'none', collar: 'cravat', painted: { version: 2, sitter: '34', backdrop: 'slate', framing: 'bust', mirror: false, fabric: 'original', ornament: 'none' } },
+  ayukawa: { face: 1, skin: 1, hair: 'parted', hairColor: 'black', whiskers: 'none', hat: 'none', collar: 'cravat', painted: { version: 2, sitter: '05', backdrop: 'walnut', framing: 'close', mirror: true, fabric: 'charcoal', ornament: 'none' } },
   goto: { face: 2, skin: 1, hair: 'parted', hairColor: 'black', whiskers: 'none', hat: 'none', collar: 'cravat', painted: { version: 2, sitter: '05', backdrop: 'walnut', framing: 'close', mirror: false, fabric: 'charcoal', ornament: 'none' } },
   sengoku: { face: 1, skin: 1, hair: 'parted', hairColor: 'black', whiskers: 'mustache', hat: 'none', collar: 'bowtie', painted: { version: 2, sitter: '34', backdrop: 'walnut', framing: 'bust', mirror: false, fabric: 'slate', ornament: 'none' } },
 };
