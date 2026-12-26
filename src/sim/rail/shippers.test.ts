@@ -9,7 +9,8 @@ import { costLeft, effortFor, LOCAL_ANSWER, nameFor, nameWord, settled, SHIPPERS
 import { chargeOf, shippersMonth, shippersOf, shipperTerms } from './shippers';
 
 /** The road under test on each map, one with a rival beside it and one with none. */
-const RIVALED = 'ny-central';
+const RIVALED = 'hudson-river';
+const BESIDE = 'harlem';
 const ALONE = 'rhenish';
 
 function start(id: string): RailGameState {
@@ -82,7 +83,7 @@ describe('what shippers make of the rates', () => {
     expect(kept(lines, RIVALED)).toBeLessThan(0.85);
     // And its rivals carry what it lost.
     const [hated, fair] = [monthAt(lines, RIVALED, 1, name), monthAt(lines, RIVALED, 1, well)];
-    expect(hated.results['erie']!.gross).toBeGreaterThan(fair.results['erie']!.gross * 1.03);
+    expect(hated.results[BESIDE]!.gross).toBeGreaterThan(fair.results[BESIDE]!.gross * 1.1);
   });
 
   it('takes the whole profit of a dear road beside a fair one', () => {

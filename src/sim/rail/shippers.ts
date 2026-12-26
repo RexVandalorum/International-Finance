@@ -1,6 +1,7 @@
 import { PLAYER } from './control';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
-import { competition, lawfulStandard } from './rivals';
+import { citiesServed, type Network } from './network';
+import { lawfulStandard } from './rivals';
 import { goesOver, nameFactor, NEUTRAL, SHIPPERS, standingAfter, type Shippers, type ShipperTerms } from './shipperRules';
 import type { Rates } from './traffic';
 
@@ -15,6 +16,25 @@ export function chargeOf(state: RailGameState, id: string, rate = state.companie
 
 export const shippersOf = (state: Pick<RailGameState, 'companies'>, id: string): Shippers => state.companies[id]?.shippers ?? NEUTRAL;
 
+const besides = new WeakMap<Network, Map<string, Map<string, number>>>();
+/** Which roads run beside each road between towns of its own, and how much of its line each of them could serve instead. */
+function roadsBeside(network: Network): Map<string, Map<string, number>> {
+  let out = besides.get(network);
+  if (out) return out;
+  out = new Map();
+  const at = new Map<string, string[]>();
+  const towns = new Map([...network.railroads.values()].map((rr) => [rr.id, citiesServed(rr)]));
+  for (const [id, cities] of towns) for (const city of cities) at.set(city, [...(at.get(city) ?? []), id]);
+  for (const [id, cities] of towns) {
+    const shared = new Map<string, number>();
+    for (const city of cities) for (const k of at.get(city)!) if (k !== id) shared.set(k, (shared.get(k) ?? 0) + 1);
+    // One town in common is where two lines meet. It takes two for either to do the other's work.
+    out.set(id, new Map([...shared].filter(([, n]) => n > 1).map(([k, n]) => [k, (n - 1) / (cities.length - 1)])));
+  }
+  besides.set(network, out);
+  return out;
+}
+
 /**
  * What the month needs to know of every road that is off the standard tariff
  * or is still remembered for it, and of the roads that gain by it. With
@@ -28,8 +48,7 @@ export function shipperTerms(state: RailGameState, other: Record<string, Shipper
     if (t.charge !== 1 || t.used !== 1 || t.name !== 0) at.set(id, t);
   }
   if (!at.size) return undefined;
-  const { network, flows } = worldOf(state);
-  const rivals = competition(network, flows);
+  const rivals = roadsBeside(worldOf(state).network);
   const looks = (id: string) => { const t = at.get(id); return t ? t.charge * nameFactor(t.name) : 1; };
   const out: Record<string, ShipperTerms> = {};
   const near = new Set(at.keys());
@@ -38,8 +57,8 @@ export function shipperTerms(state: RailGameState, other: Record<string, Shipper
     let lost = 0;
     let won = 0;
     for (const [k, share] of rivals.get(id) ?? []) {
-      lost = Math.max(lost, Math.min(1, share) * goesOver(looks(id), looks(k)));
-      won = Math.max(won, Math.min(1, share) * goesOver(looks(k), looks(id)));
+      lost = Math.max(lost, share * goesOver(looks(id), looks(k)));
+      won = Math.max(won, share * goesOver(looks(k), looks(id)));
     }
     const pull = 1 + SHIPPERS.atStake * (won - lost);
     const t = at.get(id);

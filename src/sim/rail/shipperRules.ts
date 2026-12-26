@@ -23,7 +23,7 @@ export interface Shippers {
 export interface ShipperTerms extends Shippers {
   /** What it charges now, against the standard tariff. */
   charge: number;
-  /** What it keeps of its local business when towns on its line have another road, or wins from one. */
+  /** What it keeps of its local business where another road runs between its towns, or wins from one. */
   pull: number;
 }
 
@@ -41,8 +41,8 @@ export const SHIPPERS = {
   loved: 1,
   /** How much dearer a hated road looks to a shipper with a choice. */
   grudge: 0.25,
-  /** The part of its local business a road could lose to another that has its towns, and how sharply people choose. */
-  atStake: 0.5,
+  /** The part of its local business between two towns that a road could lose to another with a line between them, and how sharply people choose. */
+  atStake: 0.7,
   sharp: 6,
 };
 
