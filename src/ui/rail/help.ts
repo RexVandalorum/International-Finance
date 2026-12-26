@@ -248,8 +248,12 @@ export const HELP = {
   },
   office: {
     title: 'The Statistician\'s Office',
-    game: 'Your fortune, the roads, the barons, the markets and the towns, and what each figure is made of. Click a line to open it and go on down. Net worth opens into your shares, one road, its freight, one lane between two towns, and what that lane paid and cost in one month. The path at the top takes you back up, and Set beside puts a road next to any other road, or a baron next to you. Click a column\'s name to rank the lines by it. The cash and the net worth in the top bar open here, and so do the figures in the reports.',
+    game: 'Your fortune, the roads, the barons, the markets and the towns, and what each figure is made of. Click a line to open it and go on down. Net worth opens into your shares, one road, its freight, one lane between two towns, and what that lane paid and cost in one month. The path at the top takes you back up, and Set beside puts a road next to any other road, or a baron next to you. Click a column\'s name to rank the lines by it. Any underlined figure in the game opens here, on the page where it is made up. Press Keep to have a page in your atlas.',
     points: [
+      'Traffic can be drawn along the lines of the map, in bands as wide as the tons that went over them. Red is what cost more to haul than it paid. Hover a band to see what makes it up',
+      'The books say what went between two towns and not which way, so a band lies where shippers would send it at today\'s rates. Small lanes are lumped together and have no place on the map',
+      'Your atlas holds up to 24 pages under names of your own. A page kept at the last month closed goes on with the months, and one kept at a time gone by stays there',
+      'Copy table takes every line of a table, ready to paste into a spreadsheet',
       'What you own is counted as it stands today, and at the close of the month for months gone by',
       'What moved it takes your net worth from the start of the period to its end, by what each holding and each bill did to it',
       'Your holdings are kept month by month for a year or so, your cash for three years, and both by the year after that',
@@ -263,7 +267,7 @@ export const HELP = {
       'The markets are there where the map has regions. Prices are averages over the period, and what is in store is as last month left it',
       'The towns are counted at the end of each year',
     ],
-    history: 'In the early 1870s Albert Fink of the Louisville and Nashville sorted his road\'s spending into seventy-five kinds and worked out from them what it cost to carry a ton a mile, treating each part of the line by itself. The government\'s Statistical Atlas of 1874 put the census into sixty large maps and charts, most of them in color.',
+    history: 'Charles Minard, a French engineer of roads and bridges, was drawing traffic on maps by 1845, in colored bands as wide as the number of travelers they carried. In the early 1870s Albert Fink of the Louisville and Nashville sorted his road\'s spending into seventy-five kinds and worked out from them what it cost to carry a ton a mile, treating each part of the line by itself. The government\'s Statistical Atlas of 1874 put the census into sixty large maps and charts, most of them in color.',
   },
   expenses: {
     title: 'Working expenses',
@@ -444,6 +448,18 @@ export const HELP = {
     game: 'From 1890 a road you run can take one of five great banks as its house bank. Its bonds then sell at a lower rate, and the bank votes the shares its customers have left with it, for you. Its friends among the barons leave the road alone. It costs a yearly fee, and it looks at the dividend each January and July. After three poor half years, or if your name gets too bad, it gives the road up and votes against you for a year.',
     points: ['Each bank opens a door of its own, in Anatolia, overseas, in light railways or in the syndicates', 'A road that parts from its bank waits two years for another', 'No bank takes a road that did not earn its interest last half year'],
     history: 'German shares were mostly to bearer, and lay in the vaults of the banks, which voted them at general meetings. By 1913 the directors of the Berlin banks sat on hundreds of boards of other companies. Rudolf Hilferding wrote a thick book in 1910 to say that six of them held the whole of German industry in their hands.',
+  },
+  electricRoads: {
+    title: 'Electric cars',
+    game: 'From August 1904 a road of yours in Japan can put up wires. Cars every few minutes bring more fares and cost less to run, and carry a little less freight. The gain is greatest on a short line out of a great city. A new company can be founded as an electric road from the start. It may lay its line beside the state\'s own, and from April 1905 it may use the wide gauge. The company can also put its money into what stands along the line.',
+    points: ['A power house sells light to a town', 'Houses are sold on installments over four years, and the people in them ride for good', 'A resort, a ball ground and a store in the terminus fill the cars when nobody is going to work', 'All of it is booked as the road\'s local business, and rises with prices', 'It takes two years for people to have the habit of a place', 'Houses go up outside any town on the line but the great city it runs from'],
+    history: 'The Hanshin opened between Osaka and Kobe on April 12, 1905, beside the government\'s trains, under a law meant for streetcars. The Minoo Arima bought the fields along its line before it opened, and sold them as houses with gardens in the summer of 1910. Its bath at Takarazuka followed in 1911 and the girls\' opera in 1914. By 1929 it had a department store of eight floors over its terminus, and every private railroad in Japan has been arranged in that way since.',
+  },
+  branchLines: {
+    title: 'The state\'s branch lines',
+    game: 'From July 1908 the lines the state means to build to a town on a road of yours are listed with their dates. A gift to the chest of the Seiyukai, and a word about one of them, may have it opened up to two years sooner. Its trains bring your road what they carry.',
+    points: ['The gift is spent whatever comes of it', 'A friendly Diet and a good lobbyist raise the odds, and a bad name lowers them', 'The party hears you once a year', 'If the wide gauge is carried, the new local lines wait four years'],
+    history: 'It was called drawing water to one\'s own field. Hara Takashi built the Seiyukai\'s majority on it, first at the Home Ministry and then as prime minister. In Iwate the Ofunato line goes round three sides of a mountain, and is called the kettle hanger. The construction law of April 1922 listed a hundred and forty-nine lines, and some of them were still being built in the 1970s.',
   },
   wantedLines: {
     title: 'The nation\'s lines',

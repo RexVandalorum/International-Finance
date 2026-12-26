@@ -4,6 +4,7 @@ import { coin } from '../../sim/rail/money';
 import { MONTH_NAMES, worldOf, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { blockMen, forMen, hasCompanies } from '../../sim/rail/worksCompany';
 import { formatDollars, formatDollarsCompact, formatPct } from '../format';
+import { firmBooksOf, fortuneOf, OfficeDoor, type DoorTo } from './officeDoor';
 import { Sparkline } from '../Sparkline';
 import { bullets } from './ActionTiles';
 import { useColumnWidths } from './colWidths';
@@ -45,9 +46,20 @@ const quoteOf = (r: CompanyRow) => r.firm?.f.quote;
 const move = (r: CompanyRow, months: number) => (quoteOf(r) ? back(r.firm!.f, months) : undefined);
 const town = ({ game, r }: Ctx) => r.towns.map((t) => worldOf(game).network.cities.get(t)?.name ?? t).join(', ');
 
+/** Where the Statistician's Office keeps the books of a company of yours, and your part of one. */
+const booksDoor = (r: CompanyRow): DoorTo | undefined => {
+  const [, kind, id] = /^(works|company|line):(\d+)$/.exec(r.id) ?? [];
+  return r.page && r.net !== undefined && kind ? firmBooksOf(kind as 'works' | 'company' | 'line', Number(id)) : undefined;
+};
+const valueDoor = (r: CompanyRow): DoorTo | undefined => {
+  const [, kind, id] = /^(works|company|line):(\d+)$/.exec(r.id) ?? [];
+  if (!r.value || !kind) return undefined;
+  return !r.page ? fortuneOf('industrials', r.id) : kind === 'line' ? fortuneOf('shipping', id) : fortuneOf('works', kind === 'company' ? `co:${id}` : id);
+};
+
 const COLS = {
   worth: { label: 'Worth', tip: 'All its shares at the price on the Exchange, or its plant, its money and a few years of earnings, less its debts', show: ({ r }) => compact(r.worth), cls: () => 'strong', sort: ({ r }) => r.worth },
-  net: { label: 'Net', tip: 'Cleared over the last 12 months, after the coupons on its bonds, or the months until it opens', show: ({ r }) => (r.opens ? `in ${r.opens} mo` : compact(r.net)), cls: ({ r }) => (r.opens ? 'quiet' : (r.net ?? 0) < 0 ? 'down' : ''), sort: ({ r }) => r.net },
+  net: { label: 'Net', tip: 'Cleared over the last 12 months, after the coupons on its bonds, or the months until it opens', show: ({ r }) => (r.opens ? `in ${r.opens} mo` : <OfficeDoor to={booksDoor(r)}>{compact(r.net)}</OfficeDoor>), cls: ({ r }) => (r.opens ? 'quiet' : (r.net ?? 0) < 0 ? 'down' : ''), sort: ({ r }) => r.net },
   price: { label: 'Price', tip: 'A share on the Exchange', show: ({ r }) => (quoteOf(r) ? coin(quoteOf(r)!.price, 2) : dash), cls: ({ r }) => (quoteOf(r) ? '' : 'quiet'), sort: ({ r }) => quoteOf(r)?.price },
   change: { label: '1 mo', tip: 'The price against a month ago', show: ({ r }) => (move(r, 1) === undefined ? dash : signed(move(r, 1)!)), cls: ({ r }) => moved(move(r, 1)) || 'quiet', sort: ({ r }) => move(r, 1) },
   year: { label: '12 mo', tip: 'The price against a year ago', show: ({ r }) => (move(r, 12) === undefined ? dash : signed(move(r, 12)!)), cls: ({ r }) => moved(move(r, 12)) || 'quiet', sort: ({ r }) => move(r, 12) },
@@ -55,10 +67,10 @@ const COLS = {
   ask: { label: 'Asks', tip: 'What its owners want for the whole of it, where they would sell', show: ({ r }) => (r.ask ? formatDollarsCompact(r.ask.price) : dash), cls: ({ r }) => (r.ask ? '' : 'quiet'), sort: ({ r }) => r.ask?.price },
   stake: { label: 'Your %', tip: 'Your part of the company', show: ({ r }) => (r.stake ? formatPct(r.stake) : dash), cls: ({ r }) => (r.stake ? '' : 'quiet'), sort: ({ r }) => r.stake },
   held: { label: 'You hold', tip: 'Shares you own, or a minus when short', show: ({ game, r }) => { const s = r.firm && shortOfFirm(game, r.firm.key); return s ? `−${s.shares.toLocaleString('en-US')}` : r.firm?.f.mine ? r.firm.f.mine.toLocaleString('en-US') : dash; }, sort: ({ game, r }) => { const s = r.firm && shortOfFirm(game, r.firm.key); return s ? -s.shares : r.firm?.f.mine || undefined; } },
-  value: { label: 'Value', tip: 'What your part is worth', show: ({ r }) => compact(r.value), cls: ({ r }) => (r.value === undefined ? 'quiet' : ''), sort: ({ r }) => r.value },
+  value: { label: 'Value', tip: 'What your part is worth', show: ({ r }) => <OfficeDoor to={valueDoor(r)}>{compact(r.value)}</OfficeDoor>, cls: ({ r }) => (r.value === undefined ? 'quiet' : ''), sort: ({ r }) => r.value },
   gain: { label: 'Gain', tip: 'What your part has gained or lost, against what you paid', show: ({ r }) => (r.gain === undefined ? dash : `${r.gain < 0 ? '' : '+'}${formatDollarsCompact(r.gain)}`), cls: ({ r }) => moved(r.gainPct) || 'quiet', sort: ({ r }) => r.gain },
   gainPct: { label: 'Gain %', tip: 'What your part has gained or lost, against what you paid', show: ({ r }) => (r.gainPct === undefined ? dash : signed(r.gainPct)), cls: ({ r }) => moved(r.gainPct) || 'quiet', sort: ({ r }) => r.gainPct },
-  revenue: { label: 'Revenue', tip: 'Taken in over the last 12 months', show: ({ r }) => compact(r.revenue), cls: ({ r }) => (r.revenue === undefined ? 'quiet' : ''), sort: ({ r }) => r.revenue },
+  revenue: { label: 'Revenue', tip: 'Taken in over the last 12 months', show: ({ r }) => <OfficeDoor to={r.revenue !== undefined && booksDoor(r)}>{compact(r.revenue)}</OfficeDoor>, cls: ({ r }) => (r.revenue === undefined ? 'quiet' : ''), sort: ({ r }) => r.revenue },
   pe: { label: 'P/E', tip: 'What it is worth over a year\'s earnings, where lower is cheaper', show: ({ r }) => ((r.net ?? 0) > 0 && r.worth ? (r.worth / r.net!).toFixed(1) : dash), sort: ({ r }) => ((r.net ?? 0) > 0 && r.worth ? r.worth / r.net! : undefined) },
   yield: { label: 'Yield', tip: 'A year\'s dividends against the price of a share', show: ({ r }) => (r.yield ? formatPct(r.yield, 1) : dash), cls: ({ r }) => (r.yield ? '' : 'quiet'), sort: ({ r }) => r.yield },
   debt: { label: 'Bonds', tip: 'Its bonds outstanding', show: ({ r }) => (r.debt ? formatDollarsCompact(r.debt) : dash), cls: ({ r }) => (r.debt ? '' : 'quiet'), sort: ({ r }) => r.debt },

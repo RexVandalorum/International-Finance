@@ -64,6 +64,8 @@ export interface DatedCalendar {
   mergers: readonly DatedMerger[];
   /** What a mile of railroad costs at the prices of the opening year. */
   mileCost: number;
+  /** Lines that cost so many times that, by road|from|to. */
+  dear?: Readonly<Record<string, number>>;
   /** The part of a share paid down when it is signed for. */
   paidDown: number;
   /** Shares are quoted at what has been paid on them, and every call adds to that. When missing, the market deals in them as if they were paid in full. */
@@ -185,18 +187,20 @@ const TILL = 0.02;
  * What a line on the calendar costs its company: so much a mile over the country, and by its ground in London.
  * The towns are handed in, since asking for the world while lines are opening would build it again for each.
  */
-export function openingCost(state: RailGameState, [, from, to, miles]: Opening, cities: Network['cities']): number {
+export function openingCost(state: RailGameState, o: Opening, cities: Network['cities']): number {
+  const [, from, to, miles] = o;
+  const cal = calendarOf(state.scenarioId)!;
   const [a, b] = [cities.get(from), cities.get(to)];
-  const base = a?.inset && b?.inset ? londonCost(from, to, londonMiles(a, b), state.year) : miles * calendarOf(state.scenarioId)!.mileCost;
+  const base = a?.inset && b?.inset ? londonCost(from, to, londonMiles(a, b), state.year) : miles * cal.mileCost * (cal.dear?.[lineKey(o)] ?? 1);
   return Math.round(base * buildPrice(state));
 }
 
-/** Lines of history open on their dates, on every road but yours, save those that something holds back for now. Mutates the state. */
-export function openLines(state: RailGameState, news: RailNews[], held?: (o: Opening) => boolean): void {
+/** Lines of history open on their dates, on every road but yours, save those that something holds back for now, and those that somebody has had brought forward. Mutates the state. */
+export function openLines(state: RailGameState, news: RailNews[], held?: (o: Opening) => boolean, early?: (o: Opening) => number): void {
   const cal = calendarOf(state.scenarioId)!;
   const g = datedBooks(state)!;
   const now = calendarNow(state);
-  const due = cal.openings.filter((o) => monthAt(o[4], o[5]) <= now && !g.opened.includes(lineKey(o)) && !held?.(o));
+  const due = cal.openings.filter((o) => monthAt(o[4], o[5]) - (early?.(o) ?? 0) <= now && !g.opened.includes(lineKey(o)) && !held?.(o));
   if (!due.length) return;
   const { network } = worldOf(state);
   const said = new Map<string, Opening[]>();

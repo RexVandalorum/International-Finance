@@ -1,7 +1,7 @@
 import { abroadMonth, abroadWorth } from './abroad';
 import { canalMonth } from './canalBill';
 import { PLAYER } from './control';
-import { isGermany, isInterest } from './era';
+import { isGermany, isInterest, isJapan } from './era';
 import { germanNow, germanyOf, historyOn } from './germany';
 import { housesMonth } from './greatBanks';
 import { lightMonth, lightWorth } from './lightRailways';
@@ -36,7 +36,7 @@ export function lastMonth(state: RailGameState): boolean {
   if (state.continued || end === null) return false;
   if (german && !state.sandbox && germanNow(state) === SETTLED && !saleVerdict(state)?.lasts) return true;
   const scenario = getRailScenario(state.scenarioId);
-  const dated = german || (isInterest(state.scenarioId) && historyOn(state));
+  const dated = german || ((isInterest(state.scenarioId) || isJapan(state.scenarioId)) && historyOn(state));
   return state.year === end && state.month === (dated && end - (state.sandbox?.shift ?? 0) === scenario.endYear ? scenario.endMonth ?? 12 : 12);
 }
 
@@ -72,7 +72,14 @@ export function yearbookLine(state: RailGameState): string {
 
 /** The age, by the month: its opening, and the week the railroads are taken for the war. Mutates the state. */
 export function privateAgeMonth(state: RailGameState, news: RailNews[]): void {
-  if (state.finished || !inPrivateAge(state)) return;
+  if (state.finished) return;
+  if (isJapan(state.scenarioId)) {
+    // Japan has its own light railways and its own shares abroad (japan.ts has the rest).
+    lightMonth(state, news);
+    abroadMonth(state, news);
+    return;
+  }
+  if (!inPrivateAge(state)) return;
   syndicateMonth(state, news);
   housesMonth(state, news);
   lightMonth(state, news);
@@ -91,4 +98,4 @@ export function privateAgeMonth(state: RailGameState, news: RailNews[]): void {
 }
 
 /** What your part of the new age is worth, coal and steel aside: light railways and shares abroad. */
-export const ventureWorth = (state: RailGameState): number => (state.germany?.light || state.germany?.abroad ? lightWorth(state) + abroadWorth(state) : 0);
+export const ventureWorth = (state: RailGameState): number => (state.germany?.light || state.germany?.abroad || state.japan?.light || state.japan?.abroad ? lightWorth(state) + abroadWorth(state) : 0);

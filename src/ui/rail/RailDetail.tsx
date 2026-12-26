@@ -32,6 +32,7 @@ import { roadLog } from '../../sim/rail/roadLog';
 import { historyOf } from '../../sim/rail/history';
 import { ControlPanel } from './ControlPanel';
 import { PlantSection } from './Plant';
+import { ElectricSection } from './ElectricPanel';
 import { InfrastructureSheet } from './InfrastructureSheet';
 import { infrastructureOf } from '../../sim/rail/infrastructure';
 import { ActionTiles, bullets, type ActionTile } from './ActionTiles';
@@ -43,6 +44,9 @@ import { baronActivity, poolOf, relativeRate } from '../../sim/rail/rivals';
 import { comingFor, staysOut } from '../../sim/rail/consolidation';
 import { FREIGHT_LABEL } from '../../sim/rail/traffic';
 import type { Segment } from '../../sim/rail/types';
+import { booksOf, openBooksOf, OfficeDoor, type DoorTo } from './officeDoor';
+import { laneKey } from '../../sim/rail/carriage';
+import type { Step } from '../../sim/rail/officeBooks';
 import { formatDollars, formatDollarsCompact, formatPct } from '../format';
 import { lineCondition, type LinePart } from '../../sim/rail/lineCondition';
 import { MORALE_START } from '../../sim/rail/executives';
@@ -112,6 +116,7 @@ export function RailDetail({ network, game, selection, onSelect, act, onBuild, o
     if (baron.firm) return <HoldingPage network={network} game={game} act={act} onSelect={onSelect} firm={baron.id} />;
     const lines = network.scenario.railroads.filter((r) => ctl(r.id) === baron.id);
     const firms = firmEntries(game).filter((e) => e.f.baron === baron.id && !e.yours);
+    const fortune = (...steps: Step[]): DoorTo => ({ path: [{ k: 'barons' }, { k: 'baron', id: baron.id }, ...steps] });
     return (
       <section className="panel rail-detail" aria-label={`${baron.name} details`}>
         <p className="label">Born {baron.born}{baron.arrives ? ` · enters the game in ${baron.arrives}` : ''}</p>
@@ -128,8 +133,8 @@ export function RailDetail({ network, game, selection, onSelect, act, onBuild, o
           ['Railroads Controlled', String(lines.length)],
           ['Miles Controlled', lines.reduce((s, r) => s + routeMiles(r), 0).toLocaleString('en-US')],
           ['Capital Controlled', formatDollars(lines.reduce((s, r) => s + game.companies[r.id]!.shares * PAR + game.companies[r.id]!.bonds, 0))],
-          ['Ready Money', formatDollars(game.baronCash[baron.id] ?? 0)],
-          ...(firms.length ? [['Shares in Industry', formatDollars(baronFirmsWorth(game, baron.id))] as [string, string]] : []),
+          ['Ready Money', <OfficeDoor key="cash" to={fortune({ k: 'stake', id: 'cash' })}>{formatDollars(game.baronCash[baron.id] ?? 0)}</OfficeDoor>],
+          ...(firms.length ? [['Shares in Industry', <OfficeDoor key="firms" to={fortune({ k: 'stake', id: 'firms' })}>{formatDollars(baronFirmsWorth(game, baron.id))}</OfficeDoor>] as [string, ReactNode]] : []),
         ]} />
         {lines.length > 0 && (
           <ul className="plain">
@@ -202,11 +207,11 @@ export function RailDetail({ network, game, selection, onSelect, act, onBuild, o
           <NeighborsSection network={network} game={game} railroad={rr.id} act={act} onSelect={onSelect} />
           <CommissionSection network={network} game={game} railroad={rr.id} act={act} />
           <RaceSection game={game} railroad={rr.id} act={act} />
-          <MoneyMix company={company} />
+          <MoneyMix company={company} railroad={rr.id} />
           <CarsWanted company={company} />
           <Divisions network={network} game={game} railroad={rr.id} link={link} />
           <ThroughTraffic network={network} game={game} railroad={rr.id} />
-          <TopFlows company={company} network={network} onSelect={onSelect} />
+          <TopFlows company={company} railroad={rr.id} network={network} onSelect={onSelect} />
         </>
       )}
       {active === 'log' && (
@@ -219,6 +224,7 @@ export function RailDetail({ network, game, selection, onSelect, act, onBuild, o
         <>
           <PropertyActions network={network} game={game} railroad={rr.id} mine={isMine} onSelect={onSelect} onBuild={onBuild} />
           <PropertyTiles game={game} network={network} railroad={rr.id} />
+          <ElectricSection network={network} game={game} railroad={rr.id} act={act} />
           <WorksDesks network={network} game={game} railroad={rr.id} act={act} onSelect={onSelect} />
           <LastYearsDesks game={game} railroad={rr.id} act={act} />
           <WarDamage game={game} railroad={rr.id} mine={isMine} act={act} />
@@ -248,9 +254,9 @@ function ExecutiveSummary({ game, network, railroad }: { game: RailGameState; ne
   const weakest = (Object.keys(line.parts) as LinePart[]).reduce((a, b) => (line.parts[b] < line.parts[a] ? b : a));
   return (
     <dl className="fin-tiles exec-summary">
-      <Tile label="Revenue" value={formatDollarsCompact(t.gross)} tip="Last 12 months" />
-      <Tile label="Expenses" value={formatDollarsCompact(t.expenses)} tip="Running and upkeep, last 12 months" />
-      <Tile label="Net" value={formatDollarsCompact(t.net)} tone={t.net < 0 ? 'down' : undefined} tip={year ? `After interest, last 12 months\n${year.tip}` : 'After interest, last 12 months'} />
+      <Tile label="Revenue" value={formatDollarsCompact(t.gross)} office={openBooksOf(game, railroad, { k: 'gross' })} tip="Last 12 months" />
+      <Tile label="Expenses" value={formatDollarsCompact(t.expenses)} office={openBooksOf(game, railroad, { k: 'expenses' })} tip="Running and upkeep, last 12 months" />
+      <Tile label="Net" value={formatDollarsCompact(t.net)} office={openBooksOf(game, railroad)} tone={t.net < 0 ? 'down' : undefined} tip={year ? `After interest, last 12 months\n${year.tip}` : 'After interest, last 12 months'} />
       {!c.crown && <Tile label="Share price" value={`${coin(c.price, 2)}`} tip={`Par ${coin(PAR)}`} />}
       {!c.crown && <Tile label="Earnings a share" value={`${coin(earningsPerShare(c), 2)}`} tone={earningsPerShare(c) < 0 ? 'down' : undefined} tip="Last 12 months" />}
       {!c.crown && <Tile label="Dividend" value={c.dividend > 0 ? `${coin(c.dividend, 2)}` : 'None'} sub={c.dividend > 0 && c.price > 0 ? `${formatPct(c.dividend / c.price)} yield` : 'Nothing paid'} />}
@@ -260,7 +266,7 @@ function ExecutiveSummary({ game, network, railroad }: { game: RailGameState; ne
       <Tile label="Rates" value={`${Math.round(relativeRate(game, railroad) * 100)}%`} tip="Of the standard tariff" />
       <Tile label={floating > 0 ? 'Floating debt' : 'Cash in hand'} value={formatDollarsCompact(floating > 0 ? floating : c.treasury)} tone={floating > 0 ? 'down' : undefined} sub={floating > 0 ? 'At 10% a year' : undefined} />
       <Tile label="Debt" value={formatDollarsCompact(debt)} sub={debt > 0 ? `${formatDollarsCompact(c.bonds)} in bonds${floating > 0 ? `, ${formatDollarsCompact(floating)} floating` : ''}` : 'None'} />
-      <Tile label="Interest" value={formatDollarsCompact(t.interest)} sub={c.bonds > 0 ? `Bonds at ${formatPct(c.bondInterest / c.bonds, 1)}` : undefined} tip="Last 12 months" />
+      <Tile label="Interest" value={formatDollarsCompact(t.interest)} office={openBooksOf(game, railroad, { k: 'interest' })} sub={c.bonds > 0 ? `Bonds at ${formatPct(c.bondInterest / c.bonds, 1)}` : undefined} tip="Last 12 months" />
       <Tile label="Employee mood" value={striking ? 'On strike' : moraleWord(morale)} tone={striking || morale < 0.45 ? 'down' : undefined} sub={`${Math.round(morale * 100)} of 100`} />
       <Tile label="Line condition" value={`${Math.round(line.score * 100)} of 100`} tone={line.score < 0.6 ? 'down' : undefined} sub={line.parts[weakest] >= 0.99 ? 'Everything first class' : `Weakest is ${LINE_PART_LABEL[weakest].toLowerCase()}, ${Math.round(line.parts[weakest] * 100)}`} />
       <Tile label="Late trains" value={late > 0 ? `${Math.round(late * 100)}%` : 'On time'} tone={late > 0 ? 'down' : undefined} sub={late > 0 ? 'On average, from crowding' : 'No division overcrowded'} />
@@ -354,7 +360,7 @@ function PropertyTiles({ game, network, railroad }: { game: RailGameState; netwo
 }
 
 /** Where the year's money came from, by kind of traffic. */
-function MoneyMix({ company: c }: { company: CompanyState }) {
+function MoneyMix({ company: c, railroad }: { company: CompanyState; railroad: string }) {
   const mix = SOURCES.map((k) => ({ k, v: c.results.slice(-12).reduce((s, r) => s + (r.revenue[k] ?? 0), 0) }));
   const mixTotal = mix.reduce((s, m) => s + m.v, 0) || 1;
   return (
@@ -365,7 +371,7 @@ function MoneyMix({ company: c }: { company: CompanyState }) {
           <li key={m.k}>
             <span className="mix-label">{SOURCE_LABEL[m.k]}</span>
             <span className="mix-bar"><span style={{ width: `${(m.v / mixTotal) * 100}%` }} /></span>
-            <span className="mix-value">{formatDollarsCompact(m.v)}</span>
+            <span className="mix-value"><OfficeDoor to={c.controller === 'player' && booksOf(railroad, { k: 'gross' }, m.k === 'local' ? { k: 'local' } : { k: 'freight', id: m.k })}>{formatDollarsCompact(m.v)}</OfficeDoor></span>
           </li>
         ))}
       </ul>
@@ -466,7 +472,7 @@ function Divisions({ network, game, railroad, link }: {
 }
 
 /** The largest flows over the road last month, as a sheet. */
-function TopFlows({ company: c, network, onSelect }: { company: CompanyState; network: Network; onSelect: (s: Selection) => void }) {
+function TopFlows({ company: c, railroad, network, onSelect }: { company: CompanyState; railroad: string; network: Network; onSelect: (s: Selection) => void }) {
   const city = (id: string) => <button className="link" onClick={() => onSelect({ kind: 'city', id })}>{network.cities.get(id)!.name}</button>;
   return c.topFlows.length > 0 ? (
     <>
@@ -489,7 +495,7 @@ function TopFlows({ company: c, network, onSelect }: { company: CompanyState; ne
                 <td>{city(f.to)}</td>
                 <td>{FREIGHT_LABEL[f.freight]}</td>
                 <td className="num">{Math.round(f.volume).toLocaleString('en-US')}<span className="quiet small"> {f.freight === 'passengers' ? 'pass.' : 'tons'}</span></td>
-                <td className="num">{formatDollarsCompact(f.revenue)}</td>
+                <td className="num"><OfficeDoor to={c.controller === 'player' && { ...booksOf(railroad, { k: 'gross' }, { k: 'freight', id: f.freight }, { k: 'lane', id: laneKey(f.from, f.to, f.freight) }), period: { unit: 'month' } }}>{formatDollarsCompact(f.revenue)}</OfficeDoor></td>
               </tr>
             ))}
           </tbody>

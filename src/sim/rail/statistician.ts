@@ -4,6 +4,7 @@ import { costBreakdown, departmentLabel, type CostBreakdown, type Department } f
 import { isBritain } from './era';
 import type { Network } from './network';
 import type { MonthResult, RevenueSource, StretchKey } from './operations';
+import type { Carried } from './officeBands';
 import { baronsPage } from './officeBarons';
 import { countryPage } from './officeCountry';
 import { fortuneCrumbs, fortunePage } from './officeFortune';
@@ -501,9 +502,10 @@ const PRINTED: Step['k'][] = ['road', 'gross', 'freight', 'local', 'expenses', '
 function shelfOf(game: RailGameState, path: Step[]): Shelf {
   const road = path.find((s) => s.k === 'road');
   const rest = path.filter((s) => s.k !== 'rivals' && s.k !== 'run');
-  // A road you have since taken over is on your own shelf.
-  if (path[0]?.k !== 'rivals' || (road && officeRoads(game).includes(road.id))) return { pre: [], roads: officeRoads(game), rest };
   const all = otherRoads(game);
+  // A road stands with those of the man who has it now, whichever shelf it is looked for on.
+  const theirsNow = !!road && all.includes(road.id);
+  if ((path[0]?.k !== 'rivals' && !theirsNow) || (road && officeRoads(game).includes(road.id))) return { pre: [], roads: officeRoads(game), rest };
   const run = path.find((s) => s.k === 'run');
   const theirs = run ? all.filter((id) => runBy(game, id) === run.id) : [];
   const stop = rest.findIndex((s) => !PRINTED.includes(s.k));
@@ -573,6 +575,33 @@ export function officePage(game: RailGameState, network: Network, asked: OfficeV
     crumbs: [...fortuneCrumbs(game, network, before), ...page.crumbs.filter((c) => c.path.length).map((c) => ({ label: c.path.length === 1 ? 'Its books' : c.label, path: further(c.path) }))],
     doors: [],
   };
+}
+
+/** What a page of your roads is about, laid out for the map: its lanes by name, or the stretches of line of the local business. */
+export function carriedAt(game: RailGameState, view: Pick<OfficeView, 'path' | 'period'>): Carried[] {
+  // A road's books are the same come to by way of your shares in it.
+  const i = view.path.findIndex((s) => s.k === 'road');
+  const room = view.path[0]?.k;
+  if ((room === 'worth' && i < 0) || room === 'barons' || room === 'markets' || room === 'towns' || room === 'plates') return [];
+  const shelf = shelfOf(game, room === 'worth' ? view.path.slice(i) : view.path);
+  if (shelf.pre.length) return [];
+  const w = whereIs(openPath(game, shelf.rest));
+  if (w.account === 'interest' || (w.account === 'expenses' && measureOf(w) !== 'Cost to haul')) return [];
+  return (w.road ? [w.road] : shelf.roads).flatMap((road) => {
+    const s = sumsOf(spanOf(game, road, view.period).cells);
+    if (w.local) {
+      const stretches = [...s.local.r].filter(([k, x]) => x > 0 && (w.stretch === undefined || k === w.stretch));
+      return stretches.length ? [{ road, lanes: [], stretches, costed: false }] : [];
+    }
+    const lanes = [...s.lanes].filter(([k]) => inWhere(w, k));
+    return lanes.some(([k]) => laneOf(k).from) ? [{ road, lanes, costed: s.costed }] : [];
+  });
+}
+
+/** Whether a page has a map, and whether that is the picture it opens with: it does where traffic is all the page is about. */
+function mapOf(game: RailGameState, view: OfficeView, w: Where): OfficePage['map'] {
+  if (!carriedAt(game, view).length) return undefined;
+  return w.local || w.freight || w.from || w.to || w.lane !== undefined ? 'first' : 'also';
 }
 
 /** A page of the roads on one shelf: all of them together, or a place in the accounts of one. */
@@ -647,11 +676,12 @@ function roadPage(game: RailGameState, network: Network, asked: OfficeView): Off
   const byMonth = trendOf(game, w, mine, period, cells);
   const [earlier, later] = [stepPeriod(game, mine, period, -1), stepPeriod(game, mine, period, 1)];
   const crumbs = crumbsOf(game, network, path, roads, pre);
+  const map = mapOf(game, view, w);
   return {
     ...page, view, ...(w.road ? { road: w.road } : {}), ...(earlier ? { earlier } : {}), ...(later ? { later } : {}),
     facts: path.length === 1 && w.road ? roadFacts(game, network, view, all, besideRoad && thereAll ? { road: besideRoad, sums: thereAll } : undefined) : path.length ? [] : shelfFacts(network, mine, all),
     doors: doorsOf(game, network, view, path, run?.id), besides: besidesOf(game, network, w.road, own ? PLAYER : run?.id),
-    title: crumbs.at(-1)!.label, crumbs, ...(extras ? { extras } : {}),
+    title: crumbs.at(-1)!.label, crumbs, ...(extras ? { extras } : {}), ...(map ? { map } : {}),
     measure: measureOf(w), spending, traffic: isTraffic, period: periodLabel(game, mine, period), months: Math.max(0, ...cells.map((c) => c.length)),
     ...(besideRoad ? { besideLabel: network.railroads.get(besideRoad)?.short ?? besideRoad } : besideRun && besideCells ? { besideLabel: besideRun === PLAYER ? 'Yours' : runName(network, besideRun) } : besideCells ? { besideLabel: view.beside === 'lastYear' ? 'A year before' : period.unit === 'one' ? String(period.year - 1) : 'Before' } : {}),
     ...(beside !== undefined ? { beside } : {}),

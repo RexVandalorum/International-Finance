@@ -20,6 +20,7 @@ import { PLAYER } from '../../sim/rail/control';
 import { FROM_LABEL } from './AgentWord';
 import { SPEEDS, type Speed } from './Clock';
 import type { Selection } from './selection';
+import { booksOf, cashLine, fortuneOf, OfficeDoor } from './officeDoor';
 import './baronsDesk.css';
 
 const periods={monthly:'Month',quarterly:'Quarter',yearly:'Year',custom:'Custom'};
@@ -141,10 +142,10 @@ export function BaronsDesk(p:Props){
         <PersonalAccounts game={game} every={period} onOffice={office=>onTarget({office})}/></details>}
       <DeskTiles urgent={notices.filter(n=>!n.priority).length} content={{
         wealth:<>
-          <div className="desk-balances"><div><small>Net worth · {stamps}</small><strong>{money(snapshot?.worth??worth)}</strong></div>
-            <div><small>Cash in hand · {stamps}</small><strong>{money(snapshot?.cash??game.cash)}</strong></div></div>
-          {!snapshot&&model.worthChange!==undefined&&line('Net worth since last month',delta(model.worthChange))}
-          {!snapshot&&model.cashChange!==undefined&&line('Cash since last month',delta(model.cashChange))}
+          <div className="desk-balances"><div><small>Net worth · {stamps}</small><strong><OfficeDoor to={{path:[{k:'worth'}]}}>{money(snapshot?.worth??worth)}</OfficeDoor></strong></div>
+            <div><small>Cash in hand · {stamps}</small><strong><OfficeDoor to={fortuneOf('cash')}>{money(snapshot?.cash??game.cash)}</OfficeDoor></strong></div></div>
+          {!snapshot&&model.worthChange!==undefined&&line('Net worth since last month',<OfficeDoor to={{path:[{k:'worth'}],split:'moved',period:{unit:'month'}}}>{delta(model.worthChange)}</OfficeDoor>)}
+          {!snapshot&&model.cashChange!==undefined&&line('Cash since last month',<OfficeDoor to={{...fortuneOf('cash'),period:{unit:'month'}}}>{delta(model.cashChange)}</OfficeDoor>)}
           {!snapshot&&model.topMove&&<div className="tib-desk-row"><span>Moved most</span><strong><button className="link" onClick={()=>onSelect({kind:'railroad',id:model.topMove!.id})}>{model.topMove.name}</button> {delta(model.topMove.change)}</strong></div>}
           {line('Dividends & coupons',booked?money(income):'No entries')}
           {booked&&<details><summary>Cash movements · {cash.length} mo.</summary>{[...totals].map(([k,v])=>line(k,money(v)))}</details>}
@@ -165,7 +166,7 @@ export function BaronsDesk(p:Props){
             {model.outlook.months.map((m,i)=>(i===0||i===model.outlook.months.length-1)&&line(i===0?'Cash in 1 month':`Cash in ${i+1} months`,
               <span className={m.low<0?'down':''}>{formatCompact(m.low)}{formatCompact(m.high)!==formatCompact(m.low)?` to ${formatCompact(m.high)}`:''}</span>))}
           </div>}
-          {booked&&line('Household in range',money(totals.get('The household')??0))}
+          {booked&&line('Household in range',totals.get('The household')?<OfficeDoor to={period!=='custom'&&reportView(game,period,cashLine('The household').path)}>{money(totals.get('The household')!)}</OfficeDoor>:money(0))}
           {nav('Review spending',{drawer:'personal',section:'spending'})}</>,
         politics:<><strong className="tile-figure">{bills.length} pending</strong><small>Votes & charters today</small>
           {bills[0]&&<p>{bills[0].title} · {when(bills[0].months)}</p>}
@@ -177,13 +178,13 @@ export function BaronsDesk(p:Props){
               const trouble=r.receivership>0?'In receivership':r.strike>0?'On strike':r.construction?.stalled?'Works stalled':r.distress?'In distress':r.dueNow>r.treasury?'Principal due':(game.companies[r.id]?.condition??1)<0.5?'Track worn out':undefined;
               return <tr key={r.id}><th scope="row"><button className="link" onClick={()=>onTarget({road:r.id,tab:'finances'})} data-tip={r.name}>{network.railroads.get(r.id)?.short??r.name}</button>{trouble&&<span className="down desk-flag" data-tip={trouble} aria-label={trouble}> ⚠</span>}</th>
                 <td className={'num'+(r.treasury<0?' down':'')}>{formatCompact(r.treasury)}</td>
-                <td className={'num'+((r.net??0)<0?' down':'')}>{r.net===undefined?'—':formatCompact(r.net)}</td></tr>;
+                <td className={'num'+((r.net??0)<0?' down':'')}>{r.net===undefined?'—':<OfficeDoor to={{...booksOf(r.id),period:{unit:'month'}}}>{formatCompact(r.net)}</OfficeDoor>}</td></tr>;
             })}</tbody></table>}
           {to('Companies','Company books')}</>,
         portfolio:<><strong className="tile-figure">{money(portfolio)}</strong><small>Net holdings · {stamps}</small>{to('Investments','View holdings')}</>,
         staff:<><strong className="tile-figure">{staff.length}</strong><small>Reports · {jobs.length} active jobs now</small>{to('Agents','Read reports')}</>,
         orders:<><strong className="tile-figure">{actions.length}</strong><small>Trades & orders</small>{to('Your Dealings','See activity')}</>,
-        credit:<>{line('Available today',money(model.credit))}{line('Bank loan',money(model.loan))}{line('Margin',money(model.margin))}{line('Equity',formatPct(model.equity))}{nav('Banking',{drawer:'personal',section:'banker'})}</>,
+        credit:<>{line('Available today',money(model.credit))}{line('Bank loan',model.loan>0?<OfficeDoor to={fortuneOf('personalLoan')}>{money(model.loan)}</OfficeDoor>:money(model.loan))}{line('Margin',model.margin>0?<OfficeDoor to={fortuneOf('marginLoan')}>{money(model.margin)}</OfficeDoor>:money(model.margin))}{line('Equity',formatPct(model.equity))}{nav('Banking',{drawer:'personal',section:'banker'})}</>,
         market:<>{line('Call rate today',formatPct(model.callRate))}{model.movers.map(m=>line(m.name,formatPct(m.change)))}{nav('Open markets',{drawer:'markets'})}</>,
         press:<details><summary>Read the period’s news</summary><PeriodGazette game={game} network={network} months={history.periods} prefs={p.gazettePrefs} onSelect={onSelect}/></details>,
       }}/>

@@ -1,5 +1,5 @@
 import { contractorById, CONTRACTOR_CREDIT, SHELL_MARKUPS, termsFactor, type ContractTerms, type PayMix } from './building';
-import { isBritain, isInterest, isSouth, onEra, isGermany } from './era';
+import { isBritain, isInterest, isJapan, isSouth, onEra, isGermany, stageOf } from './era';
 import { worldMap } from './worldMaps';
 import { gaugeDayAhead, southernPerMile } from './gaugeDay';
 import { routeMiles } from './network';
@@ -41,7 +41,7 @@ export function gaugeUpkeep(state: Pick<RailGameState, 'scenarioId' | 'year' | '
 }
 
 /** The gauges a road could run on: three rails only where the third was ever laid. */
-export const gaugesFor = (scenarioId: string): Gauge[] => (isInterest(scenarioId) ? ['standard', 'mixed', 'broad'] : ['standard', 'broad', 'provincial']);
+export const gaugesFor = (scenarioId: string): Gauge[] => (isInterest(scenarioId) ? ['standard', 'mixed', 'broad'] : isJapan(scenarioId) ? ['standard', 'broad'] : ['standard', 'broad', 'provincial']);
 
 export interface Regauge {
   id: string;
@@ -76,7 +76,7 @@ export function regaugeMonths(contractor: string | undefined): number {
 
 export const GAUGE_NAME: Record<Gauge, string> = { standard: 'standard gauge', broad: 'the six-foot gauge', provincial: 'the Canadian gauge', mixed: 'the mixed gauge' };
 // In Britain the broad gauge is Mr. Brunel's seven feet, and the standard is the narrow gauge of the north.
-onEra((id) => Object.assign(GAUGE_NAME, worldMap(id) ? { standard: worldMap(id)!.gauge.standard, broad: worldMap(id)!.gauge.broad } : isBritain(id) ? { standard: 'the narrow gauge', broad: 'the broad gauge' } : isSouth(id) ? { standard: 'standard gauge', broad: 'the five-foot gauge' } : isGermany(id) ? { standard: 'standard gauge', broad: 'the Baden gauge' } : { standard: 'standard gauge', broad: 'the six-foot gauge' }));
+onEra((id) => Object.assign(GAUGE_NAME, isJapan(id) && stageOf() >= 2 ? { standard: 'the three foot six gauge', broad: 'the wide gauge', provincial: 'the light gauge' } : worldMap(id) ? { standard: worldMap(id)!.gauge.standard, broad: worldMap(id)!.gauge.broad } : isBritain(id) ? { standard: 'the narrow gauge', broad: 'the broad gauge' } : isSouth(id) ? { standard: 'standard gauge', broad: 'the five-foot gauge' } : isGermany(id) ? { standard: 'standard gauge', broad: 'the Baden gauge' } : { standard: 'standard gauge', broad: 'the six-foot gauge' }));
 
 /** A road's gauge now, after any change. */
 export function gaugeOf(state: RailGameState, railroad: string): Gauge | undefined {

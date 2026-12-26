@@ -144,6 +144,18 @@ const SETS: Record<string, EdgeSet> = {
       { edge: 'edge-omaha', gate: 'des-moines', miles: 140, by: 'the Rock Island', opens: [1869, 5], news: 'The Rock Island reaches Council Bluffs from Des Moines, in the month the Union Pacific meets the Central Pacific in Utah. Freight for California goes by rail from the Missouri.' },
     ],
   },
+  // The empire is off the map, and is reached by the night boats.
+  'japan-1881': {
+    year: 1881, years: [1880, 1890, 1910, 1930],
+    rows: [
+      ['edge-busan', 'Busan', 'Korea', 35.12, 129.05, [5, 9, 80, 146], 'The nearest port of Korea, eleven hours from Shimonoseki by the night boat. The railroad to Seoul begins on the quay.', { ships: { merchandise: 25, grain: 60, passengers: 25 }, draws: { merchandise: 1.3 } }],
+      ['edge-dalian', 'Dalian', 'Manchuria', 36.6, 128.95, [1, 2, 45, 280], 'The port the Russians built and lost, and the head of the South Manchuria Railway. Beans, coal and iron go out over the longest pier in the East.', { ships: { merchandise: 90, passengers: 15 }, draws: { merchandise: 1.3 } }],
+    ],
+    lines: [
+      { edge: 'edge-busan', gate: 'jp-shimonoseki', miles: 149, by: 'the Busan ferries', opens: [1905, 9], news: 'The night boats between Shimonoseki and Busan meet the trains at both ends. Freight for Korea goes on one waybill.' },
+      { edge: 'edge-dalian', gate: 'jp-moji', miles: 614, by: 'the Dalian mail steamers', opens: [1907, 4], news: 'The South Manchuria Railway has begun to work the line the Russians left. The mail steamers from Moji meet its trains at Dalian, and bean cake comes back in them for the rice fields.' },
+    ],
+  },
 };
 
 const round = (n: number) => (n >= 10_000 ? Math.round(n / 1000) * 1000 : Math.max(50, Math.round(n / 100) * 100));

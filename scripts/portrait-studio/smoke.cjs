@@ -39,7 +39,7 @@ const url=pathToFileURL(path.resolve('playtest/The Iron Barons - Portrait Catalo
   await birth.selectOption(String(arrival-20));assert.match(await page.locator('.catalog-age output').textContent(),/Young/);
   await birth.selectOption(String(arrival-60));assert.match(await page.locator('.catalog-age output').textContent(),/Elderly/);
   await birth.selectOption(String(arrival-35));assert.match(await page.locator('.catalog-age output').textContent(),/Middle-aged/);
-  await page.locator('.catalog-more > summary').click();
+  await page.locator('.catalog-more-toggle').click();
   await filter('Ancestry','African');await filter('Hair color','Black');await filter('Hair style','Short curls');await filter('Facial hair','Handlebar mustache');
   assert.equal(await faces.count(),1);assert.equal(await faces.first().getAttribute('data-sitter'),'04');
   await filter('Ancestry','Indigenous American');
@@ -47,8 +47,14 @@ const url=pathToFileURL(path.resolve('playtest/The Iron Barons - Portrait Catalo
   await page.getByRole('button',{name:'Clear appearance filters'}).click();
   assert.ok(await faces.count()>0);
   await filter('Gender','female');
+  await filter('Ancestry','Indigenous American');
+  assert.equal(await faces.count(),2);
+  assert.equal(await page.getByRole('button',{name:'Begin',exact:true}).isDisabled(),false);
+  const gapFace=await faces.first().getAttribute('data-sitter');
+  assert.ok(Number(gapFace)>60);
   await filter('Ancestry','East Asian');
   assert.ok(await faces.count()>0);
+  await filter('Ancestry','Indigenous American');
   await faces.last().click();
   await filter('Backdrop','library');await filter('Cloth tone','charcoal');await filter('Accessory','rosette');await filter('Framing','close');
   await page.getByLabel('Face the other way',{exact:true}).check();

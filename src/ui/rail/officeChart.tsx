@@ -54,7 +54,7 @@ function steps(lo: number, hi: number): number[] {
 }
 
 /** The width a picture has to be drawn in. */
-function useWidth(): [React.RefObject<HTMLDivElement | null>, number] {
+export function useWidth(): [React.RefObject<HTMLDivElement | null>, number] {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(560);
   useLayoutEffect(() => {

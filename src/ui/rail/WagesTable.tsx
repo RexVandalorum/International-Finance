@@ -1,3 +1,4 @@
+import { OfficeDoor } from './officeDoor';
 import { useState, type ReactNode } from 'react';
 import { coin } from '../../sim/rail/money';
 import { usualDay, wageTarget } from '../../sim/rail/regionWages';
@@ -65,7 +66,7 @@ export function WagesTable({ game, bar }: { game: RailGameState; bar: ReactNode 
               return [
                 <tr key={l.id} className={shown ? 'open' : ''}>
                   <td><button type="button" className="link" aria-expanded={shown} onClick={() => setOpen(shown ? null : l.id)}>{l.name}</button></td>
-                  <td className="num"><strong>{coin(day * l.row.level, 2)}</strong></td>
+                  <td className="num"><strong><OfficeDoor to={{ path: [{ k: 'markets' }, { k: 'good', id: 'wages' }, { k: 'region', id: l.id }], period: { unit: 'month' } }}>{coin(day * l.row.level, 2)}</OfficeDoor></strong></td>
                   <td className={`num ${tone(l.row.level - 1)}`}>{pct(l.row.level - 1)}</td>
                   <td className={`num ${tone(l.move)}`}>{pct(l.move)}</td>
                   <td><Sparkline values={l.history} width={64} height={18} label={`${l.name}, wages over ${l.history.length} months`} /></td>

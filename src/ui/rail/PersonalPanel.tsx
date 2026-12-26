@@ -15,6 +15,7 @@ import { paintingArt, tileArt } from './spendingArt';
 import type { Network } from '../../sim/rail/network';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { TRAITS } from '../../sim/rail/traits';
+import { fortuneOf, OfficeDoor } from './officeDoor';
 import { formatDollars } from '../format';
 import { Likeness } from '../paint/Likeness';
 import { BaronPortrait } from '../paint/BaronPortrait';
@@ -165,7 +166,7 @@ function SpendingDesk({ game, act, home, toGallery }: { game: RailGameState; act
   return (
     <section className="panel">
       <h2>Spending Your Own Money<Help topic="spending" /></h2>
-      <p className="small">Upkeep {formatDollars(upkeep(game))} a month. What you own would fetch about {formatDollars(possessionsValue(game))}, and counts in your net worth.</p>
+      <p className="small">Upkeep {formatDollars(upkeep(game))} a month. What you own would fetch about <OfficeDoor to={possessionsValue(game) > 0 && fortuneOf('possessions')}>{formatDollars(possessionsValue(game))}</OfficeDoor>, and counts in your net worth.</p>
       <h3>Where You Live</h3>
       <ul className="plain item-cards homes" role="radiogroup" aria-label="Where you live">
         {HOMES.map((id) => {

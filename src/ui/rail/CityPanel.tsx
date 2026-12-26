@@ -5,6 +5,7 @@ import { neighbours, railroadsAt, roadIn, type Network } from '../../sim/rail/ne
 import { isBeyond } from '../../sim/rail/edgeTowns';
 import type { City, Freight } from '../../sim/rail/types';
 import { placeKindNow } from '../../sim/rail/promotion';
+import { OfficeDoor } from './officeDoor';
 import { growthMode, growthParts, populationNow, tradeMix, trafficGrowth, worksShare } from '../../sim/rail/growth';
 import { inNation } from '../../sim/rail/era';
 import { censusRecord, governmentOf, occupationsOf, originsOf, wealthOf, type Share } from '../../sim/rail/cityPeople';
@@ -200,7 +201,7 @@ function Population({ game, city, people }: { game: RailGameState; city: City; p
   return (
     <details className="city-pop">
       <summary>
-        <span className="label">Population</span> <strong>{people.toLocaleString('en-US')}</strong>
+        <span className="label">Population</span> <strong><OfficeDoor to={{ path: [{ k: 'towns' }, { k: 'town', id: city.id }] }}>{people.toLocaleString('en-US')}</OfficeDoor></strong>
         {rate !== null && <span className={`quiet small ${rate >= 0 ? 'up' : 'down'}`}> {rate >= 0 ? '+' : '−'}{(Math.abs(rate) * 100).toFixed(1)}% a year</span>}
       </summary>
       <div className="city-pop-body">

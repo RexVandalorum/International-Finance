@@ -1,5 +1,5 @@
 import { LaskerInquiry } from './LaskerInquiry';
-import { JapanPurchasePanel, NationLines } from './JapanDiet';
+import { BranchLines, JapanPurchasePanel, NationLines, WideGaugePanel } from './JapanDiet';
 import { PurchasePanel } from './SalePanel';
 import { useState, type ReactNode } from 'react';
 import { isBritain, inNation, nationOf, isGermany, isJapan, eraOf } from '../../sim/rail/era';
@@ -34,7 +34,9 @@ export function LegislaturesSection({ network, game, act, onSelect }: {
       <LaskerInquiry game={game} act={act} panel />
       <PurchasePanel game={game} onSelect={onSelect} />
       <JapanPurchasePanel game={game} act={act} onSelect={onSelect} />
+      <WideGaugePanel game={game} act={act} />
       <NationLines game={game} act={act} />
+      <BranchLines game={game} act={act} />
       {floating
         ? <p className="quiet small">In its own window.</p>
         : <LegislaturesBody network={network} game={game} act={act} onSelect={onSelect} />}
@@ -91,9 +93,11 @@ export const MOVE_ICON: Record<FederalMove, IconName> = {
  * you take, and the moves you and your agents can make. Its blurb, what it
  * would do and who pushes it are in tooltips.
  */
-export function BillCard({ game, body, title, blurb, ifPassed, lobby, track, want, mine, by, escrow, problem, onMove, extra }: {
+export function BillCard({ game, body, title, blurb, ifPassed, lobby, track, want, mine, by, escrow, problem, onMove, extra, staked }: {
   game: RailGameState; body: string; title: string; blurb: string; ifPassed: string; lobby: { who: string; push: number }[];
   track: BillTrack; want: 1 | -1; mine?: boolean; by?: string; escrow?: number; problem: (m: FederalMove) => string | null; onMove: (m: FederalMove, side: 1 | -1) => void; extra?: ReactNode;
+  /** Who has staked himself on the bill, for the tag and its tooltip, where it is not the usual one. */
+  staked?: { tag: string; tip: string };
 }) {
   const [side, setSide] = useState<1 | -1>(want);
   const pct = Math.round(((track.support + 1) / 2) * 100);
@@ -106,7 +110,7 @@ export function BillCard({ game, body, title, blurb, ifPassed, lobby, track, wan
         {mine && <span className="tag mine" data-tip="Brought in for you">yours</span>}
         {by && <span className="tag rival" data-tip={`${by} is paying members to pass it`}>{by}</span>}
         {!!escrow && <span className="tag" data-tip="The cash part of the price, held out of the buyer's treasury until the vote. Paid over if the act passes, returned if it fails">{formatDollars(escrow)} in escrow</span>}
-        {track.staked && <span className="tag" data-tip={`${isJapan(game.scenarioId) ? 'The army is behind it' : 'Bismarck has staked himself on it'}. Your moves count for half, and the same move made again for half of that.`}>{isJapan(game.scenarioId) ? 'The army\'s own' : 'Bismarck\'s own'}</span>}
+        {track.staked && <span className="tag" data-tip={`${staked?.tip ?? (isJapan(game.scenarioId) ? 'The army is behind it' : 'Bismarck has staked himself on it')}. Your moves count for half, and the same move made again for half of that.`}>{staked?.tag ?? (isJapan(game.scenarioId) ? 'The army\'s own' : 'Bismarck\'s own')}</span>}
         {track.amended && <span className="tag" data-tip={track.staked ? 'Your attorney\'s amendments are in it, so if it passes, every road is paid 3% more' : 'Your attorney\'s amendments are in it, so if it passes, a bad law lapses in two years'}>amended</span>}
         <span className="quiet small">{track.monthsLeft} mo.</span>
       </div>

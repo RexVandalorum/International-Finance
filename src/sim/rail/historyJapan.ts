@@ -1,6 +1,6 @@
 import type { RoadHistory } from './history';
 
-// The Japanese companies of 1881 to 1907, for the Company History at the head
+// The Japanese companies of 1881 to 1923, for the Company History at the head
 // of a road's log.
 
 export const JAPANESE_HISTORIES: Record<string, RoadHistory> = {
@@ -14,6 +14,8 @@ export const JAPANESE_HISTORIES: Record<string, RoadHistory> = {
       [1889, 'The Tokaido line is open from Shimbashi to Kobe on the first of July.'],
       [1893, 'Crosses the Usui Pass with a rack.'],
       [1906, 'The Diet votes to buy seventeen private railroads, and the state has nine miles in ten.'],
+      [1914, 'Tokyo Station opens in front of the palace.'],
+      [1919, 'The plan to relay the trunk lines on the wide gauge is given up for good. The first line in Japan at four feet eight and a half that belongs to the state opens in 1964, and goes at a hundred and thirty miles an hour.'],
       [1987, 'Broken up into companies again.'],
     ],
   },
@@ -239,7 +241,7 @@ export const JAPANESE_HISTORIES: Record<string, RoadHistory> = {
       [1898, 'Takes over the Hankai in October, and has one gauge from Namba to Wakayama.'],
       [1903, 'Crosses the Kii River into Wakayama.'],
       [1906, 'Struck off the list of roads to be bought.'],
-      [1907, 'Runs electric cars from Namba to Hamadera.'],
+      [1907, 'Runs electric cars from Namba to Hamadera, and to Wakayama by 1911.'],
       [1944, 'Put together with others in the war, and taken apart again in 1947. It is running still.'],
     ],
   },
@@ -301,6 +303,145 @@ export const JAPANESE_HISTORIES: Record<string, RoadHistory> = {
       [1902, 'Opens from Hakodate to Hongo in December.'],
       [1904, 'Trains run through to Otaru in October, over the pass behind Mount Yotei.'],
       [1907, 'Bought by the state in July.'],
+    ],
+  },
+  // The electric roads and the local lines.
+  'jp-hanshin': {
+    founders: 'Sake brewers of Nada and merchants of Kobe, with the engineer Mizaki Shozo, who had seen the interurbans of America.',
+    milestones: [
+      [1899, 'Founded in June under the law for streetcars. The law says that a streetcar runs in the street. It is agreed that some of it will.'],
+      [1905, 'Opens from Osaka to Kobe on the twelfth of April, on the wide gauge, the first electric road of its kind in Japan. It runs every twelve minutes.'],
+      [1924, 'Opens the ball ground at Koshien, for fifty thousand people.'],
+      [2006, 'Joined to the Hankyu under one holding company, after a hundred years of looking at each other across a mile of fields.'],
+    ],
+  },
+  'jp-keihin': {
+    founders: 'Tachikawa Yujiro, who had pulled rickshaws and prospected for coal, with Amamiya Keijiro and Yasuda Zenjiro behind him.',
+    milestones: [
+      [1899, 'Opens a mile and a quarter of electric line to the temple at Kawasaki in January.'],
+      [1905, 'Runs through from Shinagawa to Kanagawa in December, against the state\'s trains, at a lower fare.'],
+      [1906, 'Lays out a picnic ground and beach at Haneda, which has another use now.'],
+      [1948, 'Founded again after the war as Keikyu, which is still running.'],
+    ],
+  },
+  'jp-yokohama-railway': {
+    founders: 'Hara Zenzaburo and the silk merchants of Yokohama and Hachioji.',
+    milestones: [
+      [1908, 'Opens from Higashi-Kanagawa to Hachioji in September.'],
+      [1910, 'Leased to the state.'],
+      [1917, 'Bought by the state in October. A stretch of it is laid with three rails and then four, to try the wide gauge.'],
+    ],
+  },
+  'jp-keihan': {
+    founders: 'Shibusawa Eiichi, Watanabe Senjiro, Matsumoto Jutaro and others of Tokyo and Osaka.',
+    milestones: [
+      [1910, 'Opens from Temmabashi in Osaka to Gojo in Kyoto on the fifteenth of April. The first cars break down in front of the guests.'],
+      [1912, 'Its chrysanthemum dolls at Hirakata become a yearly event, and go on for most of a century.'],
+      [1914, 'Runs the first electric express in Japan, in the middle of the night.'],
+      [1930, 'Its second line, on the other bank of the Yodo, is finished. The Hankyu ends up with it.'],
+    ],
+  },
+  'jp-hyogo': {
+    founders: 'Merchants of Hyogo and the villages along the beach.',
+    milestones: [
+      [1910, 'Opens from Hyogo to Suma.'],
+      [1917, 'Reaches Akashi in April.'],
+      [1927, 'Joined through another company to the line from Akashi to Himeji. It is the Sanyo Electric now.'],
+    ],
+  },
+  'jp-ina-electric': {
+    founders: 'Ito Daihachi, member for the Ina valley, which had lost the Central Line.',
+    milestones: [
+      [1909, 'Opens from Tatsuno, a mile or two at a time.'],
+      [1912, 'Reaches Ina-machi.'],
+      [1923, 'Reaches Iida in August.'],
+      [1943, 'Bought by the state in the war, with three others end to end. The trains still take six hours over it.'],
+    ],
+  },
+  'jp-minoo': {
+    founders: 'The directors of the old Hankaku Railway, and Kobayashi Ichizo.',
+    milestones: [
+      [1907, 'Founded in October. Half the shares find no takers.'],
+      [1910, 'Opens from Umeda to Takarazuka and Minoo in March, and sells houses at Ikeda in June.'],
+      [1914, 'The girls\' opera gives its first performance at Takarazuka on the first of April. It is still giving them.'],
+      [1918, 'Named the Hanshin Kyuko Electric Railway.'],
+      [1920, 'Opens its express line from Osaka to Kobe in July, with an advertisement to say that it is new, fast, empty and has a fine view.'],
+      [1929, 'Opens the first department store in the world to be run by a railroad in its own terminus.'],
+    ],
+  },
+  'jp-keisei': {
+    founders: 'Honda Teijiro and other Tokyo businessmen.',
+    milestones: [
+      [1909, 'Founded in June.'],
+      [1912, 'Opens from Oshiage to the Edo River and to Shibamata, where there had been a line pushed by men.'],
+      [1921, 'Reaches Chiba in July.'],
+      [1926, 'Reaches Narita in December, seventeen years after it set out.'],
+    ],
+  },
+  'jp-keishin': {
+    founders: 'Merchants of Kyoto and Otsu.',
+    milestones: [
+      [1912, 'Opens from Sanjo in Kyoto over the pass to Otsu in August.'],
+      [1925, 'Joined to the Keihan.'],
+    ],
+  },
+  'jp-daiki': {
+    founders: 'Iwashita Seishu of the Kitahama Bank and Hirooka Keizo.',
+    milestones: [
+      [1910, 'Founded in September as the Nara Tramway, and renamed the next month.'],
+      [1913, 'The tunnel under Ikoma falls in on a hundred and fifty-two men in January. Nineteen of them die.'],
+      [1914, 'Opens from Osaka to Nara on the thirtieth of April. In its first years it is so poor that it borrows the temple\'s money to pay the men.'],
+      [1923, 'Opens to Yagi in March, on its way to Ise.'],
+      [1944, 'Becomes the Kinki Nippon, the longest private railroad in Japan.'],
+    ],
+  },
+  'jp-aichi': {
+    founders: 'Landowners of Chita and merchants of Nagoya, with Fukuzawa Momosuke for its first president.',
+    milestones: [
+      [1912, 'Opens from Nagoya down the Chita shore.'],
+      [1913, 'Reaches Tokoname.'],
+      [1923, 'Reaches Okazaki in August, and Toyohashi four years later.'],
+      [1935, 'Joined to its rival on the other side of the city as the Nagoya Railroad.'],
+    ],
+  },
+  'jp-geibi': {
+    founders: 'Landowners and merchants of Hiroshima and Miyoshi.',
+    milestones: [
+      [1915, 'Opens from Higashi-Hiroshima to Miyoshi in stages, the last in June.'],
+      [1937, 'Bought by the state.'],
+    ],
+  },
+  'jp-tojo': {
+    founders: 'Uchida Saburo and Hoshino Senzo of the Shingashi River, with Nezu Kaichiro for president.',
+    milestones: [
+      [1914, 'Opens from Ikebukuro to a point near Kawagoe on the first of May.'],
+      [1916, 'Reaches Kawagoe and goes on to Sakado.'],
+      [1920, 'Joined to the Tobu, which had the same president.'],
+    ],
+  },
+  'jp-musashino': {
+    founders: 'Hiranuma Senzo and the timber merchants of Hanno.',
+    milestones: [
+      [1915, 'Opens from Ikebukuro to Hanno in April, with secondhand engines.'],
+      [1922, 'Puts up wires as far as Tokorozawa in November.'],
+      [1932, 'Tsutsumi Yasujiro has the shares. In 1946 it becomes the Seibu.'],
+    ],
+  },
+  'jp-kobe-himeji': {
+    founders: 'Ushio Harumasa, whose power company had current to spare.',
+    milestones: [
+      [1923, 'Opens from Akashi to Himeji in August.'],
+      [1927, 'Bought by a power company, which owns the line from Kobe to Akashi too.'],
+      [1933, 'Set free as the Sanyo Electric Railway, and still running.'],
+    ],
+  },
+  'jp-meguro': {
+    founders: 'The Garden City Company of Shibusawa Eiichi and his son Hideo, with Goto Keita.',
+    milestones: [
+      [1922, 'Founded in September.'],
+      [1923, 'Opens from Meguro to Maruko in March.'],
+      [1923, 'Is opened to Kamata on the first of November. By then half of Tokyo is looking for a house outside it.'],
+      [1939, 'Becomes the Tokyo Yokohama Electric, and is the Tokyu now.'],
     ],
   },
 };

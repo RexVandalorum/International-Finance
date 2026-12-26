@@ -14,7 +14,7 @@ import { ITEMS, saleLots, type ItemId } from './personal';
 import { backersCapital } from './backgrounds';
 import { coin } from './money';
 import { lotsOf, lotValue } from './townLots';
-import { ABROAD, ABROAD_IDS, abroadHeld, abroadSellAt } from './abroad';
+import { ABROAD, abroadHeld, abroadIds, abroadSellAt } from './abroad';
 import { lightLines, lightSale } from './lightRailways';
 import { SCHEMES } from './schemes';
 import { cashMonth } from './yearbook';
@@ -155,7 +155,7 @@ export function worthSnap(state: RailGameState, names: (railroad: string) => str
   for (const l of lightLines(state)) add(light, String(l.id), { n: `Light railway at ${worldOf(state).network.cities.get(l.city)?.name ?? l.city}`, v: l.building > 0 ? l.yours : lightSale(l) });
   put('light', total(light), light);
   const abroad: Record<string, WorthItem> = {};
-  for (const id of ABROAD_IDS) {
+  for (const id of abroadIds(state)) {
     const face = abroadHeld(state, id);
     if (face > 0) add(abroad, id, { n: ABROAD[id].name, v: (face * abroadSellAt(state, id)) / 100, q: face, p: abroadSellAt(state, id) / 100 });
   }
@@ -253,20 +253,20 @@ export function actionCashLabel(a: RailAction, names: (railroad: string) => stri
     case 'joinPool': case 'leavePool': case 'joinSpecPool': case 'declinePool': return 'Plungers\' pools';
     case 'found': case 'buyIn': case 'issueStock': case 'resellTreasury': case 'waterStock': case 'printShares': case 'breakCorner': return 'Founding and issuing shares';
     case 'foundWorks': case 'expandWorks': case 'improveWorks': case 'sellWorks': case 'worksLevers': case 'buyRivalWorks': case 'buyLocalWorks': case 'survey': case 'companyPayIn': case 'companyPayout': case 'combineCompanies': return 'Your works';
-    case 'buildLight': case 'sellLight': case 'tradeAbroad': case 'concession': return 'Light railways and shares abroad';
+    case 'buildLight': case 'sellLight': case 'tradeAbroad': case 'concession': case 'allotment': return 'Light railways and shares abroad';
     case 'foundLine': case 'linePayIn': case 'sellLine': case 'orderVessel': case 'sellVessel': case 'lineCalls': case 'lineLevers': case 'lineBonds': case 'retireLineBonds': return 'Your shipping lines';
     case 'firmShares': case 'firmShort': case 'firmCover': case 'firmMove': return 'Shares in industry';
     case 'firmDividend': return a.firm === 'line' ? 'Your shipping lines' : 'Your works';
     case 'buyLots': case 'buyLot': case 'buildHouses': case 'sellLots': return 'Town lots';
     case 'charter': case 'charterSpur': case 'charterRoute': case 'startProject': case 'upgrade': case 'orderWork': case 'shareStation': case 'regauge': case 'fundWork': case 'buildCrossing': return 'Building and charters';
-    case 'charity': return 'Gifts to charity';
+    case 'charity': case 'riceRiot': return 'Gifts to charity';
     case 'marry': return 'Your marriage';
     case 'adopt': case 'chooseHeir': return 'Your heir';
     case 'moveHome': return 'Moving house';
     case 'stand': case 'canvass': case 'campaign': case 'boardSlate': case 'backSide': return 'Canvassing and campaigns';
     case 'takeControl': case 'callVote': case 'boardMotion': case 'boardDelegate': case 'meetingCall': case 'adjournMeeting': return 'The boardroom';
     case 'absorb': case 'stayOut': case 'answerMergerOffer': case 'spinOff': case 'foreclosureBid': return 'Mergers and foreclosures';
-    case 'lobbyBudget': case 'lobbySpend': case 'lobbyPreset': case 'lobbyTarget': case 'lobbyOrder': case 'hireLobbyist': case 'buyLegislature': case 'federal': case 'bribe': case 'endorseMove': case 'commissionMove': case 'certifyAhead': return 'Lobbying and bribes';
+    case 'lobbyBudget': case 'lobbySpend': case 'lobbyPreset': case 'lobbyTarget': case 'lobbyOrder': case 'hireLobbyist': case 'buyLegislature': case 'federal': case 'bribe': case 'endorseMove': case 'gaugeBill': case 'askBranch': case 'commissionMove': case 'certifyAhead': return 'Lobbying and bribes';
     case 'workOfficial': case 'quashWarrant': case 'payJudgment': case 'refuseJudgment': case 'hireGuards': case 'injunction': case 'decideClaim': return 'Lawyers, judges and claims';
     case 'shellHire': case 'shellFire': case 'shellAllot': case 'shellSell': case 'organizeShell': case 'shellCongress': case 'shellPayout': case 'shellCapital': case 'shellGift': return 'Your construction company';
     case 'startScheme': case 'endScheme': case 'callCorner': case 'tradeBogus': case 'startSqueeze': case 'lockUp': case 'treasuryMan': return 'Schemes on the Street';

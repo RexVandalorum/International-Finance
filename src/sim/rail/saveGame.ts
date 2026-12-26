@@ -189,7 +189,13 @@ const series: Check = (v, p) => {
   const { when, rows } = v as { when: number[]; rows: Record<string, unknown[]> };
   for (const [k, row] of Object.entries(rows)) if (row.length !== when.length) fail(`${p}.rows.${k}`);
 };
+const officeStep = shape({ k: str, id: optional(str) });
+const officeView = shape({
+  path: array(officeStep), split: optional(str), period: shape({ unit: oneOf('month', 'quarter', 'year', 'all', 'one'), end: optional(integer), year: optional(integer) }),
+  beside: (v, p) => (typeof v === 'string' ? str : record(str))(v, p), picture: optional(oneOf('map', 'ranks')),
+});
 const stateShape = shape({
+  plates: optional(array(shape({ id: count, name: str, view: officeView }))),
   carriage: optional(record(carriage)), yearbook: optional(yearbook), worldBook: optional(shape({ barons: series, towns: series })),
   regionMarkets: optional(shape({ ...date, goods: shape({ grain: goodsBook, coal: goodsBook, iron: goodsBook }) })),
   wages: optional(shape({ ...date, rows: record(wageRow), history: record(array(positive)), mean: positive, roads: record(positive) })),
@@ -231,6 +237,11 @@ const stateShape = shape({
     abroad: optional(shape({ held: record(shape({ face: nonneg, cost: nonneg, paid: nonneg })), won: record(num), open: optional(shape({ id: oneOf('konya', 'gulf'), until: count })) })),
     canal: optional(shape({ kind: oneOf('whole', 'half'), opens: count })) })),
   japan: optional(shape({ subscribed: record(nonneg), opened: strings, done: strings, diet: optional(bool),
+    electric: optional(record(shape({ wired: nonneg, spent: nonneg, live: optional(count), short: optional(bool), lift: optional(nonneg), next: optional(count),
+      sites: optional(array(shape({ id: count, kind: oneOf('power', 'houses', 'resort', 'ground', 'store'), city: str, cost: nonneg, building: count, opened: optional(count), opera: optional(bool), left: optional(count), price: optional(nonneg), level: optional(positive), last: num, paid: num }))) }))), wires: optional(bool),
+    light: optional(array(shape({ id: count, city: str, miles: positive, gauge: oneOf('narrow', 'standard'), cost: positive, yours: positive, building: count, opened: optional(count), last: optional(num), paid: num }))), nextLight: optional(count), abroad: optional(shape({ held: record(shape({ face: nonneg, cost: nonneg, paid: nonneg })), won: record(num), open: optional(shape({ id: oneOf('konya', 'gulf'), until: count })) })),
+    gauge: optional(shape({ bill: optional(billTrack), round: optional(oneOf('first', 'second')), vote: optional(count), went: record(oneOf('lost', 'won')), won: optional(count), stage: optional(oneOf('three', 'wide')) })),
+    early: optional(record(count)), rice: optional(count),
     leaves: optional(record(shape({ road: str, at: count }))), asked: optional(record(count)), served: optional(record(oneOf('time', 'late', 'jam'))), loan: optional(shape({ id: oneOf('china', 'russia'), until: count })),
     war: optional(shape({ id: oneOf('china', 'russia'), near: count, began: optional(count), grades: record(nonneg), firsts: record(oneOf('army', 'trade')), paid: record(nonneg), wanted: strings })),
     purchase: optional(shape({ roads: record(shape({ cost: nonneg, pled: optional(oneOf('won', 'lost')), asked: optional(oneOf('won', 'lost')), fate: optional(oneOf('bought', 'local', 'peers', 'yours')), due: optional(count) })),

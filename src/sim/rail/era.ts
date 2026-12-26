@@ -22,7 +22,8 @@ export function eraOf(): string {
  * Germany's does: 0 is the Germany of 1844, 1 the one Prussia made in 1866,
  * and 2 the Empire of 1871 (germanBorders.ts). In Japan it is the government
  * that moves: 0 is the Cabinet's Japan, and 1 the one with a Diet, from
- * November 1890 (japan.ts).
+ * November 1890 (japan.ts). From April 1905, at 2, there are electric roads
+ * on the wide gauge as well (electricRoads.ts).
  */
 export function stageOf(): number {
   return stage;

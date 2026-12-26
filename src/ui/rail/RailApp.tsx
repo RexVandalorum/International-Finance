@@ -73,6 +73,7 @@ import { alertCount, alertItems, loadAlertPrefs, saveAlertPrefs, triggerOn, TRIG
 import { JumpBar } from './Controls';
 import { controlledBy, PLAYER } from '../../sim/rail/control';
 import { useBaronColors, type Controllers, type Selection } from './selection';
+import { OfficeDoors } from './officeDoor';
 import { FIRST_VISIT, goBack, StatisticiansOffice, visit, type OfficeVisit } from './StatisticiansOffice';
 import { OPENING_VIEW, type OfficeView } from '../../sim/rail/officeBooks';
 import { DRAWER_GROUPS, DRAWERS, drawerLabel, jumpsFor, Shortcuts } from './railNav';
@@ -130,6 +131,10 @@ export function RailApp() {
     setOffice((v) => visit(v, view));
     follow('office');
   };
+  // The figures that open it hold on to one door, so that they need not be drawn again for a new one.
+  const officeWay = useRef(openOffice);
+  useEffect(() => { officeWay.current = openOffice; });
+  const officeDoor = useCallback((view: OfficeView) => officeWay.current(view), []);
   /** Open it at one road's books, with the road's window folded away from in front of it. */
   const openBooks = (road: string) => {
     openOffice({ ...OPENING_VIEW, path: [{ k: 'road', id: road }] });
@@ -694,7 +699,7 @@ export function RailApp() {
     desk: () => showDesk(false),
     railroads: () => <ShareList network={network} game={game} act={act} selection={selection} onSelect={select} onCover={onCover} expand={shareOpen} />,
     industry: () => <IndustryDrawer network={network} game={game} act={act} pick={industryPick} setPick={setIndustryPick} onCity={(id) => select({ kind: 'city', id })} />,
-    office: () => <StatisticiansOffice game={game} network={network} at={office} go={setOffice} />,
+    office: () => <StatisticiansOffice game={game} network={network} at={office} go={setOffice} act={act} />,
     construction: () => <ConstructionDrawer network={network} game={game} act={act} onSelect={select} pick={pick} setPick={setPick} />,
     politics: () => <PoliticsDrawer network={network} game={game} act={act} onSelect={select} onClaims={askClaims} />,
     markets: () => (
@@ -714,6 +719,7 @@ export function RailApp() {
   const mania = isBritain(game.scenarioId);
   const jumps = drawer ? jumpsFor(drawer, game.scenarioId) : undefined;
   return (
+    <OfficeDoors value={officeDoor}>
     <div className="desk map-first">
       <TooltipLayer />
       <header className="topbar">
@@ -959,6 +965,7 @@ export function RailApp() {
         ))}
       </div>
     </div>
+    </OfficeDoors>
   );
 }
 

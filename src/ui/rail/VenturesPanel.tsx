@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
-import { ABROAD, ABROAD_IDS, abroadBuyAt, abroadHeld, ABROAD_LOT, abroadMost, abroadOpen, abroadPays, abroadProblem, abroadQuote, abroadSellAt, abroadWorth, concessionProblem, CONCESSIONS, giftCost, stageOfIssue, TERMS, termsOdds, type AbroadId, type ConcessionAnswer } from '../../sim/rail/abroad';
+import { ABROAD, abroadBook, abroadBuyAt, abroadHeld, abroadIds, abroadLot, abroadMost, abroadOpen, abroadPays, abroadProblem, abroadQuote, abroadSellAt, abroadWorth, allotmentProblem, concessionProblem, DRAWN, FOUND, FRIEND_COST, FRIEND_ODDS, CONCESSIONS, giftCost, stageOfIssue, TERMS, termsOdds, type AbroadId, type ConcessionAnswer } from '../../sim/rail/abroad';
 import { PLAYER } from '../../sim/rail/control';
-import { isGermany } from '../../sim/rail/era';
+import { isGermany, isJapan } from '../../sim/rail/era';
+import { calendarNow, historyOn } from '../../sim/rail/datedHistory';
 import { germanNow } from '../../sim/rail/germany';
 import { depositVotes, HOUSES, HOUSES_FROM, HOUSE_IDS, houseFee, houseProblem, houseOfRoad, PATIENCE, REST, type HouseHelp } from '../../sim/rail/greatBanks';
-import { FIRST_CLAIM, lightAid, lightLines, LIGHT_FROM, LIGHT_MILES, lightProblem, lightQuote, LIGHT_RESALE, lightSale, type LightGauge } from '../../sim/rail/lightRailways';
+import { FIRST_CLAIM, lightAid, lightFrom, lightLines, LIGHT_MILES, lightProblem, lightQuote, LIGHT_RESALE, lightSale, MADE_GOOD, MADE_GOOD_FROM, madeGoodMonths, type LightGauge } from '../../sim/rail/lightRailways';
 import { railroadsAt, type Network } from '../../sim/rail/network';
 import { MONTH_NAMES, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { CARTELS, cartelProblem, leavesAt, membership, MORE_QUOTA, moreQuotaOdds, OFFICE_PRICE, OUTSIDE_GOOD, OUTSIDE_POOR, quotaOffered, yearly, type CartelAnswer, type CartelId } from '../../sim/rail/syndicate';
@@ -16,7 +17,7 @@ import { Help } from './Icons';
 
 // The four doors of the private age in Germany. A works has its syndicate, a
 // road has its house bank, and the light railways and the shares abroad have
-// a card each in the Industry drawer.
+// a card each in the Industry drawer. Japan has the last two of them.
 
 interface Props { game: RailGameState; act: (a: RailAction) => void }
 
@@ -97,12 +98,28 @@ export function SyndicateSection({ game, act, works }: Props & { works: Works })
   );
 }
 
+/** Shares that everybody has asked for, so that what you get of them is drawn. */
+function Drawing({ game, act, id }: Props & { id: AbroadId }) {
+  const held = abroadHeld(game, id);
+  if (game.japan?.done.includes('allotted')) return <p className={`defect-result ${held ? 'good' : 'bad'}`}>{held ? `You have ${formatDollars(held)} of them.` : 'You have none of them.'}</p>;
+  const [name, friend] = [allotmentProblem(game, 'name'), allotmentProblem(game, 'friend')];
+  return (
+    <div className="defect">
+      <div className="defect-bids" role="group" aria-label={`Ask for ${ABROAD[id].name} shares`}>
+        <button type="button" className="bevel" disabled={!!name} data-tip={name ?? `You will be given about ${formatDollars(DRAWN)}, at the price of issue`} onClick={() => act({ type: 'allotment', how: 'name' })}>Ask with everybody else</button>
+        <button type="button" className="bevel" disabled={!!friend} data-tip={friend ?? bullets(`${formatDollars(FRIEND_COST)} for him, whatever comes of it`, `${formatPct(FRIEND_ODDS, 0)} he finds you ${formatDollars(FOUND)}`)} onClick={() => act({ type: 'allotment', how: 'friend' })}>See a friend on the committee</button>
+      </div>
+    </div>
+  );
+}
+
 /** The offer to subscribe, in the window that brings the shares out. */
 export function AbroadOffer({ game, act, id }: Props & { id: AbroadId }) {
   const held = abroadHeld(game, id);
+  if (ABROAD[id].drawn) return <Drawing game={game} act={act} id={id} />;
   const most = abroadMost(game, id);
   const at = abroadBuyAt(game, id);
-  const lots = [0.1, 0.25, 0.5, 1].map((p) => Math.round((most * p) / ABROAD_LOT) * ABROAD_LOT);
+  const lots = [0.1, 0.25, 0.5, 1].map((p) => Math.round((most * p) / abroadLot(game)) * abroadLot(game));
   return (
     <div className="defect">
       <div className="defect-bids" role="group" aria-label={`Subscribe for ${ABROAD[id].name} shares`}>
@@ -145,11 +162,16 @@ export function SultanTerms({ game, act, popup }: Props & { popup?: boolean }) {
 /** The railroads abroad whose shares are dealt in at Berlin. */
 export function AbroadDesk({ game, act }: Props) {
   const [lot, setLot] = useState<Partial<Record<AbroadId, number>>>({});
-  const out = ABROAD_IDS.filter((id) => stageOfIssue(game, id) !== 'none');
-  const paid = ABROAD_IDS.reduce((s, id) => s + (game.germany?.abroad?.held[id]?.paid ?? 0), 0);
+  const lots = abroadLot(game);
+  const jp = isJapan(game.scenarioId);
+  const book = abroadBook(game);
+  const out = abroadIds(game).filter((id) => stageOfIssue(game, id) !== 'none');
+  const paid = abroadIds(game).reduce((s, id) => s + (book?.held[id]?.paid ?? 0), 0);
+  // The form speaks in marks in Germany, which are three to the thaler of the books.
+  const by = jp ? 1 : 3;
   return (
     <div className="company-desk ventures">
-      <h3>Railroads Abroad<Help topic="abroad" /></h3>
+      <h3>{jp ? 'The Empire\'s Railroads' : 'Railroads Abroad'}<Help topic="abroad" /></h3>
       <SultanTerms game={game} act={act} />
       <dl className="fin-tiles">
         <Tile label="Worth" value={formatDollarsCompact(abroadWorth(game))} tip="What they would fetch today" />
@@ -158,8 +180,8 @@ export function AbroadDesk({ game, act }: Props) {
       {out.map((id) => {
         const spec = ABROAD[id];
         const held = abroadHeld(game, id);
-        const h = game.germany?.abroad?.held[id];
-        const face = Math.max(ABROAD_LOT, Math.round((lot[id] ?? 100_000) / ABROAD_LOT) * ABROAD_LOT);
+        const h = book?.held[id];
+        const face = Math.max(lots, Math.round((lot[id] ?? (jp ? 10_000 : 100_000)) / lots) * lots);
         const buy = abroadProblem(game, id, face);
         const sell = Math.min(face, held);
         const at = abroadBuyAt(game, id);
@@ -172,7 +194,7 @@ export function AbroadDesk({ game, act }: Props) {
               <Tile label="Yours" value={held ? formatDollarsCompact(held) : 'None'} sub={h && held ? `Cost ${formatDollarsCompact(h.cost)}` : undefined} tip={`No more than ${formatDollars(abroadMost(game, id))}`} />
             </dl>
             <div className="control-actions">
-              <label className="sale-lot small">{isGermany(game.scenarioId) ? 'ℳ' : '$'}<input type="number" min={30_000} step={30_000} value={face * 3} aria-label={`Amount of ${spec.name} shares, in marks`} onChange={(e) => setLot({ ...lot, [id]: Math.max(0, Number(e.target.value) || 0) / 3 })} /></label>
+              <label className="sale-lot small">{jp ? '¥' : 'ℳ'}<input type="number" min={lots * by} step={lots * by} value={face * by} aria-label={`Amount of ${spec.name} shares, in ${jp ? 'yen' : 'marks'}`} onChange={(e) => setLot({ ...lot, [id]: Math.max(0, Number(e.target.value) || 0) / by })} /></label>
               <button type="button" className="secondary" disabled={!!buy} data-tip={buy ?? `${formatDollars((face * at) / 100)}`} onClick={() => act({ type: 'tradeAbroad', id, face })}>Buy</button>
               <button type="button" className="secondary" disabled={!sell || game.finished} data-tip={sell ? formatDollars((sell * abroadSellAt(game, id)) / 100) : 'You hold none'} onClick={() => act({ type: 'tradeAbroad', id, face: -sell })}>Sell</button>
             </div>
@@ -188,24 +210,27 @@ const GAUGES: { id: LightGauge; label: string; tip: string }[] = [
   { id: 'narrow', label: 'Narrow gauge', tip: 'Costs little more than half as much. Its goods are shoveled over at the junction, so it feeds the main line less' },
 ];
 
+const JAPANESE_GAUGES: Record<LightGauge, string> = { standard: 'Common gauge', narrow: 'Two foot six' };
+
 /** The light railways: the ones you have, and the form to lay out another. */
 export function LightDesk({ network, game, act, city, setCity }: Props & { network: Network; city: string; setCity: (c: string) => void }) {
   const [miles, setMiles] = useState(LIGHT_MILES[1]!);
   const [gauge, setGauge] = useState<LightGauge>('standard');
   const lines = lightLines(game);
-  const aid = lightAid(game);
+  const jp = isJapan(game.scenarioId);
+  const aid = lightAid(game, city || undefined);
   const name = (id: string) => network.cities.get(id)?.name ?? id;
   const mine = (id: string) => railroadsAt(network, id).filter((r) => game.companies[r.id]?.controller === PLAYER);
   const places = useMemo(() => {
     const all = [...network.cities.values()].filter((c) => !c.edge && !lightProblem(game, c.id)).map((c) => ({ id: c.id, mine: mine(c.id).length > 0, ...lightQuote(game, c.id, miles, gauge) }));
     return all.sort((a, b) => Number(b.mine) - Number(a.mine) || b.pays - a.pays);
     // The whole list is priced again only when the month or the line changes.
-  }, [network, game.year, game.month, game.germany?.light?.length, miles, gauge]);
+  }, [network, game.year, game.month, lines.length, miles, gauge]);
   const shown = places.slice(0, 8);
   const picked = city ? places.find((p) => p.id === city) : undefined;
   if (picked && !shown.includes(picked)) shown.push(picked);
   const problem = city ? lightProblem(game, city, miles, gauge) : null;
-  const parts = bullets(`The district ${formatPct(aid.district, 0)}`, `The province ${formatPct(aid.province, 0)}`, aid.fund > 0 && `The state's fund ${formatPct(aid.fund, 0)}`, aid.bank > 0 && `Your bank ${formatPct(aid.bank, 0)}`);
+  const parts = jp ? 'The landowners of the valley, who take more of it where the prefecture is friendly' : bullets(`The district ${formatPct(aid.district, 0)}`, `The province ${formatPct(aid.province, 0)}`, aid.fund > 0 && `The state's fund ${formatPct(aid.fund, 0)}`, aid.bank > 0 && `Your bank ${formatPct(aid.bank, 0)}`);
   return (
     <div className="company-desk ventures">
       <h3>Light Railways<Help topic="lightRailways" /></h3>
@@ -216,11 +241,11 @@ export function LightDesk({ network, game, act, city, setCity }: Props & { netwo
             {LIGHT_MILES.map((m) => <button key={m} type="button" role="radio" aria-checked={miles === m} className={miles === m ? 'active' : ''} onClick={() => setMiles(m)}>{m} miles</button>)}
           </div>
           <div className="segmented" role="radiogroup" aria-label="Gauge">
-            {GAUGES.map((g) => <button key={g.id} type="button" role="radio" aria-checked={gauge === g.id} data-tip={g.tip} className={gauge === g.id ? 'active' : ''} onClick={() => setGauge(g.id)}>{g.label}</button>)}
+            {GAUGES.map((g) => <button key={g.id} type="button" role="radio" aria-checked={gauge === g.id} data-tip={g.tip} className={gauge === g.id ? 'active' : ''} onClick={() => setGauge(g.id)}>{jp ? JAPANESE_GAUGES[g.id] : g.label}</button>)}
           </div>
           {shown.length === 0 ? <p className="quiet small">{lightProblem(game, city || [...network.cities.keys()][0]!) ?? 'There is no town for one.'}</p> : (
             <table className="accounts report-table works-sites">
-              <thead><tr><th>Town</th><th data-tip="Your railroads there, which get its trade">Feeds</th><th className="num" data-tip={parts}>You pay</th><th className="num" data-tip={`A year on your part, in ordinary trade. You have the first ${formatPct(FIRST_CLAIM, 0)}, and the public shares what is over`}>Pays</th></tr></thead>
+              <thead><tr><th>Town</th><th data-tip="Your railroads there, which get its trade">Feeds</th><th className="num" data-tip={parts}>You pay</th><th className="num" data-tip={jp ? `A year on your part, in ordinary trade${calendarNow(game) >= MADE_GOOD_FROM ? `. The state makes it up to ${formatPct(MADE_GOOD, 0)} of the cost for ${madeGoodMonths(game) / 12} years` : ''}` : `A year on your part, in ordinary trade. You have the first ${formatPct(FIRST_CLAIM, 0)}, and the public shares what is over`}>Pays</th></tr></thead>
               <tbody>
                 {shown.map((p) => (
                   <tr key={p.id} className={p.id === city ? 'picked' : undefined} onClick={() => setCity(p.id)}>
@@ -237,7 +262,7 @@ export function LightDesk({ network, game, act, city, setCity }: Props & { netwo
             <>
               <dl className="fin-tiles">
                 <Tile label={name(city)} value={formatDollarsCompact(picked.cost)} sub={`${miles} miles`} />
-                <Tile label="The public" value={formatDollarsCompact(picked.aid)} sub={formatPct(aid.part, 0)} tip={parts} />
+                <Tile label={jp ? 'Landowners' : 'The public'} value={formatDollarsCompact(picked.aid)} sub={formatPct(aid.part, 0)} tip={parts} />
                 <Tile label="You" value={formatDollarsCompact(picked.yours)} sub={`${picked.months} months to build`} />
                 <Tile label="Trade" value={formatDollarsCompact(picked.feeds)} sub={mine(city).length ? `a year, for the ${mine(city).map((r) => r.short).join(' and ')}` : 'a year, for other men\'s railroads'} tip={bullets('What it brings the railroads at the town, once it is known', railroadsAt(network, city).length > 1 && 'They share it')} />
               </dl>
@@ -254,11 +279,11 @@ export function LightDesk({ network, game, act, city, setCity }: Props & { netwo
             <tbody>
               {lines.map((l) => (
                 <tr key={l.id}>
-                  <td data-tip={l.gauge === 'narrow' ? 'Narrow gauge' : 'Standard gauge'}>{name(l.city)}</td>
+                  <td data-tip={l.gauge === 'narrow' ? 'Narrow gauge' : jp ? 'Common gauge' : 'Standard gauge'}>{name(l.city)}</td>
                   <td className="num">{l.miles}</td>
                   <td className="num">{formatDollarsCompact(l.yours)}</td>
                   <td className="num">{l.building > 0 ? `Opens in ${l.building} mo` : formatPct(((l.last ?? 0) * 12) / Math.max(1, l.yours), 1)}</td>
-                  <td className="num">{l.building <= 0 && !game.finished && <button type="button" className="link small" data-tip={`The district pays ${formatPct(LIGHT_RESALE, 0)} of what you put in`} onClick={() => act({ type: 'sellLight', id: l.id })}>Sell for {formatDollarsCompact(lightSale(l))}</button>}</td>
+                  <td className="num">{l.building <= 0 && !game.finished && <button type="button" className="link small" data-tip={`The ${jp ? 'landowners pay' : 'district pays'} ${formatPct(LIGHT_RESALE, 0)} of what you put in`} onClick={() => act({ type: 'sellLight', id: l.id })}>Sell for {formatDollarsCompact(lightSale(l))}</button>}</td>
                 </tr>
               ))}
             </tbody>
@@ -270,7 +295,7 @@ export function LightDesk({ network, game, act, city, setCity }: Props & { netwo
 }
 
 /** Whether each of the two cards belongs in the drawer. */
-export const showsLight = (game: RailGameState): boolean => isGermany(game.scenarioId) && germanNow(game) >= LIGHT_FROM;
+export const showsLight = (game: RailGameState): boolean => (isGermany(game.scenarioId) || (isJapan(game.scenarioId) && historyOn(game))) && calendarNow(game) >= lightFrom(game);
 export const showsAbroad = (game: RailGameState): boolean => abroadOpen(game);
 
 const HELPS: Record<HouseHelp, string> = {

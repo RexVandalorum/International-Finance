@@ -1,10 +1,11 @@
 import { useMemo } from 'react';
-import { costBreakdown, type CostLine, type Quantity } from '../../sim/rail/costs';
+import { costBreakdown, type CostLine, type Department, type Quantity } from '../../sim/rail/costs';
 import type { RailGameState } from '../../sim/rail/railGame';
 import { coin } from '../../sim/rail/money';
 import { formatDollarsCompact, formatPct } from '../format';
 import { Help } from './Icons';
 import { Tile } from './FinanceTab';
+import { booksOf, OfficeDoor, type DoorTo } from './officeDoor';
 
 // The road's working expenses for the last twelve months, under the heads of
 // its annual report. Each head opens on its wages and goods; goods bought by
@@ -13,10 +14,12 @@ import { Tile } from './FinanceTab';
 const price = (p: number) => coin(p, p < 10 ? 2 : 0);
 const bought = (q: Quantity) => `about ${q.amount.toLocaleString('en-US')} ${q.unit} at ${price(q.price)}`;
 
-export function WorkingExpenses({ game, railroad, miles }: { game: RailGameState; railroad: string; miles: number }) {
+export function WorkingExpenses({ game, railroad, miles, mine }: { game: RailGameState; railroad: string; miles: number; mine: boolean }) {
   const b = useMemo(() => costBreakdown(game, railroad), [game, railroad]);
   if (b.months === 0 || b.expenses <= 0) return null;
   const share = (x: number) => x / b.expenses;
+  /** Your own roads' heads open in the Statistician's Office. Other roads print no more than the total. */
+  const door = (dept: Department, line?: string) => mine && booksOf(railroad, { k: 'expenses' }, { k: 'dept', id: dept }, ...(line ? [{ k: 'cost' as const, id: line }] : []));
   const fuel = b.departments.flatMap((d) => d.lines).find((l) => l.id === 'fuel');
   return (
     <>
@@ -35,14 +38,14 @@ export function WorkingExpenses({ game, railroad, miles }: { game: RailGameState
           <details key={d.id} className="cost-head">
             <summary>
               <span className="cost-name">{d.label}</span>
-              <span className="num">{formatDollarsCompact(d.amount)}</span>
+              <span className="num"><OfficeDoor to={door(d.id)}>{formatDollarsCompact(d.amount)}</OfficeDoor></span>
               <span className="num quiet">{formatPct(share(d.amount), 0)}</span>
               <span className="cost-bar" aria-hidden="true"><span style={{ width: `${Math.max(0, Math.min(100, share(d.amount) * 100))}%` }} /></span>
             </summary>
             <p className="quiet small">{d.blurb}</p>
             <table className="accounts cost-lines">
               <tbody>
-                {d.lines.map((l) => <Line key={l.id} line={l} />)}
+                {d.lines.map((l) => <Line key={l.id} line={l} to={door(d.id, l.id)} />)}
               </tbody>
             </table>
           </details>
@@ -57,7 +60,7 @@ export function WorkingExpenses({ game, railroad, miles }: { game: RailGameState
   );
 }
 
-function Line({ line: l }: { line: CostLine }) {
+function Line({ line: l, to }: { line: CostLine; to: DoorTo | false }) {
   const men = l.crafts?.reduce((s, k) => s + k.headcount, 0) ?? 0;
   return (
     <>
@@ -67,7 +70,7 @@ function Line({ line: l }: { line: CostLine }) {
           {l.wages && <span className="quiet small">{men > 0 ? ` · ${men.toLocaleString('en-US')} men` : ' · wages'}</span>}
           {l.quantity && <span className="quiet small cost-qty">{bought(l.quantity)}</span>}
         </th>
-        <td className={`num${l.amount < 0 ? ' up' : ''}`}>{formatDollarsCompact(l.amount)}</td>
+        <td className={`num${l.amount < 0 ? ' up' : ''}`}><OfficeDoor to={to}>{formatDollarsCompact(l.amount)}</OfficeDoor></td>
       </tr>
       {l.crafts?.filter((k) => k.headcount > 0 || k.payroll >= 1).map((k) => (
         <tr key={k.id} className="cost-craft">

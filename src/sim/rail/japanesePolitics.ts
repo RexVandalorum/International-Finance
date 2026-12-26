@@ -151,4 +151,9 @@ export const DIET_ELECTIONS: { year: number; month: number; note: string }[] = [
   { year: 1902, month: 8, note: 'Men who pay ¥10 may vote now, and in secret, so there are twice as many of them. Marquis Ito has a party of his own, the Seiyukai, and it has half the house. It promises railroads.' },
   { year: 1903, month: 3, note: 'The last Diet would not pay for the navy out of the land tax. The Seiyukai comes back smaller, and Marquis Ito is tired of it.' },
   { year: 1904, month: 3, note: 'The fleet is off Port Arthur, and the voters go to the polls with one eye on the newspaper boards. All parties are for the war. The Seiyukai loses seats to men who are for it more loudly.' },
+  { year: 1908, month: 5, note: 'The war is to be paid for with a tax on sake, sugar and oil. Prince Saionji\'s Seiyukai has half the house again all the same. Its candidates brought maps.' },
+  { year: 1912, month: 5, note: 'The first election with nothing in particular the matter. The Seiyukai has more than half, and Mr. Hara of the Home Ministry has railroads promised to districts that are at sea.' },
+  { year: 1915, month: 3, note: 'Count Okuma, who is seventy-seven, makes speeches to crowds at every station from the platform of his train, with his wooden leg up on a chair. The Seiyukai loses seventy seats to him. The Home Minister has been buying members, and will have to resign.' },
+  { year: 1917, month: 4, note: 'Count Terauchi was a general and does not hold with parties. The Seiyukai says that it is not against him, and is the largest again.' },
+  { year: 1920, month: 5, note: 'Mr. Hara would not give every man the vote, but he has brought the tax down to three yen, and drawn the districts himself. The Seiyukai has two hundred and seventy-eight seats of four hundred and sixty-four. The crash was in March, and the farmers had not heard.' },
 ];

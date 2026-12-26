@@ -19,6 +19,7 @@ import { type ReceiverWarning } from './receiverWatch';
 import type { WageWarning } from './wagesWatch';
 import type { IllicitMonth } from './illicit';
 import { type Brief } from './boardHire';
+import { plateStep, type OfficePlate, type PlateAction } from './officePlates';
 import { keepWorld, type WorldBook } from './worldBook';
 import { actionCashLabel, keepWorthSnap, noteCash, type CashMonth, type WorthSnap } from './worthBook';
 import { contractSplit, noteStock } from './contractPaper';
@@ -87,7 +88,7 @@ import { canalLeaves } from './canalBill';
 import { houseDiscount, type HouseId } from './greatBanks';
 import { lightTrade, type LightGauge } from './lightRailways';
 import type { CartelAnswer } from './syndicate';
-import type { AbroadId, ConcessionAnswer } from './abroad';
+import type { AbroadId, Allotment, ConcessionAnswer } from './abroad';
 import { warService, type WarOrder } from './germanWars';
 import { keptForState } from './wantedLines';
 import type { PurchasePlea } from './japanPurchase';
@@ -96,7 +97,9 @@ import { fundsTrack } from './datedHistory';
 import { seedGermany, type GermanyState } from './germany';
 import { londonPlaces, terminiAt, type LondonPlace } from './london';
 import { seedInterest, type InterestState } from './interest';
+import { electricBoost, electricSaving, type SiteKind } from './electricRoads';
 import { seedJapan, treasuryPays, type JapanState } from './japan';
+import type { RiceAnswer } from './riceRiots';
 import type { CallAnswer } from './shareCalls';
 import type { ActMove } from './idleActs';
 import type { CommitteeAnswer } from './committees';
@@ -329,7 +332,7 @@ const remember = <T,>(m: Map<string, T>, k: string, v: T) => {
  * again when these all match the last call's: the long key is built only when
  * something changed (or the state was copied, which gives new references).
  */
-type WorldInputs = { scenarioId: string; finds?: Find[]; promoted?: PromotedTown[]; cut?: Record<string, string[]>; founded?: Railroad[]; built?: BuiltSegment[]; upgrades?: TrackUpgrade[]; merged?: Record<string, string>; gauges?: Record<string, Gauge>; renamed?: Record<string, { name: string; short: string }>; sandbox?: Sandbox; wound?: string[]; trunks?: { pairs?: Record<string, number>; docks?: DockBooks }; gaugeDay?: { done?: boolean }; beyond?: string[]; japan?: { diet?: boolean }; germany?: { stage?: number }; interest?: { powers?: TrackRight[]; clearing?: string[]; pairs?: Record<string, number>; docks?: DockBooks } };
+type WorldInputs = { scenarioId: string; finds?: Find[]; promoted?: PromotedTown[]; cut?: Record<string, string[]>; founded?: Railroad[]; built?: BuiltSegment[]; upgrades?: TrackUpgrade[]; merged?: Record<string, string>; gauges?: Record<string, Gauge>; renamed?: Record<string, { name: string; short: string }>; sandbox?: Sandbox; wound?: string[]; trunks?: { pairs?: Record<string, number>; docks?: DockBooks }; gaugeDay?: { done?: boolean }; beyond?: string[]; japan?: { diet?: boolean; wires?: boolean }; germany?: { stage?: number }; interest?: { powers?: TrackRight[]; clearing?: string[]; pairs?: Record<string, number>; docks?: DockBooks } };
 
 /** What handing freight between two particular roads costs over the usual: the trunk lines' contracts in Gateway, a ring of treaty companies against an outsider in Britain. */
 const pairsOf = (state: WorldInputs) => state.trunks?.pairs ?? state.interest?.pairs;
@@ -391,7 +394,7 @@ function worldSignature(state: WorldInputs): unknown[] {
 const sameSignature = (a: unknown[], b: unknown[]) => a.length === b.length && a.every((x, i) => x === b[i]);
 
 /** How far the country's government has moved: Germany's borders, or Japan's Diet. */
-const stageIn = (state: Pick<WorldInputs, 'germany' | 'japan'>) => state.germany?.stage ?? (state.japan?.diet ? 1 : 0);
+const stageIn = (state: Pick<WorldInputs, 'germany' | 'japan'>) => state.germany?.stage ?? (state.japan?.wires ? 2 : state.japan?.diet ? 1 : 0);
 
 export function worldOf(state: WorldInputs): World {
   enterScenario(state.scenarioId, stageIn(state));
@@ -956,6 +959,7 @@ export type PopId =
   | 'won' | 'lost' | 'cornered' | 'opened' | 'receiver' | 'wreck' | 'strike'
   | 'defected'
   | 'gaugeDay' | 'morgan'
+  | 'wideGauge' | 'wideWon' | 'rice'
   | 'call' | 'powers' | 'toll' | 'lloyds' | 'advance'
   | 'rateCase' | 'rates' | 'brakes' | 'greatWork' | 'race' | 'dock' | 'guarantee' | 'electric' | 'tubes' | 'buses' | 'men' | 'tunnel'
   | 'margin' | 'panic'
@@ -1372,6 +1376,8 @@ export interface RailGameState {
   yearbook?: Yearbook;
   /** The barons' fortunes month by month and the towns' people year by year, for the Statistician's Office. */
   worldBook?: WorldBook;
+  /** The pages of the Statistician's Office you have kept by name. */
+  plates?: OfficePlate[];
   /** Roads of the South that have ever been in receivership. */
   fellRoads?: string[];
   /** Morgan's plans for the South's bankrupt roads. */
@@ -1447,6 +1453,7 @@ export type RailAction =
   | { type: 'boardDelegate'; railroad: string }
   /** Whether this road's annual meeting calls you in when it sits. */
   | { type: 'meetingCall'; railroad: string; call: boolean }
+  | PlateAction
   | { type: 'adjournMeeting'; railroad: string }
   | { type: 'callVote'; railroad: string }
   | { type: 'flee' }
@@ -1506,6 +1513,13 @@ export type RailAction =
   | { type: 'warLoan'; face: number }
   | { type: 'purchasePlea'; railroad: string; plea: PurchasePlea }
   | { type: 'purchaseBill'; move: FederalMove; side: 1 | -1 }
+  | { type: 'electrify'; railroad: string }
+  | { type: 'lineSite'; railroad: string; kind: SiteKind; city: string }
+  | { type: 'opera'; railroad: string }
+  | { type: 'allotment'; how: Allotment }
+  | { type: 'gaugeBill'; move: FederalMove; side: 1 | -1 }
+  | { type: 'askBranch'; line: string }
+  | { type: 'riceRiot'; answer: RiceAnswer }
   | { type: 'lasker'; answer: InquiryAnswer }
   | { type: 'answerCall'; railroad: string; answer: CallAnswer }
   | { type: 'idleAct'; railroad: string; key: string; move: ActMove }
@@ -1527,7 +1541,7 @@ export type RailAction =
   | { type: 'raceBet'; side: Coast; sum: number }
   | { type: 'coalDock'; railroad: string; port: string; room: number }
   | { type: 'guarantee'; sum: number }
-  | { type: 'electrify'; railroad: string; borrow?: boolean }
+  | { type: 'electrifyLondon'; railroad: string; borrow?: boolean }
   | { type: 'tubeActs' }
   | { type: 'buyBuses'; railroad: string }
   | { type: 'railwaymen'; answer: MenAnswer }
@@ -1630,6 +1644,8 @@ export type RailAction =
   | { type: 'resellTreasury'; railroad: string; shares: number }
   | {
       type: 'found'; name: string; capital: number; home?: string;
+      /** An electric road, under the law for streetcars, and whether on the wide gauge (electricRoads.ts). */
+      electric?: boolean; wide?: boolean;
       /** Shares offered to the public at par, beyond your own subscription. */
       publicShares?: number;
       /** The share of the authorized stock held back unissued in the company's treasury, to sell later. */
@@ -2099,7 +2115,7 @@ function localInputs(state: RailGameState, world: World, plants: Record<string, 
     costLevel: state.costLevel,
     scale: state.eraScale ?? 1,
     rateLevel: rateDrift(state, state.year - scenario.startYear),
-    costMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, conditionCost(c.condition) * wageCostFactor(c) * regionalPay(roadWage(state, id)) * doubleTrackSaving(network.railroads.get(id)!) * runningCostFactor(c) * worksCostFactor(state, id) * federalCostFactor(state) * stateLawCostFactor(state, id) * (c.controller === PLAYER ? runningTrait(state) : 1) * (1 + DELAY_COST * (delay[id] ?? 0)) * fuelFactor(plants[id]!.tech, plants[id]!.rails, scenario.startYear) * ruinService(state, id)])),
+    costMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, conditionCost(c.condition) * wageCostFactor(c) * regionalPay(roadWage(state, id)) * doubleTrackSaving(network.railroads.get(id)!) * runningCostFactor(c) * worksCostFactor(state, id) * federalCostFactor(state) * stateLawCostFactor(state, id) * (c.controller === PLAYER ? runningTrait(state) : 1) * (1 + DELAY_COST * (delay[id] ?? 0)) * fuelFactor(plants[id]!.tech, plants[id]!.rails, scenario.startYear) * ruinService(state, id) * electricSaving(state, network, id)])),
     delay,
     ...(state.interest?.london ? { termini: terminiAt(state) } : {}),
     ...(state.interest?.tubes ? { power: londonPower(state) } : {}),
@@ -2109,7 +2125,7 @@ function localInputs(state: RailGameState, world: World, plants: Record<string, 
       return Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, strikeEffect(c.strike) * (riot.has(id) ? RIOT_WORK : 1)]));
     })(),
     service: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, serviceFactor(c, state.month) * dilapidation(c.condition) * crossingService(state, id, network) * ruinService(state, id) * warService(state, id) * saleService(state, id)])),
-    boost: state.facilities?.length || state.press?.booms?.length || Object.keys(state.germany?.coal ?? {}).length || state.germany?.light || state.germany?.canal || places.length || state.interest?.race?.fame || state.interest?.great?.partners || state.interest?.tunnel?.open ? Object.fromEntries(Object.keys(state.companies).map((id) => [id, northward(state, id, wellPlaced(places, id, newWays(state, network, id, pfennigs(state, id, boomed(worksBoost(state, network, id), pressBoost(state, id))))))])) : undefined,
+    boost: state.facilities?.length || state.press?.booms?.length || Object.keys(state.germany?.coal ?? {}).length || state.germany?.light || state.germany?.canal || state.japan?.electric || state.japan?.light || places.length || state.interest?.race?.fame || state.interest?.great?.partners || state.interest?.tunnel?.open ? Object.fromEntries(Object.keys(state.companies).map((id) => [id, northward(state, id, wellPlaced(places, id, newWays(state, network, id, pfennigs(state, id, boomed(worksBoost(state, network, id), pressBoost(state, id))))))])) : undefined,
   };
 }
 
@@ -2364,9 +2380,11 @@ function pfennigs(state: RailGameState, id: string, boost: Partial<Record<Revenu
   return haulsAtPfennig(state, id) ? { ...boost, coal: (boost.coal ?? 1) * coalReceipts(state, id) } : boost;
 }
 
-/** Light railways bring a road the trade of the villages behind its stations, and a canal beside it takes some of its coal and grain. */
+/** Light railways bring a road the trade of the villages behind its stations, wires bring it people, and a canal beside it takes some of its coal and grain. */
 function newWays(state: RailGameState, network: Network, id: string, boost: Partial<Record<RevenueSource, number>>): Partial<Record<RevenueSource, number>> {
-  const light = state.germany?.light ? lightTrade(state, network, id) : 1;
+  const light = state.germany?.light || state.japan?.light ? lightTrade(state, network, id) : 1;
+  const wires = state.japan?.electric ? electricBoost(state, network, id) : null;
+  if (wires) boost = { ...boost, ...Object.fromEntries(Object.entries(wires).map(([k, v]) => [k, v * (boost[k as RevenueSource] ?? 1)])) };
   const left = canalLeaves(state, network, id);
   if (light === 1 && !left) return boost;
   const all = boomed(boost, light);
@@ -2965,7 +2983,7 @@ export function buildLines(state: RailGameState, rng: Rng, news: RailNews[]): vo
           news.push({ kind: 'politics', text: `${isGermany(state.scenarioId) ? `The ministry sends the ${rr.short} concession back for another opinion.` : `The committee holds the ${rr.short} ${isBritain(state.scenarioId) ? 'bill' : 'charter'} over for hearings.`} ${mine ? 'There are two more months to work the officials.' : 'It will be decided in two months.'}` });
           keep.push(p);
         } else {
-          news.push({ ...(mine ? { pop: 'charterLost' as const } : {}), kind: 'building', text: isGermany(state.scenarioId) ? `${p.states?.some((st) => jealous(state, st)) ? `${sovereigns(p.states).replace(/^the/, 'The')} will have no private railroad beside the state's own, and refuses` : `${sovereigns(p.states).replace(/^the/, 'The')} refuses`} the ${rr.short} its concession from ${name(p.from)} to ${name(p.to)}.` : besideState(state, p) ? `The Railway Bureau has its own trains between ${name(p.from)} and ${name(p.to)}, and Mr. Inoue will not have anyone else's. ${where} turns down the ${rr.short} charter.` : isJapan(state.scenarioId) ? `${where} turns down the ${rr.short} charter from ${name(p.from)} to ${name(p.to)}. The Home Minister had been spoken to.` : isBritain(state.scenarioId) ? `The committee throws out the ${rr.short} bill for a line from ${name(p.from)} to ${name(p.to)}. The rival interests had the votes.` : `${where} turns down the ${rr.short} charter from ${name(p.from)} to ${name(p.to)}. The rival interests had the votes.` });
+          news.push({ ...(mine ? { pop: 'charterLost' as const } : {}), kind: 'building', text: isGermany(state.scenarioId) ? `${p.states?.some((st) => jealous(state, st)) ? `${sovereigns(p.states).replace(/^the/, 'The')} will have no private railroad beside the state's own, and refuses` : `${sovereigns(p.states).replace(/^the/, 'The')} refuses`} the ${rr.short} its concession from ${name(p.from)} to ${name(p.to)}.` : besideState(state, p) ? `The state has its own trains between ${name(p.from)} and ${name(p.to)}, and will not have anyone else's. ${where} turns down the ${rr.short} charter.` : isJapan(state.scenarioId) ? `${where} turns down the ${rr.short} charter from ${name(p.from)} to ${name(p.to)}. The Home Minister had been spoken to.` : isBritain(state.scenarioId) ? `The committee throws out the ${rr.short} bill for a line from ${name(p.from)} to ${name(p.to)}. The rival interests had the votes.` : `${where} turns down the ${rr.short} charter from ${name(p.from)} to ${name(p.to)}. The rival interests had the votes.` });
         }
       }
       continue;
@@ -3459,6 +3477,8 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
     refusal = 'That was not done, because a number in it could not be read. Check the amounts and try again.';
     return state;
   }
+  // Keeping a page of the Office is no move, and can be done when the game is over.
+  if (action.type === 'plate') return plateStep(state, action);
   stepDepth++;
   try {
     const next = stepOnce(state, action);

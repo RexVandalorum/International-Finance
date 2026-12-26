@@ -89,8 +89,8 @@ export function ElectricAnswers({ game, act, railroad, panel }: RoadProps) {
   const same = [`About ${formatDollarsCompact(gain)} a year more in fares at today's trade`, 'Every year with steam costs you more riders'];
   return (
     <div className={row} role="group" aria-label="Do away with steam">
-      <button className={button} disabled={!!cash} data-tip={cash ?? bullets(`${formatDollars(cost)} from the treasury over ${ELECTRIC_MONTHS / 12} years`, ...same)} onClick={() => act({ type: 'electrify', railroad })}>Electrify for {formatDollarsCompact(cost)}</button>
-      <button className={button} disabled={!!loan} data-tip={loan ?? bullets('Seven tenths of it on debentures at 4.5%', ...same)} onClick={() => act({ type: 'electrify', railroad, borrow: true })}>Borrow for It</button>
+      <button className={button} disabled={!!cash} data-tip={cash ?? bullets(`${formatDollars(cost)} from the treasury over ${ELECTRIC_MONTHS / 12} years`, ...same)} onClick={() => act({ type: 'electrifyLondon', railroad })}>Electrify for {formatDollarsCompact(cost)}</button>
+      <button className={button} disabled={!!loan} data-tip={loan ?? bullets('Seven tenths of it on debentures at 4.5%', ...same)} onClick={() => act({ type: 'electrifyLondon', railroad, borrow: true })}>Borrow for It</button>
     </div>
   );
 }

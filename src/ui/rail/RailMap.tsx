@@ -357,7 +357,7 @@ export function trafficWidth(tons: number): number {
   return 1 + Math.sqrt(Math.max(tons, 0) / 1000) * 0.8;
 }
 
-interface DrawnSegment {
+export interface DrawnSegment {
   key: string;
   railroad: string;
   baron?: string;
@@ -487,7 +487,7 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
     drag.current = null;
   };
   const ctl = (id: string) => controllers?.[id] ?? network.railroads.get(id)?.baron;
-  const segments = useMemo(() => layoutSegments(network, smallPlaces(network)), [network]);
+  const segments = drawnLines(network);
   // A second track or steel rails going down on a line already built: drawn over that line, not as a new one.
   const works = new Map<string, { kind: 'double' | 'steel'; done: number }[]>();
   for (const p of projects) {
@@ -1125,6 +1125,20 @@ function layoutSegments(network: Network, places: SmallPlace[]): DrawnSegment[] 
   }
   return out;
 }
+
+/** The lines as drawn, worked out once for a network and shared with the plates of the Statistician's Office. */
+const laidOut = new WeakMap<Network, DrawnSegment[]>();
+export function drawnLines(network: Network): DrawnSegment[] {
+  let lines = laidOut.get(network);
+  if (!lines) laidOut.set(network, (lines = layoutSegments(network, smallPlaces(network))));
+  return lines;
+}
+export const lineKey = (railroad: string, a: string, b: string): string => `${railroad}|${pairKey(a, b)}`;
+
+/** The country without its color: the shores, the rivers and the borders of the scenario in hand, as paths in the map's own units. */
+export const bareCountry = () => ({
+  water: WATER.water.map((w) => w.d), rivers: WATER.rivers.filter((r) => !r.canal).map((r) => r.d), borders: STATE_LINES.map((l) => path(l, false)),
+});
 
 /** Graticule ticks along the frame, every degree, labelled every second one. */
 const graticule = () => {

@@ -81,7 +81,7 @@ describe('Tubes under London', () => {
     expect(electricProblem(g, 'metropolitan', true)).not.toBeNull();
     const bonds = 500_000;
     g.companies.metropolitan!.bonds = bonds;
-    g = go(g, { type: 'electrify', railroad: 'metropolitan', borrow: true });
+    g = go(g, { type: 'electrifyLondon', railroad: 'metropolitan', borrow: true });
     expect(g.companies.metropolitan!.bonds - bonds).toBeCloseTo(cost * 0.7, -4);
     expect(electricProblem(g, 'metropolitan')).not.toBeNull();
     const news: RailNews[] = [];

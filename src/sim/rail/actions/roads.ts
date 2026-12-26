@@ -1,4 +1,8 @@
 import { aidProblem, askAid } from '../japan';
+import { askBranch, branchProblem } from '../branchLines';
+import { buildSite, openOpera, operaProblem, orderWires, siteProblem, SITES, wiresProblem } from '../electricRoads';
+import { gaugeMoveProblem, moveGauge } from '../gaugeBill';
+import { answerRice, riceProblem } from '../riceRiots';
 import { orderTerminus, terminusProblem } from '../london';
 import { makePlea, movePurchase, pleaProblem, purchaseMoveProblem } from '../japanPurchase';
 import { subscribeProblem, subscribeWar } from '../warLoans';
@@ -7,7 +11,7 @@ import { MOVES } from '../federal';
 import { Rng } from '../../rng';
 import { answerInquiry, inquiryProblem } from '../boom';
 import { answerSale, saleProblem } from '../theSale';
-import { abroadProblem, answerConcession, concessionProblem, tradeAbroad } from '../abroad';
+import { abroadProblem, allotmentProblem, answerConcession, askAllotment, concessionProblem, tradeAbroad } from '../abroad';
 import { houseProblem, setHouse } from '../greatBanks';
 import { buildLight, lightProblem, sellLight } from '../lightRailways';
 import { answerCartel, cartelProblem } from '../syndicate';
@@ -212,6 +216,50 @@ export function roadsStep(state: RailGameState, action: RailAction): RailGameSta
       next.rngState = rng.state;
       return next;
     }
+    case 'electrify': {
+      if (wiresProblem(state, action.railroad)) return state;
+      const next = structuredClone(state);
+      orderWires(next, action.railroad, next.news);
+      return next;
+    }
+    case 'lineSite': {
+      if (!(action.kind in SITES) || typeof action.city !== 'string' || siteProblem(state, action.railroad, action.kind, action.city)) return state;
+      const next = structuredClone(state);
+      buildSite(next, action.railroad, action.kind, action.city, next.news);
+      return next;
+    }
+    case 'opera': {
+      if (operaProblem(state, action.railroad)) return state;
+      const next = structuredClone(state);
+      openOpera(next, action.railroad, next.news);
+      return next;
+    }
+    case 'allotment': {
+      if ((action.how !== 'name' && action.how !== 'friend') || allotmentProblem(state, action.how)) return state;
+      const next = structuredClone(state);
+      askAllotment(next, action.how, next.news);
+      return next;
+    }
+    case 'gaugeBill': {
+      if ((action.side !== 1 && action.side !== -1) || !(action.move in MOVES) || gaugeMoveProblem(state, action.move)) return state;
+      const next = structuredClone(state);
+      const rng = new Rng(next.rngState);
+      moveGauge(next, action.move, action.side, rng, next.news);
+      next.rngState = rng.state;
+      return next;
+    }
+    case 'askBranch': {
+      if (typeof action.line !== 'string' || branchProblem(state, action.line)) return state;
+      const next = structuredClone(state);
+      askBranch(next, action.line, next.news);
+      return next;
+    }
+    case 'riceRiot': {
+      if (riceProblem(state, action.answer)) return state;
+      const next = structuredClone(state);
+      answerRice(next, action.answer, next.news);
+      return next;
+    }
     case 'askCrown': {
       if (!['guarantee', 'shares', 'management'].includes(action.ask) || crownAskProblem(state, action.railroad, action.ask)) return state;
       const next = structuredClone(state);
@@ -303,7 +351,7 @@ export function roadsStep(state: RailGameState, action: RailAction): RailGameSta
       answerGuarantee(next, action.sum, next.news);
       return next;
     }
-    case 'electrify': {
+    case 'electrifyLondon': {
       const borrow = action.borrow === true;
       if (electricProblem(state, action.railroad, borrow)) return state;
       const next = structuredClone(state);

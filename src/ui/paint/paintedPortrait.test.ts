@@ -23,7 +23,7 @@ describe('versioned painted portrait system', () => {
       expect(layers.backdrop).toMatch(OWN_WEBP);
       images.add(layers.sitter); images.add(layers.backdrop);
     }
-    expect(images.size).toBe(66);
+    expect(images.size).toBe(PAINTED_SITTERS.length+PAINTED_BACKDROPS.length);
     for (const o of PAINTED_ORNAMENTS) {
       const asset=paintedLayers({...DEFAULT_P2_PAINTED_PORTRAIT, ornament:o.id})?.ornament;
       if(o.id==='none') expect(asset).toBeUndefined(); else expect(asset).toMatch(OWN_WEBP);
@@ -77,11 +77,11 @@ describe('versioned painted portrait system', () => {
 });
 
 describe('P2 expanded and versioned character library', () => {
-  it('includes 60 distinct faces and all age/gender filter combinations', () => {
-    expect(PAINTED_SITTERS).toHaveLength(60);
-    expect(filteredPaintedSitters('male')).toHaveLength(36);
-    expect(filteredPaintedSitters('female')).toHaveLength(24);
-    expect(filteredPaintedSitters('any','any')).toHaveLength(60);
+  it('includes 90 distinct faces and all age/gender filter combinations', () => {
+    expect(PAINTED_SITTERS).toHaveLength(90);
+    expect(filteredPaintedSitters('male')).toHaveLength(54);
+    expect(filteredPaintedSitters('female')).toHaveLength(36);
+    expect(filteredPaintedSitters('any','any')).toHaveLength(90);
     for (const gender of ['male','female'] as const) for (const age of ['young','mature','senior'] as const) {
       const pool=filteredPaintedSitters(gender,age);
       expect(pool.length).toBeGreaterThan(0);
@@ -121,4 +121,12 @@ describe('P2 expanded and versioned character library', () => {
     const game=newRailGame('trunk-lines-1865',271,{name:'P2 review',portrait:p});
     expect(parseSave(stringifySave(game)).player?.portrait.painted).toEqual(painted);
   });
+});
+
+it('round-trips a newly appended P4A face through portrait codes and game saves',()=>{
+  const painted={...DEFAULT_P2_PAINTED_PORTRAIT,sitter:'83' as const,fabric:'slate' as const};
+  const p={...DEFAULT_PORTRAIT,painted};
+  expect(paintedLayers(painted)?.sitter).toMatch(OWN_WEBP);
+  expect(readCode(portraitCode(p),DEFAULT_PORTRAIT)?.painted).toEqual(painted);
+  expect(parseSave(stringifySave(newRailGame('trunk-lines-1865',271,{name:'P4A test',portrait:p}))).player?.portrait.painted).toEqual(painted);
 });

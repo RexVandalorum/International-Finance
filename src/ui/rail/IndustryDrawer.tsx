@@ -11,6 +11,7 @@ import { FoundLine, LineDesk, LineGlyph } from './ShippingDesk';
 import { TradeSizeBar } from './TradeSize';
 import { AbroadDesk, LightDesk, showsAbroad, showsLight } from './VenturesPanel';
 import { abroadWorth } from '../../sim/rail/abroad';
+import { isJapan } from '../../sim/rail/era';
 import { lightLines } from '../../sim/rail/lightRailways';
 import { companiesOf, companyOf, hasCompanies, worksIn } from '../../sim/rail/worksCompany';
 
@@ -152,7 +153,7 @@ export function IndustryDrawer({ network, game, act, pick, setPick, onCity }: Pr
         {showsAbroad(game) && (
           <li role="none">
             <button type="button" role="radio" aria-checked={company === 'abroad'} className={`company-card${company === 'abroad' ? ' active' : ''}`} onClick={() => open('abroad')}>
-              <span className="company-name"><Icon name="map" size={13} />Railroads abroad</span>
+              <span className="company-name"><Icon name="map" size={13} />{isJapan(game.scenarioId) ? 'The empire\'s railroads' : 'Railroads abroad'}</span>
               <span className="company-meta">{game.germany?.abroad?.open ? 'The Sultan waits' : abroadWorth(game) > 0 ? formatDollarsCompact(abroadWorth(game)) : 'None held'}</span>
             </button>
           </li>

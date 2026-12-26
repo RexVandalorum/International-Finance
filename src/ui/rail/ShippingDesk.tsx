@@ -8,6 +8,7 @@ import {
   KIND_SPECS, lanesOf, LINE_BOND_YEARS, LINE_KINDS, lineBondRate, lineBondRoom, lineDebt, lineSalePrice, lineValue, orderProblem, PACES, PAYOUTS, planLine, RATE_LEVELS,
   sellLineProblem, VESSEL_RESALE, VESSELS, vesselCost, vesselValue, type LineKind, type LineLevers, type LineShape, type ShippingLine, type VesselClass,
 } from '../../sim/rail/shipping';
+import { firmBooksOf, OfficeDoor } from './officeDoor';
 import { formatDollars, formatDollarsCompact } from '../format';
 import { Tile } from './FinanceTab';
 import { Segmented } from './IndustryDesk';
@@ -237,7 +238,7 @@ export function LineDesk({ network, game, act, line: l }: { network: Network; ga
         <>
           <dl className="fin-tiles">
             <Tile label="Fleet" value={`${afloat.length} boat${afloat.length === 1 ? '' : 's'}`} sub={onOrder.length ? `${onOrder.length} on order` : formatDollarsCompact(fleetValue(l, now))} tip="Boats in service, and what they are worth after wear" />
-            <Tile label="Net, 12 mo" value={formatDollarsCompact(sum('net'))} tone={sum('net') < 0 ? 'down' : undefined} sub={year.length < 12 ? `${year.length} mo of books` : undefined} />
+            <Tile label="Net, 12 mo" value={formatDollarsCompact(sum('net'))} office={year.length > 0 && firmBooksOf('line', l.id)} tone={sum('net') < 0 ? 'down' : undefined} sub={year.length < 12 ? `${year.length} mo of books` : undefined} />
             <Tile label={floating ? 'Floating debt' : 'Treasury'} value={formatDollarsCompact(floating || l.treasury)} tone={floating ? 'down' : undefined} tip={floating ? `Costs 10% a year. Past ${formatDollars(limit)} the creditors seize the fleet.` : 'The line\'s own cash, for boats, coupons and dividends'} />
             <Tile label="Load" value={pct(loadAvg || plan.load)} tip="Share of what the fleet could carry that it filled, in the months it ran. Low means too many boats or too few ports, and full means room for another boat." />
             <Tile label="Paid you" value={formatDollarsCompact(l.paid)} sub={l.capital > 0 ? `on ${formatDollarsCompact(l.capital)} paid in` : undefined} />
@@ -273,18 +274,18 @@ export function LineDesk({ network, game, act, line: l }: { network: Network; ga
           {year.length === 0 ? <p className="quiet small">No books yet.</p> : (
             <table className="kv report-sheet line-books">
               <tbody>
-                <tr><th scope="row" data-tip={`${n(sum('tons'))} tons`}>Freight</th><td className="num">{formatDollars(sum('freightRevenue'))}</td></tr>
-                <tr><th scope="row" data-tip={`${n(sum('passengers'))} passengers`}>Passengers</th><td className="num">{formatDollars(sum('passengerRevenue'))}</td></tr>
-                <tr><th scope="row" data-tip="Masters, mates, engineers, firemen, deckhands and stewards, less the shore clerks whose work your officers now do">Crews</th><td className="num">−{formatDollars(sum('crew'))}</td></tr>
-                <tr><th scope="row">Coal</th><td className="num">−{formatDollars(sum('fuel'))}</td></tr>
-                <tr><th scope="row" data-tip="Wharfage, pilotage and harbor dues">Port dues</th><td className="num">−{formatDollars(sum('portDues'))}</td></tr>
-                <tr><th scope="row" data-tip="More for older boats">Repairs</th><td className="num">−{formatDollars(sum('repairs'))}</td></tr>
-                {sum('insurance') > 0 && <tr><th scope="row">Insurance</th><td className="num">−{formatDollars(sum('insurance'))}</td></tr>}
-                <tr><th scope="row" data-tip="Freight agents and ticket brokers">Agents</th><td className="num">−{formatDollars(sum('agents'))}</td></tr>
-                {sum('interest') > 0 && <tr><th scope="row">Interest</th><td className="num">−{formatDollars(sum('interest'))}</td></tr>}
-                {sum('office') > 0 && <tr><th scope="row" data-tip="The treasurer's and counsel's salaries, and what goes astray in an office with no one at its head">Offices</th><td className="num">−{formatDollars(sum('office'))}</td></tr>}
-                {sum('losses') > 0 && <tr><th scope="row" data-tip="Boats lost, less what the underwriters paid, and damages to the families">Losses</th><td className="num down">−{formatDollars(sum('losses'))}</td></tr>}
-                <tr className="total"><th scope="row">Net</th><td className={`num${sum('net') < 0 ? ' down' : ''}`}>{formatDollars(sum('net'))}</td></tr>
+                <tr><th scope="row" data-tip={`${n(sum('tons'))} tons`}>Freight</th><td className="num"><OfficeDoor to={firmBooksOf('line', l.id, { k: 'entry', id: 'freight' })}>{formatDollars(sum('freightRevenue'))}</OfficeDoor></td></tr>
+                <tr><th scope="row" data-tip={`${n(sum('passengers'))} passengers`}>Passengers</th><td className="num"><OfficeDoor to={firmBooksOf('line', l.id, { k: 'entry', id: 'fares' })}>{formatDollars(sum('passengerRevenue'))}</OfficeDoor></td></tr>
+                <tr><th scope="row" data-tip="Masters, mates, engineers, firemen, deckhands and stewards, less the shore clerks whose work your officers now do">Crews</th><td className="num">−<OfficeDoor to={firmBooksOf('line', l.id, { k: 'entry', id: 'crew' })}>{formatDollars(sum('crew'))}</OfficeDoor></td></tr>
+                <tr><th scope="row">Coal</th><td className="num">−<OfficeDoor to={firmBooksOf('line', l.id, { k: 'entry', id: 'fuel' })}>{formatDollars(sum('fuel'))}</OfficeDoor></td></tr>
+                <tr><th scope="row" data-tip="Wharfage, pilotage and harbor dues">Port dues</th><td className="num">−<OfficeDoor to={firmBooksOf('line', l.id, { k: 'entry', id: 'port' })}>{formatDollars(sum('portDues'))}</OfficeDoor></td></tr>
+                <tr><th scope="row" data-tip="More for older boats">Repairs</th><td className="num">−<OfficeDoor to={firmBooksOf('line', l.id, { k: 'entry', id: 'repairs' })}>{formatDollars(sum('repairs'))}</OfficeDoor></td></tr>
+                {sum('insurance') > 0 && <tr><th scope="row">Insurance</th><td className="num">−<OfficeDoor to={firmBooksOf('line', l.id, { k: 'entry', id: 'insurance' })}>{formatDollars(sum('insurance'))}</OfficeDoor></td></tr>}
+                <tr><th scope="row" data-tip="Freight agents and ticket brokers">Agents</th><td className="num">−<OfficeDoor to={firmBooksOf('line', l.id, { k: 'entry', id: 'agents' })}>{formatDollars(sum('agents'))}</OfficeDoor></td></tr>
+                {sum('interest') > 0 && <tr><th scope="row">Interest</th><td className="num">−<OfficeDoor to={firmBooksOf('line', l.id, { k: 'entry', id: 'coupons' })}>{formatDollars(sum('interest'))}</OfficeDoor></td></tr>}
+                {sum('office') > 0 && <tr><th scope="row" data-tip="The treasurer's and counsel's salaries, and what goes astray in an office with no one at its head">Offices</th><td className="num">−<OfficeDoor to={firmBooksOf('line', l.id, { k: 'entry', id: 'office' })}>{formatDollars(sum('office'))}</OfficeDoor></td></tr>}
+                {sum('losses') > 0 && <tr><th scope="row" data-tip="Boats lost, less what the underwriters paid, and damages to the families">Losses</th><td className="num down">−<OfficeDoor to={firmBooksOf('line', l.id, { k: 'entry', id: 'losses' })}>{formatDollars(sum('losses'))}</OfficeDoor></td></tr>}
+                <tr className="total"><th scope="row">Net</th><td className={`num${sum('net') < 0 ? ' down' : ''}`}><OfficeDoor to={firmBooksOf('line', l.id)}>{formatDollars(sum('net'))}</OfficeDoor></td></tr>
                 {sum('others') > 0 && <tr><th scope="row">Paid to other shareholders</th><td className="num">{formatDollars(sum('others'))}</td></tr>}
                 {sum('dividend') > 0 && <tr><th scope="row">Paid to you</th><td className="num">{formatDollars(sum('dividend'))}</td></tr>}
               </tbody>

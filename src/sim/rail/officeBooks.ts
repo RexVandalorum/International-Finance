@@ -67,7 +67,9 @@ export type Step =
   | { k: 'store' }
   | { k: 'towns' }
   | { k: 'state'; id: string }
-  | { k: 'town'; id: string };
+  | { k: 'town'; id: string }
+  /** The pages you have kept, all on one. */
+  | { k: 'plates' };
 
 /** What a baron's fortune is in. */
 export type StakeId = 'cash' | 'shares' | 'bonds' | 'firms';
@@ -91,6 +93,8 @@ export interface OfficeView {
   split?: SplitId;
   period: Period;
   beside: Beside;
+  /** The map or the ranks, where you have asked for one and not the other. */
+  picture?: 'map' | 'ranks';
 }
 
 /** The first page: what you are worth. An empty path is all your roads together. */
@@ -208,6 +212,8 @@ export interface OfficePage extends Figures {
   spending: boolean;
   /** The page is about traffic, so what it paid and what it cost stand side by side. */
   traffic: boolean;
+  /** The page is about traffic that can be drawn along the lines of the map, as its first picture or as well as another. */
+  map?: 'first' | 'also';
   /** The road whose books these are. */
   road?: string;
   period: string;
