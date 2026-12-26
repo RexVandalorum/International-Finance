@@ -28,7 +28,7 @@ export function portraitAgeAt(arrival: number, born: number): CatalogAge {
 // Fictional character design tags, provisional pending art review; unknown/hidden
 // traits are not assigned a value and only appear when that filter is unrestricted.
 type Tags = readonly [Ancestry | undefined, HairColor | undefined, HairStyle | undefined, FacialHair | undefined];
-const E='European', A='African', EA='East Asian', SA='South Asian', ME='Middle Eastern';
+const E='European', A='African', EA='East Asian', SA='South Asian', ME='Middle Eastern', IA='Indigenous American';
 const B='Black', D='Dark brown', R='Auburn', BL='Blond', G='Grey', W='White';
 const P='Side-parted', S='Swept back', C='Short curls', RC='Receding', BN='Pinned bun', PC='Pinned curls', WA='Waved updo';
 const N='Clean-shaven', M='Trimmed mustache', H='Handlebar mustache', SB='Sideburns', MC='Muttonchops', GO='Goatee', FB='Full beard', LB='Long beard', BB='Boxed beard';
@@ -49,6 +49,37 @@ const TAGS: Record<PaintedSitter,Tags> = {
  '49':[A,G,BN,N], '50':[E,R,PC,N], '51':[EA,B,BN,N], '52':[E,D,PC,N],
  '53':[SA,B,'Braided crown',N], '54':[E,D,PC,N], '55':[E,U,U,N], '56':[A,B,BN,N],
  '57':[SA,G,BN,N], '58':[EA,B,BN,N], '59':[E,BL,PC,N], '60':[ME,D,PC,N],
+ // P4A: reviewed tags for fictional character concepts, not inferred ancestry of real people.
+ '61':[IA,B,P,N],
+ '62':[IA,B,C,N],
+ '63':[ME,D,P,M],
+ '64':[ME,B,C,N],
+ '65':[IA,D,P,M],
+ '66':[IA,B,RC,N],
+ '67':[IA,G,P,N],
+ '68':[IA,W,RC,N],
+ '69':[IA,B,BN,N],
+ '70':[IA,B,BN,N],
+ '71':[IA,G,BN,N],
+ '72':[ME,B,PC,N],
+ '73':[ME,G,RC,FB],
+ '74':[ME,W,S,H],
+ '75':[ME,G,PC,N],
+ '76':[EA,G,BN,N],
+ '77':[E,D,S,N],
+ '78':[E,D,P,FB],
+ '79':[IA,B,S,N],
+ '80':[IA,D,PC,N],
+ '81':[ME,G,S,LB],
+ '82':[ME,D,PC,N],
+ '83':[IA,B,'Braided crown',N],
+ '84':[IA,B,P,N],
+ '85':[EA,G,BN,N],
+ '86':[ME,W,WA,N],
+ '87':[IA,W,S,N],
+ '88':[IA,W,BN,N],
+ '89':[ME,B,C,M],
+ '90':[E,R,P,MC],
 };
 export const PORTRAIT_CATALOG = PAINTED_SITTERS.map(s => {
   const [ancestry,hairColor,hairStyle,facialHair] = TAGS[s.id];
