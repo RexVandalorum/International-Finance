@@ -2,6 +2,7 @@ import { distinctOfficerOffers, newOfficerPortrait } from './npcPortraits';
 import type { PaintedPortrait } from './portraitDesign';
 import { priced } from './prices';
 import { nextCondition, PLAYER, UPKEEP_FOR, type Maintenance } from './control';
+import { revisedLift } from './commission';
 import { rateCap } from './politics';
 import { PAR, RATE_RANGE, standardRate, trailing, type CompanyState, type RailGameState, type RailNews } from './railGame';
 import type { TraitId } from './traits';
@@ -607,7 +608,7 @@ export function executivesMonth(state: RailGameState, names: Record<string, stri
     }
     if (pres) {
       const t = TEMPERS.president[pres.temper as keyof typeof TEMPERS.president];
-      if (run('rates')) c.rateIndex = Math.min(rateCap(state, id), presidentRate(state, id, c, pres, t.rates, delays[id] ?? 0) * standardRate(state, id));
+      if (run('rates')) c.rateIndex = Math.min(rateCap(state, id), presidentRate(state, id, c, pres, t.rates, delays[id] ?? 0) * standardRate(state, id) * revisedLift(state, id));
       // No one pays a dividend out of borrowed money for long.
       if (run('payout')) {
         c.payout = c.treasury < 0 ? 0 : t.payout;

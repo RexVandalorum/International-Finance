@@ -1510,6 +1510,7 @@ kbd { padding: 1px 6px; border: 1px solid var(--ink-soft); border-bottom-width: 
 .found-row { display: flex; gap: 6px; align-items: stretch; margin-top: 6px; }
 .found-row input { flex: 1; min-width: 0; font: inherit; font-size: 0.86rem; padding: 4px 6px; background: var(--paper); color: var(--ink); border: 1px solid var(--ink); border-radius: 3px; }
 .found-row button.secondary { width: auto; margin: 0; min-height: 32px; padding: 0 12px; white-space: nowrap; }
+.found-row.wraps { flex-wrap: wrap; }
 .mix-row .mix-note:empty { display: none; }
 .mix-picker { gap: 2px; }
 .route-leg { margin: 6px 0 0; }

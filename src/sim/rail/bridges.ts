@@ -2,6 +2,7 @@ import { CONTRACTOR_CREDIT, riversToBridge, termsFactor, type ContractTerms, typ
 import { BRIDGE_TYPES, bridgeTypeOpen, crossingCost, crossingMonths, defaultBridgeType, riverNamed, type BridgeType } from './bridgeTypes';
 import { PLAYER } from './control';
 import { cashMonths, executive, hash, postFor } from './executives';
+import { isInterest } from './era';
 import { coin } from './money';
 import { routeMiles, type Network } from './network';
 import { billDue, billingOf, opensNow, type Billing } from './constructionAccrual';
@@ -38,6 +39,13 @@ function oldCrossings(a: City, b: City): string[] {
   });
 }
 
+/**
+ * Lines that go over a great river on the map and never needed a bridge: the Hull and Barnsley kept north of the Humber,
+ * and the Great Western went under the Severn.
+ */
+const NO_BRIDGE = new Set(['barnsley~hull:Humber', 'bristol~newport-wales:Severn Estuary']);
+const bridged = (a: City, b: City, rivers: string[]) => rivers.filter((r) => !NO_BRIDGE.has(`${pairOf(a.id, b.id)}:${r}`));
+
 /** A crossing of a great river, as the road has it. */
 export interface Crossing {
   railroad: string;
@@ -51,7 +59,7 @@ export interface Crossing {
   out?: { damage: number; cause: DisasterCause; turn: number };
 }
 
-export type DisasterCause = 'flood' | 'ice' | 'steamboat' | 'fire';
+export type DisasterCause = 'flood' | 'ice' | 'steamboat' | 'fire' | 'gale';
 
 /** A bridge or ferry being put in, rebuilt or repaired. */
 export interface BridgeWork {
@@ -107,7 +115,8 @@ function heir(state: RailGameState, railroad: string): string {
 function crossingOfOld(state: RailGameState, seg: Segment, river: string): BridgeType {
   const { scenario } = worldOf(state);
   const year = seg.opened ?? scenario.startYear;
-  if (!seg.opened && bridgeOpens(river, year) !== null) return 'ferry';
+  // A line of Britain's calendar opened with a boat where nobody had bridged the water.
+  if ((!seg.opened || isInterest(scenario.id)) && bridgeOpens(river, Math.floor(year)) !== null) return 'ferry';
   return defaultBridgeType(Math.floor(year));
 }
 
@@ -130,7 +139,7 @@ export function crossingsOf(state: RailGameState, railroad: string, network?: Ne
     const a = net.cities.get(seg.from);
     const b = net.cities.get(seg.to);
     if (!a || !b) continue;
-    const rivers = seg.opened ? majorCrossings(a, b) : oldCrossings(a, b);
+    const rivers = bridged(a, b, seg.opened ? majorCrossings(a, b) : oldCrossings(a, b));
     for (const river of rivers) out.push({ ...crossingAt(state, railroad, seg, river), miles: seg.miles, origin: seg.opened ? null : crossingOfOld(state, seg, river) });
   }
   return out;
@@ -150,7 +159,7 @@ export function recordCrossings(state: RailGameState, railroad: string, from: st
   const a = station && junction ? { ...station, lon: junction[0], lat: junction[1], farBank: undefined } : station;
   const b = network.cities.get(to);
   if (!a || !b) return;
-  for (const river of majorCrossings(a, b)) {
+  for (const river of bridged(a, b, majorCrossings(a, b))) {
     const pick = chosen?.[river];
     const type = pick && bridgeTypeOpen(pick, state.year) ? pick : defaultBridgeType(state.year);
     setCrossing(state, { railroad, from, to, river, type, built: state.year });
@@ -166,7 +175,7 @@ export const FERRY_DRAG = 0.06;
 export const OUT_DRAG = 0.3;
 
 /** A crossing's weight on its road: through traffic uses it however short the stretch. */
-function crossingWeight(miles: number, all: number): number {
+export function crossingWeight(miles: number, all: number): number {
   return Math.min(1, 0.4 + (all > 0 ? miles / all : 1));
 }
 
@@ -296,6 +305,7 @@ const CAUSE_WORDS: Record<DisasterCause, (river: string, type: BridgeType, where
     : `The ${river} in flood undermines a pier of the ${rr}'s bridge between ${where}, and a span drops into the river.`,
   ice: (river, type, where, rr) => `The ice goes out of the ${river} in a gorge that piles against the ${rr}'s bridge between ${where} and ${type === 'wood' ? 'sweeps it away' : 'shears off a span'}.`,
   steamboat: (river, type, where, rr) => `A steamboat coming down the ${river} strikes a pier of the ${rr}'s bridge between ${where}${type === 'wood' ? ', takes fire from her stoves, and burns the bridge with her' : ' and knocks a span into the water'}. The river men say the bridge had no business in the channel.`,
+  gale: (river, _type, where, rr) => `A gale brings down the ${rr}'s bridge over the ${river} between ${where} in the night.`,
   fire: (river, _type, where, rr) => `Sparks from a passing engine set the ${rr}'s wooden bridge over the ${river} between ${where} alight, and it burns to the waterline.`,
 };
 
@@ -422,6 +432,8 @@ function disasters(state: RailGameState, news: RailNews[]): void {
     const id = heir(state, x.railroad);
     const c = state.companies[id];
     if (!c || c.controller === PLAYER || c.receivership > 0) continue;
+    // The Tay is put back when it was put back (greatWorks.ts).
+    if (x.out.cause === 'gale') continue;
     if ((state.bridgeWorks ?? []).some((w) => w.railroad === id && w.river === x.river && samePair(w, x.from, x.to))) continue;
     const type = x.out.damage < 1 ? x.type : x.type === 'wood' && bridgeTypeOpen('iron', state.year) ? 'iron' : x.type;
     const q = crossingQuote(state, x.river, type, x.out.damage < 1 ? x.out.damage : 1);

@@ -111,6 +111,9 @@ export function validAction(action: RailAction): boolean {
     case 'placeOrder': return validOrderInput(action.order);
     case 'exchangeWeek': return count(action.week) && action.week <= 3;
     case 'setRates': return positive(action.index);
+    case 'coalDock': return positive(action.room);
+    case 'raceBet': return positive(action.sum) && (action.side === 'east' || action.side === 'west');
+    case 'guarantee': return nonnegative(action.sum);
     case 'setPayout': case 'shellAllot': case 'shellGift': case 'campaign': return fraction(action.type === 'setPayout' ? action.payout : action.share);
     case 'setLever': return n(action.value);
     case 'setLabor': return record(action.policy) && (action.policy.kind !== 'payScale' || n(action.policy.value));

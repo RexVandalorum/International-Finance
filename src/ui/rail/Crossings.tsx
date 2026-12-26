@@ -15,7 +15,7 @@ import { IconButton } from './Icons';
 // rebuilding one a flood or a steamboat has taken, and the road's crossings
 // as they stand.
 
-const CAUSE: Record<DisasterCause, string> = { flood: 'washed out by a flood', ice: 'carried off by the ice', steamboat: 'struck by a steamboat', fire: 'burned' };
+const CAUSE: Record<DisasterCause, string> = { flood: 'washed out by a flood', ice: 'carried off by the ice', steamboat: 'struck by a steamboat', fire: 'burned', gale: 'blown down in a gale' };
 
 /** How often the kind is lost over this river, in words. */
 function riskWords(river: string, type: BridgeType): string {

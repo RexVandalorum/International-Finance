@@ -56,6 +56,11 @@ describe('The Railway Interest, 1848', () => {
     expect(new Set(BRITISH_TIMELINE.map((e) => e.id)).size).toBe(BRITISH_TIMELINE.length);
     for (const e of BRITISH_TIMELINE) {
       const g = game();
+      // The tunnel and the bridge are news only where somebody has built them.
+      g.built.push(
+        { railroad: 'great-western', from: 'bristol', to: 'newport-wales', miles: 25, opened: 1886 },
+        { railroad: 'north-british', from: 'edinburgh', to: 'dunfermline', miles: 17, opened: 1890 },
+      );
       const news: RailGameState['news'] = [];
       e.run(g, news);
       expect(news.length, e.id).toBe(1);
