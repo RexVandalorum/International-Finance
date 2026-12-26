@@ -248,8 +248,12 @@ export const HELP = {
   },
   office: {
     title: 'The Statistician\'s Office',
-    game: 'Your fortune, the roads, the barons, the markets and the towns, and what each figure is made of. Click a line to open it and go on down. Net worth opens into your shares, one road, its freight, one lane between two towns, and what that lane paid and cost in one month. The path at the top takes you back up, and Set beside puts a road next to any other road, or a baron next to you. Click a column\'s name to rank the lines by it. The cash and the net worth in the top bar open here, and so do the figures in the reports.',
+    game: 'Your fortune, the roads, the barons, the markets and the towns, and what each figure is made of. Click a line to open it and go on down. Net worth opens into your shares, one road, its freight, one lane between two towns, and what that lane paid and cost in one month. The path at the top takes you back up, and Set beside puts a road next to any other road, or a baron next to you. Click a column\'s name to rank the lines by it. Any underlined figure in the game opens here, on the page where it is made up. Press Keep to have a page in your atlas.',
     points: [
+      'Traffic can be drawn along the lines of the map, in bands as wide as the tons that went over them. Red is what cost more to haul than it paid. Hover a band to see what makes it up',
+      'The books say what went between two towns and not which way, so a band lies where shippers would send it at today\'s rates. Small lanes are lumped together and have no place on the map',
+      'Your atlas holds up to 24 pages under names of your own. A page kept at the last month closed goes on with the months, and one kept at a time gone by stays there',
+      'Copy table takes every line of a table, ready to paste into a spreadsheet',
       'What you own is counted as it stands today, and at the close of the month for months gone by',
       'What moved it takes your net worth from the start of the period to its end, by what each holding and each bill did to it',
       'Your holdings are kept month by month for a year or so, your cash for three years, and both by the year after that',
@@ -263,7 +267,7 @@ export const HELP = {
       'The markets are there where the map has regions. Prices are averages over the period, and what is in store is as last month left it',
       'The towns are counted at the end of each year',
     ],
-    history: 'In the early 1870s Albert Fink of the Louisville and Nashville sorted his road\'s spending into seventy-five kinds and worked out from them what it cost to carry a ton a mile, treating each part of the line by itself. The government\'s Statistical Atlas of 1874 put the census into sixty large maps and charts, most of them in color.',
+    history: 'Charles Minard, a French engineer of roads and bridges, was drawing traffic on maps by 1845, in colored bands as wide as the number of travelers they carried. In the early 1870s Albert Fink of the Louisville and Nashville sorted his road\'s spending into seventy-five kinds and worked out from them what it cost to carry a ton a mile, treating each part of the line by itself. The government\'s Statistical Atlas of 1874 put the census into sixty large maps and charts, most of them in color.',
   },
   expenses: {
     title: 'Working expenses',

@@ -17,6 +17,7 @@ import { coin } from '../../sim/rail/money';
 import { pledgedTo } from '../../sim/rail/pledges';
 import { creditView } from './creditView';
 import { earningsView } from './whyView';
+import { openBooksOf, OfficeDoor, type DoorTo } from './officeDoor';
 import { WorkingExpenses } from './WorkingExpenses';
 
 // A road's finance tab: its money in a few tiles, and for a road you run,
@@ -33,11 +34,11 @@ const DESKS: { id: Desk; icon: IconName; label: string; tip: string }[] = [
 
 const MONTHS = ['Jan.', 'Feb.', 'Mar.', 'Apr.', 'May', 'June', 'July', 'Aug.', 'Sept.', 'Oct.', 'Nov.', 'Dec.'];
 
-export function Tile({ label, value, sub, tone, tip, wide = false }: { label: string; value: ReactNode; sub?: ReactNode; tone?: 'up' | 'down'; tip?: string; wide?: boolean }) {
+export function Tile({ label, value, sub, tone, tip, wide = false, office }: { label: string; value: ReactNode; sub?: ReactNode; tone?: 'up' | 'down'; tip?: string; wide?: boolean; /** The page of the Statistician's Office where the figure is made up. */ office?: DoorTo | false | undefined }) {
   return (
     <div className={`fin-tile${wide ? ' fin-tile-wide fin-tile-row' : ''}`} data-tip={tip}>
       <dt>{label}</dt>
-      <dd><strong className={tone ?? ''}>{value}</strong>{sub ? <span className="quiet">{sub}</span> : null}</dd>
+      <dd><strong className={tone ?? ''}><OfficeDoor to={office} tip={tip}>{value}</OfficeDoor></strong>{sub ? <span className="quiet">{sub}</span> : null}</dd>
     </div>
   );
 }
@@ -128,16 +129,16 @@ export function FinanceTab({ network, game, railroad, mine, act }: {
       )}
       <h3>Last 12 Completed Months</h3>
       <dl className="fin-tiles">
-        <Tile label="Gross" value={formatDollarsCompact(t.gross)} />
-        <Tile label="Expenses" value={formatDollarsCompact(t.expenses)} sub={`${formatPct(operatingRatio(c.results))} of gross`} />
-        <Tile label="Interest" value={formatDollarsCompact(t.interest)} />
-        <Tile label="Net" value={formatDollarsCompact(t.net)} tone={t.net < 0 ? 'down' : undefined} />
+        <Tile label="Gross" value={formatDollarsCompact(t.gross)} office={openBooksOf(game, railroad, { k: 'gross' })} />
+        <Tile label="Expenses" value={formatDollarsCompact(t.expenses)} office={openBooksOf(game, railroad, { k: 'expenses' })} sub={`${formatPct(operatingRatio(c.results))} of gross`} />
+        <Tile label="Interest" value={formatDollarsCompact(t.interest)} office={openBooksOf(game, railroad, { k: 'interest' })} />
+        <Tile label="Net" value={formatDollarsCompact(t.net)} office={openBooksOf(game, railroad)} tone={t.net < 0 ? 'down' : undefined} />
         {year && <Tile label="On a Year Ago" value={year.change} tone={year.tone} sub="Last 3 months" tip={year.tip} />}
         <Tile label="Net a Share" value={`${coin(earningsPerShare(c), 2)}`} />
         <Tile label="Dividend" value={c.dividend > 0 ? `${coin(c.dividend, 2)}` : 'None'} sub={c.dividend > 0 ? `${formatPct(c.dividend / c.price)} yield` : undefined} />
         <HalfYears company={c} />
       </dl>
-      <WorkingExpenses game={game} railroad={railroad} miles={miles} />
+      <WorkingExpenses game={game} railroad={railroad} miles={miles} mine={mine} />
 
       {!noBonds && open !== 'repay' && (
         <>

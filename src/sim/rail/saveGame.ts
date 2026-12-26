@@ -189,7 +189,13 @@ const series: Check = (v, p) => {
   const { when, rows } = v as { when: number[]; rows: Record<string, unknown[]> };
   for (const [k, row] of Object.entries(rows)) if (row.length !== when.length) fail(`${p}.rows.${k}`);
 };
+const officeStep = shape({ k: str, id: optional(str) });
+const officeView = shape({
+  path: array(officeStep), split: optional(str), period: shape({ unit: oneOf('month', 'quarter', 'year', 'all', 'one'), end: optional(integer), year: optional(integer) }),
+  beside: (v, p) => (typeof v === 'string' ? str : record(str))(v, p), picture: optional(oneOf('map', 'ranks')),
+});
 const stateShape = shape({
+  plates: optional(array(shape({ id: count, name: str, view: officeView }))),
   carriage: optional(record(carriage)), yearbook: optional(yearbook), worldBook: optional(shape({ barons: series, towns: series })),
   regionMarkets: optional(shape({ ...date, goods: shape({ grain: goodsBook, coal: goodsBook, iron: goodsBook }) })),
   wages: optional(shape({ ...date, rows: record(wageRow), history: record(array(positive)), mean: positive, roads: record(positive) })),

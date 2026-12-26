@@ -8,6 +8,7 @@ import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { PAYOUTS } from '../../sim/rail/shipping';
 import { companiesOf, worksIn, yourPart, type IndustryCo } from '../../sim/rail/worksCompany';
 import { firmKey, listingProblem } from '../../sim/rail/firmMarket';
+import { firmBooksOf, fortuneOf, OfficeDoor } from './officeDoor';
 import { formatDollars, formatDollarsCompact } from '../format';
 import { ActionTiles, bullets, type ActionTile } from './ActionTiles';
 import { CoinInput } from './CoinInput';
@@ -33,9 +34,9 @@ export function CompanySummary({ game, co, id, open, cityName }: { game: RailGam
       <dl className="fin-tiles exec-summary">
         <Tile label={notes ? 'Notes' : 'Treasury'} value={formatDollarsCompact(notes || co.treasury)} tone={notes ? 'down' : undefined}
           tip={notes ? `It has spent more than it had. Notes cost 10% a year, and past ${formatDollars(companyCredit(game, co))} its creditors sell its works.` : 'The company\'s own money, for new plant, coupons and dividends'} />
-        <Tile label="Net" value={formatDollarsCompact(net)} tone={net < 0 ? 'down' : undefined} sub={year.length < 12 ? `${year.length} month${year.length === 1 ? '' : 's'}` : 'Last 12 months'} tip="Cleared by all its works, after coupons" />
+        <Tile label="Net" value={formatDollarsCompact(net)} office={year.length > 0 && firmBooksOf('company', co.id)} tone={net < 0 ? 'down' : undefined} sub={year.length < 12 ? `${year.length} month${year.length === 1 ? '' : 's'}` : 'Last 12 months'} tip="Cleared by all its works, after coupons" />
         <Tile label="You hold" value={pct(yourPart(co))} sub={`${many(co.mine)} of ${many(co.shares)}`} tip="Your shares, of all the shares out" />
-        <Tile label="Your part" value={formatDollarsCompact(worth * yourPart(co))} sub={`Of ${formatDollarsCompact(worth)}`} tip="What the company is worth, with its treasury and its works, less its bonds" />
+        <Tile label="Your part" value={formatDollarsCompact(worth * yourPart(co))} office={fortuneOf('works', `co:${co.id}`)} sub={`Of ${formatDollarsCompact(worth)}`} tip="What the company is worth, with its treasury and its works, less its bonds" />
         <Tile label="Bonds" value={formatDollarsCompact(debt)} sub={debt ? undefined : 'None'} />
         <Tile label="Paid you" value={formatDollarsCompact(co.paid)} sub={`Since ${co.founded[0]}`} tip="Dividends on your shares since it was founded" />
       </dl>
@@ -50,7 +51,7 @@ export function CompanySummary({ game, co, id, open, cityName }: { game: RailGam
                   <td><button type="button" className="link" data-tip={worksLabel(w.kind, game.year, game.scenarioId, w.plant)} onClick={() => open(w.id)}>{w.name}</button></td>
                   <td>{cityName(w.city)}</td>
                   <td className="num">{SIZES[w.size]!.label}</td>
-                  <td className={`num${got < 0 ? ' down' : ''}`}>{w.building > 0 ? `${w.building} mo` : formatDollarsCompact(got)}</td>
+                  <td className={`num${got < 0 ? ' down' : ''}`}>{w.building > 0 ? `${w.building} mo` : <OfficeDoor to={w.books.length > 0 && firmBooksOf('works', w.id)}>{formatDollarsCompact(got)}</OfficeDoor>}</td>
                   <td className="num">{worksDebt(w) ? formatDollarsCompact(worksDebt(w)) : '—'}</td>
                 </tr>
               );

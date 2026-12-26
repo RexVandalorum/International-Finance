@@ -8,6 +8,7 @@ import type { Railroad } from '../../sim/rail/types';
 import { formatDollars, formatDollarsCompact, formatPct } from '../format';
 import { Sparkline } from '../Sparkline';
 import { coin } from '../../sim/rail/money';
+import { fortuneOf, openBooksOf, OfficeDoor } from './officeDoor';
 import { railShortEquity, railShortOf } from '../../sim/rail/railShort';
 
 // The columns the share list can show, and the views a player makes of them.
@@ -69,15 +70,15 @@ export const COLS = {
   year: { label: '12 mo', tip: 'The price against a year ago', value: ({ c }) => back(c, 12), show: ({ c }) => (c.priceHistory.length > 1 ? signed(back(c, 12)) : dash), cls: ({ c }) => moved(back(c, 12)) },
   trend: { label: 'Chart', tip: 'The price over the last two years', value: ({ c }) => back(c, 24), show: ({ c, r }) => <Sparkline values={c.priceHistory.slice(-24)} width={72} height={18} label={`${r.short} share price`} /> },
   held: { label: 'You hold', tip: 'Shares you own', value: (x) => held(x), show: (x) => (held(x) ? held(x).toLocaleString('en-US') : dash) },
-  value: { label: 'Value', tip: 'Your shares at the market', value: (x) => held(x) * x.c.price, show: (x) => (held(x) ? big(held(x) * x.c.price) : dash) },
+  value: { label: 'Value', tip: 'Your shares at the market', value: (x) => held(x) * x.c.price, show: (x) => (held(x) ? <OfficeDoor to={fortuneOf('shares', x.r.id)}>{big(held(x) * x.c.price)}</OfficeDoor> : dash) },
   gain: { label: 'Gain', tip: 'What your shares have gained or lost on what you paid, or when short, on what the sale brought', value: (x) => gainOf(x) ?? 0, show: (x) => (gainOf(x) === undefined ? dash : `${gainOf(x)! < 0 ? '−' : '+'}${big(Math.abs(gainOf(x)!))}`), cls: (x) => moved(gainOf(x) ?? 0) },
   gainPct: { label: 'Gain %', tip: 'What your shares have gained or lost, against what you paid', value: (x) => gainPctOf(x) ?? 0, show: (x) => (gainPctOf(x) === undefined ? dash : signed(gainPctOf(x)!)), cls: (x) => moved(gainPctOf(x) ?? 0) },
   income: { label: 'Income', tip: 'Dividends your shares have paid you since you bought them', value: (x) => dividendIncome(x.game, x.r.id), show: (x) => (dividendIncome(x.game, x.r.id) >= 0.5 ? big(dividendIncome(x.game, x.r.id)) : dash) },
   stake: { label: 'Your %', tip: 'Your share of the company', value: (x) => held(x) / x.c.shares, show: (x) => (held(x) ? formatPct(held(x) / x.c.shares, 1) : dash) },
   owner: { label: 'Run by', tip: 'Who holds the chair', value: ({ c, network }) => controllerName(network.scenario, c.controller), show: ({ c, network }) => controllerName(network.scenario, c.controller) + (c.receivership > 0 ? ' (receiver)' : ''), text: true },
   miles: { label: 'Miles', tip: 'Route miles', value: ({ r }) => routeMiles(r), show: ({ r }) => routeMiles(r).toLocaleString('en-US') },
-  gross: { label: 'Revenue', tip: 'Gross earnings, last 12 months', value: ({ c }) => trailing(c.results).gross, show: ({ c }) => formatDollarsCompact(trailing(c.results).gross) },
-  net: { label: 'Net', tip: 'Net earnings after interest, last 12 months', value: ({ c }) => trailing(c.results).net, show: ({ c }) => formatDollarsCompact(trailing(c.results).net), cls: ({ c }) => (trailing(c.results).net < 0 ? 'down' : '') },
+  gross: { label: 'Revenue', tip: 'Gross earnings, last 12 months', value: ({ c }) => trailing(c.results).gross, show: ({ game, c, r }) => <OfficeDoor to={openBooksOf(game, r.id, { k: 'gross' })}>{formatDollarsCompact(trailing(c.results).gross)}</OfficeDoor> },
+  net: { label: 'Net', tip: 'Net earnings after interest, last 12 months', value: ({ c }) => trailing(c.results).net, show: ({ game, c, r }) => <OfficeDoor to={openBooksOf(game, r.id)}>{formatDollarsCompact(trailing(c.results).net)}</OfficeDoor>, cls: ({ c }) => (trailing(c.results).net < 0 ? 'down' : '') },
   perMile: { label: 'Rev / mile', tip: 'Gross earnings a mile of road, last 12 months', value: ({ c, r }) => trailing(c.results).gross / Math.max(1, routeMiles(r)), show: ({ c, r }) => (routeMiles(r) ? formatDollarsCompact(trailing(c.results).gross / routeMiles(r)) : dash) },
   ratio: { label: 'Op. ratio', tip: 'Working expenses as a share of gross, where lower is better', value: ({ c }) => operatingRatio(c.results), show: ({ c }) => (c.results.length ? formatPct(operatingRatio(c.results)) : dash), cls: ({ c }) => (operatingRatio(c.results) >= 0.85 ? 'down' : ''), lowFirst: true },
   eps: { label: 'EPS', tip: 'Net earnings a share, last 12 months', value: ({ c }) => earningsPerShare(c), show: ({ c }) => `${coin(earningsPerShare(c), 2)}`, cls: ({ c }) => (earningsPerShare(c) < 0 ? 'down' : '') },
