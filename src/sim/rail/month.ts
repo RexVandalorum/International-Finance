@@ -11,7 +11,7 @@ import { snapTills, watchTills } from './receiverWatch';
 import { watchWages } from './wagesWatch';
 import { cashClerk, keepWorthSnap } from './worthBook';
 import { closeCarriageYear } from './carriage';
-import { keepYearPage } from './yearbook';
+import { DIVIDENDS, keepYearPage } from './yearbook';
 import { newsEdgeMonth } from './newsEdge';
 import { claimsMonth } from './claims';
 import { logRoads } from './roadLog';
@@ -221,7 +221,7 @@ export const MONTH_STAGES: readonly MonthStage[] = [
       closeHalf(next, news);
       scripHalf(next, news);
     },
-    book: 'Dividends on railroad shares',
+    book: DIVIDENDS,
   },
   { name: 'solvency', run: ({ next, rng, news }) => checkSolvency(next, rng, news) },
   { name: 'indiana', run: ({ next, news }) => indianaMonth(next, news) },

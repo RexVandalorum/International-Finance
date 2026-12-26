@@ -176,8 +176,11 @@ const ledgerRow: Check = (v, p) => {
   v.slice(1).forEach((x, i) => num(x, `${p}[${i + 1}]`));
 };
 const sales = record(record(laneRow));
-const yearbook = shape({ sales: optional(shape({ year: integer, works: sales })),
-  pages: array(shape({ year: integer, months: count, cash: numbers, income: record(ledgerRow), worth: shape({ parts: numbers, items: record(array(ledgerRow)) }),
+/** The things you owned, by key; the first books listed them without. */
+const worthRows: Check = (v, p) => (Array.isArray(v) ? array(ledgerRow) : record(ledgerRow))(v, p);
+const worthPage = shape({ parts: numbers, items: record(worthRows) });
+const yearbook = shape({ sales: optional(shape({ year: integer, works: sales })), start: optional(shape({ ...date, worth: worthPage })),
+  pages: array(shape({ year: integer, months: count, cash: numbers, income: record(ledgerRow), worth: worthPage,
     firms: record(shape({ n: str, months: count, revenue: num, net: num, paid: num, tons: optional(num) })), sales: optional(sales), prices: optional(record(numbers)) })) });
 const stateShape = shape({
   carriage: optional(record(carriage)), yearbook: optional(yearbook),

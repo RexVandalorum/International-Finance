@@ -5,7 +5,8 @@ import { PLAYER } from './control';
 import type { CarriedFlow, MonthResult } from './operations';
 import { packBook, packFigures, unpackBook, unpackFigures } from './packFigures';
 import { parseSave, stringifySave } from './saveGame';
-import { OPENING_VIEW, officePage, officeRoads, periodLabel, splitsOf, stepPeriod, type OfficeView, type Part, type Period } from './statistician';
+import { OPENING_VIEW, type OfficeView, type Part, type Period } from './officeBooks';
+import { officePage, officeRoads, periodLabel, splitsOf, stepPeriod } from './statistician';
 import { cashMonth, keepYearPage, noteIncome, noteSales } from './yearbook';
 
 const ROAD = 'pennsylvania';
@@ -19,7 +20,8 @@ const play = (months: number): RailGameState => {
 };
 const game = play(14);
 const { network } = worldOf(game);
-const page = (view: Partial<OfficeView>, g = game) => officePage(g, network, { ...OPENING_VIEW, ...view });
+const page = (view: Partial<OfficeView>, g = game) => officePage(g, network, { ...ROADS, ...view });
+const ROADS: OfficeView = { ...OPENING_VIEW, path: [] };
 const road = { k: 'road', id: ROAD } as const;
 const gross = { k: 'gross' } as const;
 const expenses = { k: 'expenses' } as const;
@@ -146,7 +148,7 @@ describe('the Office', () => {
         }
       }
     };
-    for (const period of periods) walk({ ...OPENING_VIEW, period });
+    for (const period of periods) walk({ ...ROADS, period });
     expect(pages).toBeGreaterThan(300);
     expect(wrong).toEqual([]);
   });

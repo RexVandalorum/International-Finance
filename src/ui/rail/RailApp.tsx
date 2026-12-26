@@ -74,7 +74,7 @@ import { JumpBar } from './Controls';
 import { controlledBy, PLAYER } from '../../sim/rail/control';
 import { useBaronColors, type Controllers, type Selection } from './selection';
 import { FIRST_VISIT, goBack, StatisticiansOffice, visit, type OfficeVisit } from './StatisticiansOffice';
-import { OPENING_VIEW } from '../../sim/rail/statistician';
+import { OPENING_VIEW, type OfficeView } from '../../sim/rail/officeBooks';
 import { DRAWER_GROUPS, DRAWERS, drawerLabel, jumpsFor, Shortcuts } from './railNav';
 import { MapTool, MapKey } from './MapChrome';
 import { AlertMenu, PoliticsDrawer } from './DrawerParts';
@@ -125,10 +125,14 @@ export function RailApp() {
     setDrawer(d);
     if (from && from !== d) setCameFrom(from);
   };
-  /** Open the Statistician's Office at one road's books, with the road's window folded away from in front of it. */
-  const openBooks = (road: string) => {
-    setOffice((v) => visit(v, { ...OPENING_VIEW, path: [{ k: 'road', id: road }] }));
+  /** Open the Statistician's Office at a page. */
+  const openOffice = (view: OfficeView) => {
+    setOffice((v) => visit(v, view));
     follow('office');
+  };
+  /** Open it at one road's books, with the road's window folded away from in front of it. */
+  const openBooks = (road: string) => {
+    openOffice({ ...OPENING_VIEW, path: [{ k: 'road', id: road }] });
     document.querySelector<HTMLButtonElement>(`#road-win-${road} .float-min`)?.click();
   };
   /** The page of the Markets drawer last asked for, counted so that asking again opens it again. */
@@ -513,6 +517,10 @@ export function RailApp() {
     follow('markets');
   };
   const deskTarget = (target: DeskTarget) => {
+    if ('office' in target) {
+      openOffice(target.office);
+      return;
+    }
     if ('drawer' in target) {
       if (target.road) goTo(target.drawer, target.road);
       else if (target.drawer === 'personal' && target.section) {
@@ -720,9 +728,9 @@ export function RailApp() {
           <SettlementFeedback activity={settlementActivity} error={settlementError} detail={settlementDetail} notice={simulationNotice} onDismiss={() => setSimulationNotice(undefined)} />
         </div>
         <dl className="stats">
-          <div data-tip={`Cash in hand ${formatDollars(game.cash)}`}><dt><Icon name="pay" /><span className="sr-only">Cash</span></dt><dd>{formatDollars(game.cash)}</dd></div>
+          <div data-tip={`Cash in hand ${formatDollars(game.cash)}. Click to see where it came from and went`}><dt><Icon name="pay" /><span className="sr-only">Cash</span></dt><dd><button type="button" className="stat-door" onClick={() => openOffice({ ...OPENING_VIEW, path: [{ k: 'worth' }, { k: 'part', id: 'cash' }] })}>{formatDollars(game.cash)}</button></dd></div>
           <div data-tip={`You control ${myMiles.toLocaleString('en-US')} miles`}><dt><Icon name="route" /><span className="sr-only">Miles you control</span></dt><dd>{myMiles.toLocaleString('en-US')}</dd></div>
-          <div data-tip={`Net worth ${formatDollars(worth)} (start ${formatDollars(start)})`}><dt><Icon name="chart" /><span className="sr-only">Net worth</span></dt><dd className={worth < start ? 'down' : ''}>{formatDollars(worth)}</dd></div>
+          <div data-tip={`Net worth ${formatDollars(worth)} (start ${formatDollars(start)}). Click to see what it is made of`}><dt><Icon name="chart" /><span className="sr-only">Net worth</span></dt><dd className={worth < start ? 'down' : ''}><button type="button" className="stat-door" onClick={() => openOffice(OPENING_VIEW)}>{formatDollars(worth)}</button></dd></div>
           {game.personal && (
             <div className="notoriety-stat society-stat" data-tip={`Society. ${standingWord(game.personal.standing)}, standing ${Math.round(game.personal.standing)} of 100, heading for ${Math.round(standingTarget(game))}. Houses, amusements, a family and good works raise it, and a bad name pulls it down.`}>
               <dt><Icon name="tophat" /><span className="sr-only">Society standing</span></dt>

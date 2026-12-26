@@ -341,12 +341,15 @@ export function quote(i: Instrument, price: number): string {
 
 /** What your holding pays in a year. */
 export function assetIncome(state: RailGameState): number {
-  const x = state.exchange;
-  if (!x) return 0;
-  return Object.entries(x.held).reduce((s, [id, lots]) => {
+  return assetIncomes(state).reduce((s, [, a]) => s + a, 0);
+}
+
+/** The same, paper by paper. */
+function assetIncomes(state: RailGameState): [id: string, amount: number][] {
+  return Object.entries(state.exchange?.held ?? {}).flatMap(([id, lots]) => {
     const i = instrument(id);
-    return !i || defaulted(state, i) ? s : s + lots * i.lot * (i.income ?? 0);
-  }, 0);
+    return !i || defaulted(state, i) ? [] : [[id, lots * i.lot * (i.income ?? 0)] as [string, number]];
+  });
 }
 
 /** Dated shocks, when history is on its own calendar. */
@@ -479,7 +482,7 @@ export function exchangeMonth(state: RailGameState, news: RailNews[]): void {
     const paid = assetIncome(state) / 2;
     if (paid > 0) {
       state.cash += paid;
-      noteIncome(state, 'assets', paid);
+      for (const [id, a] of assetIncomes(state)) noteIncome(state, `asset:${id}`, a / 2);
       news.push({ kind: 'dividend', text: `Coupons and dividends on what you hold outside the railroads come to ${coin(paid)} this half year.` });
     }
   }

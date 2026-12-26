@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import type { TrendPoint } from '../../sim/rail/statistician';
+import type { TrendPoint } from '../../sim/rail/officeBooks';
 import { formatDollars, formatDollarsCompact } from '../format';
 
 // The Office's two pictures: ranked bars for the parts of a figure, and a line
@@ -85,7 +85,11 @@ export function Line({ points, name, besideName, height = 230 }: { points: LineP
   const pad = (top - near || Math.abs(top) || 1) * 0.06;
   const lo = near === 0 ? 0 : near - pad;
   const hi = top + pad;
-  const m = { l: 58, r: 14, t: 10, b: 24 };
+  const ticks = steps(lo, hi);
+  // A line that hardly moves needs its dollars in full, or every step of the scale would read the same.
+  const short = ticks.map(formatDollarsCompact);
+  const scale = new Set(short).size === short.length ? short : ticks.map(formatDollars);
+  const m = { l: scale === short ? 58 : Math.max(58, ...scale.map((t) => t.length * 6.4 + 10)), r: 14, t: 10, b: 24 };
   const x = (i: number) => m.l + (points.length === 1 ? 0.5 : i / (points.length - 1)) * (width - m.l - m.r);
   const y = (v: number) => m.t + (1 - (v - lo) / (hi - lo || 1)) * (height - m.t - m.b);
   const path = (f: (p: LinePoint) => number | undefined) => points.map((p, i) => ({ v: f(p), i })).filter((p) => p.v !== undefined).map((p, n) => `${n ? 'L' : 'M'}${x(p.i).toFixed(1)} ${y(p.v!).toFixed(1)}`).join('');
@@ -96,15 +100,14 @@ export function Line({ points, name, besideName, height = 230 }: { points: LineP
   const ground = first >= 0 && last - first + 1 < points.length ? [Math.max(m.l, x(first) - half), Math.min(width - m.r, x(last) + half)] : undefined;
   const every = Math.max(1, Math.ceil(points.length / Math.max(2, Math.floor((width - m.l - m.r) / 62))));
   const shown = over !== null ? points[over] : undefined;
-  const ticks = steps(lo, hi);
   return (
     <div className="office-line" ref={box} onPointerLeave={() => setOver(null)}>
       <svg width={width} height={height} role="img" aria-label={`${name}, ${points[0]?.label} to ${points.at(-1)?.label}, from ${formatDollars(points[0]?.value ?? 0)} to ${formatDollars(points.at(-1)?.value ?? 0)}`}>
         {ground && <rect className="office-within" x={ground[0]} y={m.t} width={ground[1]! - ground[0]!} height={height - m.t - m.b} />}
-        {ticks.map((t) => (
+        {ticks.map((t, i) => (
           <g key={t}>
             <line className={t === 0 ? 'office-zero' : 'office-grid'} x1={m.l} x2={width - m.r} y1={y(t)} y2={y(t)} />
-            <text className="office-tick" x={m.l - 6} y={y(t)} dy="0.32em" textAnchor="end">{formatDollarsCompact(t)}</text>
+            <text className="office-tick" x={m.l - 6} y={y(t)} dy="0.32em" textAnchor="end">{scale[i]}</text>
           </g>
         ))}
         {points.map((p, i) => i % every === 0 && <text key={p.key} className="office-tick" x={x(i)} y={height - 6} textAnchor={i === points.length - 1 && i > 0 ? 'end' : 'middle'}>{p.short}</text>)}
@@ -138,4 +141,4 @@ export function Line({ points, name, besideName, height = 230 }: { points: LineP
 /** "Dec 1871" under a line, from the point's own month. */
 export const shortMonth = (label: string): string => label.replace(/^([A-Z][a-z]{2})[a-z]* (\d{2})(\d{2})$/, '$1 ’$3');
 export const trendPoints = (trend: TrendPoint[], open?: (month: number) => void): LinePoint[] =>
-  trend.map((p) => ({ key: String(p.month), label: p.label, short: shortMonth(p.label), value: p.value, within: p.within, ...(open ? { open: () => open(p.month) } : {}) }));
+  trend.map((p) => ({ key: String(p.month), label: p.label, short: shortMonth(p.label), value: p.value, within: p.within, ...(open && !p.shut ? { open: () => open(p.month) } : {}) }));

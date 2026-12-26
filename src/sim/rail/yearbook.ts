@@ -11,6 +11,9 @@ import type { CashMonth, PartId, WorthSnap } from './worthBook';
 /** Months of the cash book kept in full: as many as a railroad's own results. */
 const CASH_MONTHS = 36;
 
+/** The cash book's line for what railroad shares pay. */
+export const DIVIDENDS = 'Dividends on railroad shares';
+
 /** The cash book's page for a month, opened if it is not there yet. Mutates the state. */
 export function cashMonth(state: Pick<RailGameState, 'cashBook'>, when: { year: number; month: number }): CashMonth {
   const book = (state.cashBook ??= []);
@@ -23,15 +26,26 @@ export function cashMonth(state: Pick<RailGameState, 'cashBook'>, when: { year: 
   return m;
 }
 
-/** Who paid you a dividend or a coupon: "road:erie", "bond:erie", "company:2", "line:1" or "assets". */
+/**
+ * Who paid you, or whom you paid: a dividend or a coupon from "road:erie",
+ * "bond:erie", "company:2", "line:1" or "asset:us-520", the dividend you owe on
+ * shares sold short ("owed:erie"), what a works of your own cleared
+ * ("works:3"), an agent's wages ("agent:press:hack") or a bill of the household
+ * by its name ("home:A yacht"). Older books have all your paper on the Exchange
+ * together as "assets".
+ */
 export type IncomeKey = string;
 
-/** Note who paid you, beside the cash book's own line for it. Mutates the state. */
+/** Note who paid you, or whom you paid, beside the cash book's own line for it. Mutates the state. */
 export function noteIncome(state: Pick<RailGameState, 'cashBook' | 'year' | 'month'>, key: IncomeKey, amount: number): void {
   if (Math.abs(amount) < 0.005) return;
   const from = (cashMonth(state, state).from ??= {});
-  from[key] = (from[key] ?? 0) + amount;
+  from[key] = cents((from[key] ?? 0) + amount);
 }
+
+/** What railroad shares have paid you in a month so far. */
+export const roadsPaid = (state: Pick<RailGameState, 'cashBook'>, when: { year: number; month: number }): number =>
+  Object.entries(state.cashBook?.at(-1)?.year === when.year && state.cashBook.at(-1)!.month === when.month ? state.cashBook.at(-1)!.from ?? {} : {}).reduce((s, [k, a]) => (k.startsWith('road:') ? s + a : s), 0);
 
 /** Who bought a works' goods: a town by its id, "road:erie" under contract, "works:3" for one of your own, or "boats". */
 export type BuyerKey = string;
@@ -64,6 +78,14 @@ export interface FirmYear {
   tons?: number;
 }
 
+/** One thing you owned: its name, its worth, and for paper the count and the price. */
+export type WorthRow = [name: string, value: number, count?: number, price?: number];
+/** Your own account on one day, line by line and thing by thing, by the worth book's keys. The first pages written had no keys. */
+export interface WorthPage {
+  parts: Partial<Record<PartId, number>>;
+  items: Partial<Record<PartId, Record<string, WorthRow> | WorthRow[]>>;
+}
+
 /** One year, as it closed. */
 export interface YearPage {
   year: number;
@@ -73,8 +95,7 @@ export interface YearPage {
   cash: Record<string, number>;
   /** Who paid you dividends and coupons. */
   income: Record<IncomeKey, [name: string, dollars: number]>;
-  /** Your own account as the year closed, line by line and item by item: name, worth, and for paper the count and the price. */
-  worth: { parts: Partial<Record<PartId, number>>; items: Partial<Record<PartId, [name: string, value: number, count?: number, price?: number][]>> };
+  worth: WorthPage;
   /** Your works ("works:1"), companies ("company:2") and lines ("line:3"). */
   firms: Record<string, FirmYear>;
   sales?: Record<string, Sales>;
@@ -84,6 +105,8 @@ export interface YearPage {
 
 export interface Yearbook {
   pages: YearPage[];
+  /** Your account on the day the books begin: the first of the month named. */
+  start?: { year: number; month: number; worth: WorthPage };
   /** The year in hand, for who bought your works' goods. */
   sales?: { year: number; works: Record<string, Sales> };
 }
@@ -104,6 +127,9 @@ function firmYear(n: string, year: number, books: { year: number; revenue: numbe
 export function keepYearPage(state: RailGameState, year: number, roadName: (id: string) => string): void {
   const book = (state.yearbook ??= { pages: [] });
   if (book.pages.some((p) => p.year === year)) return;
+  // The first page written still finds the day the worth book began.
+  const first = state.worthBook?.[0];
+  if (!book.pages.length && !book.start && first && first.year <= year) book.start = { year: first.year, month: first.month, worth: pageOf(first) };
   const months = (state.cashBook ?? []).filter((m) => m.year === year);
   const cash: Record<string, number> = {};
   const paid: Record<IncomeKey, number> = {};
@@ -114,8 +140,9 @@ export function keepYearPage(state: RailGameState, year: number, roadName: (id: 
   const firmNames = new Map<string, string>([
     ...[...(state.industryCos ?? []), ...(state.otherCos ?? [])].map((c) => [`company:${c.id}`, c.name] as const),
     ...[...(state.shippingLines ?? []), ...(state.otherLines ?? [])].map((l) => [`line:${l.id}`, l.name] as const),
+    ...(state.industries ?? []).map((w) => [`works:${w.id}`, w.name] as const),
   ]);
-  const nameOf = (key: IncomeKey) => (key.startsWith('road:') || key.startsWith('bond:') ? roadName(key.slice(5)) : firmNames.get(key) ?? '');
+  const nameOf = (key: IncomeKey) => (/^(road|bond|owed):/.test(key) ? roadName(key.slice(5)) : firmNames.get(key) ?? '');
   const snap = state.worthBook?.at(-1);
   const firms: Record<string, FirmYear> = {};
   const put = (key: string, row: FirmYear | undefined) => { if (row) firms[key] = row; };
@@ -128,7 +155,7 @@ export function keepYearPage(state: RailGameState, year: number, roadName: (id: 
   book.pages.push({
     year, months: months.length,
     cash: rounded(cash),
-    income: Object.fromEntries(Object.entries(paid).map(([k, v]) => [k, [nameOf(k), whole(v)]])),
+    income: Object.fromEntries(Object.entries(paid).filter(([, v]) => whole(v) !== 0).map(([k, v]) => [k, [nameOf(k), whole(v)]])),
     worth: snap ? pageOf(snap) : { parts: {}, items: {} },
     firms,
     ...(sales && Object.keys(sales).length ? { sales } : {}),
@@ -139,10 +166,10 @@ export function keepYearPage(state: RailGameState, year: number, roadName: (id: 
 
 const rounded = (lines: Record<string, number>) => Object.fromEntries(Object.entries(lines).map(([k, v]) => [k, whole(v)] as const).filter(([, v]) => v !== 0));
 
-function pageOf(snap: WorthSnap): YearPage['worth'] {
-  const items: YearPage['worth']['items'] = {};
+function pageOf(snap: WorthSnap): WorthPage {
+  const items: WorthPage['items'] = {};
   for (const [id, list] of Object.entries(snap.items) as [PartId, WorthSnap['items'][PartId]][]) {
-    items[id] = Object.values(list ?? {}).map((x) => (x.q === undefined ? [x.n, whole(x.v)] : [x.n, whole(x.v), x.q, cents(x.p ?? 0)]));
+    items[id] = Object.fromEntries(Object.entries(list ?? {}).map(([key, x]) => [key, x.q === undefined ? [x.n, whole(x.v)] : [x.n, whole(x.v), x.q, cents(x.p ?? 0)]]));
   }
   return { parts: rounded(snap.parts as Record<string, number>), items };
 }
