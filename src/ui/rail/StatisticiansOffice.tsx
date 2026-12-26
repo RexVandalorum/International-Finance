@@ -74,7 +74,7 @@ const sum = (n: number | undefined) => (n === undefined ? '—' : formatDollars(
 function columnsOf(page: OfficePage, moneyRow: boolean): Col[] {
   const total = page.main;
   const moved = page.split === 'moved' && !!page.asOf;
-  const cols: Col[] = [{ id: 'main', label: moved ? 'Amount' : page.measure, tip: moved ? 'What it added, or took away' : page.asOf ? `What it stood at ${page.asOf}` : page.spending ? 'What this part cost over the period' : 'What this part came to over the period', value: (p) => p.main, show: (p) => formatDollars(p.main), tone: (p) => (p.main < 0 && !p.out ? 'down' : '') }];
+  const cols: Col[] = [{ id: 'main', label: moved ? 'Amount' : page.measure, tip: moved ? 'What it added, or took away' : page.asOf ? `What it stood at ${page.asOf}` : page.spending ? 'What this part cost over the period' : 'What this part came to over the period', value: (p) => p.main, show: (p) => formatDollars(p.main), tone: (p) => (p.main < 0 && (moved || !p.out) ? 'down' : '') }];
   if (page.besideLabel && page.parts.some((p) => p.beside !== undefined)) {
     cols.push({ id: 'beside', label: page.besideLabel, tip: 'The same part over what the page is set beside', value: (p) => p.beside, show: (p) => sum(p.beside) });
     cols.push({ id: 'change', label: 'Change', tip: 'This part less the one it is set beside', value: (p) => (p.beside === undefined ? undefined : p.main - p.beside), show: (p) => { const d = p.beside === undefined ? undefined : p.main - p.beside; return d === undefined ? '—' : `${d > 0.5 ? '+' : ''}${formatDollars(d)}`; }, tone: (p) => tone(p.beside === undefined ? undefined : p.main - p.beside, page.spending) });
