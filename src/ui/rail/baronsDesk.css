@@ -57,13 +57,20 @@
 .desk-tile>button.link{margin-top:auto;align-self:flex-start}
 .tile-figure,.desk-balances strong{font-size:clamp(1rem,5cqw,1.35rem);line-height:1.25}
 .desk-tile .tib-desk-row{font-size:.85rem}
-.tile-wealth,.tile-priority,.tile-press{grid-column:1/-1}
+.tile-wealth,.tile-priority,.tile-manager,.tile-press{grid-column:1/-1}
 .tile-wealth{background:var(--bar-bg);color:var(--bar-fg);border:3px double var(--ornament);padding:10px 12px}
 .tile-wealth :is(h3,small,strong,button.link){color:inherit}
 .tile-wealth small{opacity:.9}
 .desk-balances{padding:5px 0 8px;border-block:1px solid color-mix(in srgb,currentColor 30%,transparent)}
 .desk-balances>div+div{border-left:1px solid color-mix(in srgb,currentColor 30%,transparent);padding-left:10px}
 .desk-notice+.desk-notice{border-top:1px solid var(--rule);padding-top:8px}
+.matter{position:relative;display:grid;gap:2px;margin:0 0 8px}
+.matter>strong{padding-right:26px;line-height:1.25}
+.matter>small{color:var(--ink-soft)}
+.matter>p{margin:0;font-size:.88rem;line-height:1.4}
+.matter button.link.matter-drop{position:absolute;top:0;right:0;min-width:24px;font-size:1.1rem;line-height:1;text-decoration:none}
+.matter+.matter button.link.matter-drop{top:8px}
+.matter-links{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:.88rem}
 .desk-page,.desk-company[open],.desk-books[open]{display:grid;gap:10px;min-width:0}
 .desk-page,.desk-books,.desk-company{margin-top:10px}
 .desk-page h3{font-size:1.2rem}
@@ -80,7 +87,7 @@
   .desk-tabs{grid-template-columns:1fr 1.35fr 1.15fr 1.25fr .85fr}
   .desk-tabs button:nth-child(n){grid-column:auto}
   .desk-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}
-  .tile-wealth,.tile-priority{grid-column:span 2}
+  .tile-wealth,.tile-priority,.tile-manager{grid-column:span 2}
   .tib-desk-facts{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @container (max-width:365px){

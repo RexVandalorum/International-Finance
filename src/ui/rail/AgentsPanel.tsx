@@ -4,7 +4,7 @@ import { NpcPortrait } from '../paint/NpcPortrait';
 import { priced } from '../../sim/rail/prices';
 import { useState, type ReactNode } from 'react';
 import { BankerLetters } from './BankerLetters';
-import { agentName, agentProblem, agentSalary, agentSpec, agentsCost, ATTORNEY_ORDER, ATTORNEYS, DETECTIVE_ORDER, DETECTIVES, PRESS_MEN, PRESS_ORDER, WIRE_ORDER, WIRES, type AgentKind, type AgentSpec } from '../../sim/rail/agents';
+import { agentName, agentProblem, agentSalary, agentSpec, agentsCost, ATTORNEY_ORDER, ATTORNEYS, DETECTIVE_ORDER, DETECTIVES, MANAGER_ORDER, MANAGERS, PRESS_MEN, PRESS_ORDER, WIRE_ORDER, WIRES, type AgentKind, type AgentSpec } from '../../sim/rail/agents';
 import { jobCost, jobOf, jobProblem, JOBS, jobsFor, type JobId, type Post } from '../../sim/rail/agentJobs';
 import { tipsFor } from '../../sim/rail/newsEdge';
 import { GUARD_TIER_IDS, GUARD_TIERS, guardName, guardsMonthly, guardTier, shotChance } from '../../sim/rail/legal';
@@ -25,10 +25,13 @@ import { LobbyistHire, LobbySpending } from './LobbyPanel';
 import { LoanDesk } from './PersonalPanel';
 import { AgentWordBox } from './AgentWord';
 import type { HelpTopic } from './help';
+import { mattersOf } from '../../sim/rail/manager';
+import { ManagerMatters } from './ManagerMatters';
+import type { DeskTarget } from './deskModel';
 
 // Everyone you keep on retainer, as a row of tiles: the lobbyist, the
-// newspaper man, the private detective, the attorney, the news edge and the
-// bodyguards, the broker and the banker. The row stays at the top; click a
+// newspaper man, the private detective, the attorney, the news edge, the
+// manager and the bodyguards, the broker and the banker. The row stays at the top; click a
 // tile and that post opens underneath it, to choose the man and give him a
 // job on top of his standing work.
 
@@ -185,8 +188,8 @@ const pct = (x: number) => `${Math.round(Math.abs(1 - x) * 100)}%`;
  * The row of agent tiles. `posts` shows only those posts (the Politics drawer
  * shows the lobbyist, newspaper man, attorney and bodyguards); `title` names the row.
  */
-export function AgentsPanel({ game, act, onPolitics, onClaims, posts, title = 'Your Agents' }: {
-  game: RailGameState; act: (a: RailAction) => void; onPolitics?: () => void; onClaims?: () => void; posts?: TileId[]; title?: string;
+export function AgentsPanel({ game, act, onPolitics, onClaims, onTarget, posts, title = 'Your Agents' }: {
+  game: RailGameState; act: (a: RailAction) => void; onPolitics?: () => void; onClaims?: () => void; onTarget?: (t: DeskTarget) => void; posts?: TileId[]; title?: string;
 }) {
   const [open, setOpen] = useState<TileId | null>(null);
   const tier = guardTier(game);
@@ -203,6 +206,7 @@ export function AgentsPanel({ game, act, onPolitics, onClaims, posts, title = 'Y
     const a = id ? agentSpec(kind, id) : undefined;
     return a ? { who: agentName(game, a), cost: agentSalary(game, a), portrait: id ? agentRosterPortrait(game,kind,id) : undefined } : { who: null, cost: 0 };
   };
+  const matters = mattersOf(game).length;
   const suits = (game.claims ?? []).filter((c) => c.suit).length;
   const waiting = (game.claims ?? []).length - suits;
   const lobbyOrders = game.lobbyOrders?.length ?? 0;
@@ -293,6 +297,26 @@ export function AgentsPanel({ game, act, onPolitics, onClaims, posts, title = 'Y
       ),
     },
     {
+      tile: { id: 'manager', icon: 'ledger', title: 'Manager', ...man('manager'),
+        flag: matters ? `${matters} matter${matters === 1 ? '' : 's'} on your Desk` : null },
+      heading: 'Business Manager',
+      body: () => (
+        <>
+          <AgentChoice game={game} act={act} kind="manager" ids={MANAGER_ORDER} specs={MANAGERS} title="Business Manager"
+            effect={(id) => {
+              const m = MANAGERS[id as keyof typeof MANAGERS];
+              return `Each month he goes through the Statistician’s Office and puts up to ${m.fresh === 2 ? 'two' : 'three'} new matters on your Desk, ${m.sees.includes('outside') ? 'from your own books and from everyone else’s' : m.sees.includes('chances') ? 'worries and chances' : 'worries only'}. He does nothing about them himself.`;
+            }} />
+          {game.agents?.manager && onTarget && (
+            <div className="agent-tips agent-matters">
+              <h3>On Your Desk</h3>
+              <ManagerMatters game={game} act={act} onTarget={onTarget} />
+            </div>
+          )}
+        </>
+      ),
+    },
+    {
       heading: 'Bodyguards',
       tile: { id: 'guards', icon: 'shield', title: 'Guards', who: tier ? guardName(game.scenarioId, tier) : null, cost: guardsMonthly(game),
         busy: busy('guards'), flag: risk > 0.004 ? `About ${(risk * 1200).toFixed(0)} in 100 a year an enemy shoots you.` : null },
@@ -334,7 +358,7 @@ export function AgentsPanel({ game, act, onPolitics, onClaims, posts, title = 'Y
   const row = posts ? posts.map((p) => tiles.find((t) => t.tile.id === p)!).filter(Boolean) : tiles;
   const rowTotal = posts ? row.reduce((sum, t) => sum + t.tile.cost, 0) : total;
   const shown = row.find((t) => t.tile.id === open);
-  const helpOf: Partial<Record<TileId, HelpTopic>> = { broker: 'broker', banker: 'loans' };
+  const helpOf: Partial<Record<TileId, HelpTopic>> = { broker: 'broker', banker: 'loans', manager: 'manager' };
   return (
     <>
       <section className={`panel agents-sum${posts ? ' agents-row' : ''}`}>

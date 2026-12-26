@@ -30,6 +30,8 @@ const labels:Record<string,string> = {
 /** Names an order in the player's words where its fields would not, such as a possession bought (see householdDetail). */
 export type OrderDetail = (before:RailGameState, after:RailGameState, action:RailAction) => string | undefined;
 export function recordOrder(entries:DeskEntry[], before:RailGameState, after:RailGameState, action:RailAction, describe?:OrderDetail):DeskEntry[] {
+  // Clearing your Desk and keeping a page of the Office are no dealings.
+  if (action.type === 'plate' || action.type === 'dropMatter') return entries;
   // The trade blotter already carries quantities, prices, shorts and margin.
   if (before===after || ['buy','sell','tradeAsset','sellShort','coverShort','shortRail','coverRail','joinSpecPool','firmShort','firmCover'].includes(action.type)||(action.type==='firmShares'&&(action.deal==='buy'||action.deal==='sell')&&!!(after.ledger?.at(-1)?.firm))) return entries;
   const a=action as unknown as Record<string,unknown>;

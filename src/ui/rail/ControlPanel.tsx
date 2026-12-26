@@ -10,6 +10,7 @@ import { PurchaseSection } from './JapanDiet';
 import { HouseBankSection } from './VenturesPanel';
 import { BOARD_SEATS, seatTable } from '../../sim/rail/board';
 import { Officers } from './Officers';
+import type { Lever, Post } from '../../sim/rail/executives';
 import {
   BOARD, CROWN, canCanvass, canStand, canTakeControl, canvassCost, countVotes, founderGraceUntil, inTrust, loyaltyReasons, MIN_STAKE_TO_STAND, PLAYER, publicShares, STAND_COST,
 } from '../../sim/rail/control';
@@ -35,13 +36,13 @@ function holderName(network: Network, id: string): string {
 /** Who owns the line, how a vote would go, and what you can do about it. */
 export type ControlPart = 'ownership' | 'management';
 
-export function ControlPanel({ network, game, railroad, act, part = 'ownership', onSelect }: Props & { part?: ControlPart; onSelect?: (s: Selection) => void }) {
+export function ControlPanel({ network, game, railroad, act, part = 'ownership', ask, onSelect }: Props & { part?: ControlPart; ask?: { post: Post; lever: Lever; at: number } | undefined; onSelect?: (s: Selection) => void }) {
   const c0 = game.companies[railroad]!;
   if (part !== 'ownership') {
     if (c0.controller !== PLAYER || c0.receivership > 0) return null;
     return (
       <div className="control">
-        <Officers network={network} game={game} railroad={railroad} act={act} />
+        <Officers network={network} game={game} railroad={railroad} act={act} ask={ask} />
       </div>
     );
   }

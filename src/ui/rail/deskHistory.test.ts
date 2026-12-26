@@ -18,6 +18,9 @@ describe('Desk history',()=>{
     const entries=recordOrder([],g,next,{type:'takeLoan',amount:500});
     expect(recordOrder(entries,next,next,{type:'repayLoan',amount:1})).toBe(entries);
     expect(recordOrder(entries,next,g,{type:'buy',railroad:'example',shares:1})).toBe(entries);
+    // Tidying the Desk and the atlas are no dealings.
+    expect(recordOrder(entries,next,g,{type:'dropMatter',key:'net:example'})).toBe(entries);
+    expect(recordOrder(entries,next,g,{type:'plate',do:'drop',id:1})).toBe(entries);
     attachJournal(next,entries);
     const saved=makeSave(next);
     expect(saved.state).not.toHaveProperty('deskJournal');

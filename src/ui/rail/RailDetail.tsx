@@ -31,6 +31,7 @@ import { baronFirmsWorth, firmEntries } from '../../sim/rail/firmMarket';
 import { roadLog } from '../../sim/rail/roadLog';
 import { historyOf } from '../../sim/rail/history';
 import { ControlPanel } from './ControlPanel';
+import type { RoadTab } from './deskModel';
 import { PlantSection } from './Plant';
 import { ElectricSection } from './ElectricPanel';
 import { InfrastructureSheet } from './InfrastructureSheet';
@@ -73,7 +74,7 @@ interface Props {
   /** Open a listed company's shares in Markets. */
   onShares?: (key: string) => void;
   /** An explicit navigation request from the Baron’s Desk. */
-  requestedTab?: { tab: 'finances' | 'labor' | 'traffic'; at: number };
+  requestedTab?: { tab: RoadTab; at: number };
 }
 
 const SOURCE_LABEL: Record<RevenueSource, string> = { ...FREIGHT_LABEL, local: 'Local traffic' };
@@ -196,7 +197,7 @@ export function RailDetail({ network, game, selection, onSelect, act, onBuild, o
           {!company.crown && <ControlPanel network={network} game={game} railroad={rr.id} act={act} part="ownership" onSelect={onSelect} />}
         </>
       )}
-      {active === 'management' && <ControlPanel network={network} game={game} railroad={rr.id} act={act} part="management" onSelect={onSelect} />}
+      {active === 'management' && <ControlPanel network={network} game={game} railroad={rr.id} act={act} part="management" ask={requestedTab?.tab === 'management' ? { post: 'president', lever: 'rates', at: requestedTab.at } : undefined} onSelect={onSelect} />}
       {active === 'backroom' && <BackRoom network={network} game={game} railroad={rr.id} act={act} />}
       {active === 'labor' && <LaborRelations game={game} railroad={rr.id} act={act} />}
       {active === 'finances' && <FinanceTab network={network} game={game} railroad={rr.id} mine={isMine} act={act} />}

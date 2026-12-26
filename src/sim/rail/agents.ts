@@ -7,7 +7,8 @@ import { noteIncome } from './yearbook';
 import { hasTrait, TRAITS, type TraitId } from './traits';
 
 // The men you keep on retainer outside the companies: a newspaper man to
-// write what you pay for, and a private detective to watch your back. Each is
+// write what you pay for, a private detective to watch your back, and a
+// manager who goes through your books each month (manager.ts). Each is
 // paid by the month from your own pocket and leaves when you cannot pay him.
 // The lobbyist, the broker and the bodyguards are hired where they always
 // were; the Agents drawer shows them all together.
@@ -16,7 +17,8 @@ export type PressManId = 'hack' | 'daily' | 'editor';
 export type DetectiveId = 'captain' | 'pinkerton' | 'informers';
 export type WireId = 'courier' | 'clerk' | 'insider';
 export type AttorneyId = 'nassau' | 'firm' | 'counsel';
-export type AgentKind = 'press' | 'detective' | 'wire' | 'attorney';
+export type ManagerId = 'bookkeeper' | 'business' | 'steward';
+export type AgentKind = 'press' | 'detective' | 'wire' | 'attorney' | 'manager';
 
 export interface Agents {
   press?: PressManId;
@@ -25,6 +27,8 @@ export interface Agents {
   wire?: WireId;
   /** Your own lawyer, to sue those who wrong you and defend you when you are sued. */
   attorney?: AttorneyId;
+  /** Who goes through your books at each month's end and puts what matters on your Desk. */
+  manager?: ManagerId;
 }
 
 export interface AgentSpec {
@@ -136,6 +140,32 @@ export const ATTORNEYS: Record<AttorneyId, AttorneySpec> = {
   },
 };
 
+/** What a manager looks at, and how much of it he brings you. */
+export interface ManagerSpec extends AgentSpec {
+  /** What he goes through: what goes wrong at the companies you run, what could go better there and with your own money, and what other people own. */
+  sees: ('worries' | 'chances' | 'outside')[];
+  /** The most new matters he brings in a month, and the most he leaves on your Desk at once. */
+  fresh: number;
+  most: number;
+}
+
+export const MANAGERS: Record<ManagerId, ManagerSpec> = {
+  bookkeeper: {
+    label: 'A head bookkeeper', mania: 'A head clerk from a counting house', salary: 300, maniaSalary: 60, sees: ['worries'], fresh: 2, most: 3,
+    blurb: 'Thirty years on a high stool, and he has never lost a penny he did not go back for. He finds what goes wrong in the books of your own companies, and keeps his opinions to himself.',
+  },
+  business: {
+    label: 'A man of business', mania: 'A City man of business', salary: 1_000, maniaSalary: 200, sees: ['worries', 'chances'], fresh: 3, most: 5,
+    blurb: 'He has wound up two houses and built up a third. He finds what goes wrong, and also what your companies and your own money could be doing better.',
+  },
+  steward: {
+    label: 'The manager of a great fortune', mania: 'A partner from a merchant bank', salary: 2_500, maniaSalary: 500, sees: ['worries', 'chances', 'outside'], fresh: 3, most: 7,
+    blurb: 'He says no all day on behalf of a very rich man, and means to do the same for you. All the man of business sees, and he watches other people\'s railroads and sites for new works besides.',
+    needs: ['railroader', 'builder', 'pennyPincher', 'banker'],
+  },
+};
+export const MANAGER_ORDER = Object.keys(MANAGERS) as ManagerId[];
+
 export const ATTORNEY_ORDER = Object.keys(ATTORNEYS) as AttorneyId[];
 
 export const PRESS_ORDER = Object.keys(PRESS_MEN) as PressManId[];
@@ -143,7 +173,8 @@ export const DETECTIVE_ORDER = Object.keys(DETECTIVES) as DetectiveId[];
 export const WIRE_ORDER = Object.keys(WIRES) as WireId[];
 
 export function agentSpec(kind: AgentKind, id: string): AgentSpec | undefined {
-  return kind === 'press' ? PRESS_MEN[id as PressManId] : kind === 'wire' ? WIRES[id as WireId] : kind === 'attorney' ? ATTORNEYS[id as AttorneyId] : DETECTIVES[id as DetectiveId];
+  return kind === 'press' ? PRESS_MEN[id as PressManId] : kind === 'wire' ? WIRES[id as WireId] : kind === 'attorney' ? ATTORNEYS[id as AttorneyId]
+    : kind === 'manager' ? MANAGERS[id as ManagerId] : DETECTIVES[id as DetectiveId];
 }
 
 // The same men in Germany, before there is a penny press, a Pinkerton or a telegraph for hire.
@@ -161,6 +192,9 @@ const GERMAN_AGENTS: Record<string, Told> = {
   nassau: { label: 'A young assessor', blurb: 'He has passed all three examinations and waits for a post without pay, as they all do. He can bring a suit for you, though a good firm will run rings round him.' },
   firm: { label: 'A Cologne advocate and his office', blurb: 'The Rhineland kept Napoleon\'s courts, with juries and speeches, and he learned his trade in them. Your suits go well, and suits against you go better.' },
   counsel: { label: 'A privy counselor of justice', blurb: 'The man the barons send for. The judges were his students, he wins more than he loses, and with a road\'s own counsel beside him he is better still.' },
+  bookkeeper: { label: 'A head bookkeeper from Hamburg', blurb: 'He keeps his books in two colors of ink and his desk in none. He finds what goes wrong in the accounts of your own companies, and keeps his opinions to himself.' },
+  business: { label: 'A Prokurist of a trading house', blurb: 'He has signed for a Bremen firm these fifteen years and never once in the wrong place. He finds what goes wrong, and also what your companies and your own money could be doing better.' },
+  steward: { label: 'A partner of a Cologne banking house', blurb: 'He has said no to two princes and a bishop. All the Prokurist sees, and he watches other people\'s railroads and sites for new works besides.' },
 };
 // And in Japan, where the newspapers are ten years old and suspended about once a month.
 const JAPANESE_AGENTS: Record<string, Told> = {
@@ -176,8 +210,11 @@ const JAPANESE_AGENTS: Record<string, Told> = {
   nassau: { label: 'A young advocate', blurb: 'He has passed the new examination and bought a frock coat for it. He can bring a suit for you, though a good firm will run rings round him.' },
   firm: { label: 'A Kanda law office', blurb: 'French law on one shelf, English on the other, and a school of law on the floor above to pay the rent. Your suits go well, and suits against you go better.' },
   counsel: { label: 'A barrister of the Middle Temple', blurb: 'He ate his dinners in London and is one of the few men in Tokyo who has argued before an English judge. He wins more than he loses, and with a road\'s own counsel beside him he is better still.' },
+  bookkeeper: { label: 'A clerk from an Osaka rice house', blurb: 'He does the sum on the abacus while you are still asking the question. He finds what goes wrong in the books of your own companies, and keeps his opinions to himself.' },
+  business: { label: 'A graduate of Mr. Fukuzawa\'s school', blurb: 'He learned double entry from an English textbook and has been correcting it since. He finds what goes wrong, and also what your companies and your own money could be doing better.' },
+  steward: { label: 'The head clerk of a great merchant house', blurb: 'Such houses are run by their clerks, and the family is told at New Year. All the graduate sees, and he watches other people\'s railroads and sites for new works besides.' },
 };
-const ALL_AGENTS: Record<string, AgentSpec> = { ...PRESS_MEN, ...DETECTIVES, ...WIRES, ...ATTORNEYS };
+const ALL_AGENTS: Record<string, AgentSpec> = { ...PRESS_MEN, ...DETECTIVES, ...WIRES, ...ATTORNEYS, ...MANAGERS };
 const AMERICAN_AGENTS: Record<string, Told> = Object.fromEntries(Object.entries(ALL_AGENTS).map(([k, a]) => [k, { label: a.label, blurb: a.blurb }]));
 onEra((id) => {
   const told = isGermany(id) ? GERMAN_AGENTS : isJapan(id) ? JAPANESE_AGENTS : AMERICAN_AGENTS;
@@ -213,6 +250,7 @@ export function hireAgent(state: RailGameState, kind: AgentKind, id: string | nu
   if (kind === 'press') agents.press = id as PressManId;
   else if (kind === 'wire') agents.wire = id as WireId;
   else if (kind === 'attorney') agents.attorney = id as AttorneyId;
+  else if (kind === 'manager') agents.manager = id as ManagerId;
   else agents.detective = id as DetectiveId;
   news.push({ kind: 'personal', text: `You take ${agentName(state, a).replace(/^A /, 'a ').replace(/^The /, 'the ')} into your pay, at ${coin(agentSalary(state, a))} a month.` });
 }
@@ -224,12 +262,13 @@ export function agentsCost(state: RailGameState): number {
   if (state.agents?.detective) n += agentSalary(state, DETECTIVES[state.agents.detective]);
   if (state.agents?.wire) n += agentSalary(state, WIRES[state.agents.wire]);
   if (state.agents?.attorney) n += agentSalary(state, ATTORNEYS[state.agents.attorney]);
+  if (state.agents?.manager) n += agentSalary(state, MANAGERS[state.agents.manager]);
   return n;
 }
 
 /** The men in your pay, most costly first: the order their wages are paid in, so the cash goes to the men who matter most. */
 export function payOrder(state: RailGameState): AgentKind[] {
-  const kinds = (['press', 'detective', 'wire', 'attorney'] as AgentKind[]).filter((k) => state.agents?.[k]);
+  const kinds = (['press', 'detective', 'wire', 'attorney', 'manager'] as AgentKind[]).filter((k) => state.agents?.[k]);
   const pay = (k: AgentKind) => { const spec = agentSpec(k, state.agents![k]!); return spec ? agentSalary(state, spec) : 0; };
   return kinds.sort((x, y) => pay(y) - pay(x));
 }
@@ -282,6 +321,12 @@ export function detectiveSuits(state: Pick<RailGameState, 'agents'>): number {
 export function attorneyOf(state: Pick<RailGameState, 'agents'>): AttorneySpec | undefined {
   const id = state.agents?.attorney;
   return id ? ATTORNEYS[id] : undefined;
+}
+
+/** The man who goes through your books, if you keep one. */
+export function managerOf(state: Pick<RailGameState, 'agents'>): ManagerSpec | undefined {
+  const id = state.agents?.manager;
+  return id ? MANAGERS[id] : undefined;
 }
 
 /** Added to your chance of winning a suit brought against you. */

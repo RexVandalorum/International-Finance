@@ -16,6 +16,7 @@ export const FROM_LABEL: Record<NewsFrom, string> = {
   detective: 'Your Detective',
   attorney: 'Your Attorney',
   wire: 'Your News Edge',
+  manager: 'Your Manager',
   guards: 'Your Bodyguards',
   broker: 'Your Broker',
 };

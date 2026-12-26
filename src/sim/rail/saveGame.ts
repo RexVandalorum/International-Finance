@@ -196,6 +196,8 @@ const officeView = shape({
 });
 const stateShape = shape({
   plates: optional(array(shape({ id: count, name: str, view: officeView }))),
+  managerBook: optional(shape({ matters: array(shape({ key: str, chance: optional(bool), title: str, detail: str, worth: num, since: count, mark: optional(num) })),
+    said: record((v, p) => { if (!Array.isArray(v) || v.length !== 2) fail(p); count(v[0], p); num(v[1], p); }) })),
   carriage: optional(record(carriage)), yearbook: optional(yearbook), worldBook: optional(shape({ barons: series, towns: series })),
   regionMarkets: optional(shape({ ...date, goods: shape({ grain: goodsBook, coal: goodsBook, iron: goodsBook }) })),
   wages: optional(shape({ ...date, rows: record(wageRow), history: record(array(positive)), mean: positive, roads: record(positive) })),

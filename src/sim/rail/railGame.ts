@@ -29,6 +29,7 @@ import { poolStakes, type BogusCompany, type Speculator } from './speculators';
 import { schemeStakes, type Scheme, type SchemeKind, type SchemeMarket } from './schemes';
 import type { ExchangeBan, RailCornerOp } from './street';
 import { type AgentKind, type Agents } from './agents';
+import { dropMatter, type DropMatter, type ManagerBook } from './manager';
 import { type AgentAfter, type AgentJob, type JobId } from './agentJobs';
 import { loansOutWorth, type LoanOut, type LoanRequest } from './lending';
 import { railShortDividend, railShortsWorth, type RailShort } from './railShort';
@@ -940,7 +941,7 @@ export interface RailNews {
 }
 
 /** The men in your pay whose reports can stop the clock: the Agents drawer's posts and your broker. */
-export type NewsFrom = 'lobby' | 'press' | 'detective' | 'attorney' | 'wire' | 'guards' | 'broker';
+export type NewsFrom = 'lobby' | 'press' | 'detective' | 'attorney' | 'wire' | 'manager' | 'guards' | 'broker';
 
 /** Mark what a month's business added to the news since `start` as word from one of your men. */
 export function sentBy(news: RailNews[], start: number, from: NewsFrom, portrait?: PaintedPortrait): void {
@@ -1205,6 +1206,8 @@ export interface RailGameState {
   agentJobs?: AgentJob[];
   /** What lasts after an agent's errand is done. */
   agentAfter?: AgentAfter;
+  /** What your manager has put on your Desk, and what he has said before. */
+  managerBook?: ManagerBook;
   /** What you paid for the railroad shares you hold, by road. */
   shareBasis?: Record<string, ShareBasis>;
   /** Dividends the shares you hold have paid you since you bought them, by road. Begun with the Income column: older games start at nothing. */
@@ -1436,6 +1439,7 @@ export type RailAction =
   | ({ type: 'rebate' } & RebateOffer)
   | { type: 'endRebate'; id: number }
   | { type: 'hireAgent'; kind: AgentKind; id: string | null }
+  | DropMatter
   | { type: 'agentJob'; job: JobId; target?: string }
   | { type: 'startScheme'; kind: SchemeKind; market: SchemeMarket; asset: string; stake?: number }
   | { type: 'endScheme'; id: number }
@@ -3479,6 +3483,8 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
   }
   // Keeping a page of the Office is no move, and can be done when the game is over.
   if (action.type === 'plate') return plateStep(state, action);
+  // Nor is clearing a matter of your manager's off the Desk.
+  if (action.type === 'dropMatter') return dropMatter(state, action);
   stepDepth++;
   try {
     const next = stepOnce(state, action);

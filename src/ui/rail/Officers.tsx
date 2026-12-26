@@ -1,6 +1,6 @@
 import { inNation } from '../../sim/rail/era';
 import { darkArtCash } from '../../sim/rail/darkArts';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Help, IconButton } from './Icons';
 import { DARK_ARTS } from '../../sim/rail/darkArts';
 import type { Maintenance } from '../../sim/rail/control';
@@ -97,16 +97,26 @@ function CutThemIn({ game, railroad, act }: { game: RailGameState; railroad: str
 
 const POST_ICON: Record<Post, IconName> = { president: 'tophat', superintendent: 'engine', engineer: 'shovel', treasurer: 'ledger', counsel: 'law' };
 
-export function Officers({ network, game, railroad, act }: { network: Network; game: RailGameState; railroad: string; act: Act }) {
+/** `ask` opens the post that holds a choice someone has sent you to, and brings the choice into sight; `at` changes each time. */
+export function Officers({ network, game, railroad, act, ask }: { network: Network; game: RailGameState; railroad: string; act: Act; ask?: { post: Post; lever: Lever; at: number } | undefined }) {
   const c = game.companies[railroad]!;
   const held = postsHeld(game).length;
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(ask?.post ?? null);
+  const root = useRef<HTMLDivElement>(null);
+  const asked = ask?.at;
+  useEffect(() => {
+    if (!ask) return;
+    setOpen(ask.post);
+    requestAnimationFrame(() => root.current?.querySelector(`[data-lever="${ask.lever}"]`)?.scrollIntoView({ block: 'center' }));
+    // Only a new request opens it again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [asked]);
   const tiles: OfficeTile[] = POSTS.map((post) => {
     const e = c.execs?.[post];
     return { id: post, icon: POST_ICON[post], title: POST_LABEL[post], tip: POST_DUTY[post], holder: e, vacantTip: VACANCY_TIP[post], flag: e && !e.self && e.patience <= 1 ? 'Close to resigning' : null };
   });
   return (
-    <div className="executives officers">
+    <div className="executives officers" ref={root}>
       <ManagementTiles game={game} railroad={railroad} />
       <h3 data-tip="Hire a man for a post and he makes its choices by his own lights. Overrule him too often and he resigns. Leave it vacant and the choices are yours, with no skill behind them. Or take the post yourself and learn the job.">Officers<Help topic="officers" /></h3>
       <OfficeTiles tiles={tiles} open={open} setOpen={setOpen} me={game.player}
@@ -189,7 +199,7 @@ function Holding({ game, railroad, post, act }: { game: RailGameState; railroad:
 /** A labelled choice, with who sets it under it. */
 function Choice({ label, tip, children, game, railroad, lever, act, note }: { label: string; tip: string; children: ReactNode; game: RailGameState; railroad: string; lever: Lever; act: Act; note?: ReactNode }) {
   return (
-    <div className="choice">
+    <div className="choice" data-lever={lever}>
       <label className="desk-row"><span data-tip={tip}>{label}</span>{children}</label>
       <Holder game={game} railroad={railroad} lever={lever} act={act} />
       {note && <p className="quiet small">{note}</p>}
