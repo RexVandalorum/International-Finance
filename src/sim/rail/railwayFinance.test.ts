@@ -6,7 +6,7 @@ import { lineBill, lineOffers, linesInHand, PATIENCE, RETAINED } from './contrac
 import { PLAYER } from './control';
 import { calendarNow, monthAt } from './datedHistory';
 import { exchangeOf, instrument } from './exchange';
-import { advanceOut, advanceRoom, callsToCome, FUNDED, housesOpen, lloydsOut, lloydsPrice, lloydsRoom, OVEREND } from './financeHouses';
+import { ADVANCE_RATE, advanceOut, advanceRoom, callsToCome, FUNDED, housesOpen, lloydsOut, lloydsPrice, lloydsRoom, OVEREND } from './financeHouses';
 import { newRailGame, railNetWorth, railStep, type RailGameState } from './railGame';
 import { makeSave, readSave } from './saveGame';
 
@@ -35,6 +35,8 @@ const chair = (g: RailGameState, id: string) => {
   c.treasury = Math.max(c.treasury, 4_000_000);
   g.holdings[id] = Math.round(c.shares * 0.6);
 };
+/** What the last month's cash was booked under. */
+const lines = (g: RailGameState) => g.cashBook!.at(-1)!.lines;
 const plain = (g: RailGameState, from: number) => { for (const n of g.news.slice(from)) expect(n.text, n.text).not.toMatch(/[;:—–]/); };
 
 describe('lines a contractor finds the money for', () => {
@@ -61,11 +63,15 @@ describe('lines a contractor finds the money for', () => {
     expect(linesInHand(g)).toHaveLength(1);
     expect(lineOffers(g).some((x) => x.key === o.key)).toBe(false);
     const cash = g.cash;
+    const founded = lines(g)['Your construction company']!;
     const bill = lineBill(g, linesInHand(g)[0]!);
     g = month(g);
     expect(linesInHand(g)[0]!.spent).toBe(bill);
     expect(g.cash).toBeLessThan(cash);
     expect(g.shell!.stock![o.railroad]).toBeGreaterThan(0);
+    // The men's pay is your construction company's business, and not a call on your shares.
+    expect(lines(g)['Your construction company']).toBeCloseTo(founded - bill, 0);
+    expect(lines(g)['Calls on shares']).toBeUndefined();
     for (let i = 0; i < 32 && linesInHand(g).length; i++) { g.cash = 5_000_000; g = month(g); }
     expect(linesInHand(g)).toHaveLength(0);
     expect(g.interest!.linesDone).toBe(1);
@@ -143,6 +149,10 @@ describe('the finance companies', () => {
     expect(g.cash).toBeCloseTo(200_000 + room, 0);
     expect(railNetWorth(g)).toBeCloseTo(worth, -1);
     expect(readSave(JSON.parse(JSON.stringify(makeSave(g))))).toEqual(g);
+    expect(lines(g)['An advance on your shares']).toBe(room);
+    g = month(g);
+    expect(lines(g)['Interest to your banker']).toBeCloseTo((-room * ADVANCE_RATE) / 12, 0);
+    expect(lines(g)['Calls on shares']).toBeUndefined();
     const from = g.news.length;
     let warned = false;
     while (calendarNow(g) < OVEREND + 3) { g.cash = Math.min(g.cash, 20_000); g = month(g); warned ||= g.news.some((n) => n.pop === 'advance'); }

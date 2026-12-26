@@ -151,9 +151,9 @@ const VENTURES: Venture[] = [
   { id: 'pools', label: 'Pools and schemes', tip: 'What came out of them and what is still in, against what you put in', parts: ['pools'], yields: [], trades: ['Plungers\' pools', 'Schemes on the Street'] },
   { id: 'lent', label: 'Money lent', tip: 'Interest on what you lent, less what will not come back', parts: ['lent'], yields: [], trades: ['Money lent', 'Interest and repayments on money lent', 'Interest and repayments on directors\' loans'] },
   { id: 'broker', label: 'Your account with a broker', tip: 'What the account made or lost, with the man’s fees', parts: ['broker'], yields: [], trades: ['Your account with a broker', 'Orders with your broker'] },
-  { id: 'shell', label: 'Your construction company', tip: 'What it paid you and what its paper is worth, against what you put in', parts: ['shell'], yields: [], trades: ['Your construction company'] },
+  { id: 'shell', label: 'Your construction company', tip: 'What it paid you and what its paper is worth, against what you put in', parts: ['shell'], yields: [], trades: ['Your construction company', 'Lines you are building for other companies'] },
   { id: 'things', label: 'Houses, pictures and the rest', tip: 'What your things would fetch against what you gave for them', parts: ['possessions'], yields: [], trades: ['Bought Old Masters', 'Sold a painting', 'Moving house'] },
-  { id: 'banker', label: 'Your banker', tip: 'The interest on what you owe', parts: ['personalLoan'], yields: [], trades: ['Borrowed', 'Repaid your banker', 'Interest to your banker'] },
+  { id: 'banker', label: 'Your banker', tip: 'The interest on what you owe', parts: ['personalLoan'], yields: [], trades: ['Borrowed', 'Repaid your banker', 'Interest to your banker', 'An advance on your shares'] },
   { id: 'backers', label: 'Your backers', tip: 'What their capital has cost you', parts: ['backers'], yields: [], trades: ['Bought out your backers', 'Your backers and your trust'] },
 ];
 const VENTURE = new Map(VENTURES.map((v) => [v.id, v]));

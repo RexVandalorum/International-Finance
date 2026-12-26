@@ -13,6 +13,7 @@ import { type ReceiverWarning } from './receiverWatch';
 import type { WageWarning } from './wagesWatch';
 import type { IllicitMonth } from './illicit';
 import { type Brief } from './boardHire';
+import { keepWorld, type WorldBook } from './worldBook';
 import { actionCashLabel, keepWorthSnap, noteCash, type CashMonth, type WorthSnap } from './worthBook';
 import { contractSplit, noteStock } from './contractPaper';
 import { type Claim, type ClaimChoice } from './claims';
@@ -1356,6 +1357,8 @@ export interface RailGameState {
   carriage?: Record<string, CarriageBook>;
   /** A page for each year closed, kept for good, for the statistician. */
   yearbook?: Yearbook;
+  /** The barons' fortunes month by month and the towns' people year by year, for the Statistician's Office. */
+  worldBook?: WorldBook;
   /** Roads of the South that have ever been in receivership. */
   fellRoads?: string[];
   /** Morgan's plans for the South's bankrupt roads. */
@@ -3367,7 +3370,9 @@ export function newRailGame(scenarioId: string, seed: number, opts?: NewGameOpti
   delete state.worthBook;
   delete state.cashBook;
   delete state.yearbook;
+  delete state.worldBook;
   keepWorthSnap(state, roadNames(state));
+  keepWorld(state, state.year * 12 + state.month - 2);
   return state;
 }
 

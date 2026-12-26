@@ -4,8 +4,7 @@ import { at, type OfficeView, type SplitId, type Step } from '../../sim/rail/off
 import { MONTH_NAMES, type RailGameState } from '../../sim/rail/railGame';
 import { buildReport, REPORT_MONTHS, type ReportEvery, type RoadReport, type Sums } from '../../sim/rail/report';
 import { formatDollars } from '../format';
-import { eighths } from './Ticker';
-import { coin } from '../../sim/rail/money';
+import { coin, eighths } from '../../sim/rail/money';
 
 const KEY = 'international-finance:rail:report';
 const EVERY: ReportEvery[] = ['monthly', 'quarterly', 'yearly'];

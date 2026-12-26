@@ -1,9 +1,9 @@
 import { useState, useSyncExternalStore, type ReactNode } from 'react';
+import { eighths } from '../../sim/rail/money';
 import { instrument, quote } from '../../sim/rail/exchange';
 import type { Report } from '../../sim/rail/report';
 import { formatDollars } from '../format';
 import { ColumnViewEditor, ViewMenu } from './Controls';
-import { eighths } from './Ticker';
 
 // The report's Holdings table, with views of the player's own making kept like
 // the Exchange's: a standard view, and up to eight more.

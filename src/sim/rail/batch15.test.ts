@@ -5,7 +5,8 @@ import { newRailGame, railStep, worldOf, type RailGameState } from './railGame';
 import { buildReport, reportDue } from './report';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
 import { siteProblem, WORK_KINDS, WORKS, workProblem } from './works';
-import { eighths, topicOf } from '../../ui/rail/Ticker';
+import { eighths } from './money';
+import { topicOf } from '../../ui/rail/Ticker';
 
 const start = () => newRailGame(trunkLines1865.id, 3, { baron: 'vanderbilt' });
 const run = (g: RailGameState, months: number) => { let s = g; for (let i = 0; i < months; i++) s = railStep(s, { type: 'endTurn' }); return s; };

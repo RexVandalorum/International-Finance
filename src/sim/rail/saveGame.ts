@@ -182,8 +182,14 @@ const worthPage = shape({ parts: numbers, items: record(worthRows) });
 const yearbook = shape({ sales: optional(shape({ year: integer, works: sales })), start: optional(shape({ ...date, worth: worthPage })),
   pages: array(shape({ year: integer, months: count, cash: numbers, income: record(ledgerRow), worth: worthPage,
     firms: record(shape({ n: str, months: count, revenue: num, net: num, paid: num, tons: optional(num) })), sales: optional(sales), prices: optional(record(numbers)) })) });
+/** Figures by the day they were taken: every row as long as the list of days. */
+const series: Check = (v, p) => {
+  shape({ when: array(integer), rows: record(array(nullable(num))) })(v, p);
+  const { when, rows } = v as { when: number[]; rows: Record<string, unknown[]> };
+  for (const [k, row] of Object.entries(rows)) if (row.length !== when.length) fail(`${p}.rows.${k}`);
+};
 const stateShape = shape({
-  carriage: optional(record(carriage)), yearbook: optional(yearbook),
+  carriage: optional(record(carriage)), yearbook: optional(yearbook), worldBook: optional(shape({ barons: series, towns: series })),
   regionMarkets: optional(shape({ ...date, goods: shape({ grain: goodsBook, coal: goodsBook, iron: goodsBook }) })),
   wages: optional(shape({ ...date, rows: record(wageRow), history: record(array(positive)), mean: positive, roads: record(positive) })),
   taxRolls: optional(array(shape({ year: integer, states: record(nonneg) }))),

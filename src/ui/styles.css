@@ -2880,6 +2880,7 @@ ul.plain.pairing-tiles { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0
 .office h2 { margin: 0; font-family: var(--font-display); font-size: 1.3rem; }
 .office-none { margin: 20px 0; }
 .office-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 22px; padding-right: 40px; }
+.office-rooms { flex-wrap: wrap; }
 .office-rooms button { padding: 4px 10px; }
 .office-path { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .office-path ol { display: flex; flex-wrap: wrap; gap: 2px 0; margin: 0; padding: 0; list-style: none; font-size: 0.95rem; }
@@ -2908,6 +2909,7 @@ ul.plain.pairing-tiles { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0
 .office-change { font-size: 0.88rem; }
 .office .office-facts { margin: 0; grid-template-columns: repeat(auto-fit, minmax(102px, 1fr)); }
 .office .office-facts { background: none; }
+.office .office-facts:has(> :nth-child(6):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .office .office-facts > .fin-tile { box-shadow: 0 0 0 1px var(--rule); }
 .office .office-facts > .fin-tile:last-child { grid-column: auto; }
 .office-fact { font: inherit; }
@@ -2916,6 +2918,10 @@ ul.plain.pairing-tiles { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0
 .office-plate figcaption { display: grid; justify-items: center; gap: 1px; margin-bottom: 10px; text-align: center; }
 .office-plate figcaption strong { font-family: var(--font-display); font-size: 1.05rem; }
 .office-plate figcaption span { font-size: 0.8rem; color: var(--ink-soft); }
+.office-plates { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 12px; }
+.office-plates figcaption { margin-bottom: 4px; }
+.office-plates figcaption .link { font: inherit; }
+.office-plates figcaption strong span { font-family: var(--font-body, inherit); font-weight: normal; }
 .office-bars { display: grid; grid-template-columns: fit-content(42%) minmax(0, 1fr) auto; gap: 2px 10px; }
 .office-bars > [role='listitem'], .office-bar-row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
 .office-bars > .office-key { grid-column: 1 / -1; }
@@ -2924,6 +2930,7 @@ button.office-bar-row:hover { background: var(--paper-row); }
 .office-bar-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .office-bar-track { position: relative; height: 14px; }
 .office-bar { position: absolute; top: 1px; bottom: 1px; min-width: 1px; border-radius: 0 3px 3px 0; background: var(--plot); }
+.office-bar.under { border-radius: 3px 0 0 3px; }
 .office-bar.loss { border-radius: 3px 0 0 3px; background: var(--down); }
 .office-bar.rest { background: var(--plot-soft); }
 .office-bar.rest.loss { background: color-mix(in srgb, var(--down) 55%, var(--paper)); }
