@@ -43,7 +43,7 @@ import { freeDigit } from './Dock';
 import type { IconName } from './Icons';
 import { associationRules } from '../../sim/rail/association';
 import { NAME_TIP } from './RateOutlook';
-import { nameWord } from '../../sim/rail/shippers';
+import { nameWord } from '../../sim/rail/shipperRules';
 import { baronActivity, poolOf, relativeRate } from '../../sim/rail/rivals';
 import { comingFor, staysOut } from '../../sim/rail/consolidation';
 import { FREIGHT_LABEL } from '../../sim/rail/traffic';

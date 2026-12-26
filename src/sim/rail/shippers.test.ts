@@ -5,7 +5,8 @@ import { monthBudgets, monthInput, newRailGame, openingRate, plantOf, railStep, 
 import { rateOutlook } from './rateOutlook';
 import { competition, lawfulStandard } from './rivals';
 import { makeSave, parseSave } from './saveGame';
-import { chargeOf, costLeft, effortFor, nameFor, nameWord, settled, SHIPPERS, shippersMonth, shippersOf, shipperTerms, standingAfter, tradeLeft, LOCAL_ANSWER, type Shippers } from './shippers';
+import { costLeft, effortFor, LOCAL_ANSWER, nameFor, nameWord, settled, SHIPPERS, standingAfter, tradeLeft, type Shippers } from './shipperRules';
+import { chargeOf, shippersMonth, shippersOf, shipperTerms } from './shippers';
 
 /** The road under test on each map, one with a rival beside it and one with none. */
 const RIVALED = 'ny-central';
@@ -53,7 +54,7 @@ describe('what shippers make of the rates', () => {
     expect(after.name).toBeCloseTo(-0.5, 3);
     expect(after.used).toBeLessThan(1.13);
     expect(nameFor(0.8)).toBeLessThan(-nameFor(1.2));
-    expect([nameWord(-1), nameWord(0), nameWord(0.4)]).toEqual(['Hated', 'Fair dealing', 'Well liked']);
+    expect([nameWord(-1), nameWord(0), nameWord(0.4)]).toEqual(['Hated', 'Fair', 'Well liked']);
   });
 
   it('pays at first and not in the end, and never by raising rates for a season', () => {

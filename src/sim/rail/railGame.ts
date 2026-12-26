@@ -70,7 +70,8 @@ import {
 } from './building';
 import { buildNetwork, doubleTrackMiles, routeMiles, type Network, type TrackRight } from './network';
 import { type Pool, type Raid } from './rivals';
-import { shipperTerms, type Shippers } from './shippers';
+import type { Shippers } from './shipperRules';
+import { shipperTerms } from './shippers';
 import { regionalPay, regionalUpkeep, type BenefitId, type CraftGroup, type Discipline, type Hours, type LaborPolicy, type UnionPolicy } from './labor';
 import { type BondBlock } from './bondBlocks';
 import { beyondSaving, bondsWorth, foreclosureSale, frozenWorks, resumeWorks, windUp, writeDownBonds, type BondHolding, type ForeclosureSale } from './wrecking';
@@ -627,7 +628,7 @@ export interface CompanyState {
   results: MonthResult[];
   accounts: HalfYearAccount[];
   rateIndex: number;
-  /** What its shippers are used to paying and think of it, once it has left the standard tariff (shippers.ts). */
+  /** What its shippers are used to paying and think of it, once it has left the standard tariff (shipperRules.ts). */
   shippers?: Shippers;
   topFlows: CarriedFlow[];
   /** On maps with regional markets: last month's tons of grain and coal offered to the road, carried by it, and offered that it could not take. */

@@ -1,6 +1,7 @@
 import { operateMonth, type OperateInput } from './operations';
 import { harvestTrade, monthBudgets, monthInput, plantOf, worldOf, type RailGameState } from './railGame';
-import { chargeOf, settled, shippersOf, shipperTerms, standingAfter, type Shippers } from './shippers';
+import { settled, standingAfter, type Shippers } from './shipperRules';
+import { chargeOf, shippersOf, shipperTerms } from './shippers';
 import { FREIGHTS } from './traffic';
 import type { Freight } from './types';
 

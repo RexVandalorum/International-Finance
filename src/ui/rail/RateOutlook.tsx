@@ -3,7 +3,8 @@ import { rateCap } from '../../sim/rail/politics';
 import type { RailGameState } from '../../sim/rail/railGame';
 import { rateOutlook } from '../../sim/rail/rateOutlook';
 import { relativeRate, standardRate } from '../../sim/rail/rivals';
-import { nameWord, shippersOf } from '../../sim/rail/shippers';
+import { nameWord } from '../../sim/rail/shipperRules';
+import { shippersOf } from '../../sim/rail/shippers';
 import { formatDollarsCompact } from '../format';
 
 // What shippers think of the road, under its rates, and on asking, what other
@@ -22,7 +23,7 @@ export function RateOutlook({ game, railroad, onPick }: { game: RailGameState; r
   const c = game.companies[railroad]!;
   return (
     <div className="rate-outlook">
-      <span data-tip={NAME_TIP}>Shippers find it <strong className={shippersOf(game, railroad).name < -0.3 ? 'down' : undefined}>{nameWord(shippersOf(game, railroad).name).toLowerCase()}</strong></span>
+      <span data-tip={NAME_TIP}>Among its shippers, <strong className={shippersOf(game, railroad).name < -0.3 ? 'down' : undefined}>{nameWord(shippersOf(game, railroad).name).toLowerCase()}</strong></span>
       {c.results.length >= 3 && <> · <button className="link small" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Put the figures away' : 'Weigh other rates'}</button></>}
       {open && <Weighed game={game} railroad={railroad} onPick={onPick} />}
     </div>

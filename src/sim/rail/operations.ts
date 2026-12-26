@@ -5,7 +5,7 @@ import { BASE_COST, BASE_RATE, FREIGHTS, routeCost, SEASON, shareRoutes, WATER_S
 import { TOWNS_LOCAL } from './building';
 import { isBulk, loadBulk, type BulkInput, type BulkLot, type BulkMonth } from './bulkFreight';
 import { HAMLET_UPKEEP, hamletsLocal, townsLocal } from './towns';
-import { BOATS_ANSWER, costLeft, effortFor, LANE_ANSWER, LOCAL_ANSWER, MARKET_ANSWER, nameFactor, STANDING_COST, tradeLeft, type ShipperTerms, type TradeAnswer } from './shippers';
+import { BOATS_ANSWER, costLeft, effortFor, LANE_ANSWER, LOCAL_ANSWER, MARKET_ANSWER, nameFactor, STANDING_COST, tradeLeft, type ShipperTerms, type TradeAnswer } from './shipperRules';
 import { RANGE_COST } from './technology';
 import type { Freight, Railroad, Route, RouteLeg, Segment } from './types';
 
