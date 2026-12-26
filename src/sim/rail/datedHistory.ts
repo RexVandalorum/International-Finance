@@ -1,3 +1,4 @@
+import type { Network } from './network';
 import { JAPANESE_CALENDAR } from './scenarios/japaneseCalendar';
 import { inLondon, londonCost, londonMiles } from './underground';
 import { buildPrice } from './prices';
@@ -179,9 +180,11 @@ export function foundCompanies(state: RailGameState, news: RailNews[], then?: (i
 /** The part of its capital a board keeps in the till when it pays for a line out of its cash. */
 const TILL = 0.02;
 
-/** What a line on the calendar costs its company: so much a mile over the country, and by its ground in London. */
-export function openingCost(state: RailGameState, [, from, to, miles]: Opening): number {
-  const { cities } = worldOf(state).network;
+/**
+ * What a line on the calendar costs its company: so much a mile over the country, and by its ground in London.
+ * The towns are handed in, since asking for the world while lines are opening would build it again for each.
+ */
+export function openingCost(state: RailGameState, [, from, to, miles]: Opening, cities: Network['cities']): number {
   const [a, b] = [cities.get(from), cities.get(to)];
   const base = a?.inset && b?.inset ? londonCost(from, to, londonMiles(a, b)) : miles * calendarOf(state.scenarioId)!.mileCost;
   return Math.round(base * buildPrice(state));
@@ -215,7 +218,7 @@ export function openLines(state: RailGameState, news: RailNews[]): void {
     // He found the money, and has been paid in shares.
     if (deal) lineOpened(state, deal, news);
     else if (!c.crown) {
-      let cost = Math.max(0, openingCost(state, o) - (begun?.spent ?? 0));
+      let cost = Math.max(0, openingCost(state, o, network.cities) - (begun?.spent ?? 0));
       let had = 0;
       if (cal.partPaid) {
         // What the calls have already brought in lies in the till waiting for this.

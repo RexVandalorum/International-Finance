@@ -93,7 +93,7 @@ function offerFor(state: RailGameState, o: Opening): LineOffer | null {
   const [a, b] = [network.cities.get(from)!, network.cities.get(to)!];
   if ((a.edge || b.edge) && !(a.inset && b.inset)) return null;
   if (hash(`${state.seed}|let|${lineKey(o)}`) > LET_PART) return null;
-  const cost = Math.round(openingCost(state, o) / 1000) * 1000;
+  const cost = Math.round(openingCost(state, o, network.cities) / 1000) * 1000;
   const price = fullPrice(state, railroad);
   const face = Math.min(FACE_MOST, Math.max(FACE_LEAST, (PREMIUM * PAR) / Math.max(1, price)));
   const shares = Math.round((cost * face) / PAR / 10) * 10;
