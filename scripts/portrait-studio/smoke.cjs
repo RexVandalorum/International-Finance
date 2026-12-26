@@ -42,6 +42,9 @@ const url=pathToFileURL(path.resolve('playtest/The Iron Barons - Portrait Catalo
   await page.locator('.catalog-more-toggle').click();
   await filter('Ancestry','African');await filter('Hair color','Black');await filter('Hair style','Short curls');await filter('Facial hair','Handlebar mustache');
   assert.equal(await faces.count(),1);assert.equal(await faces.first().getAttribute('data-sitter'),'04');
+  await filter('Facial hair','Boxed beard');assert.equal(await faces.count(),2);
+  assert.deepEqual(await faces.evaluateAll(els=>els.map(el=>el.getAttribute('data-sitter'))),['14','357']);
+  await filter('Facial hair','Handlebar mustache');
   await filter('Ancestry','Indigenous American');
   assert.equal(await preview.count(),0);assert.equal(await page.getByRole('button',{name:'Begin',exact:true}).isDisabled(),true);
   await page.getByRole('button',{name:'Clear appearance filters'}).click();
@@ -56,8 +59,9 @@ const url=pathToFileURL(path.resolve('playtest/The Iron Barons - Portrait Catalo
   assert.ok(await faces.count()>0);
   await filter('Ancestry','Indigenous American');
   assert.equal(await next.isDisabled(),false);
-  await next.click();assert.equal(await faces.count(),1);
+  await next.click();assert.equal(await faces.count(),2);
   assert.equal(await faces.first().getAttribute('data-sitter'),'301');
+  assert.equal(await faces.last().getAttribute('data-sitter'),'332');
   await filter('Hair color','Brown');assert.equal(await faces.count(),1);
   assert.equal(await faces.first().getAttribute('data-sitter'),'301');
   await faces.last().click();

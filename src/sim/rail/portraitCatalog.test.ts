@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { ANCESTRIES, PORTRAIT_CATALOG, catalogCoverage, catalogRevisionOne, filterPortraitCatalog, generateCatalogPortrait, pickCatalogFace, portraitAgeAt, selectCatalogPortrait } from './portraitCatalog';
 import { DEFAULT_P2_PAINTED_PORTRAIT, readPaintedPortrait } from './portraitDesign';
 describe('portrait catalog',()=>{
-  it('uses all 326 portraits with unique append-only IDs',()=>{
-    expect(PORTRAIT_CATALOG).toHaveLength(326);
-    expect(new Set(PORTRAIT_CATALOG.map(s=>s.id)).size).toBe(326);
+  it('uses all 361 portraits with unique append-only IDs',()=>{
+    expect(PORTRAIT_CATALOG).toHaveLength(361);
+    expect(new Set(PORTRAIT_CATALOG.map(s=>s.id)).size).toBe(361);
     expect(catalogRevisionOne().map(s=>s.id)).toEqual(Array.from({length:60},(_,i)=>String(i+1).padStart(2,'0')));
-    expect(PORTRAIT_CATALOG.map(s=>s.id)).toEqual(Array.from({length:326},(_,i)=>String(i+1).padStart(2,'0')));
+    expect(PORTRAIT_CATALOG.map(s=>s.id)).toEqual(Array.from({length:361},(_,i)=>String(i+1).padStart(2,'0')));
     expect(ANCESTRIES).toHaveLength(6);
     expect(catalogCoverage()).toHaveLength(36);
   });
@@ -43,7 +43,7 @@ describe('portrait catalog',()=>{
 describe('P4A demographic gap coverage',()=>{
   it('fills all 36 age, gender and ancestry cohorts with at least one face',()=>{
     expect(catalogCoverage().filter(c=>c.count===0)).toEqual([]);
-    expect(filterPortraitCatalog({ancestry:'Indigenous American'})).toHaveLength(53);
+    expect(filterPortraitCatalog({ancestry:'Indigenous American'})).toHaveLength(58);
   });
   it('permits new characters to select the expanded pool while old generators stay frozen',()=>{
     const want={gender:'male',age:'young',ancestries:['Indigenous American']} as const;
@@ -168,5 +168,29 @@ describe('P4C appearance-filter expansion',()=>{
     const size=filterPortraitCatalog({gender:'male',age:'senior',ancestry:'Indigenous American'}).length;
     expect(Array.from({length:size},(_,i)=>pickCatalogFace(1865,'p4c-npc','officer',want,i)?.sitter)).toEqual(expect.arrayContaining(['314','324']));
     expect(Number(pickCatalogFace(1865,'p4c-npc','officer',want,0,291)?.sitter)).toBeLessThanOrEqual(291);
+  });
+});
+
+
+describe('P4C2 alternative faces',()=>{
+  it('adds a second exact catalog match to each of 35 previously single-result appearance combinations',()=>{
+    const pairs=[["241","327"],["273","328"],["231","329"],["260","330"],["181","331"],["70","332"],["277","333"],["186","334"],["167","335"],["134","336"],["133","337"],["71","338"],["23","339"],["206","340"],["73","341"],["35","342"],["27","343"],["37","344"],["229","345"],["72","346"],["177","347"],["152","348"],["271","349"],["01","350"],["228","351"],["63","352"],["18","353"],["282","354"],["61","355"],["78","356"],["14","357"],["17","358"],["111","359"],["115","360"],["84","361"]] as const;
+    for(const [oldId,newId] of pairs){
+      const face=PORTRAIT_CATALOG.find(s=>s.id===oldId)!;
+      const filters={gender:face.gender,age:face.age,ancestry:face.ancestry,hairColor:face.hairColor,hairStyle:face.hairStyle,facialHair:face.facialHair};
+      expect(Object.values(filters).every(v=>v!==undefined)).toBe(true);
+      const matches=filterPortraitCatalog(filters).map(s=>s.id);
+      expect(matches.filter(id=>Number(id)<=326)).toEqual([oldId]);
+      expect(matches).toEqual(expect.arrayContaining([oldId,newId]));
+    }
+    expect(catalogCoverage().every(c=>c.count>=8)).toBe(true);
+  });
+  it('makes alternatives available to future NPCs without changing the earlier frozen pool',()=>{
+    const want={gender:'male',age:'mature',ancestries:['African']} as const;
+    const size=filterPortraitCatalog({gender:'male',age:'mature',ancestry:'African'}).length;
+    for(const role of ['agent','officer'] as const){
+      expect(Array.from({length:size},(_,i)=>pickCatalogFace(1865,'p4c2-npc',role,want,i)?.sitter)).toEqual(expect.arrayContaining(['14','357']));
+      expect(Number(pickCatalogFace(1865,'p4c2-npc',role,want,0,326)?.sitter)).toBeLessThanOrEqual(326);
+    }
   });
 });

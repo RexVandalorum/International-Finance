@@ -25,7 +25,31 @@ function advancedCoverage(sitters: readonly CatalogEntry[]) {
   });
 }
 const traitOptions={hairColor:HAIR_COLORS,hairStyle:HAIR_STYLES,facialHair:FACIAL_HAIR};
+
+// Track existing exact matches strengthened by the new portraits, rather
+// than treating merely adding another single-result combination as success.
+function exactGroups(pool: readonly CatalogEntry[]) {
+  const groups=new Map<string,CatalogEntry[]>();
+  for(const face of pool) {
+    if(!face.ancestry||fields.some(field=>face[field]===undefined)) continue;
+    const key=JSON.stringify([face.gender,face.age,face.ancestry,...fields.map(field=>face[field])]);
+    const group=groups.get(key)??[];
+    group.push(face);
+    groups.set(key,group);
+  }
+  return groups;
+}
+const priorExact=exactGroups(PORTRAIT_CATALOG.slice(0,326)),currentExact=exactGroups(PORTRAIT_CATALOG);
+const strengthenedSingletons=[...priorExact].flatMap(([key,before])=>{
+  const after=currentExact.get(key)??[];
+  if(before.length!==1||after.length<2) return [];
+  const face=before[0]!;
+  return [{gender:face.gender,age:face.age,ancestry:face.ancestry,hairColor:face.hairColor,hairStyle:face.hairStyle,facialHair:face.facialHair,previous:before.map(f=>f.id),current:after.map(f=>f.id)}];
+});
+
 const advanced={
+  baseline326:advancedCoverage(PORTRAIT_CATALOG.slice(0,326)),
+  strengthenedSingletons,
   baseline291:advancedCoverage(PORTRAIT_CATALOG.slice(0,291)),
   current:advancedCoverage(PORTRAIT_CATALOG),
   byCohort:cohorts.map(({gender,age,ancestry})=>{
