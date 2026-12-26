@@ -1,7 +1,7 @@
 name: Portrait studio checks
 on:
   push:
-    branches: [iron-barons/portrait-studio, iron-barons/portrait-p2, iron-barons/portrait-catalog, iron-barons/portrait-finalization, iron-barons/portrait-p4a]
+    branches: [iron-barons/portrait-studio, iron-barons/portrait-p2, iron-barons/portrait-catalog, iron-barons/portrait-finalization, iron-barons/portrait-p4a, iron-barons/portrait-p4b1]
 permissions:
   contents: read
 jobs:
