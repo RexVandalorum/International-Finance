@@ -20,6 +20,7 @@ import { avoidWater, type Shore } from './waterways';
 import { BOUNDS, LABELS, LAKES, MINOR_RIVERS, MOUNTAINS, PLACES, PRAIRIE, RIVER_LABELS, BORDER_RIVERS, RIVERS, SEAS, STATE_LINES, STATE_NAMES, STATE_PARTS, QUIET_STATES, TERRAIN_LABELS, VILLAGES, WOODS } from './geography';
 import { baronColor, useBaronColors, type Controllers, type Selection } from './selection';
 import { sameMapPresentation } from './mapPresentation';
+import { trackInk, trackDash, trackPaint } from './mapTrackStyle';
 import { FILLED, MARK_COLOR, MARK_GLYPH, marksOf, markTitle, tradeScale } from './cityMarks';
 
 const WIDTH = 1300;
@@ -352,10 +353,7 @@ function clampView(v: View, aspect: number): View {
   return { x: fit(v.x, cx, w, WIDTH, w === v.w), y: fit(v.y, cy, h, HEIGHT, w === v.w && h === v.h), w, h };
 }
 
-/** Line width for a month's traffic: 100,000 tons is about 9px. */
-export function trafficWidth(tons: number): number {
-  return 1 + Math.sqrt(Math.max(tons, 0) / 1000) * 0.8;
-}
+export { trafficWidth } from './mapTrackStyle';
 
 export interface DrawnSegment {
   key: string;
@@ -504,6 +502,8 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
   const zoom = fill ? WIDTH / view.w / Math.min(MAX_SMALL_MAP, Math.max(1, NAME_REF_W / boxW)) : 1;
   const shown = places.filter((p) => zoom >= (p.tier === 1 ? 1.35 : 2.4));
   const ink = Math.min(1, 1.6 / zoom);
+  // Track uses actual screen magnification, not the name visibility zoom.
+  const railInk = fill ? trackInk(view.w, boxW) : 1;
   const routeKeys = useMemo(() => {
     const keys = new Set<string>();
     for (const leg of route?.legs ?? []) {
@@ -651,7 +651,7 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
 
       {network.scenario.cities.some((c) => c.inset) && <LondonFrame onSelect={onSelect} names={names} picking={!!pick} />}
 
-      <g className="track">
+      <g className="track" data-track-ink={railInk}>
         {segments.filter((s) => roads === 'all' || (ctl(s.railroad) === 'player') === (roads === 'mine')).map((s) => {
           const color = baronColor(network, ctl(s.railroad));
           // While you pick a route the other roads stay readable: they are where you connect.
@@ -659,22 +659,16 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
           const selected = selection?.kind === 'railroad' && selection.id === s.railroad;
           const onRoute = routeKeys.has(s.key);
           const name = network.railroads.get(s.railroad)!.name;
+          const paint = trackPaint({ ink: railInk, selected, double: s.double, broad: s.gauge !== 'standard', beyond: !!s.beyond,
+            trafficTons: mode === 'traffic' ? density[s.key] ?? 0 : undefined });
           return (
-            <g key={s.key} opacity={faded} className="segment" onClick={(e) => { e.stopPropagation(); onSelect({ kind: 'railroad', id: s.railroad }); }}>
+            <g key={s.key} opacity={faded} className="segment" data-track-key={s.key} onClick={(e) => { e.stopPropagation(); onSelect({ kind: 'railroad', id: s.railroad }); }}>
               <title>{mode === 'traffic' ? `${name}, ${Math.round(density[s.key] ?? 0).toLocaleString('en-US')} tons and passengers last month` : name}</title>
-              {onRoute && <path d={s.d} fill="none" strokeLinejoin="round" stroke="var(--accent)" strokeWidth="9" strokeLinecap="round" opacity="0.35" />}
-              {mode === 'traffic' ? (
-                <path d={s.d} fill="none" strokeLinejoin="round" strokeLinecap="round" stroke={color} strokeWidth={trafficWidth(density[s.key] ?? 0) + (selected ? 2 : 0)} opacity="0.85" />
-              ) : s.gauge !== 'standard' && !s.beyond ? (
-                <>
-                  <path d={s.d} fill="none" strokeLinejoin="round" stroke={color} strokeWidth={selected ? 7.5 : 6} />
-                  <path d={s.d} fill="none" strokeLinejoin="round" stroke="var(--land)" strokeWidth={selected ? 2.5 : 2} />
-                </>
-              ) : (
-                <path d={s.d} fill="none" strokeLinejoin="round" stroke={color} strokeWidth={selected ? 5 : s.double ? 4 : 3} strokeDasharray={s.beyond ? '7 5' : undefined} />
-              )}
-              {mode !== 'traffic' && works.get(s.key)?.map((w) => <TrackWorks key={w.kind} d={s.d} kind={w.kind} done={w.done} color={color} selected={selected} broad={s.gauge !== 'standard'} />)}
-              <path d={s.d} fill="none" strokeLinejoin="round" stroke="transparent" strokeWidth="14" className="hit" />
+              {onRoute && <path d={s.d} fill="none" strokeLinejoin="round" stroke="var(--accent)" strokeWidth={paint.routeWidth} strokeLinecap="round" opacity="0.35" />}
+              <path d={s.d} fill="none" strokeLinejoin="round" strokeLinecap={paint.cap} stroke={color} strokeWidth={paint.width} strokeDasharray={paint.dash} opacity={mode === 'traffic' ? 0.85 : undefined} />
+              {paint.gaugeGap !== undefined && <path d={s.d} fill="none" strokeLinejoin="round" strokeLinecap="round" stroke="var(--land)" strokeWidth={paint.gaugeGap} />}
+              {mode !== 'traffic' && works.get(s.key)?.map((w) => <TrackWorks key={w.kind} d={s.d} kind={w.kind} done={w.done} color={color} selected={selected} broad={s.gauge !== 'standard'} ink={railInk} />)}
+              <path d={s.d} fill="none" strokeLinejoin="round" strokeLinecap="round" stroke="transparent" strokeWidth={paint.hitWidth} className="hit" />
             </g>
           );
         })}
@@ -692,8 +686,8 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
           return (
             <g key={p.id} className="project-line">
               <title>{p.stage === 'charter' ? 'Awaiting a charter' : `Under construction, ${Math.round(done * 100)}% done`}</title>
-              <line x1={ax} y1={ay} x2={bx} y2={by} stroke={ink} strokeWidth="2" strokeDasharray="5 4" opacity={p.stage === 'charter' ? 0.45 : 0.8} />
-              {done > 0 && <line x1={ax} y1={ay} x2={ax + (bx - ax) * done} y2={ay + (by - ay) * done} stroke={ink} strokeWidth="3" />}
+              <line x1={ax} y1={ay} x2={bx} y2={by} stroke={ink} strokeWidth={2 * railInk} strokeLinecap="butt" strokeDasharray={trackDash(railInk, 5, 4)} opacity={p.stage === 'charter' ? 0.45 : 0.8} />
+              {done > 0 && <line x1={ax} y1={ay} x2={ax + (bx - ax) * done} y2={ay + (by - ay) * done} stroke={ink} strokeWidth={3 * railInk} strokeLinecap="round" />}
             </g>
           );
         })}
@@ -903,24 +897,24 @@ const WORKS_INK = { double: 'var(--paper)', steel: '#7d93a6' } as const;
  * alternating dashes of the road's colour and the work's, and the stretch
  * finished is drawn as the line will look when the work is done.
  */
-function TrackWorks({ d, kind, done, color, selected, broad }: { d: string; kind: 'double' | 'steel'; done: number; color: string; selected: boolean; broad: boolean }) {
+function TrackWorks({ d, kind, done, color, selected, broad, ink }: { d: string; kind: 'double' | 'steel'; done: number; color: string; selected: boolean; broad: boolean; ink: number }) {
   const width = broad ? (selected ? 7.5 : 6) : kind === 'double' ? (selected ? 5 : 4) : (selected ? 5 : 3);
   const label = kind === 'double' ? 'Laying a second track' : 'Relaying with steel';
   return (
     <g className={`track-works works-${kind}`} pointerEvents="none">
       <title>{`${label}, ${Math.round(done * 100)}% done`}</title>
-      <path d={d} fill="none" strokeLinejoin="round" stroke={color} strokeWidth={width} />
-      <path d={d} fill="none" strokeLinejoin="round" stroke={WORKS_INK[kind]} strokeWidth={width - (kind === 'double' ? 2 : 1)} strokeDasharray="5 5" />
+      <path d={d} fill="none" strokeLinejoin="round" stroke={color} strokeWidth={width * ink} strokeLinecap="round" />
+      <path d={d} fill="none" strokeLinejoin="round" stroke={WORKS_INK[kind]} strokeWidth={(width - (kind === 'double' ? 2 : 1)) * ink} strokeLinecap="butt" strokeDasharray={trackDash(ink, 5, 5)} />
       {done > 0 && (kind === 'double' ? (
         <>
-          <path d={d} pathLength={1} fill="none" strokeLinejoin="round" stroke={color} strokeWidth={width} strokeDasharray={`${done} 2`} />
-          {broad && <path d={d} pathLength={1} fill="none" strokeLinejoin="round" stroke="var(--land)" strokeWidth={selected ? 2.5 : 2} strokeDasharray={`${done} 2`} />}
+          <path d={d} pathLength={1} fill="none" strokeLinejoin="round" stroke={color} strokeWidth={width * ink} strokeLinecap="butt" strokeDasharray={`${done} 2`} />
+          {broad && <path d={d} pathLength={1} fill="none" strokeLinejoin="round" stroke="var(--land)" strokeWidth={(selected ? 2.5 : 2) * ink} strokeLinecap="butt" strokeDasharray={`${done} 2`} />}
         </>
       ) : (
         <>
-          <path d={d} pathLength={1} fill="none" strokeLinejoin="round" stroke={color} strokeWidth={width} strokeDasharray={`${done} 2`} />
-          <path d={d} pathLength={1} fill="none" strokeLinejoin="round" stroke={WORKS_INK.steel} strokeWidth={1} strokeDasharray={`${done} 2`} />
-          {broad && <path d={d} pathLength={1} fill="none" strokeLinejoin="round" stroke="var(--land)" strokeWidth={selected ? 2.5 : 2} strokeDasharray={`${done} 2`} />}
+          <path d={d} pathLength={1} fill="none" strokeLinejoin="round" stroke={color} strokeWidth={width * ink} strokeLinecap="butt" strokeDasharray={`${done} 2`} />
+          <path d={d} pathLength={1} fill="none" strokeLinejoin="round" stroke={WORKS_INK.steel} strokeWidth={ink} strokeLinecap="butt" strokeDasharray={`${done} 2`} />
+          {broad && <path d={d} pathLength={1} fill="none" strokeLinejoin="round" stroke="var(--land)" strokeWidth={(selected ? 2.5 : 2) * ink} strokeLinecap="butt" strokeDasharray={`${done} 2`} />}
         </>
       ))}
     </g>
