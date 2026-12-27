@@ -1,14 +1,12 @@
 import { BARON_UPBRINGING } from '../../sim/rail/upbringing';
 import { useMemo, useState } from 'react';
 import { buildNetwork, type Network } from '../../sim/rail/network';
-import { BARON_PORTRAITS } from '../../sim/rail/player';
 import { BARON_TRAITS } from '../../sim/rail/traits';
 import type { RailScenario, Segment } from '../../sim/rail/types';
 import { BIOGRAPHIES, type Biography } from './biographies';
 import { EPISODES, FIGURES, ofScenario, RAIL_HISTORIES, type Episode, type RailHistory } from './history';
 import { TraitChips, UpbringingChips } from './NewGame';
-import { BaronPortrait, historicalBaronPainting, unresolvedBaronIdentity } from '../paint/BaronPortrait';
-import { HISTORICAL_PHOTOS } from '../paint/photos';
+import { BaronPortrait, hasBaronLikeness } from '../paint/BaronPortrait';
 import { RailMap } from './RailMap';
 import { baronColor } from './selection';
 
@@ -47,7 +45,7 @@ export function BiographyPages({ network }: { network: Network }) {
       <article className="bio">
         <div className="bio-head">
           <figure className="bio-photo">
-            {!unresolvedBaronIdentity(bio.id, network.scenario.id) && (historicalBaronPainting(bio.id, network.scenario.id) || bio.photo || BARON_PORTRAITS[bio.id] || HISTORICAL_PHOTOS[bio.id]) ? <BaronPortrait scenarioId={network.scenario.id} id={bio.id} size={110} label={`Portrait of ${bio.name}`} /> : <div className="bio-photo-empty" aria-label="Photograph to come">{initials}</div>}
+            {hasBaronLikeness(bio.id, network.scenario.id) ? <BaronPortrait scenarioId={network.scenario.id} id={bio.id} size={110} label={`Portrait of ${bio.name}`} /> : <div className="bio-photo-empty" aria-label="Photograph to come">{initials}</div>}
           </figure>
           <div>
             <h3>{bio.name}</h3>

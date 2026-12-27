@@ -60,7 +60,8 @@ describe('versioned painted portrait system', () => {
     const output = renderToStaticMarkup(createElement(GeneratedCharacterPortrait, { seed: 1, characterId: 'agent:x', role: 'agent', label: 'Agent' }));
     expect(output).toContain('painted-portrait-sitter');
     expect(output.match(OWN_WEBP_SRC)).toHaveLength(2);
-    expect(renderToStaticMarkup(createElement(Likeness, { p: DEFAULT_PORTRAIT }))).not.toContain('painted-portrait-sitter');
+    // A legacy drawn face is shown as a painted face now that the drawn-face maker is gone.
+    expect(renderToStaticMarkup(createElement(Likeness, { p: DEFAULT_PORTRAIT }))).toContain('painted-portrait-sitter');
   });
 
   it('retains painted choices in save/load and does not change the simulation seed', () => {

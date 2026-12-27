@@ -1,5 +1,4 @@
 import { COLLARS, HAIR_COLORS, HAIRS, HATS, WHISKERS, type Portrait, type PortraitPrint } from '../../sim/rail/player';
-import { HISTORICAL_PHOTOS } from './photos';
 import { readPaintedPortrait } from '../../sim/rail/portraitDesign';
 import { PaintedPortraitControls } from './PaintedPortraitControls';
 import type { ComponentProps } from 'react';
@@ -34,7 +33,6 @@ export function readCode(code: string, fallback: Portrait): Portrait | null {
       hat: pick(v.hat, HATS, fallback.hat),
       collar: pick(v.collar, COLLARS, fallback.collar),
       tune: v.tune && typeof v.tune === 'object' ? v.tune : undefined,
-      sitter: !painted && typeof v.sitter === 'string' && HISTORICAL_PHOTOS[v.sitter] ? v.sitter : undefined,
       print: readPrint(v.print),
       photo: painted ? undefined : fallback.photo,
     };

@@ -4,6 +4,7 @@ import { TEMPERS } from '../../sim/rail/plungerCharacter';
 import { Likeness } from '../paint/Likeness';
 import { DEFAULT_PORTRAIT } from '../../sim/rail/player';
 import { plungerFaces } from '../paint/plungerFaces';
+import type { PaintedPortrait } from '../../sim/rail/portraitDesign';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { targetOf } from '../../sim/rail/schemes';
 import { StreetMoves } from './SchemeDesk';
@@ -43,7 +44,7 @@ export function StreetPanel({ game, act }: { game: RailGameState; act: (a: RailA
   );
 }
 
-function Plunger({ game, act, s, face }: { game: RailGameState; act: (a: RailAction) => void; s: Speculator; face?: string }) {
+function Plunger({ game, act, s, face }: { game: RailGameState; act: (a: RailAction) => void; s: Speculator; face?: PaintedPortrait }) {
   const [stake, setStake] = useState(25_000);
   const known = knownFor(game, s);
   const op = s.op;
@@ -56,7 +57,7 @@ function Plunger({ game, act, s, face }: { game: RailGameState; act: (a: RailAct
   return (
     <li className="plunger with-face">
       <span className="plunger-face" data-tip={bio}>
-        {face ? <Likeness p={{ ...DEFAULT_PORTRAIT, photo: { src: face, zoom: 1, x: 0, y: 0 } }} size={44} mount={false} label={s.name} /> : <span className="bio-photo-empty" aria-label={s.name}>{initials}</span>}
+        {face ? <Likeness p={{ ...DEFAULT_PORTRAIT, painted: face }} size={44} mount={false} label={s.name} /> : <span className="bio-photo-empty" aria-label={s.name}>{initials}</span>}
       </span>
       <div className="plunger-body">
         <div className="plunger-head">
