@@ -21,6 +21,7 @@ import { BOUNDS, LABELS, LAKES, MINOR_RIVERS, MOUNTAINS, PLACES, PRAIRIE, RIVER_
 import { baronColor, useBaronColors, type Controllers, type Selection } from './selection';
 import { sameMapPresentation } from './mapPresentation';
 import { trackInk, trackDash, trackPaint } from './mapTrackStyle';
+import { layoutCorridorLanes, offsetCorridorPath, type Corridor, type Point } from './mapCorridors';
 import { FILLED, MARK_COLOR, MARK_GLYPH, marksOf, markTitle, tradeScale } from './cityMarks';
 
 const WIDTH = 1300;
@@ -981,7 +982,10 @@ function townsOnTheWay(ax: number, ay: number, bx: number, by: number, places: S
 
 /** A curve through the points, Catmull-Rom style, so track bends instead of zigzagging. */
 export function smoothPath(raw: [number, number][], shores: Shore[] = [], maxTurn = MAX_TURN): string {
-  const f = (n: number) => n.toFixed(1);
+  return railPath(smoothPoints(raw, shores, maxTurn));
+}
+
+function smoothPoints(raw: Point[], shores: Shore[], maxTurn: number): Point[] {
   // Drop any point the line would have to double back or kink to reach:
   // a railroad bends gently, so a town well off the run of the line is passed by.
   const pts = [...raw];
@@ -1015,7 +1019,11 @@ export function smoothPath(raw: [number, number][], shores: Shore[] = [], maxTur
     next.push(line.at(-1)!);
     line = next;
   }
-  return line.map(([x, y], i) => `${i ? 'L' : 'M'}${f(x)},${f(y)}`).join('');
+  return line;
+}
+
+function railPath(line: Point[]): string {
+  return line.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join('');
 }
 
 /** The sharpest turn a line may make at a town on the way, in radians. */
@@ -1059,23 +1067,35 @@ function layoutSegments(network: Network, places: SmallPlace[]): DrawnSegment[] 
   // Each line's drawn course, so a spur can leave it where it is drawn.
   const drawn = new Map<string, [number, number][]>();
   const spurs: { railroad: string; baron?: string; gauge: string; double: boolean; k: string; to: string; via?: [number, number][]; junction: NonNullable<Segment['junction']> }[] = [];
+  const corridors: Corridor[] = [];
   for (const [k, list] of byPair) {
     const [a, b] = k.split('~').map((id) => network.cities.get(id)!) as [City, City];
-    const [ax, ay] = project(a.lon, a.lat);
-    const [bx, by] = project(b.lon, b.lat);
-    const len = Math.hypot(bx - ax, by - ay) || 1;
-    // Measure the side from a direction every stretch agrees on (eastward, or
-    // southward for a line that runs more north and south), so a road keeps
-    // its side of a shared corridor from one station to the next.
-    const flip = Math.abs(bx - ax) >= Math.abs(by - ay) ? bx < ax : by < ay;
-    const nx = (flip ? 1 : -1) * (by - ay) / len;
-    const ny = (flip ? -1 : 1) * (bx - ax) / len;
-    list.forEach((s, i) => {
+    const roads = list.filter(s => !s.junction).map(s => s.railroad);
+    if (roads.length) corridors.push({ id: k, a: a.id, b: b.id,
+      aAt: project(a.lon, a.lat), bAt: project(b.lon, b.lat), roads, locked: !!(a.inset || b.inset) });
+  }
+  const lanes = layoutCorridorLanes(corridors, id => {
+    const city = network.cities.get(id)!;
+    return !city.edge && !city.inset;
+  }, (_id, center, proposed) => {
+    // A new common endpoint should not move a dry station's track into water.
+    if (!inWater(center, WATER.shapes) && inWater(proposed, WATER.shapes)) {
+      let dry = center, wet = proposed;
+      for (let i = 0; i < 12; i++) {
+        const mid: Point = [(dry[0] + wet[0]) / 2, (dry[1] + wet[1]) / 2];
+        if (inWater(mid, WATER.shapes)) wet = mid;
+        else dry = mid;
+      }
+      return dry;
+    }
+    return proposed;
+  });
+  for (const [k, list] of byPair) {
+    list.forEach(s => {
       if (s.junction) {
         spurs.push({ ...s, k, junction: s.junction });
         return;
       }
-      const off = (i - (list.length - 1) / 2) * 7;
       const start = network.cities.get(s.from)!;
       const end = network.cities.get(s.to)!;
       const [sx, sy] = project(start.lon, start.lat);
@@ -1083,16 +1103,18 @@ function layoutSegments(network: Network, places: SmallPlace[]): DrawnSegment[] 
       // Track beyond the map runs straight to its edge town, through no town on the way.
       const inset = !!start.inset;
       const beyond = !inset && !!(start.edge || end.edge);
-      const pts: [number, number][] = [
+      const raw: Point[] = [
         [sx, sy],
         ...(s.via?.length ? s.via.map(([lon, lat]) => project(lon, lat)) : beyond || inset ? [] : townsOnTheWay(sx, sy, ex, ey, places)),
         [ex, ey],
-      ].map((p) => [p[0]! + nx * off, p[1]! + ny * off] as [number, number]);
-      drawn.set(`${s.railroad}|${k}`, pts);
+      ];
+      const pts = offsetCorridorPath(raw, lanes.get(k)!.get(s.railroad)!, s.from === k.split('~')[0]);
+      const line = smoothPoints(pts, inset ? [] : shores, s.via?.length ? VIA_TURN : MAX_TURN);
+      drawn.set(`${s.railroad}|${k}`, line);
       out.push({
         key: `${s.railroad}|${k}`, railroad: s.railroad, baron: s.baron, gauge: s.gauge, double: s.double,
         // A route laid down by way of its real towns keeps to them, round a valley's bends as well.
-        d: smoothPath(pts, inset ? [] : shores, s.via?.length ? VIA_TURN : MAX_TURN),
+        d: railPath(line),
         ...(beyond ? { beyond } : {}),
       });
     });
@@ -1116,8 +1138,9 @@ function layoutSegments(network: Network, places: SmallPlace[]): DrawnSegment[] 
     const end = network.cities.get(s.to)!;
     const [ex, ey] = project(end.lon, end.lat);
     const pts: [number, number][] = [start, ...(s.via?.length ? s.via.map(([lon, lat]) => project(lon, lat)) : []), [ex, ey]];
-    drawn.set(`${s.railroad}|${s.k}`, pts);
-    out.push({ key: `${s.railroad}|${s.k}`, railroad: s.railroad, baron: s.baron, gauge: s.gauge, double: s.double, d: smoothPath(pts, shores, s.via?.length ? VIA_TURN : MAX_TURN) });
+    const line = smoothPoints(pts, shores, s.via?.length ? VIA_TURN : MAX_TURN);
+    drawn.set(`${s.railroad}|${s.k}`, line);
+    out.push({ key: `${s.railroad}|${s.k}`, railroad: s.railroad, baron: s.baron, gauge: s.gauge, double: s.double, d: railPath(line) });
   }
   return out;
 }

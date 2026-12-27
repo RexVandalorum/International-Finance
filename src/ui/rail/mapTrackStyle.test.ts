@@ -3,7 +3,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { buildNetwork } from '../../sim/rail/network';
 import { trunkLines1865 } from '../../sim/rail/scenarios/trunkLines1865';
-import { RailMap, drawnLines } from './RailMap';
+import { RailMap, drawnLines, lineKey, project } from './RailMap';
 import { MAX_TRACK_SCREEN_SCALE, trackInk, trackPaint, trackDash, trafficWidth } from './mapTrackStyle';
 
 const ordinary = { selected: false, double: false, broad: false, beyond: false };
@@ -79,4 +79,43 @@ describe('M1 cartographic track ink', () => {
     expect(group(works,chicago.key)).toContain('stroke-dasharray="0.4 2"');
     expect(group(works,chicago.key)).toContain('stroke-linecap="butt"');
   });
+  it('joins ordinary same-road through tracks on the actual Trunk Line Wars map', () => {
+    const network = buildNetwork(trunkLines1865);
+    renderToStaticMarkup(createElement(RailMap, { network, selection: null, route: null, onSelect: () => {} }));
+    const drawn = new Map(drawnLines(network).map(s => [s.key, s]));
+    let checked = 0;
+    for (const road of network.scenario.railroads) {
+      const incident = new Map<string, { other: string; from: boolean; key: string }[]>();
+      for (const s of road.segments) {
+        if (!network.cities.has(s.from) || !network.cities.has(s.to)) continue;
+        const key = lineKey(road.id, s.from, s.to);
+        expect(drawn.has(key)).toBe(true);
+        if (s.junction) continue;
+        for (const [id, other, from] of [[s.from, s.to, true], [s.to, s.from, false]] as const) {
+          const arms = incident.get(id) ?? [];
+          arms.push({ other, from, key });
+          incident.set(id, arms);
+        }
+      }
+      for (const [id, arms] of incident) {
+        const city = network.cities.get(id)!;
+        if (arms.length !== 2 || city.edge || city.inset) continue;
+        const [a, b] = arms as [typeof arms[number], typeof arms[number]];
+        const ca = network.cities.get(a.other)!, cb = network.cities.get(b.other)!;
+        if (ca.inset || cb.inset) continue;
+        const [x, y] = project(city.lon, city.lat);
+        const [ax, ay] = project(ca.lon, ca.lat), [bx, by] = project(cb.lon, cb.lat);
+        const cosine = ((ax-x)*(bx-x)+(ay-y)*(by-y))/(Math.hypot(ax-x, ay-y)*Math.hypot(bx-x, by-y));
+        if (!Number.isFinite(cosine) || cosine > -.15) continue;
+        const endpoint = (arm: typeof a) => {
+          const points = drawn.get(arm.key)!.d.match(/-?\\d+\\.\\d+,-?\\d+\\.\\d+/g)!;
+          return (arm.from ? points[0]! : points.at(-1)!)!.split(',').map(Number);
+        };
+        expect(endpoint(a), road.id + ' at ' + id).toEqual(endpoint(b));
+        checked++;
+      }
+    }
+    expect(checked).toBeGreaterThan(10);
+  });
+
 });

@@ -24,8 +24,26 @@ zoom and checks actual on-screen widths and path identity before/after zoom.
 The same renderer applies across campaign maps; there is no scenario-specific
 special case.
 
+## M2 — corridor alignment and endpoint continuity
+
+Ordinary parallel tracks have a deterministic railroad-ID lane order and
+7 map-unit spacing. Adjacent shared corridors retain their physical order
+through diagonal changes. At an unambiguous through station (two ordinary
+arms for the same company, facing sufficiently opposite directions), both
+segments share a common endpoint with a short taper back to their corridor
+offset. When a competitor joins or leaves the corridor, the continuing
+railroad remains connected. New common endpoints are pulled toward dry
+station centers if necessary; spur anchors follow the parent rendered curve
+rather than its unsmoothed guide. Edge/inset station joins, sharp reversals
+and same-company multi-arm junctions are intentionally left for later layout.
+ 
+No roads, ownership, route costs, topology, build rules, segment identifiers,
+or click-target semantics are changed. Existing shore avoidance and track
+styling remain in use. M2 is global and is exercised by pure geometry tests,
+actual campaign endpoint assertions, and the Chicago browser review inherited
+from M1. Detailed junction geometry and shoreline detours are M3/M4 scope.
+
 ## Next phases
-- M2: consistent lane order and offset continuity across shared corridors.
 - M3: draw clean hub approaches and continuous station connections, preserving
   individual railroad identity and independent selection.
 - M4: shore routing and curve refinement, checked against land/water.
