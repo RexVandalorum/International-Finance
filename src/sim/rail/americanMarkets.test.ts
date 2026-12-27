@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { getRailScenario, newRailGame, railStep, worldOf, type RailGameState } from './railGame';
 import { creditOf } from './credit';
-import { GOODS, offMap, ordinaryPrice, PRICE_CEILING, PRICE_FLOOR, regionOf } from './regionMarkets';
+import { GOODS, offMap, ordinaryPrice, PRICE_CEILING, PRICE_FLOOR, readyMarkets, regionalFactor, regionOf } from './regionMarkets';
 import { marketMapOf, withIron } from './scenarios/marketRegions';
 import { instrumentsOf } from './exchange';
 import { iceNews } from './winter';
@@ -126,5 +126,17 @@ describe('regional markets on the American maps', () => {
     const flood = shockNews({ ...newRailGame('pacific-race-1864', 1), month: 5 }).map((n) => n.text).join(' ');
     expect(flood).toContain('South Platte River is over its banks around Denver');
     expect(flood).not.toContain('Track is under water around Denver');
+  });
+
+  it('price an exchange's wheat by its market alone where its crop is not counted apart', () => {
+    const g = newRailGame('ny-central-1853', 7);
+    readyMarkets(g);
+    const at = regionalFactor(g, 'ny53-wheat')!;
+    const link = marketMapOf('ny-central-1853')!.exchange['ny53-wheat']!;
+    const row = g.regionMarkets!.goods.grain.rows[link.at]!;
+    row.price *= 0.8;
+    // Nothing of the harvest is counted twice for a commodity with no crop of its own.
+    expect(regionalFactor(g, 'ny53-wheat')! / at).toBeCloseTo(0.8 ** 0.6, 2);
+    expect(at).toBeCloseTo((row.price / 0.8 / ordinaryPrice(g, 'grain') / g.regionMarkets!.goods.grain.norm![link.at]![g.regionMarkets!.month - 1]!) ** 0.6, 2);
   });
 });

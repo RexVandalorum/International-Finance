@@ -1,5 +1,5 @@
 import { WAGON_RATE, WINDING } from './access';
-import { CROPS, cropYear, exportTrend, harvest, harvestPriceFactor } from './economy';
+import { cropOf, CROPS, cropYear, exportTrend, harvest, harvestPriceFactor } from './economy';
 import { trafficGrowth } from './growth';
 import { addedPart, SIZES, WORKS_SPECS, type WorksKind } from './industry';
 import type { Network } from './network';
@@ -840,8 +840,8 @@ export function regionalFactor(state: RailGameState, commodity: string): number 
   // A game that has not closed a month yet opens at the usual price.
   if (!book?.norm || !row) return 1;
   const against = row.price / ordinaryPrice(state, link.good) / book.norm[link.at]![state.regionMarkets!.month - 1]!;
-  // Wheat and corn each have some of their own harvest's luck besides the grain market's.
-  const own = link.good === 'grain' ? harvestPriceFactor(state, commodity) / (1 - 0.5 * (crop(state) - 1)) : 1;
+  // Wheat and corn each have some of their own harvest's luck besides the grain market's, where their crops are counted apart.
+  const own = link.good === 'grain' && cropOf(commodity) ? harvestPriceFactor(state, commodity) / (1 - 0.5 * (crop(state) - 1)) : 1;
   return clamp(Math.pow(against, FOLLOWS) * own, ...FOLLOW_RANGE);
 }
 
