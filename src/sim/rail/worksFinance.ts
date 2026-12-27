@@ -1,6 +1,6 @@
 import { corpBondDiscount, staffed } from './corpOfficers';
 import { COAL_YEAR, costBreakdown } from './costs';
-import { inNation, nationOf } from './era';
+import { nationOf } from './era';
 import { disaffection, MAX_DISAFFECTION, SELF_DEALING_LOYALTY, SELF_DEALING_LOYALTY_A_POINT, SELF_DEALING_NOTORIETY, SELF_DEALING_NOTORIETY_A_POINT } from './directorLoans';
 import {
   capacityOf, contractMarket, SURPLUS_RESALE, earningsBeforeInterest, liveContracts, monthIndex, planContext, roadLink, worksDebt, worksLabel, worksOf,
@@ -8,6 +8,7 @@ import {
 } from './industry';
 import { coin } from './money';
 import { canManage, worldOf, type RailGameState, type RailNews } from './railGame';
+import { interestLevel } from './regionMarkets';
 import { companyOf, fundsFor, spendFor } from './worksCompany';
 
 // The money side of a works run like a railroad: mortgage bonds on its plant,
@@ -62,7 +63,7 @@ export function worksBondOffer(state: RailGameState, w: Works, amount: number, n
   if (state.finished) return 'The game is over.';
   if (!(amount >= 1000)) return `Name a sum of at least ${money(1000)}.`;
   if (amount > worksBondRoom(w) + 0.5) return worksBondRoom(w) > 0 ? `The houses will take no more than ${money(worksBondRoom(w))} more on a works that cost ${money(w.invested)}.` : 'The works is mortgaged as deep as any house will go.';
-  const premium = (notoriety / 100) * 0.03 + inNation(state.scenarioId, 0, -0.015, -0.0125, 0.02) + (state.economy < 0.95 ? 0.01 : 0) - corpBondDiscount(staffed(state, w));
+  const premium = (notoriety / 100) * 0.03 + 0.06 * (interestLevel(state) - 1) + (state.economy < 0.95 ? 0.01 : 0) - corpBondDiscount(staffed(state, w));
   const tighten = state.creditCrunch > 0 ? 1.5 : 1;
   const existing = (w.bonds ?? []).reduce((s, b) => s + b.amount * b.rate, 0);
   const earnings = earningsBeforeInterest(w);

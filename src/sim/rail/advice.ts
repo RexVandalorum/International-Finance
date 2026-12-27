@@ -1,3 +1,4 @@
+import { interestLevel } from './regionMarkets';
 import { bondLedger } from './banks';
 import { PLAYER } from './control';
 import type { Executive, Post } from './executives';
@@ -87,7 +88,7 @@ function treasurerAdvice(state: RailGameState, id: string, e: Executive): Advice
   if (c.treasury < 0) {
     return [{ key: `${id}:overdrawn`, tab: 'railroads', text: `${e.name}, treasurer of the ${rr.short}, reports the treasury ${money(-c.treasury)} overdrawn. He advises selling bonds or passing the dividend before the banks call the floating debt.` }];
   }
-  const dear = bondLedger(c).filter((l) => l.index >= 0 && l.rate >= DEAR_RATE).sort((a, b) => b.rate - a.rate)[0];
+  const dear = bondLedger(c).filter((l) => l.index >= 0 && l.rate >= DEAR_RATE * interestLevel(state)).sort((a, b) => b.rate - a.rate)[0];
   if (dear && c.treasury > dear.amount * 1.5) {
     return [{ key: `${id}:dear:${dear.index}`, tab: 'railroads', text: `${e.name}, treasurer of the ${rr.short}, points out that the ${(dear.rate * 100).toFixed(1)}% bonds sold through ${dear.underwriter} cost ${money(dear.amount * dear.rate)} a year, and the treasury could call them in. See the bonds on the road's Finances tab.` }];
   }

@@ -59,9 +59,10 @@ describe('Rails of the Rising Sun, 1881', () => {
     expect(when[0]).toBeGreaterThanOrEqual(1881 * 12 + 11);
     expect(when.at(-1)).toBeLessThanOrEqual(1945 * 12 + 8);
     expect(new Set(JAPANESE_TIMELINE.map((e) => e.id)).size).toBe(JAPANESE_TIMELINE.length);
+    const opened = game();
     for (const e of JAPANESE_TIMELINE) {
       const news: RailGameState['news'] = [];
-      e.run(game(), news);
+      e.run(structuredClone(opened), news);
       expect(news.length, e.id).toBe(1);
       expect(news[0]!.text, e.id).not.toMatch(/[:;—]/);
     }

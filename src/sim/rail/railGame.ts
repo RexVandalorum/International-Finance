@@ -125,7 +125,7 @@ import {
   type PayoutRule, type Shell, type ShellRole,
 } from './shell';
 import type { FoundingPlan } from './shellFounding';
-import { BOND_INTEREST, operateMonth, roadDelay, segmentLoad, type CarriedFlow, type FreightNoise, type MonthResult, type OperateInput, type Revenue, type RevenueSource } from './operations';
+import { operateMonth, roadDelay, segmentLoad, type CarriedFlow, type FreightNoise, type MonthResult, type OperateInput, type Revenue, type RevenueSource } from './operations';
 import { WORLD_SCENARIOS } from './worldMaps';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
 import { railwayMania1844 } from './scenarios/railwayMania1844';
@@ -162,8 +162,8 @@ import { type WorkAsk } from './worksOfficer';
 import { repayFromSale } from './margin';
 import { grantCharters, besideState, jealous, voteCharter, type OfficialMove } from './charters';
 import { bankById, bankOffer, BANKS, type BankOffer, type BondIssue } from './banks';
-import { FREIGHTS, planFlows, routesStillGood, waterOpen, type Flow, type Rates, type RouteBook } from './traffic';
-import { iceNews, openShare, variableWinters, type WinterGame } from './winter';
+import { FREIGHTS, planFlows, routesStillGood, type Flow, type Rates, type RouteBook } from './traffic';
+import { iceNews, openShare, usualOpen, variableWinters, type WinterGame } from './winter';
 import { RIOT_WORK, riotRoads } from './gaugeRiot';
 import type { Freight, Gauge, Railroad, RailScenario, Segment } from './types';
 import { takeOvers } from './types';
@@ -183,7 +183,8 @@ import { FLOOD_PASS, floodsNow } from './marketShocks';
 import { keepCarriage, type CarriageBook } from './carriage';
 import { DIVIDENDS, noteIncome, roadsPaid, type Yearbook } from './yearbook';
 import { roadWage, type TaxRoll, type WageBook } from './wageBook';
-import { GOODS, hasRegionMarkets, inCotton, keepLate, lanePulls, readyMarkets, regionOf, type RegionMarkets } from './regionMarkets';
+import { usualCoupon } from './creditRule';
+import { GOODS, hasRegionMarkets, inCotton, interestLevel, keepLate, lanePulls, readyMarkets, regionOf, type RegionMarkets } from './regionMarkets';
 import { HIRED_BOATS, segmentKeys, trackLimits, type BulkInput, type BulkTally } from './bulkFreight';
 import { initGrowth, sizesTraffic, startingSizes, tradeMix, trafficGrowth, type CityGrowthState } from './growth';
 import { publicFinds, type Find } from './resources';
@@ -2238,11 +2239,11 @@ export function monthInput(state: RailGameState, world: World, plants: Record<st
     worksUpkeep: state.facilities?.length ? Object.fromEntries(Object.keys(state.companies).map((id) => [id, worksUpkeep(state, network, id)])) : undefined,
     upkeepMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, upkeepFactor(c) * gaugeUpkeep(state, network.railroads.get(id)?.gauge) * safetyUpkeep(c) * ruinService(state, id) * rails * regionalUpkeep(roadWage(state, id))])),
     // Floating debt and bonds stand as they did before this month's earnings and building.
-    interest: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, (Math.max(0, c.bondInterest - postedPaper(state, id).interest) + Math.max(0, -(c.treasury - postedLocal(state, id) - postedConstruction(state, id))) * FLOATING_RATE) / 12])),
+    interest: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, (Math.max(0, c.bondInterest - postedPaper(state, id).interest) + Math.max(0, -(c.treasury - postedLocal(state, id) - postedConstruction(state, id))) * FLOATING_RATE * interestLevel(state)) / 12])),
     shipments: state.industries?.length || state.rivalWorks?.length ? [...(state.industries?.length ? industryShipments(state, world) : []), ...rivalShipments(state, world)] : undefined,
     rebates: state.rebates?.deals.length ? rebateDeals(state) : undefined,
     tolls: tollRates(state),
-    water: usual && bulk ? (waterOpen(state.month) ? 1 : 0) : openShare(state),
+    water: usual && bulk ? usualOpen(state.scenarioId, state.month) : openShare(state),
   };
 }
 
@@ -3160,11 +3161,6 @@ export function putInReceiver(state: RailGameState, id: string, news: RailNews[]
 const sovereigns = (states: string[] | undefined) => (states?.length ? `the government${states.length > 1 ? 's' : ''} of ${states.length > 2 ? `${states.slice(0, -1).join(', ')} and ${states.at(-1)}` : states.join(' and ')}` : 'the ministry').replace('of Thuringian', 'of the Thuringian');
 
 export function seasonNews(month: number, state?: WinterGame): RailNews[] {
-  if (isGermany(eraOf()) && month !== 9) {
-    if (month === 3) return [{ kind: 'season', text: 'The ice has gone out of the Elbe and the Oder. Grain and coal turn to the barges, and the railroads lose some of their through freight until winter.' }];
-    if (month === 1) return [{ kind: 'season', text: 'Ice runs on the Rhine, the Elbe and the Oder, and the barges are laid up. The railroads have the freight to themselves until March.' }];
-    return [];
-  }
   if (isJapan(eraOf()) && month !== 9) {
     if (month === 1) return [{ kind: 'season', text: 'Snow lies to the eaves all down the coast of the Japan Sea, and the junks are drawn up until April. On the other side of the mountains the sun shines.' }];
     if (month === 6) return [{ kind: 'season', text: 'The rains have come. The rice is set out in the paddies, and every railroad has men out at night looking at its embankments.' }];
@@ -3349,6 +3345,8 @@ export function newRailGame(scenarioId: string, seed: number, opts?: NewGameOpti
     events: [],
     ...(scenario.charters ? { charters: structuredClone(scenario.charters) } : {}),
   };
+  // The roads' old bonds pay what is usual in the country, to the quarter percent.
+  const openingCoupon = Math.round(usualCoupon(interestLevel(state)) * 400) / 400;
   scenario.railroads.forEach((rr, i) => {
     const shares = Math.round(rr.stock / PAR);
     // A baron who has yet to arrive finds his road in its board's hands.
@@ -3372,7 +3370,7 @@ export function newRailGame(scenarioId: string, seed: number, opts?: NewGameOpti
       topFlows: [],
       treasury: Math.round(rr.stock * 0.03),
       bonds: rr.bonds,
-      bondInterest: rr.bonds * BOND_INTEREST,
+      bondInterest: rr.bonds * openingCoupon,
       constructionBonds: 0,
       invested: 0,
       receivership: 0,

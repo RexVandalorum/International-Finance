@@ -31,6 +31,8 @@ export interface RoadCredit {
   failing: boolean;
   /** What men ask on its bonds for a line not yet built, where the government stands behind the line with its own bonds or its land. */
   backed?: number;
+  /** What good railroad bonds pay in this country, against America's. */
+  level?: number;
 }
 
 /** The return wanted at each level of cover, in quiet times. */
@@ -39,6 +41,9 @@ const YIELDS: readonly (readonly [cover: number, yieldWanted: number])[] = [
 ];
 /** No railroad borrows for less, however strong. */
 const LEAST_YIELD = 0.055;
+/** What an ordinary issue pays, before anyone has looked at the road. */
+const USUAL_COUPON = 0.07;
+export const usualCoupon = (level = 1): number => USUAL_COUPON * level;
 /** Earnings are expected to grow about this much in a year. */
 export const USUAL_GROWTH = 0.03;
 /** Debt against property that lenders think ordinary. */
@@ -79,10 +84,11 @@ function byCover(cover: number): number {
 /** The parts of what a lender adds to or takes off the return, apart from the cover. */
 export function creditParts(c: RoadCredit, moreDebt = 0): { trend: number; pledge: number; floating: number; money: number } {
   const lien = c.property > 0 ? (c.debt + moreDebt) / (c.property + moreDebt) : 1;
+  const level = c.level ?? 1;
   return {
-    trend: c.trend === undefined ? 0 : clamp(-0.04 * (c.trend - USUAL_GROWTH), -0.005, 0.0075),
-    pledge: clamp(0.015 * (lien - USUAL_LIEN), -0.004, 0.0125),
-    floating: FLOATING_YIELD * clamp(c.floating, 0, 1),
+    trend: c.trend === undefined ? 0 : level * clamp(-0.04 * (c.trend - USUAL_GROWTH), -0.005, 0.0075),
+    pledge: level * clamp(0.015 * (lien - USUAL_LIEN), -0.004, 0.0125),
+    floating: level * FLOATING_YIELD * clamp(c.floating, 0, 1),
     money: TIGHT_YIELD * clamp(c.tight, 0, 1),
   };
 }
@@ -90,7 +96,8 @@ export function creditParts(c: RoadCredit, moreDebt = 0): { trend: number; pledg
 /** The return a careful man wants on the road's bonds, a year. */
 export function yieldWanted(c: RoadCredit, moreInterest = 0, moreDebt = 0): number {
   const p = creditParts(c, moreDebt);
-  return Math.max(LEAST_YIELD, byCover(coverOf(c, moreInterest)) + p.trend + p.pledge + p.floating + p.money);
+  const level = c.level ?? 1;
+  return Math.max(LEAST_YIELD * level, byCover(coverOf(c, moreInterest)) * level + p.trend + p.pledge + p.floating + p.money);
 }
 
 /** The least cover an ordinary house wants before it takes an issue. */

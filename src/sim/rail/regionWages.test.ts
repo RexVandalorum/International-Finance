@@ -30,10 +30,10 @@ function paying(region: string, level: number): RailGameState {
 describe('the regional wages', () => {
   it('keep a wage for each region after the first month, and none on other maps', () => {
     expect(Object.keys(opened.wages!.rows)).toHaveLength(12);
-    const other = endTurn(newRailGame('germany-1844', 7));
+    const other = endTurn(newRailGame('world-india', 7));
     expect(other.wages).toBeUndefined();
     expect(other.taxRolls).toBeUndefined();
-    expect(wageAt(other, 'berlin')).toBe(1);
+    expect(wageAt(other, 'calcutta')).toBe(1);
     expect(roadWage(other, Object.keys(other.companies)[0]!)).toBe(1);
   });
 

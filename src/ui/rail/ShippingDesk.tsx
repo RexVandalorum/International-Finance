@@ -440,7 +440,7 @@ function LineBonds({ game, act, line: l }: { game: RailGameState; act: (a: RailA
           <select aria-label="Term" value={years} onChange={(e) => setYears(Number(e.target.value))}>
             {LINE_BOND_YEARS.map((y) => <option key={y} value={y}>{y} years</option>)}
           </select>
-          <button className="secondary" data-tip={`At ${(lineBondRate(l) * 100).toFixed(1)}%. Up to ${formatDollars(room)} more on the fleet.`} onClick={() => { act({ type: 'lineBonds', id: l.id, amount: take, years }); setAmount(0); }}>Sell bonds</button>
+          <button className="secondary" data-tip={`At ${(lineBondRate(game, l) * 100).toFixed(1)}%. Up to ${formatDollars(room)} more on the fleet.`} onClick={() => { act({ type: 'lineBonds', id: l.id, amount: take, years }); setAmount(0); }}>Sell bonds</button>
         </div>
       ) : <p className="quiet small" data-tip="Bonds go up to half the fleet's worth">No room for more bonds on the fleet.</p>}
     </>

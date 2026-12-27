@@ -86,6 +86,8 @@ export const JAPANESE_HELP: Partial<Record<HelpTopic, Partial<HelpEntry>>> = {
   },
   broker: { history: 'The brokers of Kabutocho wore the apron and the paper frock of the rice dealers and settled their bargains by clapping hands. Many had come from selling foreign silver at Yokohama.' },
   orders: { history: 'The telegraph reached from Nagasaki to Hokkaido by 1875. Osaka prices had come over the hills by flag signal before that, in less than half an hour to Kyoto.' },
+  goods: { history: 'Osaka dealt in rice at Dojima, for delivery in months to come, from the days of the shoguns. In the summer of 1918 the price doubled. The wives of fishermen in Toyama stopped a cargo from leaving, the riots spread to every city, and the cabinet fell.' },
+  regionWages: { history: 'The mills sent agents through the poor villages of the North and the snow country to sign up daughters for two or three years, with an advance to the father. A spinning girl earned about half what a man did.' },
   conditions: { history: 'Paper money paid for the Satsuma war of 1877 and prices doubled. Matsukata burned the paper from 1881, and the price of rice fell by half. The banks were full by 1886 and everybody founded a company. It ended in 1890, with a bad harvest and all the calls falling due at once.' },
   barons: { history: 'Shibusawa Eiichi thought a company should belong to many people, and had a hand in five hundred of them. Iwasaki Yataro thought it should belong to him. They argued it out one evening in 1880 on a boat on the Sumida, and never agreed.' },
   ship: { history: 'Nearly everything heavy went by water. Rice, coal, sake and salt sailed round the coast, and the first railroads carried people, silk and charcoal.' },

@@ -73,11 +73,15 @@ describe('the Statistician’s Office on the screen', () => {
       for (const room of ['Your fortune', 'Your roads', 'Other roads', 'The barons', 'Markets', 'Towns']) expect(html, room).toContain(room);
       expect(html, JSON.stringify(v)).not.toMatch(/NaN|undefined|Infinity|\[object/);
     }
-    // No regions, no markets. In Britain a road is a railway.
-    const plain = newRailGame('railway-mania-1844', 7);
-    const html = renderToStaticMarkup(createElement(StatisticiansOffice, { game: plain, network: worldOf(plain).network, at: { view: { ...OPENING_VIEW, path: [barons!] }, back: [] }, go: () => {}, act: () => {} }));
-    expect(html).toContain('Other railways');
-    expect(html).not.toContain('>Markets<');
+    // In Britain a road is a railway.
+    const at = (id: string) => {
+      const g = newRailGame(id, 7);
+      return renderToStaticMarkup(createElement(StatisticiansOffice, { game: g, network: worldOf(g).network, at: { view: { ...OPENING_VIEW, path: [towns!] }, back: [] }, go: () => {}, act: () => {} }));
+    };
+    expect(at('railway-mania-1844')).toContain('Other railways');
+    expect(at('railway-mania-1844')).toContain('>Markets<');
+    // No regions, no markets.
+    expect(at('world-india')).not.toContain('>Markets<');
   });
 
   it('opens from the figures of a report, at the months the report covers', () => {

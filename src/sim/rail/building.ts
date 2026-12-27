@@ -1,5 +1,5 @@
 import { JAPANESE_CONTRACTORS } from './japaneseWords';
-import { buildingCredit, coverOf, coverWanted, creditParts, quoted, yieldWanted, type RoadCredit } from './creditRule';
+import { buildingCredit, coverOf, coverWanted, creditParts, quoted, usualCoupon, yieldWanted, type RoadCredit } from './creditRule';
 import { defaultStops, normalizeStops, pointMiles, STOP_RULES, stopsSurveyBetween, type StopLevel, type StopsSurvey } from './towns';
 import { eraOf, isIndiana, isInterest, onEra, inNation } from './era';
 import type { Network } from './network';
@@ -648,11 +648,11 @@ function offerOnCredit(opts: Parameters<typeof bondOffer>[0] & { credit: RoadCre
   const { credit, amount, market } = opts;
   if (amount <= 0 || (opts.room !== undefined && amount > opts.room)) return null;
   const premium = Math.max(-0.0025, Math.min(0.01, 0.02 * (1 - market))) + (opts.premium ?? 0);
-  // Judged as if the new bonds were out at the usual seven percent.
-  const rate = quoted(yieldWanted(credit, amount * 0.07, amount) + premium);
+  // Judged as if the new bonds were out at the usual coupon, seven percent in America.
+  const rate = quoted(yieldWanted(credit, amount * usualCoupon(credit.level), amount) + premium);
   if (coverOf(credit, amount * rate) >= coverWanted(credit)) return { rate, security: 'earnings' };
   const parts = creditParts(credit, amount);
-  const unbuilt = quoted((credit.backed ?? UNBUILT_RATE) + premium + (credit.backed !== undefined ? 0 : Math.max(0, parts.pledge)) + parts.floating + parts.money);
+  const unbuilt = quoted((credit.backed ?? UNBUILT_RATE * (credit.level ?? 1)) + premium + (credit.backed !== undefined ? 0 : Math.max(0, parts.pledge)) + parts.floating + parts.money);
   // A road on paper borrows on its promoter's name and its first line, even after a panic, at a price.
   if (opts.charter !== undefined && (opts.debt ?? 0) + amount <= opts.charter) return { rate: unbuilt, security: 'construction' };
   if (credit.crunch) return null;

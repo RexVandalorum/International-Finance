@@ -28,6 +28,6 @@ describe('the price layer', () => {
     expect(tags.boston!.tone).toBeGreaterThan(tags.chicago!.tone);
   });
   it('has none on a map without regional markets', () => {
-    expect(regionPrices(newRailGame('germany-1844', 7), 'grain', (id) => id)).toEqual({});
+    expect(regionPrices(newRailGame('world-india', 7), 'grain', (id) => id)).toEqual({});
   });
 });

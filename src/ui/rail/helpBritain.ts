@@ -74,6 +74,8 @@ export const BRITISH_HELP: Partial<Record<HelpTopic, Partial<HelpEntry>>> = {
   },
   broker: { history: 'Railway shares were first dealt in Liverpool, Manchester and Leeds, where new stock exchanges were opened in 1844 and 1845. The London house was slower to take them up.' },
   orders: { history: 'Brokers took orders to buy or sell at a price, and jobbers made the market in the House.' },
+  goods: { history: 'Corn was sold in Mark Lane and sea coal at the Coal Exchange by Billingsgate, and the country read their prices in its papers. The duty on foreign corn was cut in 1846 and all but ended in February 1849. From the late seventies wheat from the prairies halved the price in under twenty years.' },
+  regionWages: { history: 'Miners in South Wales were paid on a sliding scale from 1875, up and down with the price of coal at the docks. It lasted until 1903. Farm hands in the North, with pits and mills to go to, were always better paid than those in Dorset or Wiltshire.' },
   conditions: { history: 'The bad harvests of 1845 and 1846, the Irish famine and the repeal of the Corn Laws sent grain prices up and gold out of the country, and the railway calls took what was left.' },
   barons: { history: 'Hudson, Glyn, the Liverpool party, the Great Western men and the contractors Brassey and Peto between them built and ran most of the railways of Britain.' },
   ship: { history: 'Through traffic between companies was settled by the Railway Clearing House, which worked out the share of each line in every journey.' },

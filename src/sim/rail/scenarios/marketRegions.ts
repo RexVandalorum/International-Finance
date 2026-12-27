@@ -1,9 +1,13 @@
 import type { Good } from '../regionMarkets';
 import type { City } from '../types';
+import { FOREIGN_MAPS } from './foreignMarkets';
 
 // The trade centers each map's goods are priced at. Every town, edge towns
 // too, trades at the center nearest to it. A scenario with no entry here has
 // no regional markets yet, and plays as it always has.
+
+/** A figure that goes with the country's growth, or its course by the record, drawn straight between the years given. */
+export type Course = number | [year: number, value: number][];
 
 export interface MarketCenter {
   /** The city the region's prices are quoted at. */
@@ -13,9 +17,9 @@ export interface MarketCenter {
   /** Thousands of tons of grain a year that go down the river from here to the South and New Orleans, off the map. The war stops them. */
   downriver?: number;
   /** Thousands of tons a year of any good that leave the map from here another way, by the lakes to the East or by wagon to the mines. */
-  outward?: Partial<Record<Good, number>>;
+  outward?: Partial<Record<Good, Course>>;
   /** Goods that come in here from beyond the map in an ordinary year, by boat for the most part: thousands of tons, and what they cost landed against the ordinary price. */
-  inward?: Partial<Record<Good, [tons: number, price: number]>>;
+  inward?: Partial<Record<Good, [tons: Course, price: Course]>>;
 }
 
 /** Centers that trade with one another by water. */
@@ -23,6 +27,8 @@ export interface Waters {
   centers: string[];
   /** The ice stops the boats in the winter. */
   ice?: boolean;
+  /** What the boats charge against the river steamers. Canals with many locks and tolls charge more. */
+  toll?: number;
 }
 
 /** Coal towns whose miners go out together. */
@@ -50,6 +56,14 @@ export interface MarketMap {
   centers: MarketCenter[];
   /** Which centers the boats join. Without this it goes by the waters the towns themselves are on. */
   waters?: Waters[];
+  /** What comes in from beyond the map and leaves it crosses the sea or a border, and is counted as foreign trade. */
+  foreign?: boolean;
+  /** What the country uses keeps pace with what it makes and what comes in, as it does over a long game. Without this it goes with the growth of the towns. */
+  paced?: boolean;
+  /** What the map's farms grow against their crop at its opening, apart from the growth of its towns. Without this they grow with the towns, as new country does. */
+  farms?: [year: number, crop: number][];
+  /** What good railroad bonds pay here against America's, by the year. */
+  interest?: [year: number, level: number][];
   /** Grain sent abroad in a year, in thousands of tons drawn straight between the years given, and each port's part of it. Without this it is the whole country's, shared by the ports' own trade. */
   exports?: { tons: [year: number, tons: number][]; ports: Record<string, number> };
   /** The part of the iron in new track that is made or landed at the map's own markets. The rest comes to the railhead as rails from beyond it. All of it, when missing. */
@@ -74,6 +88,7 @@ export interface MarketMap {
 }
 
 const MAPS: Record<string, MarketMap> = {
+  ...FOREIGN_MAPS,
   'trunk-lines-1865': {
     opens: 1865,
     centers: [

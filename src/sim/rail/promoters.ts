@@ -6,7 +6,8 @@ import { newRoadGauge } from './gaugeDay';
 import { chartersNeeded, besideState } from './charters';
 import { BOARD, PLAYER } from './control';
 import { hash } from './executives';
-import { BOND_INTEREST } from './operations';
+import { usualCoupon } from './creditRule';
+import { interestLevel } from './regionMarkets';
 import { bondRoom, openingRate, PAR, PAYOUT, shortName, trailing, worldOf, type RailGameState, type RailNews } from './railGame';
 import { baronActive } from './rivals';
 import type { Baron, City, RailScenario } from './types';
@@ -145,7 +146,7 @@ export function foundRoad(state: RailGameState, news: RailNews[], offered: Baron
   return true;
 }
 
-function startLine(state: RailGameState, id: string, owner: string, from: string, to: string, line: { miles: number; cost: number }, borrow: number, rate = BOND_INTEREST): void {
+function startLine(state: RailGameState, id: string, owner: string, from: string, to: string, line: { miles: number; cost: number }, borrow: number, rate = usualCoupon(interestLevel(state))): void {
   const states = chartersNeeded(state, id, from, to);
   const c = state.companies[id]!;
   c.treasury -= CHARTER_COST * states.length;

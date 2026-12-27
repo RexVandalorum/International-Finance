@@ -198,7 +198,7 @@ describe('the world outside in the Statistician’s Office', () => {
   });
 
   it('has markets only where the map has regions', () => {
-    const plain = newRailGame('germany-1844', 7);
+    const plain = newRailGame('world-india', 7);
     expect(marketsNow(plain)).toBeUndefined();
     expect(page(plain, [MARKETS]).view.path).toEqual([RIVALS]);
   });

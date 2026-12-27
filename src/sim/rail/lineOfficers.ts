@@ -96,7 +96,7 @@ export function fleetOrder(state: RailGameState, network: Network, l: ShippingLi
       if (borrow > room) continue;
     }
     const boat: Vessel = { id: -1, cls, name: '', built: now, cost };
-    const gain = estimateLineYear(state, network, { ...l, fleet: [...l.fleet, boat] }).net - base - borrow * lineBondRate(l);
+    const gain = estimateLineYear(state, network, { ...l, fleet: [...l.fleet, boat] }).net - base - borrow * lineBondRate(state, l);
     const r = gain / cost;
     if (r > bestReturn) { bestReturn = r; best = { cls, cost, borrow, gain }; }
   }
@@ -138,7 +138,7 @@ export function lineOfficersMonth(state: RailGameState, network: Network, news: 
     }
     const order = fleetOrder(state, network, l);
     if (order) {
-      const rate = lineBondRate(l);
+      const rate = lineBondRate(state, l);
       if (order.borrow > 0) borrowOnFleet(state, l, order.borrow, rate);
       if (orderVessel(state, l.id, order.cls, network)) {
         note(state, l, news, `The treasurer orders a ${VESSELS[order.cls].label.toLowerCase()} for ${money(order.cost)}${order.borrow > 0 ? `, selling ${money(order.borrow)} of fleet bonds at ${(rate * 100).toFixed(1)}%` : ''}, as the boats run full.`);

@@ -4,6 +4,7 @@ import { estimateYear, monthIndex, companyWorth, worksDebt, type WorksKind } fro
 import { firmAffords, firmAt, firmBidAsk, firmCost, firmFloat, firmKey, firmName, firmProceeds, firmTradeProblem, firmWorth, ISSUE_MOST, noteCost, payDividend, printFirm, settleShort, stockOf, tradeFirm, type Firm, type FirmKind } from './firmMarket';
 import { auctionPrice, toCreditors } from './otherFirms';
 import { payBaron } from './baronInterests';
+import { interestLevel } from './regionMarkets';
 import { coin } from './money';
 import { buyCost, sellProceeds, worldOf, type RailGameState, type RailNews } from './railGame';
 import { estimateLineYear, FLOATING_RATE, logLine, PAYOUTS, vesselCost, type LineKind, type Payout, type VesselClass } from './shipping';
@@ -355,7 +356,7 @@ function companyMonth(state: RailGameState, co: IndustryCo, yours: boolean, news
     year: state.year, month: state.month, revenue: months.reduce((s, b) => s + b!.revenue, 0), net: months.reduce((s, b) => s + b!.net, 0), treasury: 0,
   };
   if (co.treasury < 0) {
-    const due = Math.round((-co.treasury * FLOATING_RATE) / 12);
+    const due = Math.round((-co.treasury * FLOATING_RATE * interestLevel(state)) / 12);
     book.interest = due;
     book.net -= due;
     co.treasury -= due;

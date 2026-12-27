@@ -65,7 +65,7 @@ describe('the list of companies in the Industry drawer', () => {
   });
 
   it('works in a scenario with no shares in industry', () => {
-    const g = newRailGame('germany-1844', 7);
+    const g = newRailGame('world-india', 7);
     const rows = companyRows(g, townWorks(g));
     expect(rows.length).toBeGreaterThan(0);
     expect(rows.every((r) => r.group === 'private' || r.group === 'local')).toBe(true);

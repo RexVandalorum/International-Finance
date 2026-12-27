@@ -22,7 +22,7 @@ export function WorksPlant({ network, game, act, works: w }: { network: Network;
   const out = all.filter((i) => isOut(i, game.year, game.month));
   const fitted = out.filter((i) => w.plant?.includes(i.id));
   const behind = behindTrade(w.kind, game.scenarioId, w.plant, game.year, game.month);
-  const fitting = w.fitting ? improvementOf(w.kind, w.fitting.item) : undefined;
+  const fitting = w.fitting ? improvementOf(w.kind, w.fitting.item, game.scenarioId) : undefined;
 
   const tiles: ActionTile[] = [
     ...(fitting ? [{ id: fitting.id, icon: 'shovel' as const, title: fitting.label, sub: `Ready in ${months(w.fitting!.months)}`, tip: bullets(fitting.blurb, ...effectWords(fitting)), body: null, done: true }] : []),

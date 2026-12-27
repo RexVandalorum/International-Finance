@@ -3,6 +3,7 @@ import { openShare, variableWinters } from './winter';
 import { isGermany, isBritain, isPacific, isJapan } from './era';
 import { coin } from './money';
 import { findRoute, type Network } from './network';
+import { interestLevel } from './regionMarkets';
 import { RIVERS } from './rivers';
 import { cityNow, monthIndex, stakeWorth, type WorksBond } from './industry';
 import { firmKey, payDividend, settleShort } from './firmMarket';
@@ -738,7 +739,7 @@ export function planLine(state: RailGameState, network: Network, l: LineShape, m
   const portDues = (tons * DUES_TON + passengers * (l.kind === 'ferry' ? 0.002 : DUES_PASSENGER)) * state.costLevel;
   const insurance = l.insured ? (value * spec.premium) / 12 : 0;
   const agents = revenue * AGENTS;
-  const interest = lineInterest(l) + (l.treasury < 0 ? (-l.treasury * FLOATING_RATE) / 12 : 0);
+  const interest = lineInterest(l) + (l.treasury < 0 ? (-l.treasury * FLOATING_RATE * interestLevel(state)) / 12 : 0);
   const net = revenue - crew - fuel - portDues - repairs - insurance - agents - interest;
   return { tons, passengers, freightRevenue, passengerRevenue, revenue, crew, fuel, portDues, repairs, insurance, agents, interest, net, load, season, lanes: lanesOut };
 }
@@ -943,18 +944,19 @@ export function lineBondRoom(state: Pick<RailGameState, 'year' | 'month'>, l: Sh
 }
 
 /** The rate the bankers ask on new fleet bonds: more costly for a new line, cheaper for one that earns its coupons well. */
-export function lineBondRate(l: ShippingLine): number {
+export function lineBondRate(state: Pick<RailGameState, 'scenarioId' | 'year' | 'month' | 'sandbox'>, l: ShippingLine): number {
+  const level = interestLevel(state);
   const base = l.books.length < 6 ? 0.09 : (() => {
     const cover = lineEarnings(l) / Math.max(1, (lineDebt(l) + 1) * 0.07);
     return cover > 3 ? 0.065 : cover > 1.5 ? 0.075 : 0.085;
   })();
-  return Math.round(Math.max(0.04, base - corpBondDiscount(l)) * 10000) / 10000;
+  return Math.round(Math.max(0.04 * Math.min(1, level), base + 0.06 * (level - 1) - corpBondDiscount(l)) * 10000) / 10000;
 }
 
 export function issueLineBonds(state: RailGameState, id: number, amount: number, years: number): boolean {
   const l = lineOf(state, id);
   if (!l || amount < 1000 || amount > lineBondRoom(state, l) || !(LINE_BOND_YEARS as readonly number[]).includes(years)) return false;
-  const rate = lineBondRate(l);
+  const rate = lineBondRate(state, l);
   const bonds = (l.bonds ??= []);
   const bid = bonds.reduce((m, b) => Math.max(m, b.id), 0) + 1;
   bonds.push({ id: bid, amount: Math.round(amount), rate, due: monthIndex(state.year, state.month) + years * 12, issued: [state.year, state.month] });

@@ -83,7 +83,7 @@ describe('linked works', () => {
     const r = opened.companies['pennsylvania']!.results.at(-1)!;
     expect(r.revenue.iron).toBeGreaterThan(0);
     expect(FREIGHTS.reduce((s, f) => s + (r.revenue[f] ?? 0), r.revenue.local)).toBeCloseTo(r.gross, -1);
-    const other = months(newRailGame('germany-1844', 7), 1);
+    const other = months(newRailGame('world-india', 7), 1);
     for (const c of Object.values(other.companies)) for (const x of c.results) expect(x.revenue).not.toHaveProperty('iron');
     expect(railIndex(other)).toBe(1);
     expect(trackPrice(other)).toBe(buildPrice(other));

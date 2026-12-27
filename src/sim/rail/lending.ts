@@ -1,3 +1,5 @@
+import { usualCoupon } from './creditRule';
+import { interestLevel } from './regionMarkets';
 import { creditReport } from './credit';
 import { priced } from './prices';
 import { PLAYER } from './control';
@@ -92,25 +94,26 @@ function governmentName(state: RailGameState, id: string): string {
 export function borrowers(state: RailGameState): Borrower[] {
   const crunch = state.creditCrunch > 0;
   const { scenario } = worldOf(state);
+  const level = interestLevel(state);
   const roads: Borrower[] = scenario.railroads.flatMap((rr) => {
     const c = state.companies[rr.id];
     if (!c || c.controller === PLAYER || c.receivership > 0) return [];
     const floating = floatingDebt(c);
     const strain = floating / Math.max(1, receivershipLimit(c));
-    const bondRate = creditReport(state, rr.id)?.rate ?? (c.bonds > 0 ? c.bondInterest / c.bonds : 0.07);
+    const bondRate = creditReport(state, rr.id)?.rate ?? (c.bonds > 0 ? c.bondInterest / c.bonds : usualCoupon(level));
     // A road with floating debt pays near the floating rate; a sound one only what its bonds cost.
-    const ceiling = Math.min(FLOATING_RATE - 0.005, floating > 0 ? 0.075 + strain * 0.02 : bondRate + 0.005) + (crunch ? 0.01 : 0);
+    const ceiling = Math.min(FLOATING_RATE * level - 0.005, floating > 0 ? (0.075 + strain * 0.02) * level : bondRate + 0.005) + (crunch ? 0.01 : 0);
     const room = round(Math.max(floating * 1.1, (c.shares * PAR) / (c.split ?? 1) * 0.08) - owedBy(state, 'road', rr.id));
     return [{ kind: 'road' as const, id: rr.id, name: rr.name, ceiling, room, risk: strain > 0.5 ? 'In difficulties, and a receiver may take it' : floating > 0 ? 'Carries floating debt' : 'Sound' }];
   });
   const governments: Borrower[] = Object.keys(LEGISLATURES).filter((n) => state.legislatures?.[n] && (n === CONGRESS || !isBritain(state.scenarioId))).map((n) => {
     const federal = n === CONGRESS;
-    const ceiling = (federal ? 0.05 : 0.06) + (crunch ? 0.005 : 0);
+    const ceiling = (federal ? 0.05 : 0.06) * level + (crunch ? 0.005 : 0);
     const room = round((federal ? 2_000_000 : priced(state, LEGISLATURES[n]!.price * 6)) - owedBy(state, 'government', n));
     return { kind: 'government' as const, id: n, name: governmentName(state, n), ceiling, room, risk: federal ? 'As safe as money can be' : 'Safe, unless hard times bring repudiation' };
   });
   const companies: Borrower[] = instrumentsOf(state).filter((i) => i.kind === 'stock' && listed(state, i) && !defaulted(state, i)).map((i) => ({
-    kind: 'company' as const, id: i.id, name: i.name, ceiling: 0.075 + (crunch ? 0.01 : 0), room: round(300_000 - owedBy(state, 'company', i.id)),
+    kind: 'company' as const, id: i.id, name: i.name, ceiling: 0.075 * level + (crunch ? 0.01 : 0), room: round(300_000 - owedBy(state, 'company', i.id)),
     risk: 'Fails now and then, more often in a panic',
   }));
   return [...roads, ...governments, ...companies];

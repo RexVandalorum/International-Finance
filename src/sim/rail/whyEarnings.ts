@@ -5,6 +5,7 @@ import { worldOf, type RailGameState } from './railGame';
 import { harvestsNow, hasRegionMarkets, regionOf } from './regionMarkets';
 import type { MonthResult } from './operations';
 import { FREIGHT_LABEL } from './traffic';
+import { isGermany } from './era';
 import { openShare } from './winter';
 
 // Why a railroad's net earnings are up or down on a year ago: which freight
@@ -63,7 +64,7 @@ function trafficReasons(state: RailGameState, id: string, source: RevenueSource,
     };
     add(turn(crop), 'The crop was better than the year before', 'The crop was poorer than the year before');
   }
-  if (source === 'grain' || source === 'merchandise') add(-0.5 * turn((at) => openShare(at)), 'The lakes and canals were shut for longer', 'The boats ran for longer');
+  if (source === 'grain' || source === 'merchandise') add(-0.5 * turn((at) => openShare(at)), isGermany(state.scenarioId) ? 'Ice held the rivers for longer' : 'The lakes and canals were shut for longer', 'The boats ran for longer');
   if (source === 'coal') {
     const out = (at: RailGameState) => coalStrikes(at).reduce((a, s) => a + (s.field.towns.some((t) => towns.has(t)) ? 0.5 : 0.1), 0);
     add(-turn(out), 'The miners were out a year ago', 'The miners have been out');

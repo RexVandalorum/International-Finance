@@ -21,7 +21,7 @@ import { corpAccidentFactor, corpClaimFactor, corpCostFactor, corpMoraleShift, c
 import { companiesOf, companyOf, fundsFor, hasCompanies, logCompany, shortOf, spendFor, startCompany, worksIn, yourPart, type IndustryCo, type Shareholding } from './worksCompany';
 import type { Executive } from './executives';
 import { cartelTerms, newcomerTerms, type CartelId, type CartelTerms } from './syndicate';
-import { hasPlant, improvementOf, midLabel, improvementsFor, isOut, plantEffect, plantPrice, plantShare, type Improvement } from './worksPlant';
+import { hasPlant, improvementOf, midLabel, improvementsFor, isOut, plantEffect, plantPrice, plantShare, standardPlant, type Improvement } from './worksPlant';
 
 // Industrial works of your own: mines, mills, ranches, refineries and wharves.
 //
@@ -647,9 +647,12 @@ export function siteCostOf(state: RailGameState, network: Network, kind: WorksKi
   return siteCost(state, network, kind, cityId, WORKS_SPECS[kind].cost, scale);
 }
 
-/** What it costs to found a small works of this kind in this town now. */
-export function foundingCostAt(state: RailGameState, network: Network, kind: WorksKind, cityId: string): number {
-  return siteCostOf(state, network, kind, cityId).total;
+/** The plant a works founded here now is built with. */
+const plantNow = (state: RailGameState, kind: WorksKind): string[] => standardPlant(kind, state.scenarioId, state.year, state.month);
+
+/** What it costs to found a small works of this kind in this town now, with the plant every new works has or with this. */
+export function foundingCostAt(state: RailGameState, network: Network, kind: WorksKind, cityId: string, plant = plantNow(state, kind)): number {
+  return siteCostOf(state, network, kind, cityId).total + plantCost(state, network, kind, cityId, plantShare(kind, plant), 1);
 }
 
 /** What it costs to enlarge a works to the next size, or null at the largest. The new plant is priced for its town. */
@@ -688,7 +691,7 @@ export function improveProblem(state: RailGameState, id: number, item: string, n
 export function improveWorks(state: RailGameState, id: number, item: string, network: Network): boolean {
   if (improveProblem(state, id, item, network)) return false;
   const w = state.industries!.find((x) => x.id === id)!;
-  const i = improvementOf(w.kind, item)!;
+  const i = improvementOf(w.kind, item, state.scenarioId)!;
   const cost = improveCost(state, network, w, i);
   spendFor(state, w, cost);
   w.invested += cost;
@@ -697,11 +700,11 @@ export function improveWorks(state: RailGameState, id: number, item: string, net
 }
 
 /** A month's work on the improvement being fitted. */
-function fitMonth(w: Works, news: RailNews[]): void {
+function fitMonth(w: Works, scenarioId: string, news: RailNews[]): void {
   if (!w.fitting) return;
   w.fitting.months -= 1;
   if (w.fitting.months > 0) return;
-  const i = improvementOf(w.kind, w.fitting.item);
+  const i = improvementOf(w.kind, w.fitting.item, scenarioId);
   delete w.fitting;
   if (!i) return;
   (w.plant ??= []).push(i.id);
@@ -760,7 +763,7 @@ export function foundWorks(state: RailGameState, network: Network, kind: WorksKi
   takeIn(state, {
     id, kind, city: cityId, name: called,
     size: 0, building: s.months, output: 'full', wages: 'fair', shipping: 'cheapest',
-    yield: Math.round(yieldK * 100) / 100, invested: cost, founded: [state.year, state.month], books: [], paid: 0, ...(hasPlant(state.scenarioId) ? { plant: [] } : {}),
+    yield: Math.round(yieldK * 100) / 100, invested: cost, founded: [state.year, state.month], books: [], paid: 0, ...(hasPlant(state.scenarioId) ? { plant: plantNow(state, kind) } : {}),
   }, cost, own, `Founds ${called} at ${city.name} for ${coin(cost)}.`);
   return true;
 }
@@ -1583,13 +1586,14 @@ export function estimateYear(state: RailGameState, world: Pick<World, 'network'>
   // A strike or a short crop this month is no guide to a year, so an estimate goes by the usual prices.
   let ctx = now.usualGoods && !today ? { ...now, goods: now.usualGoods, rails: 1 } : now;
   const site = siteCostOf(state, world.network, kind, cityId);
-  const cost = site.total;
+  const plant = plantNow(state, kind);
+  const cost = foundingCostAt(state, world.network, kind, cityId, plant);
   const s = WORKS_SPECS[kind];
   const mid = s.luck ? (s.luck[0] + s.luck[1]) / 2 : 1;
   const e: WorksEstimate = {
     net: 0, revenue: 0, railShare: 0, cost, site, tons: 0, price: 0, freight: 0, inputs: 0, wages: 0, upkeep: 0, byRail: 0, byWater: 0, local: 0, markets: [], suppliers: [],
   };
-  const works = { kind, city: cityId, size: 0, output: 'full', wages: 'fair', shipping: 'cheapest', yield: mid, invested: cost, building: 0 } as const;
+  const works = { kind, city: cityId, size: 0, output: 'full', wages: 'fair', shipping: 'cheapest', yield: mid, invested: cost, building: 0, ...(plant.length ? { plant } : {}) } as const;
   const joins = newcomerTerms(state, works, capacityOf(works) * 12);
   if (joins) {
     e.cartel = joins.id;
@@ -1709,7 +1713,7 @@ export function industryMonth(state: RailGameState, world: Pick<World, 'network'
     const label = worksLabel(w.kind, state.year, state.scenarioId, w.plant);
     if (w.building > 0) {
       w.building -= 1;
-      fitMonth(w, news);
+      fitMonth(w, state.scenarioId, news);
       if (w.building === 0) news.push({ kind: 'personal', tab: 'industry', text: `${w.name} opens for business at ${world.network.cities.get(w.city)?.name ?? w.city}.` });
       continue;
     }
@@ -1785,7 +1789,7 @@ export function industryMonth(state: RailGameState, world: Pick<World, 'network'
     noteSales(state, w.id, buyersOf(p, w.city, book.revenue));
     if (w.books.length > BOOK_MONTHS) w.books.splice(0, w.books.length - BOOK_MONTHS);
 
-    fitMonth(w, news);
+    fitMonth(w, state.scenarioId, news);
     if (w.expanding) {
       w.expanding -= 1;
       if (w.expanding <= 0) {

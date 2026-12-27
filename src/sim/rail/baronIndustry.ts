@@ -8,7 +8,7 @@ import { boldness, companiesRunBy, interestsOf, linesRunBy, mayGrab, MOST_LINES,
 import { blockPrice, syndicate } from './firmControl';
 import { firmEarnings, firmEntries, firmKey, firmName, firmWorth, isLine, payDividend, printFirm, settleShort, stockOf, type Firm, type FirmEntry } from './firmMarket';
 import {
-  expandCost, EXPAND_MONTHS, foundingCostAt, kindOpen, monthIndex, plantCost, siteProblemFor, SIZES, worksDebt, worksLabel, worksOf, WORKS_SPECS, type PlanContext, type WorksKind,
+  expandCost, EXPAND_MONTHS, foundingCostAt, kindOpen, monthIndex, siteProblemFor, SIZES, worksDebt, worksLabel, worksOf, WORKS_SPECS, type PlanContext, type WorksKind,
 } from './industry';
 import { borrowOnFleet, fleetOrder, reviewDue } from './lineOfficers';
 import { railroadsAt } from './network';
@@ -22,7 +22,7 @@ import {
 import type { Baron } from './types';
 import { asWorks, blockMen, forMen, hasCompanies, logCompany, newCompany, newOwner, otherCosOf, shareFirms, type IndustryCo } from './worksCompany';
 import { PLANT_MORTGAGE, WORKS_BOND_LIMIT, WORKS_BOND_YEARS, worksBondOffer, worksBondRoom } from './worksFinance';
-import { ownersPlant, plantShare } from './worksPlant';
+import { ownersPlant } from './worksPlant';
 
 // The rival barons in industry and in ships. A baron starts a works in a town
 // his roads serve, buys one that is for sale, takes a company from the men who
@@ -139,7 +139,7 @@ export function venturesFor(state: RailGameState, b: Baron, ctx?: PlanContext): 
     if (!kindOpen(kind, state.scenarioId, state.year) || siteProblemFor(state, network, kind, city, false)) continue;
     if (worksOf(state).some((w) => w.kind === kind && w.city === city) || rivalWorksOf(state).some((w) => w.kind === kind && w.city === city)) continue;
     const plant = ownersPlant(kind, state.scenarioId, `${city}|${kind}`, state.year, state.month);
-    const cost = foundingCostAt(state, network, kind, city) + plantCost(state, network, kind, city, plantShare(kind, plant), 1);
+    const cost = foundingCostAt(state, network, kind, city, plant);
     out.push({ kind, city, cost, roi: theirYear(look, kind, city, cost, plant) / cost, plant });
   }
   // One for sale by its creditors is worth a look wherever it is. One in private hands must be on his own roads.
@@ -326,7 +326,7 @@ export function startLine(state: RailGameState, b: Baron, want: Interests, news:
   l.block = Math.min(l.shares!, Math.max(1, Math.round(l.shares! * back.stake)));
   payBaron(state, b.id, -Math.round((l.capital * l.block) / l.shares!));
   (state.otherLines ??= []).push(l);
-  if (back.bonds > 0) borrowOnFleet(state, l, back.bonds, lineBondRate(l));
+  if (back.bonds > 0) borrowOnFleet(state, l, back.bonds, lineBondRate(state, l));
   orderFor(state, l, line.cls, world.network);
   const to = calls[0]!.startsWith('abroad:') ? townAbroad(calls[0]!) : townName(state, calls[0]!);
   news.push({ kind: 'report', tab: 'industry', text: ended(`${b.name} goes into ships. The ${l.name}, with ${coin(back.capital)} of capital, orders its first ${VESSELS[line.cls].label.toLowerCase()} for the run from ${townName(state, line.home)} to ${to}`) });
@@ -369,7 +369,7 @@ function growLine(state: RailGameState, l: ShippingLine): void {
   const { network } = worldOf(state);
   const order = fleetOrder(state, network, l, { skill: ORDERS_SKILL });
   if (!order) return;
-  if (order.borrow > 0) borrowOnFleet(state, l, order.borrow, lineBondRate(l));
+  if (order.borrow > 0) borrowOnFleet(state, l, order.borrow, lineBondRate(state, l));
   orderFor(state, l, order.cls, network);
 }
 

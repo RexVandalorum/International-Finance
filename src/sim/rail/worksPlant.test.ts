@@ -32,9 +32,9 @@ describe('works plant', () => {
     for (const k of KINDS) {
       const n = improvementsFor(k, TRUNK).length;
       expect(n, k).toBeGreaterThanOrEqual(2);
-      expect(improvementsFor(k, 'railway-mania-1844'), k).toEqual([]);
+      expect(improvementsFor(k, 'world-india'), k).toEqual([]);
     }
-    expect(plantPrice('rollingmill', 'germany-1844', undefined, 1880, 1)).toBe(1);
+    expect(plantPrice('rollingmill', 'world-india', undefined, 1880, 1)).toBe(1);
   });
 
   it('writes its effects without colons or semicolons', () => {
@@ -44,7 +44,7 @@ describe('works plant', () => {
   it('buys, fits and works an improvement', () => {
     let s = withWorks('furnace', 'pittsburgh', 1873);
     const net = worldOf(s).network;
-    const i = improvementOf('furnace', 'blowing')!;
+    const i = improvementOf('furnace', 'blowing', 'trunk-lines-1865')!;
     const cost = improveCost(s, net, s.industries![0]!, i);
     const cash = s.cash;
     const before = capacityOf(s.industries![0]!);
@@ -81,7 +81,7 @@ describe('works plant', () => {
     const w = s.industries![0]!;
     expect(worksLabel('rollingmill', 1870, TRUNK)).toBe('Rolling mill');
     expect(worksLabel('rollingmill', 1870, TRUNK, ['bessemer'])).toBe('Bessemer steel works');
-    expect(worksLabel('rollingmill', 1870, 'germany-1844')).toBe('Bessemer steel works');
+    expect(worksLabel('rollingmill', 1870, 'world-india')).toBe('Bessemer steel works');
     const ctx = planContext(s, worldOf(s));
     const iron = planWorks(ctx, w);
     const steel = planWorks(ctx, { ...w, plant: ['bessemer'] });
@@ -128,7 +128,7 @@ describe('works plant', () => {
     const s = withWorks('textile', 'bridgeport', 1870);
     const net = worldOf(s).network;
     const w = s.industries![0]!;
-    const ring = improvementOf('textile', 'ring')!;
+    const ring = improvementOf('textile', 'ring', 'trunk-lines-1865')!;
     expect(improveCost(s, net, { ...w, size: 2 }, ring) / improveCost(s, net, w, ring)).toBeCloseTo(1 + 3.8 * 0.9, 1);
     expect(expandCost(s, { ...w, plant: ['ring'] }, net)!).toBeGreaterThan(expandCost(s, w, net)!);
   });
@@ -158,7 +158,7 @@ describe('works plant', () => {
   it('adds what weigh says it will', () => {
     const s = withWorks('textile', 'bridgeport', 1870);
     const w = s.industries![0]!;
-    const c = weigh(s, w, improvementOf('textile', 'ring')!);
+    const c = weigh(s, w, improvementOf('textile', 'ring', 'trunk-lines-1865')!);
     expect(c.gain).toBeGreaterThan(0);
     expect(c.years).toBeCloseTo(c.cost / c.gain, 6);
   });
@@ -192,12 +192,12 @@ describe('works plant', () => {
     expect(withPlant(read)).toBe(read);
     const plain = withWorks('rollingmill', 'pittsburgh', 1874, { plant: [] });
     expect(withPlant(plain)).toBe(plain);
-    const other = structuredClone(newRailGame('germany-1844', 5));
+    const other = structuredClone(newRailGame('world-india', 5));
     expect(withPlant(other)).toBe(other);
   });
 
   it('is out from its month on', () => {
-    const i = improvementOf('furnace', 'stoves')!;
+    const i = improvementOf('furnace', 'stoves', 'trunk-lines-1865')!;
     expect(isOut(i, 1875, 5)).toBe(false);
     expect(isOut(i, 1875, 6)).toBe(true);
   });

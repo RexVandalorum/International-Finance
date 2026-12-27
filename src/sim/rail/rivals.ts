@@ -1,4 +1,4 @@
-import { buildingMood, creditFollowsEarnings, rivalTerms, tightness, TOO_DEAR } from './credit';
+import { buildingMood, creditFollowsEarnings, rivalTerms, tightness, tooDear } from './credit';
 import { firstLineToCome, willOpen } from './datedHistory';
 import { keptForState } from './wantedLines';
 import { germanNow } from './germany';
@@ -547,7 +547,7 @@ export function startPlan(state: RailGameState, b: Baron, news: RailNews[]): boo
     const t = trailing(c.results);
     const offer = bondOffer({ operatingIncome: t.gross - t.expenses, bondInterest: c.bondInterest, amount: s.cost * CONSTRUCTION_BOND_SHARE, market: state.market, buildingLeft: s.cost, constructionBonds: 0, crunch: state.creditCrunch > 0, ...rivalTerms(state, rid) });
     // In tight money he needs more of it in the till, and he does not borrow at ten percent to begin a line.
-    const lends = offer && !(creditFollowsEarnings(state) && offer.rate >= TOO_DEAR);
+    const lends = offer && !(creditFollowsEarnings(state) && tooDear(state, offer.rate));
     const inHand = 1 - 0.5 * buildingMood(state);
     // The bankers, the road's own till, or a state that has endorsed its bonds by the mile.
     if (!inShares && !lends && c.treasury < s.cost * inHand && promised(state, rid, from, to, s.miles) < s.cost * 0.1) {

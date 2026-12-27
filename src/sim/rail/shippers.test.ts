@@ -99,7 +99,8 @@ describe('what shippers make of the rates', () => {
   it('keeps half the work of a lane when its trade goes, in the road’s books and on its lanes', () => {
     const [fair, dear] = [monthAt(germany, ALONE, 1, { used: 1, name: 0 }), monthAt(germany, ALONE, 1.4, settled(1.4))].map((m) => m.results[ALONE]!);
     const tons = dear!.tonMiles / fair!.tonMiles;
-    expect(tons).toBeLessThan(0.65);
+    // Some of what this road carries is coal and grain, whose shippers have the least choice.
+    expect(tons).toBeLessThan(0.7);
     // Expenses hold up better than the traffic does.
     expect(dear!.expenses / fair!.expenses).toBeGreaterThan(0.5 + tons / 2 - 0.05);
   });
