@@ -82,7 +82,7 @@ function BaronSheet({ scenario, baron, scale = 1 }: { scenario: RailScenario; ba
   return (
     <div className="baron-sheet small" aria-live="polite">
       <div className="baron-sheet-head">
-        <BaronPortrait id={baron.id} size={110} label={baron.name} />
+        <BaronPortrait scenarioId={scenario.id} id={baron.id} size={110} label={baron.name} />
         <div>
           <h3>{baron.name}</h3>
           {bio && <p className="quiet">Born {bio.born}.<br />Died {bio.died}.</p>}
@@ -168,7 +168,7 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
                 {barons.map((b) => (
                   <li key={b.id}>
                     <button role="radio" aria-checked={pick === b.id} className={`baron-row${pick === b.id ? ' active' : ''}`} onClick={() => setPick(b.id)}>
-                      <BaronPortrait id={b.id} size={32} mount={false} label={b.name} />
+                      <BaronPortrait scenarioId={scenario.id} id={b.id} size={32} mount={false} label={b.name} />
                       <span className="baron-row-text">
                         <strong>{b.name}</strong>
                         <span className="small quiet">{formatDollars(roundFortune((b.cash ?? 0) * scale))}</span>
