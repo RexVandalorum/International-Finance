@@ -8,6 +8,7 @@ import { buyOwnTerminal, hostWithRoom, openTenancy, ownTerminalProblem, terminal
 import { waterOpen } from './traffic';
 import { gatewayGoals, ownWay } from './trunks';
 import { iceDates, iceNews, openShare } from './winter';
+import { WORLD_SCENARIOS } from './worldMaps';
 
 // Gateway to Chicago, part three: the winters on the lakes, the Chicago
 // terminal, the gauge riot at Erie and the two goals.
@@ -36,8 +37,8 @@ describe('the winters on the lakes', () => {
     expect(iceNews({ ...g, year: 1855, month: 11 })).toMatch(/hard winter/);
   });
 
-  it('keep the fixed season on other maps', () => {
-    const f = newRailGame(INDIANA, 7);
+  it('keep the fixed season on a map without regional markets', () => {
+    const f = { ...g, scenarioId: WORLD_SCENARIOS[0]!.id };
     for (let m = 1; m <= 12; m++) expect(openShare(f, 1850, m)).toBe(waterOpen(m) ? 1 : 0);
   });
 });

@@ -40,11 +40,11 @@ export function WorksPlant({ network, game, act, works: w }: { network: Network;
   return (
     <>
       <dl className="fin-tiles">
-        <Tile label="Fitted" value={`${fitted.length} of ${out.length}`} tip="Improvements in the plant, of those to be had now" />
+        <Tile label="Fitted" value={out.length ? `${fitted.length} of ${out.length}` : 'None yet'} tip="Improvements in the plant, of those to be had now" />
         <Tile label="Lost to newer plant" value={behind >= 0.0005 ? `${(behind * 100).toFixed(1)}%` : 'None'} tone={behind >= 0.02 ? 'down' : undefined}
           tip="What its goods fetch below the trade's, because rivals have plant it has not. It grows as each improvement spreads." />
       </dl>
-      <ActionTiles tiles={tiles} label="Improvements" className="works-plant" key={`${w.id}|${w.fitting?.item ?? ''}`} />
+      {tiles.length ? <ActionTiles tiles={tiles} label="Improvements" className="works-plant" key={`${w.id}|${w.fitting?.item ?? ''}`} /> : <p className="quiet">Nobody sells better plant for this trade yet.</p>}
     </>
   );
 }

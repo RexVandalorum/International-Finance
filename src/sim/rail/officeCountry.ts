@@ -2,7 +2,7 @@ import { growthParts, populationNow, type GrowthParts } from './growth';
 import { railroadsAt, type Network } from './network';
 import { at, LONG, monthLabel, monthsLabel, yearAt, type Extra, type Fact, type OfficePage, type OfficeView, type Part, type Period, type SplitId, type Step, type TrendPoint } from './officeBooks';
 import { officeRoads } from './officeRoads';
-import { GOOD_LABEL, GOODS, marketsNow, ordinaryPrice, type Good, type GoodsBook, type GoodsRow } from './regionMarkets';
+import { GOOD_LABEL, GOODS, marketsNow, offMap, ordinaryPrice, type Good, type GoodsBook, type GoodsRow } from './regionMarkets';
 import { usualDay } from './regionWages';
 import type { RailGameState } from './railGame';
 import type { WageParts } from './wageBook';
@@ -134,7 +134,7 @@ function marketsPage(game: RailGameState, network: Network, asked: OfficeView): 
   const base = { ...baseOf(crumbs), title: !p ? 'Markets' : `${ware}${store ? ' in store' : ''}${region !== undefined ? ` at ${name(region)}` : ''}` };
   const beside = typeof asked.beside === 'object' && !('region' in asked.beside && region !== undefined && asked.beside.region !== region && p!.regions.includes(asked.beside.region)) ? 'before' as const : asked.beside;
   if (!p) return waresPage(game, wares, { ...asked, path, beside }, base);
-  if (store) return storePage(marketsNow(game)!.goods[p.ware as Good], p, region, name, { ...asked, path }, base);
+  if (store) return storePage(game, marketsNow(game)!.goods[p.ware as Good], p, region, name, { ...asked, path }, base);
 
   const period = priceOver(p, region, asked.period) !== undefined ? asked.period : { unit: 'year' as const };
   const view: OfficeView = { ...asked, path, period, beside };
@@ -262,8 +262,9 @@ function priceFacts(game: RailGameState, p: Prices, region: string | undefined, 
 const MADE: Record<Good, string> = { grain: 'Came in from the farms', coal: 'Raised at the mines', iron: 'Made at the furnaces' };
 
 /** What was in store as the month began, what it brought and took, and what is left. */
-function storePage(book: GoodsBook, p: Prices, region: string | undefined, name: (id: string) => string, asked: OfficeView, base: Base): OfficePage {
+function storePage(game: RailGameState, book: GoodsBook, p: Prices, region: string | undefined, name: (id: string) => string, asked: OfficeView, base: Base): OfficePage {
   const rows = region === undefined ? Object.values(book.rows) : [book.rows[region]!];
+  const off = offMap(game, p.ware as Good, region);
   const all = (f: (r: GoodsRow) => number) => rows.reduce((s, r) => s + f(r), 0) * 1000;
   const splits: SplitId[] = region === undefined ? ['moved', 'region'] : ['moved'];
   const split = asked.split && splits.includes(asked.split) ? asked.split : splits[0]!;
@@ -276,8 +277,8 @@ function storePage(book: GoodsBook, p: Prices, region: string | undefined, name:
     ? Object.entries(book.rows).map(([r, x]) => ({ key: r, label: name(r), main: x.stock * 1000, view: { path: [{ k: 'markets' }, { k: 'good', id: p.ware }, { k: 'region', id: r }, { k: 'store' }] as Step[], split: 'moved' as const } }))
     : [
       { ...line('start', 'In store when the month began', all((r) => r.opening)), start: true },
-      ...[line('made', MADE[p.ware as Good], all((r) => r.made)), ...ways, line('landed', 'Landed from abroad', all((r) => r.landed)), line('used', region === undefined ? 'Used' : 'Used here', -all((r) => r.used)),
-        line('exported', 'Shipped off the map', -all((r) => r.exported), 'Abroad from the seaports, or down the river to the South')].filter((x) => Math.abs(x.main) >= 0.5),
+      ...[line('made', MADE[p.ware as Good], all((r) => r.made)), ...ways, line('landed', off.from, all((r) => r.landed), off.fromTip), line('used', region === undefined ? 'Used' : 'Used here', -all((r) => r.used)),
+        line('exported', 'Shipped off the map', -all((r) => r.exported), off.toTip)].filter((x) => Math.abs(x.main) >= 0.5),
     ];
   const main = all((r) => r.stock);
   if (split === 'moved') {

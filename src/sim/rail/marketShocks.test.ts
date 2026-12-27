@@ -10,6 +10,7 @@ import { parseSave, stringifySave } from './saveGame';
 import { FREIGHTS } from './traffic';
 import type { Freight } from './types';
 import { iceDates, iceNews, openShare } from './winter';
+import { marketMapOf } from './scenarios/marketRegions';
 
 const TRUNK = 'trunk-lines-1865';
 const opening = (seed = 7) => newRailGame(TRUNK, seed);
@@ -144,7 +145,7 @@ describe('the miners\' strikes', () => {
     expect(text(1875, 1)).toMatch(/miners of the Schuylkill and Lehigh fields go out/);
     expect(text(1875, 7)).toMatch(/miners of the Schuylkill, Lehigh and Wyoming Valley fields go back/);
     expect(text(1875, 5)).not.toMatch(/Schuylkill/);
-    for (const s of RAIL_SCENARIOS) if (s.id !== TRUNK) {
+    for (const s of RAIL_SCENARIOS) if (!marketMapOf(s.id)) {
       const o = { ...g, scenarioId: s.id };
       expect([shockNews(o), harvestNews(o), coalStrikes(o), floodsNow(o)].flat()).toEqual([]);
     }

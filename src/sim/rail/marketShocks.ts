@@ -89,7 +89,13 @@ export function shockNews(state: RailGameState): RailNews[] {
   const ended = before.filter((s) => !out.some((o) => o.field === s.field));
   if (began.length) news.push({ kind: 'market', text: `The miners of ${fields(began)} go out over wages. Little coal comes up, the coal cars stand idle, and the towns that burn it draw down their yards.` });
   if (ended.length) news.push({ kind: 'market', text: `The miners of ${fields(ended)} go back to work. The mines are raising coal again, and there are empty yards to fill.` });
-  const { cities } = worldOf(state).network;
-  for (const r of floodsNow(state)) news.push({ kind: 'event', text: `The ${r.name} is over its banks. Track is under water around ${listed(r.towns.slice(0, 2).map((t) => cities.get(t)?.name ?? t))}, and grain and coal go round or wait for it to fall.` });
+  const { cities, edges } = worldOf(state).network;
+  for (const r of floodsNow(state)) {
+    const railed = r.towns.filter((t) => (edges.get(t)?.length ?? 0) > 0);
+    const around = listed((railed.length ? railed : r.towns).slice(0, 2).map((t) => cities.get(t)?.name ?? t));
+    news.push({ kind: 'event', text: railed.length
+      ? `The ${r.name} is over its banks. Track is under water around ${around}, and grain and coal go round or wait for it to fall.`
+      : `The ${r.name} is over its banks around ${around}, and the country roads are under water.` });
+  }
   return news;
 }

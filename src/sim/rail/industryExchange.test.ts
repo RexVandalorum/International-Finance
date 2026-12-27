@@ -14,6 +14,7 @@ import { withOtherFirms } from './otherFirms';
 import { parseSave, stringifySave, validateGame } from './saveGame';
 import { anyAssets, checkRuin, coverShortfall } from './shortfall';
 import { companiesOf, otherCosOf, worksIn } from './worksCompany';
+import { marketMapOf } from './scenarios/marketRegions';
 
 const TRUNK = 'trunk-lines-1865';
 const OPENING = newRailGame(TRUNK, 31);
@@ -48,8 +49,8 @@ describe('companies other men run', () => {
     validateGame(OPENING);
   });
 
-  it('are nowhere else', () => {
-    for (const { id } of RAIL_SCENARIOS) if (id !== TRUNK) expect(newRailGame(id, 5).otherCos).toBeUndefined();
+  it('are nowhere without regional markets', () => {
+    for (const { id } of RAIL_SCENARIOS) if (!marketMapOf(id)) expect(newRailGame(id, 5).otherCos).toBeUndefined();
   });
 
   it('count a town\'s own works once, whoever owns it', () => {

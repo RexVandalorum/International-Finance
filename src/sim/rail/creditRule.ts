@@ -29,6 +29,8 @@ export interface RoadCredit {
   crunch: boolean;
   /** The road has run a year and does not earn its interest. */
   failing: boolean;
+  /** What men ask on its bonds for a line not yet built, where the government stands behind the line with its own bonds or its land. */
+  backed?: number;
 }
 
 /** The return wanted at each level of cover, in quiet times. */
@@ -99,6 +101,7 @@ export function coverWanted(c: RoadCredit): number {
 
 /** How freely lenders advance money on track not yet laid, against quiet times. */
 export function buildingCredit(c: RoadCredit): number {
+  if (c.backed !== undefined) return 1;
   return (1 - 0.5 * clamp((c.tight - 0.3) / 0.5, 0, 1)) * (c.failing ? 0.5 : 1);
 }
 
