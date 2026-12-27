@@ -34,3 +34,17 @@ and stable asset IDs.
    by measured gaps rather than duplicates or forced impossible combinations.
 5. Test all assets, intact hair and facial hair, cloth tint, backdrop and accessory fit; append
    IDs without changing existing designs. Do not generate additional artwork before approval.
+
+## Accessory fitting
+
+The 361 existing painted sitters have individual ornament anchors reviewed on the
+actual 300 × 388 transparent artwork (coordinates are in the standard 300 × 360
+top-aligned bust crop). For future sitters, add anchors in portraitOrnaments.ts and
+review them with all three pins/brooches. The ornament shares the sitter's cover,
+zoom and mirror transform, so it follows the clothing rather than the mount.
+A close crop may naturally hide a low lapel pin. Players can nudge the position
+using small directional buttons that appear only when an accessory is selected;
+reset position restores the art's calibrated anchor. Saved manual placement is
+optional v2 metadata tied to the selected sitter, and is discarded when the
+sitter changes. Old saves use the calibrated default. No demographic tags,
+artwork bytes, portrait generation RNG or gameplay values change.

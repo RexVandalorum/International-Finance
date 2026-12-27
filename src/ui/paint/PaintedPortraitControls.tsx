@@ -3,6 +3,7 @@ import type { Portrait } from '../../sim/rail/player';
 import { PAINTED_BACKDROPS, PAINTED_FABRICS, PAINTED_ORNAMENTS, DEFAULT_P2_PAINTED_PORTRAIT, type PaintedPortrait } from '../../sim/rail/portraitDesign';
 import { AGE_LABELS, ANCESTRIES, HAIR_COLORS, HAIR_STYLES, FACIAL_HAIR, CATALOG_PAGE_SIZE, type CatalogAge, type CatalogFilters, type CatalogEntry } from '../../sim/rail/portraitCatalog';
 import { Likeness } from './Likeness';
+import { nudgeOrnament } from '../../sim/rail/portraitOrnaments';
 type Props = {
   value?: Portrait; onChange:(p: Portrait)=>void; name?:string; age:CatalogAge; years:number;
   filters:CatalogFilters; onFiltersChange:(f:CatalogFilters)=>void; matches:readonly CatalogEntry[];
@@ -14,7 +15,13 @@ export function PaintedPortraitControls({value,onChange,name,age,years,filters,o
   const page=pageState.signature===signature?Math.min(pageState.page,Math.max(0,Math.ceil(matches.length/CATALOG_PAGE_SIZE)-1)):Math.max(0,Math.floor(matches.findIndex(s=>s.id===value?.painted?.sitter)/CATALOG_PAGE_SIZE));
   const offset=page*CATALOG_PAGE_SIZE;
   const design=value?.painted;
-  const setDesign=(change:Partial<PaintedPortrait>)=>{ if(value && design) onChange({...value,painted:{...design,...change}}); };
+  const setDesign=(change:Partial<PaintedPortrait>)=>{
+    if(value && design) {
+      const next={...design,...change};
+      if(next.sitter !== design.sitter || (change.ornamentPosition === undefined && 'ornamentPosition' in change)) delete next.ornamentPosition;
+      onChange({...value,painted:next});
+    }
+  };
   const setPageNumber=(n:number)=>setPage({signature,page:n});
   const filter=<K extends 'ancestry'|'hairColor'|'hairStyle'|'facialHair'>(key:K,label:string,options:readonly NonNullable<CatalogFilters[K]>[])=>(
     <label><span>{label}</span><select aria-label={label} value={filters[key]??''} onChange={e=>onFiltersChange({...filters,[key]:e.target.value||undefined})}>
@@ -22,7 +29,7 @@ export function PaintedPortraitControls({value,onChange,name,age,years,filters,o
     </select></label>
   );
   const clear=<button type="button" className="secondary small" aria-label="Clear appearance filters" title="Clear appearance filters" onClick={()=>{onFiltersChange({gender:filters.gender});setPage({signature:'',page:0});}}>Clear</button>;
-  const reset=<button type="button" className="secondary small" aria-label="Reset portrait finish" title="Reset backdrop, cloth, accessory, framing and orientation" disabled={!design} onClick={()=>setDesign({backdrop:DEFAULT_P2_PAINTED_PORTRAIT.backdrop,fabric:DEFAULT_P2_PAINTED_PORTRAIT.fabric,ornament:DEFAULT_P2_PAINTED_PORTRAIT.ornament,framing:DEFAULT_P2_PAINTED_PORTRAIT.framing,mirror:DEFAULT_P2_PAINTED_PORTRAIT.mirror})}>Reset</button>;
+  const reset=<button type="button" className="secondary small" aria-label="Reset portrait finish" title="Reset backdrop, cloth, accessory, framing and orientation" disabled={!design} onClick={()=>setDesign({backdrop:DEFAULT_P2_PAINTED_PORTRAIT.backdrop,fabric:DEFAULT_P2_PAINTED_PORTRAIT.fabric,ornament:DEFAULT_P2_PAINTED_PORTRAIT.ornament,framing:DEFAULT_P2_PAINTED_PORTRAIT.framing,mirror:DEFAULT_P2_PAINTED_PORTRAIT.mirror,ornamentPosition:undefined})}>Reset</button>;
   const narrowed=[filters.ancestry,filters.hairColor,filters.hairStyle,filters.facialHair].filter(Boolean).length;
   const [more,setMore]=useState(narrowed>0);
   return <section className="portrait-catalog" aria-label="Portrait catalog">
@@ -72,6 +79,16 @@ export function PaintedPortraitControls({value,onChange,name,age,years,filters,o
           <label className="catalog-mirror"><input type="checkbox" checked={design?.mirror??false} onChange={e=>setDesign({mirror:e.target.checked})}/> Face the other way</label>
           <div className="catalog-more-action">{reset}</div>
         </div>
+        {design?.version===2 && design.ornament && design.ornament!=='none' && (
+          <div role="group" aria-label="Adjust accessory position" style={{display:'flex',alignItems:'center',gap:4,flexWrap:'wrap',marginTop:6}}>
+            <span className="quiet small">Accessory position</span>
+            {([['←','left',-2,0],['→','right',2,0],['↑','up',0,-2],['↓','down',0,2]] as const).map(([arrow,direction,dx,dy])=>(
+              <button key={direction} type="button" className="secondary small catalog-arrow" aria-label={'Move accessory '+direction} title={'Move accessory '+direction}
+                onClick={()=>setDesign({ornamentPosition:nudgeOrnament(design,dx,dy)})}>{arrow}</button>
+            ))}
+            <button type="button" className="secondary small" disabled={!design.ornamentPosition} aria-label="Reset accessory position" title="Restore the calibrated accessory placement" onClick={()=>setDesign({ornamentPosition:undefined})}>Reset position</button>
+          </div>
+        )}
       </fieldset>
     </div>}
   </section>;

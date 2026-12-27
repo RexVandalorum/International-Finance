@@ -24,10 +24,17 @@ export function Likeness({ p, size = 120, label, mount = true, illustration }: {
           ? <img src={ph.src} alt={label ?? 'Photograph'} style={{ ...style, transform: `translate(${-(ph.x || 0) * 50 * (zoom - 1)}%, ${-(ph.y || 0) * 50 * (zoom - 1)}%) scale(${zoom})${flip}` }} />
           : painted ? <>
               <img className="painted-portrait-backdrop" src={painted.backdrop} alt="" aria-hidden="true" />
-              <span className="painted-portrait-figure" style={{ transform: `scale(${painted.design.framing === 'close' ? 1.18 : 1}) scaleX(${painted.design.mirror ? -1 : 1})` }}>
+              <span className="painted-portrait-figure" style={{ containerType: 'size', transform: `scale(${painted.design.framing === 'close' ? 1.18 : 1}) scaleX(${painted.design.mirror ? -1 : 1})` }}>
                 <img className="painted-portrait-sitter" decoding="async" loading={size <= 64 ? 'lazy' : 'eager'} src={painted.sitter} alt={label ?? 'Painted portrait'} />
                 {painted.design.version === 2 && painted.design.fabric !== 'original' && <img className={`painted-portrait-fabric fabric-${painted.design.fabric}`} src={painted.sitter} alt="" aria-hidden="true" />}
-                {painted.ornament && <img className="painted-portrait-ornament" src={painted.ornament} alt="" aria-hidden="true" />}
+                {painted.ornament && painted.ornamentPosition && (
+                  // Match the sitter's cover fit (300:388, centered horizontally and
+                  // top aligned) rather than anchoring to the differently cropped mount.
+                  <span aria-hidden="true" style={{ position:'absolute', display:'block', top:0, left:'50%', transform:'translateX(-50%)', width:'max(100%, 77.319588cqh)', aspectRatio:'300 / 388', pointerEvents:'none' }}>
+                    <img className="painted-portrait-ornament" src={painted.ornament} alt="" aria-hidden="true"
+                      style={{left: `${painted.ornamentPosition.x}%`, top: `${painted.ornamentPosition.y * 360 / 388}%`}} />
+                  </span>
+                )}
               </span>
             </> : null}
       </span>

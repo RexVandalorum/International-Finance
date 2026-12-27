@@ -387,7 +387,11 @@ export function filterPortraitCatalog(f: CatalogFilters = {}) {
 }
 export function selectCatalogPortrait(design: PaintedPortrait, entries: readonly CatalogEntry[]): PaintedPortrait | undefined {
   const sitter=entries.find(s=>s.id===design.sitter) ?? entries[0];
-  return sitter ? {...design, sitter:sitter.id} : undefined;
+  if (!sitter) return undefined;
+  if (sitter.id === design.sitter) return { ...design };
+  const next = {...design, sitter:sitter.id};
+  delete next.ornamentPosition;
+  return next;
 }
 // Keep the initial 60 IDs fixed for this generator revision; persist the chosen
 // design when creating a new character. No simulation RNG or display names.
