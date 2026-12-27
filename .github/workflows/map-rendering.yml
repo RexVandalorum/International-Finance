@@ -20,6 +20,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Corridor and track rendering regressions
+        run: npm test -- src/ui/rail/mapCorridors.test.ts src/ui/rail/mapTrackStyle.test.ts
       - run: npm run build:single
       - run: npm install --no-save playwright
       - name: Chicago zoom and traffic map review

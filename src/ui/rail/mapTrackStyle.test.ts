@@ -108,8 +108,11 @@ describe('M1 cartographic track ink', () => {
         const cosine = ((ax-x)*(bx-x)+(ay-y)*(by-y))/(Math.hypot(ax-x, ay-y)*Math.hypot(bx-x, by-y));
         if (!Number.isFinite(cosine) || cosine > -.15) continue;
         const endpoint = (arm: typeof a) => {
-          const points = drawn.get(arm.key)!.d.match(/-?\\d+\\.\\d+,-?\\d+\\.\\d+/g)!;
-          return (arm.from ? points[0]! : points.at(-1)!)!.split(',').map(Number);
+          const path = drawn.get(arm.key)!.d;
+          const points = path.match(/[ML]-?[0-9]+[.][0-9]+,-?[0-9]+[.][0-9]+/g) ?? [];
+          expect(points.length, arm.key + ' has drawable coordinates').toBeGreaterThanOrEqual(2);
+          expect(points.join(''), arm.key + ' has a valid polyline').toBe(path);
+          return (arm.from ? points[0]! : points.at(-1)!).slice(1).split(',').map(Number);
         };
         expect(endpoint(a), road.id + ' at ' + id).toEqual(endpoint(b));
         checked++;
