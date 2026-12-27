@@ -128,7 +128,7 @@ describe('regional markets on the American maps', () => {
     expect(flood).not.toContain('Track is under water around Denver');
   });
 
-  it('price an exchange's wheat by its market alone where its crop is not counted apart', () => {
+  it('price wheat on an exchange by its market alone where its crop is not counted apart', () => {
     const g = newRailGame('ny-central-1853', 7);
     readyMarkets(g);
     const at = regionalFactor(g, 'ny53-wheat')!;
