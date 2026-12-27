@@ -1528,7 +1528,7 @@ export type RailAction =
   | { type: 'firmDividend'; firm: FirmKind; id: number; amount: number }
   | { type: 'companyPayIn'; id: number; amount: number }
   | { type: 'companyPayout'; id: number; payout: Payout }
-  | { type: 'combineCompanies'; id: number; into: number; name?: string }
+  | { type: 'combineCompanies'; id: number; into: number; name?: string; keep?: Partial<Record<'president' | 'treasurer' | 'counsel', 'from' | 'into'>> }
   | { type: 'buyLots'; city: string; amount: number }
   | { type: 'sellLots'; city: string }
   | { type: 'buyLot'; city: string }

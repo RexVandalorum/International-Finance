@@ -1,5 +1,6 @@
-import { headPay, refitHeads } from './corpOfficers';
-import { SEVERANCE } from './executives';
+import { corpOpen, headPay, refitHeads, type CorpPost } from './corpOfficers';
+import { SEVERANCE, type Executive } from './executives';
+import { fx } from './officerTraits';
 import { estimateYear, monthIndex, companyWorth, worksDebt, type WorksKind } from './industry';
 import { firmAffords, firmAt, firmBidAsk, firmCost, firmFloat, firmKey, firmName, firmProceeds, firmTradeProblem, firmWorth, ISSUE_MOST, noteCost, payDividend, printFirm, settleShort, stockOf, tradeFirm, type Firm, type FirmKind } from './firmMarket';
 import { auctionPrice, toCreditors } from './otherFirms';
@@ -255,17 +256,92 @@ export function setCompanyPayout(state: RailGameState, id: number, payout: Payou
 }
 
 // ---- One company out of two ----
+//
+// Two companies joined keep one board. Each top office, the president's, the
+// treasurer's and counsel's, goes to one of the two men who held it, and the
+// other leaves with severance. Each works keeps its own general manager. The
+// company that stays pays one set of heads where there were two, on a scale
+// that grows more slowly than its works (corpOfficers.ts), but its president
+// spreads himself thinner. The holders of each get new shares for what theirs
+// were worth, and the directors sit in proportion to the shares, so joining
+// into a company where other men hold a block gives them more of the board.
+
+/** Directors on the board of an industrial company. */
+export const BOARD_SEATS = 7;
+
+export interface BoardSeats {
+  yours: number;
+  /** The men who hold the block, where there is one. */
+  block: number;
+  /** Elected by the small shareholders. */
+  public: number;
+}
+
+/** The board's seats, shared out by the shares each side holds. */
+export function boardSeats(x: { shares?: number; mine?: number; block?: number }): BoardSeats {
+  const shares = Math.max(1, x.shares ?? 1);
+  if (!x.shares) return { yours: BOARD_SEATS, block: 0, public: 0 };
+  const parts = { yours: x.mine ?? 0, block: x.block ?? 0, public: Math.max(0, shares - (x.mine ?? 0) - (x.block ?? 0)) };
+  const keys = ['yours', 'block', 'public'] as const;
+  const seats = Object.fromEntries(keys.map((k) => [k, Math.floor((parts[k] / shares) * BOARD_SEATS)])) as unknown as BoardSeats;
+  let left = BOARD_SEATS - keys.reduce((s, k) => s + seats[k], 0);
+  // The seats left over go to the largest remainders, and to you first on a tie.
+  for (const k of [...keys].sort((p, q) => ((parts[q] / shares) * BOARD_SEATS) % 1 - ((parts[p] / shares) * BOARD_SEATS) % 1)) {
+    if (left <= 0) break;
+    seats[k] += 1;
+    left -= 1;
+  }
+  return seats;
+}
+
+export type Keep = 'from' | 'into';
+/** Which of the two men keeps each head office when two companies join. Left out, the abler one. */
+export type KeepHeads = Partial<Record<CorpPost, Keep>>;
+
+export interface HeadChoice {
+  post: CorpPost;
+  from?: Executive;
+  into?: Executive;
+  keep: Keep;
+  /** Paid to the one who goes. */
+  severance: number;
+}
+
+/** What a man is worth in an office, to suggest who should keep it. You keep a post you hold yourself. */
+const merit = (e: Executive | undefined): number => (!e ? -1 : e.self ? 9 : e.skill * fx(e, 'revenue') * fx(e, 'running'));
+
+/** Who keeps each head office, and what the other is paid to go. */
+export function headChoices(from: IndustryCo, to: IndustryCo, keep: KeepHeads = {}): HeadChoice[] {
+  return HEAD_POSTS.map((post) => {
+    const [f, t] = [from.officers?.[post], to.officers?.[post]];
+    const pick: Keep = f && t ? keep[post] ?? (merit(f) > merit(t) ? 'from' : 'into') : f ? 'from' : 'into';
+    const out = f && t ? (pick === 'from' ? t : f) : undefined;
+    return { post, ...(f ? { from: f } : {}), ...(t ? { into: t } : {}), keep: pick, severance: out && !out.self ? Math.round(out.salary * SEVERANCE) : 0 };
+  });
+}
 
 export interface CombineQuote {
   /** New shares the company that stays gives for the other. */
   issue: number;
-  after: { shares: number; mine: number };
+  after: { shares: number; mine: number; block: number };
   /** Paid to officers the joined company has no room for. */
   severance: number;
+  heads: HeadChoice[];
+  /** Saved a year on the heads' pay, against the two companies apart, with average men. */
+  saving: number;
+  /** Open works the president of the joined company will see to. */
+  spread: number;
+  seats: { before: BoardSeats; after: BoardSeats };
+}
+
+/** The block of the company that stays, after joining: the same men's shares in both, where one side has a block. */
+function joinedBlock(from: IndustryCo, to: IndustryCo, issue: number): number {
+  const theirs = from.block && to.block && from.baron !== to.baron ? 0 : Math.round(((from.block ?? 0) / Math.max(1, from.shares)) * issue);
+  return (to.block ?? 0) + theirs;
 }
 
 /** What joining one company into another would come to, or why it cannot be done. Each side's holders keep the worth they had. */
-export function combineQuote(state: RailGameState, id: number, into: number): CombineQuote | string {
+export function combineQuote(state: RailGameState, id: number, into: number, keep: KeepHeads = {}): CombineQuote | string {
   const from = companyById(state, id);
   const to = companyById(state, into);
   if (state.finished) return 'The game is over.';
@@ -274,40 +350,85 @@ export function combineQuote(state: RailGameState, id: number, into: number): Co
   if (a <= 0 || b <= 0) return `${a <= 0 ? from.name : to.name} owes more than it is worth.`;
   const issue = Math.max(1, Math.round((a / b) * to.shares));
   const mine = to.mine + Math.round(issue * yourPart(from));
-  const severance = HEAD_POSTS.reduce((s, p) => s + (from.officers?.[p] && to.officers?.[p] ? Math.round(from.officers[p]!.salary * SEVERANCE) : 0), 0);
-  return { issue, after: { shares: to.shares + issue, mine }, severance };
+  const shares = to.shares + issue;
+  const block = Math.min(joinedBlock(from, to, issue), shares - mine);
+  const heads = headChoices(from, to, keep);
+  const level = state.costLevel ?? 1;
+  const [fw, tw] = [worksIn(state, id), worksIn(state, into)];
+  const saving = Math.max(0, Math.round(HEAD_POSTS.length * (headPay(fw, level) + headPay(tw, level) - headPay([...fw, ...tw], level))));
+  return {
+    issue, after: { shares, mine, block }, heads, saving,
+    severance: heads.reduce((s, h) => s + h.severance, 0),
+    spread: [...fw, ...tw].filter(corpOpen).length,
+    seats: { before: boardSeats(to), after: boardSeats({ shares, mine, block }) },
+  };
 }
 
 /** Join a company into another: its works, its treasury and its shareholders. Mutates the state. */
-export function combineCompanies(state: RailGameState, id: number, into: number, name: string | undefined, news: RailNews[]): boolean {
-  const q = combineQuote(state, id, into);
+export function combineCompanies(state: RailGameState, id: number, into: number, name: string | undefined, news: RailNews[], keep: KeepHeads = {}): boolean {
+  const q = combineQuote(state, id, into, keep);
   if (typeof q === 'string') return false;
   const from = companyById(state, id)!;
   const to = companyById(state, into)!;
+  // One board: each office to the man chosen for it, the other paid off. The heads' pay is fitted to the joined company.
   const [before, joined] = [headPay(worksIn(state, into)), headPay(worksIn(state, id))];
-  for (const w of worksIn(state, id)) w.co = into;
-  const now = headPay(worksIn(state, into));
-  refitHeads(to, before, now);
-  refitHeads(from, joined, now);
-  for (const p of HEAD_POSTS) if (from.officers?.[p] && !to.officers?.[p]) to.officers = { ...to.officers, [p]: from.officers[p] };
-  to.treasury += from.treasury - q.severance;
+  const officers: Partial<Record<CorpPost, Executive>> = { ...to.officers };
+  for (const h of q.heads) {
+    const e = h.keep === 'from' ? h.from : h.into;
+    if (e) officers[h.post] = e;
+    else delete officers[h.post];
+  }
+  // A block held against you in either company goes on in the one that stays, where the same men hold it. Others sell theirs.
+  if (from.block && to.block && from.baron !== to.baron && from.baron) payBaron(state, from.baron, Math.round(from.block * (from.quote?.price ?? shareWorth(state, from))));
+  joinFirms(state, from, to, q.issue, q.after.block);
+  for (const h of q.heads) {
+    const e = officers[h.post];
+    if (!e || e.self) continue;
+    refitHeads({ officers: { [h.post]: e } }, e === h.from ? joined : before, headPay(worksIn(state, into)));
+  }
+  to.officers = officers;
+  if (!Object.keys(officers).length) delete to.officers;
+  to.treasury -= q.severance;
+  const old = to.name;
+  if (name?.trim()) to.name = name.trim().slice(0, 48);
+  const gone = q.heads.flatMap((h) => (h.from && h.into ? [h.keep === 'from' ? h.into : h.from] : []));
+  logCompany(to, state, `${from.name} joins ${old}${to.name !== old ? ` as ${to.name}` : ''}, for ${count(q.issue)} of new stock.${gone.length ? ` ${names(gone.map((e) => e.name))} ${gone.length > 1 ? 'leave' : 'leaves'} the board.` : ''}`);
+  news.push({ kind: 'personal', tab: 'industry', text: `${from.name} and ${old} become one company${to.name !== old ? `, ${to.name}` : ''}.` });
+  return true;
+}
+
+const names = (list: string[]): string => (list.length < 2 ? list[0] ?? '' : `${list.slice(0, -1).join(', ')} and ${list.at(-1)}`);
+
+/**
+ * The books of joining one company into another, yours or other men's: its
+ * works, its treasury, its holders and its accounts go to the one that stays,
+ * and it leaves its list. The officers are the caller's. Mutates the state.
+ */
+export function joinFirms(state: RailGameState, from: IndustryCo, to: IndustryCo, issue: number, block: number): void {
+  const [fromKey, toKey] = [firmKey('company', from.id), firmKey('company', to.id)];
+  for (const w of state.industries ?? []) if (w.co === from.id) w.co = to.id;
+  for (const r of state.rivalWorks ?? []) if (r.co === from.id) Object.assign(r, { co: to.id, ...(to.owner ? { owner: to.owner } : {}) });
+  const mine = (to.mine ?? 0) + Math.round(issue * yourPart(from));
+  to.treasury += from.treasury;
   to.capital += from.capital;
   to.paid += from.paid;
-  // A block held against you in either company goes on in the one that stays, where the same men hold it. Others sell theirs.
-  if (from.block && to.block && from.baron !== to.baron) {
-    if (from.baron) payBaron(state, from.baron, Math.round(from.block * (from.quote?.price ?? shareWorth(state, from))));
-    delete from.block;
-  }
-  const block = (to.block ?? 0) + Math.round(((from.block ?? 0) / Math.max(1, from.shares)) * q.issue);
+  if (from.cost !== undefined || to.cost !== undefined) to.cost = (to.cost ?? 0) + (from.cost ?? 0);
+  to.shares += issue;
+  to.mine = Math.min(to.shares, mine);
   if (block > 0) {
     to.owner ??= from.owner;
-    if (from.block && from.baron) to.baron = from.baron;
-    to.block = Math.min(block, q.after.shares - q.after.mine);
+    if (!to.block && from.block && from.baron) to.baron = from.baron;
+    to.block = Math.min(block, to.shares - to.mine);
+  } else delete to.block;
+  // A short in the shares that are gone becomes one in the shares given for them.
+  const short = state.firmShorts?.[fromKey];
+  if (short) {
+    const n = Math.max(1, Math.round((short.shares * issue) / Math.max(1, from.shares)));
+    const was = state.firmShorts![toKey];
+    state.firmShorts![toKey] = was ? { shares: was.shares + n, proceeds: was.proceeds + short.proceeds, deposit: was.deposit + short.deposit } : { ...short, shares: n };
+    delete state.firmShorts![fromKey];
   }
-  if (to.cost !== undefined && from.cost !== undefined) to.cost += from.cost;
-  else delete to.cost;
-  to.shares = q.after.shares;
-  to.mine = q.after.mine;
+  if (state.orders) state.orders = state.orders.filter((o) => !(o.market === 'firm' && o.asset === fromKey));
   // Their accounts run together from here, month by month.
   const books = new Map<string, CompanyMonth>();
   for (const b of [...to.books, ...from.books]) {
@@ -317,12 +438,14 @@ export function combineCompanies(state: RailGameState, id: number, into: number,
     else for (const f of ['revenue', 'net', 'interest', 'dividend', 'others', 'treasury'] as const) if (b[f]) x[f] = (x[f] ?? 0) + b[f]!;
   }
   to.books = [...books.values()].sort((a, b) => a.year * 12 + a.month - b.year * 12 - b.month).slice(-COMPANY_BOOK_MONTHS);
-  state.industryCos = companiesOf(state).filter((c) => c !== from);
-  const old = to.name;
-  if (name?.trim()) to.name = name.trim().slice(0, 48);
-  logCompany(to, state, `${from.name} joins ${old}${to.name !== old ? ` as ${to.name}` : ''}, for ${count(q.issue)} of new stock.`);
-  news.push({ kind: 'personal', tab: 'industry', text: `${from.name} and ${old} become one company${to.name !== old ? `, ${to.name}` : ''}.` });
-  return true;
+  if (state.industryCos?.includes(from)) state.industryCos = companiesOf(state).filter((c) => c !== from);
+  if (state.otherCos?.includes(from)) state.otherCos = otherCosOf(state).filter((c) => c !== from);
+}
+
+/** The new shares one company would give for another, for what each is worth. */
+export function joinIssue(state: RailGameState, from: IndustryCo, to: IndustryCo): number | null {
+  const [a, b] = [companyWorth(state, from), companyWorth(state, to)];
+  return a <= 0 || b <= 0 ? null : Math.max(1, Math.round((a / b) * to.shares));
 }
 
 // ---- The month ----
