@@ -91,3 +91,46 @@ describe('P5C2 approved Meiji Japan paintings', () => {
     expect(renderToStaticMarkup(createElement(PlayerPortrait, { me, scenarioId: JAPAN, size: 30 }))).toContain('data:image/png;base64,abc');
   });
 });
+
+const GERMANY = 'germany-1844';
+const germanyIds = ['borsig', 'hansemann', 'harkort', 'mevissen'];
+describe('P5C3 approved German historical paintings', () => {
+  it('keeps all 20 approved paintings distinct and campaign-scoped', () => {
+    const assets = germanyIds.map(id => historicalBaronPainting(id, GERMANY));
+    expect(assets.every(Boolean)).toBe(true);
+    expect(new Set(assets).size).toBe(4);
+    expect(new Set([...assets, ...ids.map(id => historicalBaronPainting(id, TRUNK)), ...japanIds.map(id => historicalBaronPainting(id, JAPAN))]).size).toBe(20);
+    for (const id of germanyIds) {
+      for (const scenario of [undefined, JAPAN, TRUNK, 'railway-mania-1844', 'constructor']) {
+        expect(historicalBaronPainting(id, scenario)).toBeUndefined();
+      }
+    }
+    for (const id of [...ids, ...japanIds, 'krupp', 'bleichroder', 'unlisted']) {
+      expect(historicalBaronPainting(id, GERMANY)).toBeUndefined();
+    }
+  });
+  it('renders each German portrait in picker, biography, personal and player officer sizes', () => {
+    for (const id of germanyIds) {
+      for (const size of [28, 30, 32, 50, 84, 110]) {
+        const html = renderToStaticMarkup(createElement(BaronPortrait, { id, scenarioId: GERMANY, size, mount: size >= 84, label: id }));
+        expect(html).toContain(historicalBaronPainting(id, GERMANY)!);
+        expect(html).toContain(`alt="${id}"`);
+        expect(html).not.toContain('grayscale');
+      }
+      expect(renderToStaticMarkup(createElement(PlayerPortrait, { scenarioId: GERMANY, me: { baron: id, name: id, portrait: DEFAULT_PORTRAIT }, size: 30 })))
+        .toContain(historicalBaronPainting(id, GERMANY)!);
+    }
+  });
+  it('preserves legacy faces for unapproved figures and custom players', () => {
+    const unapproved = { id: 'krupp', size: 32 };
+    expect(renderToStaticMarkup(createElement(BaronPortrait, { ...unapproved, scenarioId: GERMANY })))
+      .toBe(renderToStaticMarkup(createElement(BaronPortrait, unapproved)));
+    for (const id of germanyIds) {
+      const legacy = renderToStaticMarkup(createElement(BaronPortrait, { id, size: 32 }));
+      expect(legacy).not.toContain(historicalBaronPainting(id, GERMANY)!);
+      expect(legacy).toBe(renderToStaticMarkup(createElement(BaronPortrait, { id, scenarioId: JAPAN, size: 32 })));
+    }
+    const me = { name: 'Custom', portrait: { ...DEFAULT_PORTRAIT, photo: { src: 'data:image/png;base64,abc', zoom: 1, x: 0, y: 0 } } };
+    expect(renderToStaticMarkup(createElement(PlayerPortrait, { me, scenarioId: GERMANY, size: 30 }))).toContain('data:image/png;base64,abc');
+  });
+});
