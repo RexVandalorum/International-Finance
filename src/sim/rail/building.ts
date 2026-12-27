@@ -569,7 +569,7 @@ export function surveySpur(network: Network, railroad: Railroad, target: string,
   if (!j || !b) return null;
   const [p, q] = j.junction.on.map((id) => network.cities.get(id)!);
   if (seaBetween({ id: '', lon: j.junction.at[0], lat: j.junction.at[1] }, b)) return null;
-  const at: City = { ...network.cities.get(j.from)!, id: `${j.from}~junction`, lon: j.junction.at[0], lat: j.junction.at[1], hilly: !!(p?.hilly && q?.hilly), farBank: undefined };
+  const at: City = { ...network.cities.get(j.from)!, id: `${j.from}~junction`, lon: j.junction.at[0], lat: j.junction.at[1], hilly: !!(p?.hilly && q?.hilly), farBank: undefined, terminal: undefined };
   return { ...surveyBetween(network, at, b, spec, year, price), junction: j.junction, from: j.from };
 }
 
