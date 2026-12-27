@@ -43,8 +43,29 @@ styling remain in use. M2 is global and is exercised by pure geometry tests,
 actual campaign endpoint assertions, and the Chicago browser review inherited
 from M1. Detailed junction geometry and shoreline detours are M3/M4 scope.
 
+## M3 — station throats and hub approaches
+
+Busy stations are detected from actual ordinary railroad approaches (at
+least three arms and two distinct neighboring stations), not city population
+or hard-coded Chicago coordinates. Each participating track meets the existing
+city marker; close approach bearings are grouped and crowded lines fan apart
+with smoothly eased lateral shifts. The fan is restricted to 32 map units
+or 42% of each segment's length per end, with shorter approaches receiving
+less spacing. The original path outside those local portions remains intact.
+The fan uses the existing rendered path so routes with historical waypoints
+and shoreline curves retain their course. Near water the fan is reduced,
+and center corrections that need a shoreline bend use the existing local
+shore router. Detailed shoreline geometry remains M4.
+
+External/inset station endpoints and ordinary M2 through stations remain
+unchanged. Spur branches continue to attach to their rendered parent lines;
+spur-only approaches are not separately fanned. No synthetic network edges,
+new routes, color changes or decorative connector paths are added. The same
+individual segment path serves control, traffic, route, works and hit layers.
+The Chicago browser review asserts that every ordinary approach meets the
+city marker within SVG rounding tolerance and remains selectable via its own
+path; it captures overview, zoom and traffic screenshots for visual review.
+
 ## Next phases
-- M3: draw clean hub approaches and continuous station connections, preserving
-  individual railroad identity and independent selection.
 - M4: shore routing and curve refinement, checked against land/water.
 - M5: visual review across campaign maps, including small layouts and overlays.

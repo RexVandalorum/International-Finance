@@ -30,12 +30,30 @@ const assert = require('node:assert/strict');
         sample:g?{key:g.dataset.trackKey,cap:g.querySelector('path').getAttribute('stroke-linecap')}:null};
     });
     const before=await read();
+    // M3: each independent Chicago railroad meets the visible station marker.
+    // Check local SVG coordinates, so this assertion is independent of zoom.
+    const checkHub=()=>map.evaluate(el=>{
+      const marker=el.querySelector('.city[aria-label^="Chicago,"] circle:nth-of-type(2)');
+      const x=Number(marker.getAttribute('cx')),y=Number(marker.getAttribute('cy'));
+      return [...el.querySelectorAll('.track .segment')].filter(g=>g.dataset.trackKey.split('|')[1].split('~').includes('chicago')).map(g=>{
+        const track=g.querySelector('path'),hit=g.querySelector('path.hit');
+        const ends=[track.getPointAtLength(0),track.getPointAtLength(track.getTotalLength())];
+        return {key:g.dataset.trackKey,gap:Math.min(...ends.map(p=>Math.hypot(p.x-x,p.y-y))),hit:hit.getAttribute('d')===track.getAttribute('d')};
+      });
+    });
+    const hub=await checkHub();
+    assert.ok(hub.length>=5,'Chicago has multiple separate approaches');
+    for(const entry of hub){
+      assert.ok(entry.gap<=.09,entry.key+' meets the Chicago station');
+      assert.ok(entry.hit,entry.key+' retains its independent path hit target');
+    }
+
     assert.ok(before.sample);
     const sample=map.locator(`.segment[data-track-key="${before.sample.key}"] > path`).first();
     const width=()=>sample.evaluate(el=>({units:Number(el.getAttribute('stroke-width')),pixels:Number(el.getAttribute('stroke-width'))*el.getScreenCTM().a}));
     const first=await width();
     fs.mkdirSync('playtest/map-rendering',{recursive:true});
-    await map.screenshot({path:'playtest/map-rendering/m1-overview.png'});
+    await map.screenshot({path:'playtest/map-rendering/m3-overview.png'});
     for(let i=0;i<16;i++){
       const p=await chicago.boundingBox();
       assert.ok(p);
@@ -49,15 +67,16 @@ const assert = require('node:assert/strict');
     assert.ok(after.scale>before.scale*1.5,'map actually zoomed');
     assert.ok(after.ink<1,'stroke ink capped');
     assert.deepEqual(after.routes,before.routes,'path data and segment keys remain unchanged');
+    assert.deepEqual(await checkHub(),hub,'hub geometry and hit targets remain unchanged with zoom');
     assert.equal(after.sample.cap,'round');
     assert.ok(last.units<first.units);
     const unscaled=first.units/before.ink;
     assert.ok(last.pixels<=unscaled*1.25+0.15,'screen thickness capped');
-    await map.screenshot({path:'playtest/map-rendering/m1-chicago-zoom.png'});
+    await map.screenshot({path:'playtest/map-rendering/m3-chicago-zoom.png'});
     await page.getByRole('button',{name:'Traffic',exact:true}).click();
     await page.waitForFunction(()=>document.querySelector('.map-stage .segment title')?.textContent.includes('tons and passengers'));
-    await map.screenshot({path:'playtest/map-rendering/m1-chicago-traffic.png'});
+    await map.screenshot({path:'playtest/map-rendering/m3-chicago-traffic.png'});
     assert.deepEqual(errors,[]);
-    console.log(JSON.stringify({before:{scale:before.scale,ink:before.ink,width:first},after:{scale:after.scale,ink:after.ink,width:last},segment:before.sample.key,segments:before.routes.length},null,2));
+    console.log(JSON.stringify({before:{scale:before.scale,ink:before.ink,width:first},after:{scale:after.scale,ink:after.ink,width:last},segment:before.sample.key,segments:before.routes.length,hub},null,2));
   } finally { await browser.close(); }
 })().catch(e=>{console.error(e);process.exitCode=1});
