@@ -3039,3 +3039,10 @@ button.office-bar-row:hover { background: var(--paper-row); }
   .office-plate:has(> .office-draw) figcaption { padding: 28px 0 0; }
   .office-name input { width: 12em; }
 }
+
+/* Shown instead of a blank page when the game fails while drawing. */
+.startup-guard-card { max-width: 640px; padding: 24px 28px; background: var(--paper); border: 3px double var(--ink); }
+.startup-guard-card h1 { margin: 0 0 12px; }
+.startup-guard-error { font-weight: 700; }
+.startup-guard-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+.startup-guard-card pre { max-height: 240px; overflow: auto; white-space: pre-wrap; font-size: 12px; }

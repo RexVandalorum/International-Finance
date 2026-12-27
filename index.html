@@ -7,7 +7,19 @@
     <title>The Iron Barons</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- The game replaces this as soon as it starts, so a slow or failed start never shows a blank page. -->
+      <style>
+        .boot-note { font: 16px Georgia, serif; color: #241c14; max-width: 560px; margin: 18vh auto; padding: 0 20px; }
+        .boot-late { opacity: 0; animation: boot-late 0s 30s forwards; }
+        @keyframes boot-late { to { opacity: 1; } }
+      </style>
+      <div class="boot-note">
+        <h1>The Iron Barons</h1>
+        <p>Opening the game...</p>
+        <p class="boot-late">The game has not started after half a minute. Try reloading. If it still does not start, play it on its web page or in the desktop app.</p>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

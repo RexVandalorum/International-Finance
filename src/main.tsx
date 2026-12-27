@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Root } from './ui/Root';
+import { StartupGuard } from './ui/StartupGuard';
 import './ui/fonts.css';
 import './ui/themes.css';
 import './ui/styles.css';
@@ -10,6 +11,8 @@ applyTheme(loadTheme());
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <Root />
+    <StartupGuard>
+      <Root />
+    </StartupGuard>
   </StrictMode>,
 );
