@@ -14,6 +14,7 @@ import { RAIL_SCENARIOS, worldOf, type RailGameState } from './railGame';
 import { withPlant } from './worksPlant';
 import { withCompanies } from './worksCompany';
 import { withOtherFirms } from './otherFirms';
+import { checkReferences, SaveReferenceError, withFittingMarkets } from './saveReferences';
 
 export const SAVE_FORMAT = 'iron-barons';
 export const SAVE_VERSION = 7;
@@ -440,9 +441,18 @@ export function readSave(value: unknown): RailGameState {
       ? 'This game was saved by an older version of The Iron Barons and can no longer be opened.'
       : 'This game was saved by a newer version of The Iron Barons. Open it in that version.', true);
   }
-  const saved = withoutOldMarks(unpackGame(entry.state));
-  validateGame(saved);
-  const state = withCutTowns(withOtherFirms(withCompanies(withPlant(saved))));
+  let state: RailGameState;
+  try {
+    const saved = withoutOldMarks(unpackGame(entry.state));
+    validateGame(saved);
+    state = withFittingMarkets(withCutTowns(withOtherFirms(withCompanies(withPlant(saved)))));
+    checkReferences(state);
+  } catch (err) {
+    if (err instanceof SaveReferenceError) throw new SaveError(err.message);
+    if (err instanceof SaveError) throw err;
+    // Anything the checks above did not foresee still gets a message, not a blank screen.
+    throw new SaveError('This saved game is damaged and could not be opened (' + (err instanceof Error ? err.message : String(err)) + ').');
+  }
   restoreJournal(state, entry.deskJournal);
   return state;
 }
