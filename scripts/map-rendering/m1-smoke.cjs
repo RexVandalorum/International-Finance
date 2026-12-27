@@ -36,7 +36,7 @@ const assert = require('node:assert/strict');
       const marker=el.querySelector('.city[aria-label^="Chicago,"] circle:nth-of-type(2)');
       const x=Number(marker.getAttribute('cx')),y=Number(marker.getAttribute('cy'));
       return [...el.querySelectorAll('.track .segment')].filter(g=>g.dataset.trackKey.split('|')[1].split('~').includes('chicago')).map(g=>{
-        const track=g.querySelector('path'),hit=g.querySelector('path.hit');
+        const track=g.querySelector('path'),hit=[...el.querySelectorAll('.track-picks .hit')].find(p=>p.dataset.pickKey===g.dataset.trackKey);
         const ends=[track.getPointAtLength(0),track.getPointAtLength(track.getTotalLength())];
         return {key:g.dataset.trackKey,gap:Math.min(...ends.map(p=>Math.hypot(p.x-x,p.y-y))),hit:hit.getAttribute('d')===track.getAttribute('d')};
       });

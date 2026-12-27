@@ -94,5 +94,32 @@ assertion, and the browser workflow captures M4 overview, zoom and traffic.
 A global visual sweep, including unusual ferry-like routes and any budget-
 limited detours, remains M5 scope.
 
-## Next phases
-- M5: visual review across campaign maps, including small layouts and overlays.
+## M5 — campaign-wide visual review and final polish
+
+Review the actual M4 Chicago artifacts first. The shoreline curves are now
+continuous around southern Lake Michigan, with narrow traffic bands retaining
+their encoding. A remaining picking issue is corrected by putting transparent
+wide click paths in a layer below all visible railroad ink, so they cannot
+steal clicks directly on a neighboring painted track. Track identities,
+visible styles and interaction meanings stay the same. The map's accessible
+name now follows the scenario rather than always naming New York and Chicago.
+Direct map consumers restore their scenario projection and cached layouts
+respect map stage changes. The Statistician's Office uses a finite whole-map
+frame when there are no bands, instead of an invalid empty bounds calculation.
+
+The test-only atlas fixture (not part of the game entrypoint) uses the
+production RailMap and FreightMap with the real registered scenarios and
+deterministic synthetic traffic. The CI matrix discovers all 15 registered
+historical and wider-world sandbox maps, plus late German and Japanese map
+stages. For each case it captures overview, hub zoom, traffic, compact
+preview and office plate; it checks geometry/key consistency, stroke sizing,
+pick-layer order, actual visible-stroke selection where possible, a finite
+empty office plate, and browser errors. The per-case JSON reports list
+remaining broad water runs for human review rather than blindly prohibiting
+possible ferries and bounded-detour exceptions. The regular single-file
+Chicago check remains separate.
+
+Visual sign-off requires reading all three atlas artifacts and investigating
+any reported render failures or visibly implausible water runs. Passing
+automated checks alone is not a substitute for that inspection. No campaign
+or simulation mechanics are changed.

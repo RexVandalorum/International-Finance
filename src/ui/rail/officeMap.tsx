@@ -3,6 +3,8 @@ import type { Band, Bands } from '../../sim/rail/officeBands';
 import { laneLabel } from '../../sim/rail/statistician';
 import { laneOf } from '../../sim/rail/carriage';
 import type { Network } from '../../sim/rail/network';
+import { enterScenario } from '../../sim/rail/railGame';
+import { stageOf } from '../../sim/rail/era';
 import { FREIGHT_LABEL } from '../../sim/rail/traffic';
 import { bullets } from './ActionTiles';
 import { useWidth } from './officeChart';
@@ -34,17 +36,19 @@ function roundUnder(x: number): number {
 }
 
 export function FreightMap({ network, bands: b, name, open, height, note }: { network: Network; bands: Bands; name: string; open?: (band: Band) => void; height?: number; /** What the reader should know of how it was drawn. */ note?: { words: string; tip: string } }) {
+  enterScenario(network.scenario.id);
+  const stage = stageOf();
   const [box, width] = useWidth();
   const tall = height ?? Math.round(Math.min(420, Math.max(200, width * SHAPE)));
-  const land = useMemo(bareCountry, [network]);
-  const lines = useMemo(() => new Map(drawnLines(network).map((s) => [s.key, s.d])), [network]);
+  const land = useMemo(bareCountry, [network, stage]);
+  const lines = useMemo(() => new Map(drawnLines(network).map((s) => [s.key, s.d])), [network, stage]);
 
   // The view takes in every stretch drawn, with some country around it.
   const spot = (id: string) => { const c = network.cities.get(id); return c ? project(c.lon, c.lat) : undefined; };
   const ends = [...b.bands, ...b.beyond].flatMap((x) => [spot(x.from), spot(x.to)]).filter((p): p is [number, number] => !!p);
   const whole = mapSize();
-  const [x0, x1] = [Math.min(...ends.map((p) => p[0])), Math.max(...ends.map((p) => p[0]))];
-  const [y0, y1] = [Math.min(...ends.map((p) => p[1])), Math.max(...ends.map((p) => p[1]))];
+  const [x0, x1] = ends.length ? [Math.min(...ends.map((p) => p[0])), Math.max(...ends.map((p) => p[0]))] : [0, whole.width];
+  const [y0, y1] = ends.length ? [Math.min(...ends.map((p) => p[1])), Math.max(...ends.map((p) => p[1]))] : [0, whole.height];
   const room = Math.max(x1 - x0, y1 - y0, 60) * MARGIN + 14;
   const w = Math.max(x1 - x0 + 2 * room, ((y1 - y0 + 2 * room) * width) / tall, whole.width / 9);
   const h = (w * tall) / width;
