@@ -54,8 +54,9 @@ describe('The Railway Interest, 1848', () => {
     expect(when[0]).toBeGreaterThanOrEqual(1848 * 12 + 1);
     expect(when.at(-1)).toBe(1914 * 12 + 8);
     expect(new Set(BRITISH_TIMELINE.map((e) => e.id)).size).toBe(BRITISH_TIMELINE.length);
+    const opened = game();
     for (const e of BRITISH_TIMELINE) {
-      const g = game();
+      const g = structuredClone(opened);
       // The tunnel and the bridge are news only where somebody has built them.
       g.built.push(
         { railroad: 'great-western', from: 'bristol', to: 'newport-wales', miles: 25, opened: 1886 },
