@@ -1019,6 +1019,8 @@ export interface RailGameState {
   monthClose?: MonthClose;
   /** Actual daily construction cash changes during this open month. */
   constructionAccrual?: ConstructionAccrual;
+  /** Miles of rail laid since the iron market last closed, by the town each job starts from. */
+  railsLaid?: Record<string, number>;
   /** Actual rival review cursor and cash/share budgets for the open month. */
   strategicLedger?: StrategicLedger;
   rngState: number;
@@ -2890,6 +2892,11 @@ function payTrack(state: RailGameState, p: Project, c: CompanyState, spend: numb
   if (p.stalled) news.push({ kind: 'building', railroad: p.railroad, text: `The contractors are back at work on the ${short} line to ${to}.` });
   p.stalled = false;
   p.spent += spend;
+  // The iron market counts the rails as they go down.
+  if (p.cost > 0 && spend > 0) {
+    const laid = (state.railsLaid ??= {});
+    laid[p.from] = (laid[p.from] ?? 0) + (p.miles * Math.min(spend, p.cost)) / p.cost;
+  }
   payContract(state, p.railroad, spec, spend, (p.owner ?? PLAYER) === PLAYER, daily ? p : undefined);
   c.invested += spend;
   return true;
