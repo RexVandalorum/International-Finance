@@ -4,6 +4,7 @@ on:
     paths:
       - 'src/ui/rail/RailMap.tsx'
       - 'src/ui/rail/mapTrackStyle*'
+      - 'src/ui/rail/mapCorridors*'
       - 'scripts/map-rendering/**'
       - '.github/workflows/map-rendering.yml'
 permissions:
@@ -19,6 +20,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Corridor and track rendering regressions
+        run: npm test -- src/ui/rail/mapCorridors.test.ts src/ui/rail/mapTrackStyle.test.ts
       - run: npm run build:single
       - run: npm install --no-save playwright
       - name: Chicago zoom and traffic map review
@@ -36,6 +39,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: iron-barons-map-m1-chicago
+          name: iron-barons-map-chicago
           path: playtest/map-rendering/
           retention-days: 14
