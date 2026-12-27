@@ -179,6 +179,7 @@ function SiteReckoning({ e, network, unit }: { e: WorksEstimate; network: Networ
               <td className="num">{formatDollarsCompact(l.amount)}</td>
             </tr>
           ))}
+          {e.cost > e.site.total && <tr><th scope="row">Plant of the day<ul className="quiet small site-why"><li>What every works in the trade has by now</li></ul></th><td /><td /><td className="num">{formatDollarsCompact(e.cost - e.site.total)}</td></tr>}
           <tr className="total"><th scope="row">To found it here</th><td className="num">{formatDollarsCompact(e.site.usual)}</td><td className="num">×{e.site.factor.toFixed(2)}</td><td className="num">{formatDollars(e.cost)}</td></tr>
         </tbody>
       </table>
@@ -311,7 +312,7 @@ export function IndustryWorksDesk({ network, game, act, works, open }: { network
             {!(co && alone) && <Tile label="Debt" value={formatDollarsCompact(debt)} sub={bonds.length ? `${bonds.length} bond issue${bonds.length === 1 ? '' : 's'}` : 'None'} />}
             {!co && <Tile label="Paid you" value={formatDollarsCompact(w.paid)} tip="Since it opened" />}
             <Tile label="Hands" value={w.strike ? 'On strike' : cap(moraleWord(morale))} tone={w.strike || morale < 0.45 ? 'down' : undefined} sub={`${Math.round(morale * 100)} of 100${w.lodge ? ', a lodge' : ''}`} tip={(w.accidents ?? 0) > 0 ? `${w.accidents} accident${w.accidents === 1 ? '' : 's'} since it opened` : undefined} />
-            <Tile label="Plant" value={SIZES[w.size]!.label} sub={w.expanding ? `Enlarging, ${w.expanding} mo` : w.fitting ? `${improvementOf(w.kind, w.fitting.item)?.label ?? 'New plant'}, ${w.fitting.months} mo` : seam ?? `${live.length} contract${live.length === 1 ? '' : 's'}`} />
+            <Tile label="Plant" value={SIZES[w.size]!.label} sub={w.expanding ? `Enlarging, ${w.expanding} mo` : w.fitting ? `${improvementOf(w.kind, w.fitting.item, game.scenarioId)?.label ?? 'New plant'}, ${w.fitting.months} mo` : seam ?? `${live.length} contract${live.length === 1 ? '' : 's'}`} />
             <Tile label="Rail freight" value={carried > 0 ? formatDollarsCompact(carried) : '—'} sub={carried > 0 ? (ownShare > 0 ? `${pct(ownShare)} to your roads` : `Most to the ${roadName(carriers[0]![0])}`) : spec.trade ? undefined : 'Nothing by rail'} tip="Paid to the railroads a month" />
           </dl>
           <div className="works-actions">

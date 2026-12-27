@@ -1,6 +1,6 @@
 import { creditOf, creditWorth } from '../../sim/rail/credit';
 import { isLondonStop } from '../../sim/rail/underground';
-import { coverOf, coverWanted } from '../../sim/rail/creditRule';
+import { coverOf, coverWanted, usualCoupon } from '../../sim/rail/creditRule';
 import { roadBondRoom } from '../../sim/rail/charterCredit';
 import { darkArtCash } from '../../sim/rail/darkArts';
 import { terminalProblem, withTerminal } from '../../sim/rail/terminals';
@@ -71,7 +71,7 @@ export function BondSale({ game, railroad, act }: { game: RailGameState; railroa
   const credit = creditOf(game, railroad);
   const refusal = (strict: number): string | undefined => {
     if (!credit || bondSize <= 0) return undefined;
-    const left = coverOf(credit, bondSize * 0.07);
+    const left = coverOf(credit, bondSize * usualCoupon(credit.level));
     const wants = coverWanted(credit) * strict;
     return left < wants ? `Will not take this issue. It would leave the interest covered ${left.toFixed(1)} times, and this house wants ${wants.toFixed(1)}.` : undefined;
   };

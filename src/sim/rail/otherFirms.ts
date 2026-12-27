@@ -44,8 +44,9 @@ const PURSE = 0.06;
  * Chisholm's at Cleveland, the first rolling mill on the Pacific coast, the
  * Union officers' ironworks in east Tennessee, and James Sloss's furnaces.
  */
-interface Named { town: string; kinds: WorksKind[]; name: string; founded: number; owner?: string; maps?: string[] }
-const NAMED: Named[] = [
+export interface Named { town: string; kinds: WorksKind[]; name: string; founded: number; owner?: string; maps?: string[] }
+const BRITISH = ['railway-mania-1844', 'railway-interest-1848'];
+export const NAMED: Named[] = [
   { town: 'Johnstown', kinds: ['furnace', 'rollingmill'], name: 'Cambria Iron Company', founded: 1852, owner: 'Philadelphia merchants' },
   { town: 'Baltimore', kinds: ['rollingmill'], name: 'Abbott Iron Company', founded: 1850 },
   { town: 'Boston', kinds: ['wharves'], name: 'Boston Wharf Company', founded: 1836 },
@@ -58,6 +59,51 @@ const NAMED: Named[] = [
   { town: 'San Francisco', kinds: ['rollingmill'], name: 'Pacific Rolling Mill Company', founded: 1866, maps: ['pacific-race-1864'] },
   { town: 'Chattanooga', kinds: ['furnace', 'rollingmill'], name: 'Roane Iron Company', founded: 1867, owner: 'Ohio capitalists', maps: ['south-1865'] },
   { town: 'Birmingham', kinds: ['furnace'], name: 'Sloss Furnace Company', founded: 1881, maps: ['south-1865'] },
+  // The British ones that were partnerships until limited liability came in 1856 have the year they began or the year they were floated.
+  ...([
+    { town: 'Merthyr Tydfil', kinds: ['furnace', 'rollingmill'], name: 'Dowlais Iron Company', founded: 1759 },
+    { town: 'Wolverhampton', kinds: ['furnace', 'rollingmill'], name: 'Chillington Iron Company', founded: 1822 },
+    { town: 'Bradford', kinds: ['furnace', 'rollingmill'], name: 'Low Moor Iron Company', founded: 1791 },
+    { town: 'Derby', kinds: ['furnace', 'rollingmill', 'colliery'], name: 'Butterley Company', founded: 1790 },
+    { town: 'Falkirk', kinds: ['furnace'], name: 'Carron Company', founded: 1759 },
+    { town: 'Shrewsbury', kinds: ['furnace'], name: 'Coalbrookdale Company', founded: 1709, owner: 'Quaker ironmasters' },
+    { town: 'London', kinds: ['wharves'], name: 'East and West India Dock Company', founded: 1838 },
+    { town: 'Middlesbrough', kinds: ['furnace', 'rollingmill'], name: 'Bolckow Vaughan Company', founded: 1864, owner: 'Manchester men' },
+    { town: 'Sheffield', kinds: ['rollingmill', 'furnace'], name: 'John Brown and Company', founded: 1864 },
+    { town: 'Durham', kinds: ['colliery'], name: 'Consett Iron Company', founded: 1864, owner: 'Newcastle men' },
+    { town: 'Barrow-in-Furness', kinds: ['furnace', 'rollingmill'], name: 'Barrow Hematite Steel Company', founded: 1864, owner: 'Furness men' },
+    { town: 'Wigan', kinds: ['colliery', 'furnace'], name: 'Wigan Coal and Iron Company', founded: 1865 },
+    { town: 'Newport', kinds: ['furnace', 'rollingmill'], name: 'Ebbw Vale Steel, Iron and Coal Company', founded: 1868, owner: 'Manchester men' },
+    { town: 'Motherwell', kinds: ['furnace', 'rollingmill', 'colliery'], name: 'Steel Company of Scotland', founded: 1872, owner: 'Glasgow men' },
+    { town: 'Pontypridd', kinds: ['colliery'], name: 'Ocean Coal Company', founded: 1887, owner: 'partners of David Davies' },
+  ] satisfies Named[]).map((n) => ({ ...n, maps: BRITISH })),
+  // Germany's mining and iron companies, by the English of their names.
+  ...([
+    { town: 'Aachen', kinds: ['colliery'], name: 'Eschweiler Mining Company', founded: 1838 },
+    { town: 'Augsburg', kinds: ['textile'], name: 'Augsburg Cotton Mill Company', founded: 1837 },
+    { town: 'Zwickau', kinds: ['colliery'], name: 'Erzgebirge Coal Company', founded: 1840, owner: 'Leipzig merchants' },
+    { town: 'Essen', kinds: ['rollingmill', 'furnace'], name: 'Krupp Company', founded: 1811, owner: 'heirs of Friedrich Krupp' },
+    { town: 'Oberhausen', kinds: ['furnace', 'rollingmill'], name: 'Good Hope Iron Company', founded: 1808, owner: 'Haniel brothers' },
+    { town: 'Duisburg', kinds: ['furnace', 'rollingmill'], name: 'Phoenix Iron Company', founded: 1852, owner: 'Cologne bankers' },
+    { town: 'Dortmund', kinds: ['furnace', 'rollingmill'], name: 'Hoerde Mining and Iron Company', founded: 1852, owner: 'Cologne bankers' },
+    { town: 'Dortmund', kinds: ['colliery'], name: 'Harpen Mining Company', founded: 1856 },
+    { town: 'Bochum', kinds: ['colliery', 'rollingmill', 'furnace'], name: 'Bochum Cast Steel Company', founded: 1854, owner: 'Cologne bankers' },
+    { town: 'Saarbrücken', kinds: ['furnace', 'rollingmill'], name: 'Burbach Iron Company', founded: 1856, owner: 'Luxembourg ironmasters' },
+    { town: 'Königshütte', kinds: ['furnace', 'rollingmill'], name: 'King\'s and Laura Iron Company', founded: 1871, owner: 'Berlin bankers' },
+    { town: 'Gelsenkirchen', kinds: ['colliery'], name: 'Gelsenkirchen Mining Company', founded: 1873, owner: 'Berlin bankers' },
+  ] satisfies Named[]).map((n) => ({ ...n, maps: ['germany-1844'] })),
+  ...([
+    { town: 'Osaka', kinds: ['textile'], name: 'Osaka Cotton Spinning Company', founded: 1882, owner: 'friends of Shibusawa Eiichi' },
+    { town: 'Kobe', kinds: ['wharves'], name: 'Kobe Pier Company', founded: 1884 },
+    { town: 'Taira', kinds: ['colliery'], name: 'Iwaki Colliery Company', founded: 1884, owner: 'Tokyo merchants' },
+    { town: 'Tokyo', kinds: ['textile'], name: 'Kanegafuchi Spinning Company', founded: 1887, owner: 'Mitsui partners' },
+    { town: 'Kyoto', kinds: ['textile'], name: 'Kyoto Weaving Company', founded: 1887 },
+    { town: 'Kamaishi', kinds: ['furnace'], name: 'Kamaishi Iron Company', founded: 1887, owner: 'partners of Tanaka Chobei' },
+    { town: 'Kurashiki', kinds: ['textile'], name: 'Kurashiki Spinning Company', founded: 1888 },
+    { town: 'Iwamizawa', kinds: ['colliery'], name: 'Hokkaido Colliery Company', founded: 1889, owner: 'Tokyo merchants' },
+    { town: 'Omuta', kinds: ['colliery'], name: 'Mitsui Mining Company', founded: 1892, owner: 'Mitsui partners' },
+    { town: 'Muroran', kinds: ['furnace', 'rollingmill'], name: 'Japan Steel Works Company', founded: 1907, owner: 'Hokkaido and English steel men' },
+  ] satisfies Named[]).map((n) => ({ ...n, maps: ['japan-1881'] })),
 ];
 
 const townName = (state: RailGameState, city: string) => worldOf(state).network.cities.get(city)?.name ?? city;

@@ -206,7 +206,7 @@ function modernize(state: RailGameState, network: World['network'], r: RivalWork
   const co = anyCompany(state, r.co);
   for (const id of ownersPlant(r.kind, state.scenarioId, `${r.city}|${r.kind}`, state.year, state.month)) {
     if (r.plant?.includes(id)) continue;
-    const i = improvementOf(r.kind, id)!;
+    const i = improvementOf(r.kind, id, state.scenarioId)!;
     const cost = improveCost(state, network, r, i);
     if (co) {
       // A company pays out of its treasury, and waits until it has the money.
@@ -367,7 +367,7 @@ export function capitalistsMonth(state: RailGameState, rng: Rng, news: RailNews[
       if (worksOf(state).some((w) => w.kind === kind && w.city === city) || rivalWorksOf(state).some((w) => w.kind === kind && w.city === city)) continue;
       // They buy the plant the trade is buying, and pay for it.
       const plant = ownersPlant(kind, state.scenarioId, `${city}|${kind}`, state.year, state.month);
-      const cost = foundingCostAt(state, network, kind, city) + plantCost(state, network, kind, city, plantShare(kind, plant), 1);
+      const cost = foundingCostAt(state, network, kind, city, plant);
       const roi = theirYear(look, kind, city, cost, plant) / cost;
       if (roi >= HURDLE && (!best || roi > best.roi)) best = { kind, city, roi, cost, plant };
     }

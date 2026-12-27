@@ -1,11 +1,11 @@
 import { COST_PER_MILE, type bondOffer } from './building';
 import { PLAYER } from './control';
-import { coverOf, coverWanted, creditParts, priceAt, USUAL_GROWTH, yieldWanted, type RoadCredit } from './creditRule';
+import { coverOf, coverWanted, creditParts, priceAt, USUAL_GROWTH, usualCoupon, yieldWanted, type RoadCredit } from './creditRule';
 import { strain } from './cycle';
 import { coin } from './money';
 import { routeMiles } from './network';
 import { bondRoom, floatingDebt, parOf, receivershipLimit, refundOffer, trailing, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
-import { hasRegionMarkets } from './regionMarkets';
+import { hasRegionMarkets, interestLevel } from './regionMarkets';
 import { marketMapOf } from './scenarios/marketRegions';
 
 // Credit that answers to earnings. On the maps with regional markets, one
@@ -73,6 +73,7 @@ export function creditOf(state: RailGameState, id: string): RoadCredit | null {
   const line = (rr ? routeMiles(rr) : 0) * COST_PER_MILE * (scenario.buildCost ?? 1);
   const income = earned(c);
   const backed = marketMapOf(state.scenarioId)?.backed?.[id];
+  const level = interestLevel(state);
   return {
     income,
     interest: c.bondInterest,
@@ -83,6 +84,7 @@ export function creditOf(state: RailGameState, id: string): RoadCredit | null {
     tight: tightness(state),
     crunch: state.creditCrunch > 0,
     ...(backed !== undefined ? { backed } : {}),
+    ...(level !== 1 ? { level } : {}),
     // A road still building its first line, or in its first year of trains, is not judged yet.
     failing: (c.results.at(-12)?.gross ?? 0) > 0 && c.bondInterest > 0 && income < c.bondInterest * 0.9,
   };
@@ -93,8 +95,8 @@ export function creditWorth(state: RailGameState, id: string, more: { interest: 
   const credit = creditOf(state, id);
   if (!credit) return null;
   const c = state.companies[id]!;
-  // With no bonds out, what sevens would fetch.
-  const coupon = c.bonds > 0 ? c.bondInterest / c.bonds : 0.07;
+  // With no bonds out, what an ordinary issue would fetch: sevens, in America.
+  const coupon = c.bonds > 0 ? c.bondInterest / c.bonds : usualCoupon(credit.level);
   return priceAt(coupon, yieldWanted(credit, more.interest, more.debt));
 }
 
@@ -112,7 +114,8 @@ export function buildingMood(state: RailGameState): number {
 }
 
 /** The rate at which a careful baron would sooner wait than borrow. */
-export const TOO_DEAR = 0.1;
+const TOO_DEAR = 0.1;
+export const tooDear = (state: RailGameState, rate: number): boolean => rate >= TOO_DEAR * interestLevel(state);
 
 export type CreditWord = 'Excellent' | 'Good' | 'Fair' | 'Thin' | 'Poor';
 
@@ -137,7 +140,7 @@ export function creditReport(state: RailGameState, id: string): CreditReport | n
   const parts = creditParts(credit);
   const rate = yieldWanted(credit);
   // The word is the road's own, whatever the money market is doing.
-  const own = rate - parts.money;
+  const own = (rate - parts.money) / (credit.level ?? 1);
   const cover = coverOf(credit);
   return {
     word: own < 0.0605 ? 'Excellent' : own < 0.068 ? 'Good' : own < 0.077 ? 'Fair' : own < 0.09 ? 'Thin' : 'Poor',

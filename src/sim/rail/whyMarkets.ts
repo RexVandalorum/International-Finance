@@ -1,8 +1,8 @@
 import { coalStrikes, listed, type CoalStrike } from './marketShocks';
 import { worldOf, type RailGameState } from './railGame';
 import { furnacesNow, harvestsNow, marketsNow, ordinaryPrice, regionOf, shipsAbroad, type Good, type GoodsBook, type RegionMarkets } from './regionMarkets';
-import { waterOpen } from './traffic';
-import { openShare } from './winter';
+import { marketMapOf } from './scenarios/marketRegions';
+import { openShare, usualOpen } from './winter';
 
 // Why a region's price stands where it does. The markets keep their books and
 // no reasons, so the reasons are read back from them: whose crop and whose
@@ -47,6 +47,8 @@ const WAITING = 0.18;
 const HELD = 0.3;
 const TIMES: Record<Good, number> = { grain: 0, coal: 0.4, iron: 0.36 };
 const ABROAD = 0.29;
+/** And what the price of foreign grain does where some of what is eaten is landed. */
+const LANDED = 0.6;
 const FURNACES = 0.88;
 /** For each hundred miles of new track a month over what the country commonly lays. */
 const BUILDING = 0.06;
@@ -145,7 +147,16 @@ export function pricePulls(state: RailGameState, good: Good, region: string): Ca
     const wide = Math.sign(1 - country) === Math.sign(all) && Math.abs(1 - country) >= 0.6 * Math.abs(all);
     const word = all > 0 ? 'short' : 'heavy';
     add('crop', CROP * all, wide ? `The country's last crop was ${word}` : `The last crop around ${name(top(same))} was ${word}`);
-    if (shipsAbroad(state, region)) add('abroad', ABROAD * ((state.cycle?.abroad ?? 1) - 1) * (row.exported / Math.max(1, row.used + row.exported)), (state.cycle?.abroad ?? 1) > 1 ? 'Europe is bidding for grain' : 'Europe is buying little');
+    const wanted = (state.cycle?.abroad ?? 1) - 1;
+    const foreign = marketMapOf(state.scenarioId)?.foreign;
+    const buyers = foreign ? 'Foreign buyers are' : 'Europe is';
+    if (shipsAbroad(state, region)) add('abroad', ABROAD * wanted * (row.exported / Math.max(1, row.used + row.exported)), `${buyers} ${wanted > 0 ? 'bidding for grain' : 'buying little'}`);
+    if (foreign) {
+      // Where the country lives partly on foreign grain every market feels its price, the ports it is landed at the most.
+      const part = (r: { landed: number; used: number }) => Math.min(1, r.landed / Math.max(0.5, r.used));
+      const all = Object.values(book.rows).reduce((a, r) => ({ landed: a.landed + r.landed, used: a.used + r.used }), { landed: 0, used: 0 });
+      add('abroad', LANDED * wanted * (0.5 * part(row) + 0.5 * part(all)), wanted > 0 ? 'Foreign grain is hard to come by' : 'Foreign grain is cheap');
+    }
   }
   if (good === 'coal') {
     const { pull, now, past } = strikeHold(state, s.strikes, from);
@@ -163,7 +174,7 @@ export function pricePulls(state: RailGameState, good: Good, region: string): Ca
   const times = then.economy - 1;
   add('times', TIMES[good] * times, times > 0 ? 'Trade is brisk' : 'Trade is dull');
   if (good !== 'iron') {
-    const ice = (waterOpen(then.month) ? 1 : 0) - openShare(then);
+    const ice = usualOpen(then.scenarioId, then.month) - openShare(then);
     // Where goods come in the ice makes them costly, and where they go out it leaves them cheap.
     const net = (row.inward - row.outward) / Math.max(1, row.made + row.inward);
     const far = network.cities.get(region)?.water ? 1 : 0;

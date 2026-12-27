@@ -67,6 +67,8 @@ export const GERMAN_HELP: Partial<Record<HelpTopic, Partial<HelpEntry>>> = {
   },
   broker: { history: 'Only a sworn broker could set the official price at Berlin. Everybody else dealt outside the door, or at Kranzler\'s.' },
   orders: { history: 'A customer in the provinces sent his limit by post and learned a week later what had been done. The state telegraph opened to the public in 1849, at a price that made men brief.' },
+  goods: { history: 'Germany sold rye and wheat to England until the empire had grown too many mouths of its own. Bismarck put a duty on foreign grain in 1879 and raised it in 1885 and 1887, to please the landowners of the East. From 1893 the collieries of the Ruhr sold nearly all their coal through one syndicate at one price.' },
+  regionWages: { history: 'Farm hands left East Prussia and Posen for the pits of the Ruhr by the hundred thousand, and the landowners brought in Poles from across the Russian border to cut the rye.' },
   conditions: { history: 'The potato failed in 1845 and the rye in 1846, and the hunger of 1847 closed the shops before the revolution closed the Exchange. The fifties were a boom such as nobody living had seen, and Hamburg ended it in 1857. The founders\' boom of 1871 was greater still. It broke in the autumn of 1873, and prices went on falling for six years.' },
   barons: { history: 'The Rhineland built Germany\'s first private railroads, and Camphausen, Hansemann, Mevissen and the Oppenheims quarreled over every mile. In 1848 two of them governed Prussia.' },
   ship: { history: 'From 1847 a wagon could run from Cologne to Königsberg over any road in the Union. The clearing house in Berlin worked out what each was owed, to the pfennig.' },

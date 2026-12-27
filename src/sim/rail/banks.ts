@@ -1,4 +1,5 @@
 import { bondOffer, type BondOffer } from './building';
+import { eraOf, nationOf, type Nation } from './era';
 
 // The banking houses that will underwrite a railroad's bonds. Each has its
 // own buyers, so each prices the same issue differently: what it charges for
@@ -291,6 +292,9 @@ export interface BankOffer extends BondOffer {
 
 export type BondInputs = Parameters<typeof bondOffer>[0];
 
+/** About what a country's houses ask over or under the American table. Where the rule of credit knows the country's own level, that much is taken back. */
+const LOCAL: Record<Nation, number> = { us: 0, gb: -0.0165, de: -0.0165, jp: 0.0105 };
+
 /** What one house would offer for this issue, or null if it won't take it. */
 export function bankOffer(bank: Bank, inputs: BondInputs, year: number, month: number): BankOffer | null {
   if (!bankOpen(bank, year, month)) return null;
@@ -298,7 +302,8 @@ export function bankOffer(bank: Bank, inputs: BondInputs, year: number, month: n
   const offer = bondOffer({ ...inputs, operatingIncome: inputs.operatingIncome / bank.cover, bondInterest: inputs.bondInterest });
   if (!offer) return null;
   if (offer.security === 'construction' && bank.construction === false) return null;
-  const rate = offer.rate + (offer.security === 'construction' ? (bank.construction as number) : bank.rate);
+  const own = inputs.credit?.level === undefined ? 0 : LOCAL[nationOf(eraOf())];
+  const rate = offer.rate + (offer.security === 'construction' ? (bank.construction as number) : bank.rate - own);
   return { ...offer, rate: Math.round(rate * 10000) / 10000, bank: bank.id, commission: bank.commission, term: bank.term, sinking: bank.sinking };
 }
 

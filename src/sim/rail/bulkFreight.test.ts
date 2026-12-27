@@ -136,7 +136,7 @@ describe('the pull of the markets', () => {
       expect(mean).toBeLessThan(1.2);
     }
     expect(inputOf(newRailGame('trunk-lines-1865', 3)).bulk).toBeDefined();
-    const other = newRailGame('germany-1844', 3);
+    const other = newRailGame('world-india', 3);
     const world = worldOf(other);
     const plants = Object.fromEntries(Object.keys(other.companies).map((id) => [id, plantOf(other, id, world)]));
     expect(monthInput(other, world, plants, monthBudgets(other, world), calm).bulk).toBeUndefined();

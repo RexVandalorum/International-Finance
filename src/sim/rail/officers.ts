@@ -1,3 +1,5 @@
+import { usualCoupon } from './creditRule';
+import { interestLevel } from './regionMarkets';
 import { JAPANESE_CLAIMS } from './japaneseWords';
 import { officerPortrait } from './npcPortraits';
 import { isFever, inNation } from './era';
@@ -177,7 +179,7 @@ export function officersMonth(state: RailGameState, news: RailNews[]): void {
         const i = c.issues.reduce((best, x, k) => (x.rate > c.issues![best]!.rate ? k : best), 0);
         const issue = c.issues[i]!;
         const amount = Math.floor(Math.min(issue.amount, (c.treasury - reserve) / 2.1) / 10_000) * 10_000;
-        if (issue.rate >= 0.07 && amount >= 50_000) {
+        if (issue.rate >= usualCoupon(interestLevel(state)) && amount >= 50_000) {
           news.push({ kind: 'advice', tab: 'railroads', railroad: id, text: `${tre.name} recommends calling in ${money(amount)} of the ${rr.short}'s ${(issue.rate * 100).toFixed(1)}% bonds from the cash in hand, which would save ${money(amount * issue.rate)} a year in interest. The bond ledger is under the road's Finances.` });
         }
       }

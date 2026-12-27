@@ -307,7 +307,8 @@ export function growthParts(state: RailGameState, cityId: string, lines?: number
   };
 }
 
-const round = (x: number, places: number) => Math.round(x * 10 ** places) / 10 ** places;
+/** Never a minus nothing, which a save would not give back. */
+const round = (x: number, places: number) => Math.round(x * 10 ** places) / 10 ** places + 0;
 
 function setRates(state: RailGameState): void {
   const g = state.cityGrowth!;

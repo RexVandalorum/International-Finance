@@ -180,7 +180,7 @@ describe('barons in industry', () => {
     const before = s.baronCash['drew'] ?? 0;
     baronDividend(s, 'drew', 1_000);
     expect(s.baronCash['drew']! - before).toBeCloseTo(1_000 * (1 - HOUSEHOLD_PART));
-    const other = { scenarioId: 'germany-1844', baronCash: { x: 0 } };
+    const other = { scenarioId: 'world-india', baronCash: { x: 0 } };
     baronDividend(other, 'x', 1_000);
     expect(other.baronCash.x).toBe(1_000);
   });
@@ -252,7 +252,7 @@ describe('bonds a works cannot pay', () => {
     expect(calledOf(s, w, b)).toBe(0);
     s.creditCrunch = 6;
     expect(calledOf(s, w, b)).toBe(50_000);
-    expect(calledOf({ scenarioId: 'germany-1844', creditCrunch: 6 }, w, b)).toBe(0);
+    expect(calledOf({ scenarioId: 'world-india', creditCrunch: 6 }, w, b)).toBe(0);
   });
 
   it('leave a purse as it is where a baron has none', () => expect(purseOf({ baronCash: {} }, 'nobody')).toBe(0));
