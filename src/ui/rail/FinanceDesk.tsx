@@ -285,7 +285,7 @@ export function BuildDesk({ network, game, railroad, act, from, to, via = [], cl
   const setStops = useCallback((l: StopLevel) => setSpec((sp) => ({ ...sp, stops: l })), []);
   const pickRoute = useAutoRoute(best, lineKey, stopLevel(spec), setStops);
   const chartered = [...charteredStates(game, railroad)].sort();
-  const name = (id: string) => network.cities.get(id)!.name;
+  const name = (id: string) => network.cities.get(id)?.name ?? id;
   const left = buildingLeft(game, railroad);
   const credit = receivershipLimit(c) * CONTRACTOR_CREDIT;
 
