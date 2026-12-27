@@ -3,7 +3,8 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { buildNetwork } from '../../sim/rail/network';
 import { trunkLines1865 } from '../../sim/rail/scenarios/trunkLines1865';
-import { RailMap, drawnLines, lineKey, project } from './RailMap';
+import { RailMap, drawnLines, lineKey, project, shoreLines } from './RailMap';
+import { longestWaterRun } from './waterways';
 import { MAX_TRACK_SCREEN_SCALE, trackInk, trackPaint, trackDash, trafficWidth } from './mapTrackStyle';
 
 const ordinary = { selected: false, double: false, broad: false, beyond: false };
@@ -147,4 +148,19 @@ describe('M1 cartographic track ink', () => {
     expect(keys.size).toBeGreaterThanOrEqual(5);
   });
 
+  it('keeps the Chicago ordinary approaches out of broad stretches of rendered water', () => {
+    const network = buildNetwork(trunkLines1865);
+    renderToStaticMarkup(createElement(RailMap, { network, selection: null, route: null, onSelect: () => {} }));
+    const shores = shoreLines();
+    const lines = drawnLines(network).filter(s => !s.beyond && s.key.split('|')[1]!.split('~').includes('chicago'));
+    expect(lines.length).toBeGreaterThanOrEqual(5);
+    for (const line of lines) {
+      const points = (line.d.match(/[ML]-?[0-9]+[.][0-9]+,-?[0-9]+[.][0-9]+/g) ?? [])
+        .map(p => p.slice(1).split(',').map(Number) as [number, number]);
+      expect(points.length).toBeGreaterThanOrEqual(2);
+      // Only the historical narrow crossing allowance plus SVG rounding
+      // tolerance is allowed: a long lake crossing is a rendering regression.
+      expect(longestWaterRun(points, shores), line.key).toBeLessThanOrEqual(6.2);
+    }
+  });
 });
