@@ -6,6 +6,8 @@ import { DEFAULT_PAINTED_PORTRAIT, DEFAULT_P2_PAINTED_PORTRAIT, PAINTED_BACKDROP
 import { newRailGame } from '../../sim/rail/railGame';
 import { parseSave, stringifySave } from '../../sim/rail/saveGame';
 import { paintedLayers } from './paintedAssets';
+import { defaultOrnamentPosition, nudgeOrnament, ornamentPosition } from '../../sim/rail/portraitOrnaments';
+import { filterPortraitCatalog, selectCatalogPortrait } from '../../sim/rail/portraitCatalog';
 import { GeneratedCharacterPortrait } from './GeneratedCharacterPortrait';
 import { Likeness } from './Likeness';
 import { portraitCode, readCode } from './PortraitStudio';
@@ -186,4 +188,53 @@ it('round-trips an appended P4C2 sitter through artwork, portrait codes and game
   expect(paintedLayers(painted)?.sitter).toMatch(OWN_WEBP);
   expect(readCode(portraitCode(p),DEFAULT_PORTRAIT)?.painted).toEqual(painted);
   expect(parseSave(stringifySave(newRailGame('trunk-lines-1865',271,{name:'P4C2 test',portrait:p}))).player?.portrait.painted).toEqual(painted);
+});
+
+describe('portrait-specific accessory placement', () => {
+  it('calibrates all current sitters within the standard bust crop', () => {
+    for (const s of PAINTED_SITTERS) {
+      const a = defaultOrnamentPosition(s.id);
+      expect(a.sitter).toBe(s.id);
+      expect(a.x).toBeGreaterThanOrEqual(8);
+      expect(a.x).toBeLessThanOrEqual(92);
+      expect(a.y).toBeGreaterThanOrEqual(50);
+      expect(a.y).toBeLessThanOrEqual(95);
+    }
+    expect(defaultOrnamentPosition('01').y).not.toBe(defaultOrnamentPosition('356').y);
+    expect(defaultOrnamentPosition('356')).toEqual({ sitter:'356', x:30, y:93 });
+  });
+
+  it('keeps custom positions with the sitter and round-trips saves and codes', () => {
+    const painted = { ...DEFAULT_P2_PAINTED_PORTRAIT, sitter:'356' as const, ornament:'rosette' as const,
+      ornamentPosition: { sitter:'356' as const, x:35, y:89 } };
+    const p = {...DEFAULT_PORTRAIT, painted};
+    expect(readPaintedPortrait(painted)).toEqual(painted);
+    expect(readCode(portraitCode(p), DEFAULT_PORTRAIT)?.painted).toEqual(painted);
+    expect(parseSave(stringifySave(newRailGame('trunk-lines-1865', 271, { name:'Placement test', portrait:p }))).player?.portrait.painted).toEqual(painted);
+    const next = selectCatalogPortrait(painted, filterPortraitCatalog().filter(s=>s.id==='11'))!;
+    expect(next.sitter).toBe('11');
+    expect(next.ornamentPosition).toBeUndefined();
+    for (const invalid of [{...painted.ornamentPosition, x:Infinity}, {...painted.ornamentPosition,y:150}, {...painted.ornamentPosition, sitter:'11'}]) {
+      const read=readPaintedPortrait({...painted,ornamentPosition:invalid})!;
+      expect(read.sitter).toBe('356');
+      expect(read.ornamentPosition).toBeUndefined();
+      expect(ornamentPosition(read)).toEqual(defaultOrnamentPosition('356'));
+    }
+  });
+
+  it('moves in screen directions, clamps nudges, and renders positions in the image plane', () => {
+    const painted = {...DEFAULT_P2_PAINTED_PORTRAIT,sitter:'356' as const,ornament:'rosette' as const};
+    expect(nudgeOrnament(painted,2,0).x).toBe(32);
+    expect(nudgeOrnament({...painted,mirror:true},2,0).x).toBe(28);
+    expect(nudgeOrnament(painted,100,100)).toEqual({sitter:'356',x:92,y:95});
+    for (const mirror of [true,false]) for (const framing of ['bust','close'] as const) {
+      const design={...painted,mirror,framing,ornamentPosition:{sitter:'356' as const,x:35,y:89}};
+      const output=renderToStaticMarkup(createElement(Likeness,{p:{...DEFAULT_PORTRAIT,painted:design}}));
+      expect(output).toContain('left:35%');
+      expect(output).toContain('aspect-ratio:300 / 388');
+      expect(output).toContain('scaleX('+ (mirror ? '-1' : '1') +')');
+      expect(paintedLayers(design)?.ornamentPosition).toEqual(design.ornamentPosition);
+    }
+    expect(renderToStaticMarkup(createElement(Likeness,{p:{...DEFAULT_PORTRAIT,painted:{...painted,ornament:'none'}}}))).not.toContain('painted-portrait-ornament');
+  });
 });
