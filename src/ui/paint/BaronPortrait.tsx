@@ -8,8 +8,13 @@ import { madeBaronPhoto } from './strangers';
 // scenario/identity match; never infer an age from the running simulation year.
 const paintings = import.meta.glob<string>('../../assets/portraits/historical-painted/*.webp', { eager:true, import:'default' });
 const TRUNK_LINE_PORTRAITS = new Set(['vanderbilt', 'richmond', 'drew', 'thomson', 'garrett', 'lockwood', 'forbes', 'gould', 'fisk', 'scott', 'wh-vanderbilt']);
+const JAPAN_PORTRAITS = new Set(['shibusawa', 'iwasaki', 'yasuda', 'fujita', 'matsumoto']);
+const CAMPAIGN_PORTRAITS = new Map<string, ReadonlySet<string>>([
+  ['trunk-lines-1865', TRUNK_LINE_PORTRAITS],
+  ['japan-1881', JAPAN_PORTRAITS],
+]);
 export function historicalBaronPainting(id: string, scenarioId?: string) {
-  if (scenarioId !== 'trunk-lines-1865' || !TRUNK_LINE_PORTRAITS.has(id)) return undefined;
+  if (!scenarioId || !CAMPAIGN_PORTRAITS.get(scenarioId)?.has(id)) return undefined;
   return paintings[`../../assets/portraits/historical-painted/${id}.webp`];
 }
 

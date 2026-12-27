@@ -48,3 +48,46 @@ describe('P5C1 historical paintings', () => {
     expect(custom).toContain('data:image/png;base64,abc');
   });
 });
+
+const JAPAN = 'japan-1881';
+const japanIds = ['shibusawa', 'iwasaki', 'yasuda', 'fujita', 'matsumoto'];
+describe('P5C2 approved Meiji Japan paintings', () => {
+  it('resolves exactly the five approved Japanese baron identities in their campaign', () => {
+    const assets = japanIds.map(id => historicalBaronPainting(id, JAPAN));
+    expect(assets.every(Boolean)).toBe(true);
+    expect(new Set(assets).size).toBe(5);
+    expect(new Set([...assets, ...ids.map(id => historicalBaronPainting(id, TRUNK))]).size).toBe(16);
+    for (const id of japanIds) {
+      for (const scenario of [undefined, TRUNK, 'gateway-1847', 'constructor']) {
+        expect(historicalBaronPainting(id, scenario)).toBeUndefined();
+      }
+    }
+    for (const id of [...ids, 'yanosuke', 'amamiya', 'toho', 'unlisted']) {
+      expect(historicalBaronPainting(id, JAPAN)).toBeUndefined();
+    }
+  });
+  it('renders every approved portrait at historical picker, biography, personal and officer sizes', () => {
+    for (const id of japanIds) {
+      for (const size of [28, 30, 32, 50, 84, 110]) {
+        const html = renderToStaticMarkup(createElement(BaronPortrait, { id, scenarioId: JAPAN, size, mount: size >= 84, label: id }));
+        expect(html).toContain(historicalBaronPainting(id, JAPAN)!);
+        expect(html).toContain(`alt="${id}"`);
+        expect(html).not.toContain('grayscale');
+      }
+      const html = renderToStaticMarkup(createElement(PlayerPortrait, { scenarioId: JAPAN, me: { baron: id, name: id, portrait: DEFAULT_PORTRAIT }, size: 30 }));
+      expect(html).toContain(historicalBaronPainting(id, JAPAN)!);
+    }
+  });
+  it('preserves stock fallback for other Japanese figures, missing context, and custom portraits', () => {
+    const unapproved = { id: 'yanosuke', size: 32 };
+    expect(renderToStaticMarkup(createElement(BaronPortrait, { ...unapproved, scenarioId: JAPAN })))
+      .toBe(renderToStaticMarkup(createElement(BaronPortrait, unapproved)));
+    for (const id of japanIds) {
+      const legacy = renderToStaticMarkup(createElement(BaronPortrait, { id, size: 32 }));
+      expect(legacy).not.toContain(historicalBaronPainting(id, JAPAN)!);
+      expect(legacy).toBe(renderToStaticMarkup(createElement(BaronPortrait, { id, scenarioId: TRUNK, size: 32 })));
+    }
+    const me = { name: 'Custom', portrait: { ...DEFAULT_PORTRAIT, photo: { src: 'data:image/png;base64,abc', zoom: 1, x: 0, y: 0 } } };
+    expect(renderToStaticMarkup(createElement(PlayerPortrait, { me, scenarioId: JAPAN, size: 30 }))).toContain('data:image/png;base64,abc');
+  });
+});
