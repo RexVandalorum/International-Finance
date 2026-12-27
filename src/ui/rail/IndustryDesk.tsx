@@ -34,6 +34,7 @@ import { companyOf, fundsFor, hasCompanies, worksIn } from '../../sim/rail/works
 import { officersOf } from '../../sim/rail/corpOfficers';
 import { outsideDemand } from '../../sim/rail/companyShares';
 import { CompanyMoney, CompanySummary, FirmShares, OwnerRows, PutUp, WorksPicker } from './CompanyPage';
+import { WarnLine } from './WarnLine';
 
 /** A works' mark, as the map draws its kind of place. */
 export function WorksGlyph({ kind, size = 18 }: { kind: WorksKind; size?: number }) {
@@ -147,7 +148,7 @@ export function FoundWorks({ network, game, act, kind, setKind, city, setCity, o
                       Found it, {formatDollars(Math.round((picked?.cost ?? foundingCost(game, kind)) * part))}
                     </button>
                   </div>
-                  {pickedProblem && <p className="small down">{pickedProblem} {picked && <PutUp game={game} act={act} co={co} need={picked.cost} />}</p>}
+                  <WarnLine>{pickedProblem && <>{pickedProblem} {picked && <PutUp game={game} act={act} co={co} need={picked.cost} />}</>}</WarnLine>
                 </>
               )}
             </>

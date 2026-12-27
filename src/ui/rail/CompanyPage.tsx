@@ -16,6 +16,7 @@ import { Tile } from './FinanceTab';
 import { FirmChair, OwnersBar } from './FirmStocks';
 import { Help } from './Icons';
 import { Segmented } from './IndustryDesk';
+import { WarnLine } from './WarnLine';
 
 const pct = (x: number, places = 0) => `${(x * 100).toFixed(places)}%`;
 const many = (n: number) => n.toLocaleString('en-US');
@@ -188,7 +189,7 @@ function DealBody({ game, act, firm, f, deal, room }: { game: RailGameState; act
         <div><dt>Shares</dt><dd><strong>{many(q.shares)}</strong> <span className="quiet">at {coin(q.price, 2)}</span></dd></div>
         <div><dt>You hold</dt><dd>{pct(yourPart(f), 1)} → {pct(q.after.mine / q.after.shares, 1)}</dd></div>
       </dl>
-      {(deal === 'sell' || deal === 'issue') && yourPart(f) > 0.5 && q.after.mine / q.after.shares <= 0.5 && <p className="small down">With half the shares or less you can be voted out of the chair.</p>}
+      <WarnLine>{(deal === 'sell' || deal === 'issue') && yourPart(f) > 0.5 && q.after.mine / q.after.shares <= 0.5 && 'With half the shares or less you can be voted out of the chair.'}</WarnLine>
       <button type="button" className="secondary" onClick={() => act({ type: 'firmShares', firm, id: f.id, deal, shares: q.shares })}>{DEALS[deal].does(many(q.shares), formatDollars(q.total))}</button>
     </>
   );

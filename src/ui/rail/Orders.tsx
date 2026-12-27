@@ -10,6 +10,7 @@ import { averageCost, worldOf, type RailAction, type RailGameState } from '../..
 import { Help } from './Icons';
 import { CoinInput } from './CoinInput';
 import { coin } from '../../sim/rail/money';
+import { WarnLine } from './WarnLine';
 
 // Orders left on the book, to be filled when the price comes to them: a
 // form under each expanded name on the Exchange and the railroad list, and
@@ -96,7 +97,7 @@ export function OrderForm({ game, act, market, asset, qty: start }: { game: Rail
         <span className="small">{words}</span>
       </div>
       <p className="quiet small">{TYPE_HELP[type]} The price now is <strong>{fmt(price)}</strong>{held ? `. You hold ${held.toLocaleString('en-US')} ${unit}` : ''}{short ? `. You are short ${short.lots.toLocaleString('en-US')} ${short.lots === 1 ? unit.slice(0, -1) : unit}` : ''}.</p>
-      {problem && <p className="small down">{problem}</p>}
+      <WarnLine>{problem}</WarnLine>
       {mine.length > 0 && <OrderTable game={game} act={act} orders={mine} />}
     </div>
   );

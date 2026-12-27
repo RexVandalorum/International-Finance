@@ -25,6 +25,7 @@ import { RailMap } from './RailMap';
 import { CharterSheet } from './CharterSheet';
 import { bestRoute, ROUTE_CHOICES, useAutoRoute, useRouteEstimates, type RouteTrial } from './RouteTiles';
 import type { StopLevel } from '../../sim/rail/towns';
+import { WarnLine } from './WarnLine';
 
 /** Shares the company may be chartered with; at par each is its value. */
 const SHARE_COUNTS = [10_000, 15_000, 20_000, 25_000, 30_000, 40_000, 50_000, 75_000, 100_000, 150_000, 200_000]
@@ -233,7 +234,7 @@ export function CharterModal({ game, act, onClose, onFounded }: { game: RailGame
             <>
               <ContractForm london={stops.some(isLondonStop)} spec={spec.contractor === 'shell' && !shellActive(game) ? DEFAULT_SPEC : spec} setSpec={setSpec} year={game.year} game={withRoute} railroad={id} total={s?.cost ?? 0} quote={quote}
                 routes={routes} best={best} pickRoute={pickRoute} bondInterest={bondInterest} />
-              {routeProblem && <p className="small down">{routeProblem}</p>}
+              <WarnLine>{routeProblem}</WarnLine>
               {s && route && (
                 <CharterSheet legs={route.legs} stops={stops} cityName={cityName} charters={needed} charterFee={CHARTER_COST * needed.length}
                   game={withRoute} railroad={id} bondInterest={bondInterest} direct={stopLevel(spec) === 'direct'} known={routes?.[stopLevel(spec)]} />
@@ -257,7 +258,7 @@ export function CharterModal({ game, act, onClose, onFounded }: { game: RailGame
           {s && <p className="small quiet">{isGeneral(spec) ? 'The contractor takes new shares for the line, and no cash.' : treasury >= s.cost ? 'Enough to pay for the line as it is built.' : `${formatDollars(s.cost - treasury)} short of the line's cost, so earnings, more bonds or floating debt must cover the rest.`}</p>}
         </div>
 
-        {problem && name && <p className="small down">{problem}</p>}
+        <WarnLine>{name ? problem : null}</WarnLine>
         <div className="modal-actions">
           <button className="secondary" onClick={onClose}>Cancel</button>
           <button className="primary" disabled={!!problem} data-tip={problem ?? undefined} onClick={found}>Found the {name.trim() ? name.trim() : 'company'}</button>

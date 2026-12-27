@@ -108,7 +108,9 @@ export function ContractorPicker({ game, terms, setTerms, localOnly = false, who
           onClick={() => setTerms({ ...terms, contractor: k.id, markup: k.id === 'shell' ? terms.markup ?? '5' : undefined })}>
           <strong>{name}</strong>
           <span className="contractor-bid">{q ? formatDollarsCompact(q.cost) : k.price === 1 ? 'Usual prices' : k.price > 1 ? `${pct(k.price - 1)} more costly` : `${pct(1 - k.price)} cheaper`}</span>
-          <span className="quiet small">{q ? `${q.months} months · ` : ''}{Math.round(10 * k.pace)} mi a month</span>
+          {/* The months keep their own line, blank until the work is priced, so the boxes do not change height when a route is picked. */}
+          <span className="quiet small">{q ? `${q.months} months` : '\u00a0'}</span>
+          <span className="quiet small">{Math.round(10 * k.pace)} mi a month</span>
           <span className="quiet small">{mine ? 'yours' : honestyWord(k.honesty)}</span>
         </button>
       </li>
