@@ -121,4 +121,30 @@ describe('M1 cartographic track ink', () => {
     expect(checked).toBeGreaterThan(10);
   });
 
+  it('brings every ordinary Chicago approach to its station marker without merging track keys', () => {
+    const network = buildNetwork(trunkLines1865);
+    const markup = renderToStaticMarkup(createElement(RailMap, { network, selection: null, route: null, onSelect: () => {} }));
+    const city = network.cities.get('chicago')!;
+    const center = project(city.lon, city.lat);
+    const lines = drawnLines(network);
+    const keys = new Set<string>();
+    for (const road of network.scenario.railroads) {
+      for (const s of road.segments) {
+        if (s.junction || (s.from !== city.id && s.to !== city.id)) continue;
+        const other = network.cities.get(s.from === city.id ? s.to : s.from);
+        if (!other || other.inset) continue;
+        const key = lineKey(road.id, s.from, s.to);
+        const line = lines.find(l => l.key === key)!;
+        expect(line).toBeDefined();
+        const points = line.d.match(/[ML]-?[0-9]+[.][0-9]+,-?[0-9]+[.][0-9]+/g) ?? [];
+        expect(points.length).toBeGreaterThanOrEqual(2);
+        const [x, y] = (s.from === city.id ? points[0]! : points.at(-1)!).slice(1).split(',').map(Number);
+        expect(Math.hypot(x! - center[0], y! - center[1]), key).toBeLessThanOrEqual(.08);
+        expect(markup).toContain('data-track-key="' + key + '"');
+        keys.add(key);
+      }
+    }
+    expect(keys.size).toBeGreaterThanOrEqual(5);
+  });
+
 });

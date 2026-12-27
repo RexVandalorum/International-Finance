@@ -5,6 +5,7 @@ on:
       - 'src/ui/rail/RailMap.tsx'
       - 'src/ui/rail/mapTrackStyle*'
       - 'src/ui/rail/mapCorridors*'
+      - 'src/ui/rail/mapHubs*'
       - 'scripts/map-rendering/**'
       - '.github/workflows/map-rendering.yml'
 permissions:
@@ -21,7 +22,7 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Corridor and track rendering regressions
-        run: npm test -- src/ui/rail/mapCorridors.test.ts src/ui/rail/mapTrackStyle.test.ts
+        run: npm test -- src/ui/rail/mapCorridors.test.ts src/ui/rail/mapTrackStyle.test.ts src/ui/rail/mapHubs.test.ts
       - run: npm run build:single
       - run: npm install --no-save playwright
       - name: Chicago zoom and traffic map review
@@ -35,7 +36,7 @@ jobs:
           fi
           mkdir -p playtest/map-rendering
           set -o pipefail
-          node scripts/map-rendering/m1-smoke.cjs | tee playtest/map-rendering/m1-smoke.log
+          node scripts/map-rendering/m1-smoke.cjs | tee playtest/map-rendering/m3-smoke.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:

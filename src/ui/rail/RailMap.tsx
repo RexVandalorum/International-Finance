@@ -22,6 +22,7 @@ import { baronColor, useBaronColors, type Controllers, type Selection } from './
 import { sameMapPresentation } from './mapPresentation';
 import { trackInk, trackDash, trackPaint } from './mapTrackStyle';
 import { layoutCorridorLanes, offsetCorridorPath, type Corridor, type Point } from './mapCorridors';
+import { layoutHubApproaches, type HubTrack } from './mapHubs';
 import { FILLED, MARK_COLOR, MARK_GLYPH, marksOf, markTitle, tradeScale } from './cityMarks';
 
 const WIDTH = 1300;
@@ -1066,6 +1067,7 @@ function layoutSegments(network: Network, places: SmallPlace[]): DrawnSegment[] 
   const shores = shoreLines();
   // Each line's drawn course, so a spur can leave it where it is drawn.
   const drawn = new Map<string, [number, number][]>();
+  const hubTracks: HubTrack[] = [];
   const spurs: { railroad: string; baron?: string; gauge: string; double: boolean; k: string; to: string; via?: [number, number][]; junction: NonNullable<Segment['junction']> }[] = [];
   const corridors: Corridor[] = [];
   for (const [k, list] of byPair) {
@@ -1110,7 +1112,7 @@ function layoutSegments(network: Network, places: SmallPlace[]): DrawnSegment[] 
       ];
       const pts = offsetCorridorPath(raw, lanes.get(k)!.get(s.railroad)!, s.from === k.split('~')[0]);
       const line = smoothPoints(pts, inset ? [] : shores, s.via?.length ? VIA_TURN : MAX_TURN);
-      drawn.set(`${s.railroad}|${k}`, line);
+      hubTracks.push({ key: `${s.railroad}|${k}`, from: s.from, to: s.to, points: line, locked: !!(start.inset || end.inset) });
       out.push({
         key: `${s.railroad}|${k}`, railroad: s.railroad, baron: s.baron, gauge: s.gauge, double: s.double,
         // A route laid down by way of its real towns keeps to them, round a valley's bends as well.
@@ -1118,6 +1120,16 @@ function layoutSegments(network: Network, places: SmallPlace[]): DrawnSegment[] 
         ...(beyond ? { beyond } : {}),
       });
     });
+  }
+  // Draw the hub throat after the ordinary corridor and shore geometry is known.
+  const hubLines = layoutHubApproaches(hubTracks, id => {
+    const city = network.cities.get(id)!;
+    return city.edge || city.inset ? undefined : project(city.lon, city.lat);
+  }, point => inWater(point, WATER.shapes), points => avoidWater(points, shores));
+  for (const segment of out) {
+    const line = hubLines.get(segment.key)!;
+    drawn.set(segment.key, line);
+    segment.d = railPath(line);
   }
   // A spur leaves the line it branches from at the point of it drawn nearest its junction.
   for (const s of spurs) {
