@@ -89,7 +89,7 @@ export function validAction(action: RailAction): boolean {
     case 'firmMove': return count(action.id) && ['stand', 'withdraw', 'canvass', 'take', 'block'].includes(action.move);
     case 'firmDividend': return count(action.id) && positive(action.amount);
     case 'companyPayout': return count(action.id);
-    case 'combineCompanies': return count(action.id) && count(action.into);
+    case 'combineCompanies': return count(action.id) && count(action.into) && optional(action.keep, (k) => record(k) && Object.entries(k).every(([p, v]) => ['president', 'treasurer', 'counsel'].includes(p) && (v === 'from' || v === 'into')));
     case 'linePayIn': case 'companyPayIn': return count(action.id) && positive(action.amount);
     case 'foreclosureBid': case 'lobbySpend': return nonnegative(action.amount);
     case 'shellCapital': return n(action.amount) && action.amount !== 0;

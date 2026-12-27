@@ -13,7 +13,7 @@ import {
 import { borrowOnFleet, fleetOrder, reviewDue } from './lineOfficers';
 import { railroadsAt } from './network';
 import { nameFor } from './otherFirms';
-import { companyCredit, outsideDemand } from './companyShares';
+import { companyCredit, joinFirms, joinIssue, outsideDemand } from './companyShares';
 import { sellProceeds, worldOf, type RailGameState, type RailNews, type World } from './railGame';
 import { baronActive } from './rivals';
 import {
@@ -510,6 +510,37 @@ function absorb(state: RailGameState, co: IndustryCo, bold: number, news: RailNe
   news.push({ kind: 'report', tab: 'industry', text: `${firmName(co, true)} buys ${r.name} from ${from} for ${coin(cost)}.` });
 }
 
+/** Kinds of works that go well in one company: the same kind, or links of one chain. */
+const CHAINS: WorksKind[][] = [['colliery', 'mine', 'furnace', 'rollingmill'], ['farm', 'stockfarm', 'ranch', 'packing', 'flourmill', 'distillery'], ['oilwells', 'refinery'], ['sawmill', 'quarry']];
+const fitTogether = (a: WorksKind[], b: WorksKind[]): boolean => a.some((k) => b.includes(k) || CHAINS.some((c) => c.includes(k) && b.some((x) => c.includes(x))));
+/** Monthly odds a man who runs two companies that fit together joins them. */
+const MERGE_ODDS = 0.03;
+
+/**
+ * A man who runs two companies that fit together joins the smaller into the
+ * larger, as you may join yours: one board, one set of heads, and the holders
+ * of the smaller paid in new shares for what theirs were worth. He stops at as
+ * many works as one president can see to. Mutates the state.
+ */
+function joinOwn(state: RailGameState, b: Baron, mine: IndustryCo[], news: RailNews[]): boolean {
+  if (mine.length < 2 || state.creditCrunch > 0 || roll(state, b.id, 'join') >= MERGE_ODDS) return false;
+  const works = (co: IndustryCo) => rivalWorksOf(state).filter((r) => r.co === co.id);
+  const kinds = (co: IndustryCo) => works(co).map((r) => r.kind);
+  const pairs = mine.flatMap((x) => mine.filter((y) => y !== x && firmWorth(state, y) >= firmWorth(state, x)).map((y): [IndustryCo, IndustryCo] => [x, y]))
+    .filter(([x, y]) => x.books.length >= RECORD && y.books.length >= RECORD && works(x).length + works(y).length <= MOST_WORKS && fitTogether(kinds(x), kinds(y)));
+  const pair = pairs[0];
+  if (!pair) return false;
+  const [from, to] = pair;
+  const issue = joinIssue(state, from, to);
+  if (issue === null) return false;
+  const had = from.mine ?? 0;
+  const yours = Math.round(issue * (had / Math.max(1, from.shares)));
+  joinFirms(state, from, to, issue, (to.block ?? 0) + Math.round(((from.block ?? 0) / Math.max(1, from.shares)) * issue));
+  logCompany(to, state, `${from.name} joins it, for ${issue.toLocaleString('en-US')} new shares.`);
+  news.push({ kind: had ? 'personal' : 'report', tab: 'industry', text: `${b.name} joins ${firmName(from)} into ${firmName(to)}.${had ? ` Your ${had.toLocaleString('en-US')} shares become ${yours.toLocaleString('en-US')} of ${firmName(to)}.` : ''}` });
+  return true;
+}
+
 /** While the price is good he lets the public have some of his shares, until he holds what he means to keep. Mutates the state. */
 function sellDown(state: RailGameState, b: Baron, want: Interests, f: Firm): void {
   const shares = f.shares ?? 0;
@@ -560,6 +591,7 @@ export function baronIndustryMonth(state: RailGameState, news: RailNews[]): void
       bleed(state, co, bold, news);
       if (want) sellDown(state, b, want, co);
     }
+    joinOwn(state, b, companiesRunBy(state, b.id), news);
     for (const l of linesRunBy(state, b.id)) {
       if (!replaceLast(state, b, l, news)) continue;
       if (want) sellDown(state, b, want, l);

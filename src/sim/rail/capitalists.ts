@@ -9,6 +9,7 @@ import {
   monthIndex, renewBond, type Ownership, type PlanContext, type Works, type WorksBond, type WorksKind, type WorksMonth, type WorksPlan,
 } from './industry';
 import { anyCompany, asWorks, companyOf, fundsFor, FORCED_MONTHS, hasCompanies, logCompany, shortOf } from './worksCompany';
+import { corpOpen, corpPayroll, headSaving, stretchOf } from './corpOfficers';
 import { worldOf, type RailGameState, type RailNews, type World } from './railGame';
 import { onMapCities } from './edgeTowns';
 import { hasPlant, improvementOf, ownersPlant, plantShare } from './worksPlant';
@@ -267,6 +268,17 @@ export function bookOf(p: WorksPlan, year: number, month: number): WorksMonth {
 function companyWorksMonth(state: RailGameState, r: RivalWorks, p: WorksPlan): void {
   const co = anyCompany(state, r.co)!;
   const book = bookOf(p, state.year, state.month);
+  // One company's works share one set of heads, as yours do, and one president spread over them all.
+  const open = rivalWorksOf(state).filter((x) => x.co === co.id && corpOpen(x));
+  if (open.length > 1 && corpOpen(r)) {
+    const level = state.costLevel ?? 1;
+    const part = corpPayroll(r, level) / Math.max(1, open.reduce((s, x) => s + corpPayroll(x, level), 0));
+    const saved = Math.min(book.wages, Math.round((headSaving(open, level) * part) / 12));
+    const lost = Math.round(book.revenue * (1 - stretchOf(open.length)));
+    book.wages -= saved;
+    book.revenue -= lost;
+    book.net += saved - lost;
+  }
   co.treasury += book.net;
   const books = (r.books ??= []);
   books.push(book);
