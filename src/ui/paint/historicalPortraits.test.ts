@@ -135,3 +135,44 @@ describe('P5C3 approved German historical paintings', () => {
     expect(renderToStaticMarkup(createElement(PlayerPortrait, { me, scenarioId: GERMANY, size: 30 }))).toContain('data:image/png;base64,abc');
   });
 });
+
+const BRITAIN = 'railway-mania-1844';
+const britainIds = ['hudson', 'glyn', 'pease', 'peto', 'moss'];
+describe('P5C4 approved British Railway Mania paintings', () => {
+  it('resolves 25 distinct approved historical identities only in their approved campaigns', () => {
+    const groups = [[TRUNK, ids], [JAPAN, japanIds], [GERMANY, germanyIds], [BRITAIN, britainIds]] as const;
+    const assets = groups.flatMap(([scenario, group]) => group.map(id => historicalBaronPainting(id, scenario)));
+    expect(assets.every(Boolean)).toBe(true);
+    expect(new Set(assets).size).toBe(25);
+    for (const [scenario, group] of groups) {
+      for (const id of group) {
+        expect(historicalBaronPainting(id)).toBeUndefined();
+        for (const [other] of groups) if (other !== scenario) expect(historicalBaronPainting(id, other)).toBeUndefined();
+      }
+    }
+    for (const id of [...britainIds, 'chaplin', 'russell']) {
+      expect(historicalBaronPainting(id, 'railway-interest-1848')).toBeUndefined();
+    }
+    for (const id of ['chaplin', 'russell', 'denison', 'forbes', 'unlisted']) expect(historicalBaronPainting(id, BRITAIN)).toBeUndefined();
+  });
+  it('renders each British painting at all established sizes and as a historical player', () => {
+    for (const id of britainIds) {
+      for (const size of [28, 30, 32, 50, 84, 110]) {
+        const html = renderToStaticMarkup(createElement(BaronPortrait, { id, scenarioId: BRITAIN, size, mount: size >= 84, label: id }));
+        expect(html).toContain(historicalBaronPainting(id, BRITAIN)!);
+        expect(html).toContain(`alt="${id}"`);
+        expect(html).not.toContain('grayscale');
+      }
+      expect(renderToStaticMarkup(createElement(PlayerPortrait, { scenarioId: BRITAIN, me: { baron: id, name: id, portrait: DEFAULT_PORTRAIT }, size: 30 }))).toContain(historicalBaronPainting(id, BRITAIN)!);
+    }
+  });
+  it('preserves current fallback markup for unapproved figures and custom photos', () => {
+    for (const [id, label] of [['chaplin', 'William Chaplin'], ['russell', 'Charles Russell'], ['denison', 'Edmund Denison']]) {
+      const props = { id, label, size: 32 };
+      expect(renderToStaticMarkup(createElement(BaronPortrait, { ...props, scenarioId: BRITAIN })))
+        .toBe(renderToStaticMarkup(createElement(BaronPortrait, props)));
+    }
+    const me = { name: 'Custom', portrait: { ...DEFAULT_PORTRAIT, photo: { src: 'data:image/png;base64,abc', zoom: 1, x: 0, y: 0 } } };
+    expect(renderToStaticMarkup(createElement(PlayerPortrait, { me, scenarioId: BRITAIN, size: 30 }))).toContain('data:image/png;base64,abc');
+  });
+});
