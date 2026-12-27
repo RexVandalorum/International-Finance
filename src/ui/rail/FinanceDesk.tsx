@@ -42,6 +42,7 @@ import {
 import { charteredStates, chartersNeeded, charterSupport, MOVE_LABEL, moveCost, OFFICE_TITLE, officialProblem, officialsOf, supportWord, type OfficialMove } from '../../sim/rail/charters';
 import { formatDollars, formatPct } from '../format';
 import { BUY_IN_PREMIUM, buyInCost, buyInProblem, MAX_BUY_IN, RESALE_DISCOUNT, resaleProblem, resaleProceeds, treasuryShares } from '../../sim/rail/treasuryStock';
+import { WarnLine } from './WarnLine';
 
 export { MARKUP_RISK } from './ContractTerms';
 
@@ -211,7 +212,7 @@ export function BuyIn({ game, railroad, act }: { game: RailGameState; railroad: 
       <button className="secondary" disabled={!!problem} data-tip={problem ?? `The road bids ${formatPct(BUY_IN_PREMIUM - 1, 0)} over the market, out of its cash in hand. Shares in the treasury have no vote and draw no dividend, so the shares left count for more at the meeting and in the dividend. Sell them again from the Issue Shares desk.`} onClick={() => act({ type: 'buyIn', railroad, shares: n })}>
         Buy them from the public for about {formatDollars(buyInCost(c, n))}
       </button>
-      {problem && <p className="small down">{problem}</p>}
+      <WarnLine>{problem}</WarnLine>
     </div>
   );
 }
@@ -384,7 +385,7 @@ export function BuildDesk({ network, game, railroad, act, from, to, via = [], cl
         routes={routes} best={best} pickRoute={pickRoute} />
       {s && <CrossingPicker rivers={rivers} year={game.year} chosen={spec.crossings ?? {}} setChosen={(crossings) => setSpec({ ...spec, crossings })} quote={crossingQuoteFor} />}
       {great && <TerminalPicker network={network} game={game} railroad={railroad} city={great.city} own={great.cost} share={spec.terminal === 'share'} setShare={(on) => setSpec({ ...spec, terminal: on ? 'share' : undefined })} />}
-      {problem && ready && <p className="small down">{problem}</p>}
+      <WarnLine>{ready ? problem : null}</WarnLine>
       {s && (
         <CharterSheet legs={legs as Survey[]} stops={stops} cityName={name} charters={needed} charterFee={CHARTER_COST * needed.length}
           game={withLine} base={served.size > 0 ? game : undefined} railroad={railroad} bondInterest={0} direct={stopLevel(spec) === 'direct'}

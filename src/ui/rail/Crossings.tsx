@@ -10,6 +10,7 @@ import { bridgeOpens } from '../../sim/rail/rivers';
 import { formatDollars, formatDollarsCompact } from '../format';
 import { ContractOptions, mixProblem, termsAction, type ContractorQuote } from './ContractTerms';
 import { IconButton } from './Icons';
+import { WarnLine } from './WarnLine';
 
 // Crossing the great rivers: choosing a bridge or a ferry for a new line,
 // rebuilding one a flood or a steamboat has taken, and the road's crossings
@@ -130,7 +131,7 @@ export function CrossingModal({ network, game, crossing, ask, act, onClose, onDo
           <div><dt>Treasury</dt><dd className={short ? 'down' : undefined}>{formatDollars(c.treasury)}</dd></div>
         </dl>
         <ContractOptions game={game} railroad={railroad} terms={terms} setTerms={setTerms} total={q.cost} quote={quote} />
-        {problem && <p className="small down">{problem}</p>}
+        <WarnLine>{problem}</WarnLine>
         <div className="modal-actions">
           <button className="primary" disabled={!!problem} onClick={() => { act({ type: 'buildCrossing', railroad, from, to, river, bridge: pickType, ...(repair ? { repair: true } : {}), ...termsAction(terms) }); onDone(); }}>
             {repair ? 'Repair it' : out ? 'Rebuild' : pickType === 'ferry' ? 'Put on a ferry' : 'Build the bridge'}

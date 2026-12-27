@@ -17,6 +17,7 @@ import { CoinInput } from './CoinInput';
 import { hasCompanies, yourPart } from '../../sim/rail/worksCompany';
 import { outsideDemand } from '../../sim/rail/companyShares';
 import { ExtraDividend, FirmShares, OwnerRows, PayInRow } from './CompanyPage';
+import { WarnLine } from './WarnLine';
 
 const KIND_COLOR: Record<LineKind, string> = { river: '#7a5230', lake: '#2f6f8f', ocean: '#1f3f6b', ferry: '#6b6b2f' };
 const pct = (x: number) => `${Math.round(x * 100)}%`;
@@ -175,7 +176,7 @@ export function FoundLine({ network, game, act, kind, setKind, home, setHome, on
                   Found it, {formatDollars(Math.round(myCapital * part))}
                 </button>
               </div>
-              {problem && <p className="small down">{problem}</p>}
+              <WarnLine>{problem}</WarnLine>
             </>
           )}
         </>
