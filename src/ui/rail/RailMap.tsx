@@ -16,7 +16,7 @@ import { paintMap, type PaintInput, type PaintStyle } from './mapPaint';
 import PaintWorker from './mapPaint.worker.ts?worker&inline';
 import { useMapStyle, type MapStyle } from '../mapStyle';
 import { RIVER_BANKS } from './riverBanks';
-import { avoidWater, type Shore } from './waterways';
+import { avoidWater, roundRailCorners, type Shore } from './waterways';
 import { BOUNDS, LABELS, LAKES, MINOR_RIVERS, MOUNTAINS, PLACES, PRAIRIE, RIVER_LABELS, BORDER_RIVERS, RIVERS, SEAS, STATE_LINES, STATE_NAMES, STATE_PARTS, QUIET_STATES, TERRAIN_LABELS, VILLAGES, WOODS } from './geography';
 import { baronColor, useBaronColors, type Controllers, type Selection } from './selection';
 import { sameMapPresentation } from './mapPresentation';
@@ -1008,19 +1008,7 @@ function smoothPoints(raw: Point[], shores: Shore[], maxTurn: number): Point[] {
   }
   // Round what's left with corner cutting, keeping the ends on their stations,
   // after bending it round any lake or bay a straight run would cross.
-  let line = avoidWater(pts, shores);
-  for (let k = 0; k < 3 && line.length > 2; k++) {
-    const next: [number, number][] = [line[0]!];
-    for (let i = 0; i < line.length - 1; i++) {
-      const [x0, y0] = line[i]!;
-      const [x1, y1] = line[i + 1]!;
-      if (i > 0) next.push([x0 * 0.75 + x1 * 0.25, y0 * 0.75 + y1 * 0.25]);
-      if (i < line.length - 2) next.push([x0 * 0.25 + x1 * 0.75, y0 * 0.25 + y1 * 0.75]);
-    }
-    next.push(line.at(-1)!);
-    line = next;
-  }
-  return line;
+  return roundRailCorners(avoidWater(pts, shores), shores);
 }
 
 function railPath(line: Point[]): string {
@@ -1042,12 +1030,9 @@ function turnAt(a: [number, number], b: [number, number], c: [number, number]): 
 }
 
 /** The shores of the map's lakes and seas, in map pixels. A sea drawn round its islands has water outside each of them. */
-function shoreLines(): Shore[] {
-  const ring = (pts: [number, number][]) => pts.map(([lon, lat]) => project(lon, lat));
-  return [
-    ...LAKES.filter((l) => l.points.length > 2).map((l) => ({ ring: ring(l.points), waterInside: true })),
-    ...SEAS.flatMap((w) => (w.holes?.length ? w.holes.map((h) => ({ ring: ring(h), waterInside: false })) : w.points.length > 2 ? [{ ring: ring(w.points), waterInside: true }] : [])),
-  ];
+export function shoreLines(): Shore[] {
+  // These are the same projected, weathered outlines drawn by the map.
+  return WATER.shapes.map(w => ({ ring: w.ring, holes: w.holes, waterInside: true }));
 }
 
 /** Track between cities, through the towns on the way, with lines that share a corridor drawn side by side. */
@@ -1126,8 +1111,10 @@ function layoutSegments(network: Network, places: SmallPlace[]): DrawnSegment[] 
     const city = network.cities.get(id)!;
     return city.edge || city.inset ? undefined : project(city.lon, city.lat);
   }, point => inWater(point, WATER.shapes), points => avoidWater(points, shores));
+  const lockedTracks = new Set(hubTracks.filter(t => t.locked).map(t => t.key));
   for (const segment of out) {
-    const line = hubLines.get(segment.key)!;
+    const adjusted = hubLines.get(segment.key)!;
+    const line = lockedTracks.has(segment.key) ? adjusted : avoidWater(adjusted, shores);
     drawn.set(segment.key, line);
     segment.d = railPath(line);
   }

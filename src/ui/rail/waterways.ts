@@ -1,139 +1,297 @@
-// Track drawn on the map goes round a lake or a bay, not across it: where a
-// straight run between two points would cross open water, the line follows
-// the shore instead, a little way inland. Everything here is in map pixels.
-
+// Display-space railroad routing against the same polygon boundaries as the atlas.
+// Narrow crossings and disconnected islands can still stand for a bridge/ferry.
 type P = [number, number];
-
-/** A shoreline. Water lies inside it (a lake, a sea drawn as its coast) or outside it (an island in a sea). */
-export interface Shore {
-  ring: P[];
-  waterInside: boolean;
-}
-
-/** How far inland of the drawn shore the line runs, in pixels. */
-const INLAND = 4;
-/** Water narrower than this is bridged or ferried, not gone round. */
+export interface Shore { ring: P[]; waterInside: boolean; holes?: P[][] }
 const NARROW = 6;
-/** A way round longer than this many times the direct run is not taken: the line is drawn straight. */
 const DETOUR_LIMIT = 4;
+const GRID = 3;
+const EPS = .00001;
+const dist = (a: P, b: P) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+const lerp = (a: P, b: P, t: number): P => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+const round = (p: P): P => [Number(p[0].toFixed(1)), Number(p[1].toFixed(1))];
 
+type Box = [number, number, number, number];
+const boxes = new WeakMap<P[], Box>();
+function bounds(ring: P[]): Box {
+  let b = boxes.get(ring);
+  if (!b) {
+    b = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const [x, y] of ring) {
+      b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y);
+      b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y);
+    }
+    boxes.set(ring, b);
+  }
+  return b;
+}
+function intersects(a: P, b: P, box: Box) {
+  return Math.max(a[0], b[0]) >= box[0] && Math.min(a[0], b[0]) <= box[2] &&
+    Math.max(a[1], b[1]) >= box[1] && Math.min(a[1], b[1]) <= box[3];
+}
+// The weathered coast contains many vertices. Index its edges by map-space
+// horizontal strips, so a local track or grid step does not scan an entire sea.
+const STRIP = 16;
+const strips = new WeakMap<P[], Map<number, number[]>>();
+function edgeStrips(ring: P[]): Map<number, number[]> {
+  let index = strips.get(ring);
+  if (index) return index;
+  index = new Map();
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i]!, b = ring[(i + 1) % ring.length]!;
+    for (let y = Math.floor(Math.min(a[1], b[1]) / STRIP); y <= Math.floor(Math.max(a[1], b[1]) / STRIP); y++) {
+      const list = index.get(y) ?? [];
+      list.push(i); index.set(y, list);
+    }
+  }
+  strips.set(ring, index);
+  return index;
+}
+function* edgesBetween(a: P, b: P, ring: P[]): Iterable<number> {
+  const index = edgeStrips(ring);
+  const low = Math.floor(Math.min(a[1], b[1]) / STRIP), high = Math.floor(Math.max(a[1], b[1]) / STRIP);
+  if (low === high) { yield* index.get(low) ?? []; return; }
+  const seen = new Set<number>();
+  for (let y = low; y <= high; y++) for (const i of index.get(y) ?? []) {
+    if (!seen.has(i)) { seen.add(i); yield i; }
+  }
+}
 function inside(p: P, ring: P[]): boolean {
+  if (!intersects(p, p, bounds(ring))) return false;
   let c = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const [xi, yi] = ring[i]!;
-    const [xj, yj] = ring[j]!;
-    if ((yi > p[1]) !== (yj > p[1]) && p[0] < ((xj - xi) * (p[1] - yi)) / (yj - yi) + xi) c = !c;
+  for (const i of edgeStrips(ring).get(Math.floor(p[1] / STRIP)) ?? []) {
+    const [xi, yi] = ring[i]!, [xj, yj] = ring[(i + 1) % ring.length]!;
+    if ((yi > p[1]) !== (yj > p[1]) && p[0] < (xj - xi) * (p[1] - yi) / (yj - yi) + xi) c = !c;
   }
   return c;
 }
+const wet = (p: P, s: Shore) => inside(p, s.ring) === s.waterInside && !(s.holes ?? []).some(h => inside(p, h));
+export const waterAt = (p: P, shores: Shore[]) => shores.some(s => wet(p, s));
 
-/** Where a-b crosses the ring: the fraction along a-b, and the edge it crosses (from vertex i to i+1). */
-function crossings(a: P, b: P, ring: P[]): { t: number; edge: number }[] {
-  const out: { t: number; edge: number }[] = [];
-  const rx = b[0] - a[0];
-  const ry = b[1] - a[1];
-  for (let i = 0; i < ring.length; i++) {
-    const p = ring[i]!;
-    const q = ring[(i + 1) % ring.length]!;
-    const sx = q[0] - p[0];
-    const sy = q[1] - p[1];
-    const den = rx * sy - ry * sx;
-    if (Math.abs(den) < 1e-9) continue;
-    const t = ((p[0] - a[0]) * sy - (p[1] - a[1]) * sx) / den;
-    const u = ((p[0] - a[0]) * ry - (p[1] - a[1]) * rx) / den;
-    if (t > 0 && t < 1 && u >= 0 && u < 1) out.push({ t, edge: i });
-  }
-  return out.sort((x, y) => x.t - y.t);
-}
-
-const dist = (a: P, b: P) => Math.hypot(b[0] - a[0], b[1] - a[1]);
-const lerp = (a: P, b: P, t: number): P => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-const length = (pts: P[]) => pts.reduce((s, p, i) => (i ? s + dist(pts[i - 1]!, p) : 0), 0);
-
-/** Twice the signed area: positive when the ring runs clockwise on screen. */
-function area(ring: P[]): number {
-  let s = 0;
-  for (let i = 0; i < ring.length; i++) {
-    const [x0, y0] = ring[i]!;
-    const [x1, y1] = ring[(i + 1) % ring.length]!;
-    s += x0 * y1 - x1 * y0;
-  }
-  return s;
-}
-
-/** The ring's vertex i, moved off the water onto the land side by a few pixels. */
-function landward(ring: P[], i: number, waterInside: boolean): P {
-  const n = ring.length;
-  const prev = ring[(i - 1 + n) % n]!;
-  const cur = ring[i]!;
-  const next = ring[(i + 1) % n]!;
-  // Normals of the two edges, pointing to the ring's left on screen; flipped as the ring's winding and the water's side need.
-  const sign = (area(ring) > 0 ? 1 : -1) * (waterInside ? 1 : -1);
-  const norm = (a: P, b: P): P => {
-    const l = dist(a, b) || 1;
-    return [((b[1] - a[1]) / l) * sign, (-(b[0] - a[0]) / l) * sign];
-  };
-  const n1 = norm(prev, cur);
-  const n2 = norm(cur, next);
-  const nx = n1[0] + n2[0];
-  const ny = n1[1] + n2[1];
-  const l = Math.hypot(nx, ny) || 1;
-  const out: P = [cur[0] + (nx / l) * INLAND, cur[1] + (ny / l) * INLAND];
-  // At a sharp point the bisector can land in the water: keep the shore point then.
-  return inside(out, ring) === waterInside ? cur : out;
-}
-
-/** The way round one stretch of water between an entry and an exit on the same shore, by the shorter side. */
-function around(ring: P[], waterInside: boolean, entry: P, entryEdge: number, exit: P, exitEdge: number): P[] {
-  const n = ring.length;
-  const forward: P[] = [];
-  for (let i = (entryEdge + 1) % n, k = 0; k < n; i = (i + 1) % n, k++) {
-    forward.push(landward(ring, i, waterInside));
-    if (i === exitEdge) break;
-  }
-  const backward: P[] = [];
-  for (let i = entryEdge, k = 0; k < n; i = (i - 1 + n) % n, k++) {
-    backward.push(landward(ring, i, waterInside));
-    if (i === (exitEdge + 1) % n) break;
-  }
-  const a = [entry, ...forward, exit];
-  const b = [entry, ...backward, exit];
-  return (length(a) <= length(b) ? forward : backward);
-}
-
-/** One straight run, with the shore points it must pass to stay out of the water. */
-function leg(a: P, b: P, shores: Shore[], depth = 0): P[] {
-  const direct = dist(a, b);
-  if (direct < NARROW || depth > 6) return [];
-  for (const { ring, waterInside } of shores) {
-    const xs = crossings(a, b, ring);
-    if (xs.length < 2) continue;
-    // Each pair of crossings bounds a stretch that is either water or land; look at its middle.
-    for (let k = 0; k + 1 < xs.length; k++) {
-      const x0 = xs[k]!;
-      const x1 = xs[k + 1]!;
-      const mid = lerp(a, b, (x0.t + x1.t) / 2);
-      if (inside(mid, ring) !== waterInside) continue;
-      const entry = lerp(a, b, x0.t);
-      const exit = lerp(a, b, x1.t);
-      if (dist(entry, exit) < NARROW) continue;
-      const way = around(ring, waterInside, entry, x0.edge, exit, x1.edge);
-      const detour = length([a, ...way, b]);
-      if (detour > direct * DETOUR_LIMIT) continue;
-      // Go round this stretch, then look again at what lies beyond it.
-      const last = way.at(-1) ?? exit;
-      return [...way, ...leg(last, b, shores, depth + 1)];
+interface Cut { t: number; ring?: P[] }
+interface Run { start: Cut; end: Cut }
+/** Exact boundary crossings, including holes. The midpoint of each open interval
+ * determines whether it is water, so vertex tangencies do not create false runs. */
+function runs(a: P, b: P, s: Shore): Run[] {
+  if (s.waterInside && !intersects(a, b, bounds(s.ring))) return [];
+  const cuts: Cut[] = [{ t: 0 }, { t: 1 }];
+  const rx = b[0] - a[0], ry = b[1] - a[1];
+  for (const ring of [s.ring, ...(s.holes ?? [])]) {
+    if (!intersects(a, b, bounds(ring))) continue;
+    for (const i of edgesBetween(a, b, ring)) {
+      const p = ring[i]!, q = ring[(i + 1) % ring.length]!;
+      const sx = q[0] - p[0], sy = q[1] - p[1];
+      const den = rx * sy - ry * sx;
+      if (Math.abs(den) < EPS) continue;
+      const t = ((p[0] - a[0]) * sy - (p[1] - a[1]) * sx) / den;
+      const u = ((p[0] - a[0]) * ry - (p[1] - a[1]) * rx) / den;
+      if (u < -EPS || u > 1 + EPS || t < -EPS || t > 1 + EPS) continue;
+      if (t <= EPS) cuts[0]!.ring = ring;
+      else if (t >= 1 - EPS) cuts[1]!.ring = ring;
+      else cuts.push({ t, ring });
     }
   }
-  return [];
-}
-
-/** The polyline with the shore points added wherever a run would cross water. */
-export function avoidWater(pts: P[], shores: Shore[]): P[] {
-  if (!shores.length || pts.length < 2) return pts;
-  const out: P[] = [pts[0]!];
-  for (let i = 1; i < pts.length; i++) {
-    out.push(...leg(pts[i - 1]!, pts[i]!, shores), pts[i]!);
+  cuts.sort((x, y) => x.t - y.t);
+  const out: Run[] = [];
+  for (let i = 1; i < cuts.length; i++) {
+    const start = cuts[i - 1]!, end = cuts[i]!;
+    if (end.t - start.t < EPS || !wet(lerp(a, b, (start.t + end.t) / 2), s)) continue;
+    const prev = out.at(-1);
+    if (prev && start.t - prev.end.t < EPS) prev.end = end;
+    else out.push({ start, end });
   }
   return out;
+}
+
+/** Length of the longest uninterrupted wet portion of a displayed polyline.
+ * Runs continue across vertices, so tiny smoothing segments cannot hide a crossing. */
+export function longestWaterRun(points: readonly P[], shores: Shore[]): number {
+  let max = 0, carry = 0;
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1]!, b = points[i]!, size = dist(a, b);
+    if (size < EPS) continue;
+    const intervals = shores.flatMap(s => runs(a, b, s)).sort((a, b) => a.start.t - b.start.t);
+    const merged: { start: number; end: number }[] = [];
+    for (const { start, end } of intervals) {
+      const last = merged.at(-1);
+      if (last && start.t <= last.end + EPS) last.end = Math.max(last.end, end.t);
+      else merged.push({ start: start.t, end: end.t });
+    }
+    let next = 0;
+    for (const run of merged) {
+      const length = size * (run.end - run.start) + (run.start < EPS ? carry : 0);
+      max = Math.max(max, length);
+      if (run.end > 1 - EPS) next = length;
+    }
+    carry = next;
+  }
+  return max;
+}
+function dry(a: P, b: P, shores: Shore[]) {
+  return longestWaterRun([a, b], shores) < .025 && longestWaterRun([round(a), round(b)], shores) < .025;
+}
+
+interface Node { key: string; p: P; cost: number; priority: number; parent?: Node }
+class Heap {
+  private items: Node[] = [];
+  push(n: Node) {
+    let i = this.items.push(n) - 1;
+    while (i > 0) {
+      const parent = (i - 1) >> 1;
+      if (this.items[parent]!.priority <= n.priority) break;
+      this.items[i] = this.items[parent]!; i = parent;
+    }
+    this.items[i] = n;
+  }
+  pop(): Node | undefined {
+    const first = this.items[0], last = this.items.pop();
+    if (!first || !last || !this.items.length) return first;
+    let i = 0;
+    while (i * 2 + 1 < this.items.length) {
+      let child = i * 2 + 1;
+      if (child + 1 < this.items.length && this.items[child + 1]!.priority < this.items[child]!.priority) child++;
+      if (this.items[child]!.priority >= last.priority) break;
+      this.items[i] = this.items[child]!; i = child;
+    }
+    this.items[i] = last;
+    return first;
+  }
+}
+const gridKey = (x: number, y: number) => x + ',' + y;
+const caches = new WeakMap<Shore[], Map<string, boolean>>();
+function gridDry(x: number, y: number, shores: Shore[]) {
+  let cache = caches.get(shores);
+  if (!cache) caches.set(shores, cache = new Map());
+  const key = gridKey(x, y);
+  let value = cache.get(key);
+  if (value === undefined) {
+    value = !waterAt([x * GRID, y * GRID], shores);
+    cache.set(key, value);
+  }
+  return value;
+}
+function nearby(p: P, shores: Shore[]): P[] {
+  const x = Math.round(p[0] / GRID), y = Math.round(p[1] / GRID);
+  const points: P[] = [];
+  for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) {
+    const q: P = [(x + i) * GRID, (y + j) * GRID];
+    if (gridDry(x + i, y + j, shores) && dry(p, q, shores)) points.push(q);
+  }
+  return points;
+}
+
+/** A bounded, deterministic land search. Exact shoreline checks on every link
+ * prohibit diagonal corner-cutting; a shortest-looking dry shortcut then
+ * removes the grid's staircase. Long or disconnected ferry-like links are
+ * deliberately left alone instead of inventing a continental detour. */
+function detour(a: P, b: P, shores: Shore[]): P[] | undefined {
+  const direct = dist(a, b), limit = direct * DETOUR_LIMIT;
+  const starts = nearby(a, shores), goals = nearby(b, shores);
+  if (!starts.length || !goals.length) return;
+  const goalCosts = new Map(goals.map(p => [gridKey(p[0] / GRID, p[1] / GRID), dist(p, b)]));
+  const heap = new Heap(), best = new Map<string, number>();
+  const enqueue = (p: P, cost: number, parent?: Node) => {
+    const key = gridKey(p[0] / GRID, p[1] / GRID), priority = cost + dist(p, b);
+    if (priority > limit || cost >= (best.get(key) ?? Infinity)) return;
+    best.set(key, cost); heap.push({ key, p, cost, priority, parent });
+  };
+  for (const p of starts) enqueue(p, dist(a, p));
+  let winner: Node | undefined;
+  for (let n = 0; n < 10000; n++) {
+    const current = heap.pop();
+    if (!current) break;
+    if (current.cost > best.get(current.key)!) continue;
+    const goal = goalCosts.get(current.key);
+    if (goal !== undefined && current.cost + goal <= limit) { winner = current; break; }
+    const x = current.p[0] / GRID, y = current.p[1] / GRID;
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+      if (!dx && !dy) continue;
+      const p: P = [(x + dx) * GRID, (y + dy) * GRID];
+      const cost = current.cost + GRID * Math.hypot(dx, dy);
+      if (cost + dist(p, b) > limit || cost >= (best.get(gridKey(x + dx, y + dy)) ?? Infinity)) continue;
+      if (gridDry(x + dx, y + dy, shores) && dry(current.p, p, shores)) enqueue(p, cost, current);
+    }
+  }
+  if (!winner) return;
+  const reversed: P[] = [b];
+  for (let n: Node | undefined = winner; n; n = n.parent) reversed.push(n.p);
+  reversed.push(a);
+  const path = reversed.reverse().filter((p, i, arr) => !i || dist(p, arr[i - 1]!) > EPS);
+  const out: P[] = [a];
+  for (let i = 0; i < path.length - 1;) {
+    let j = path.length - 1;
+    // The furthest visible point gives a clean, atlas-like curve rather than
+    // tracing every tiny irregularity of the painted coastline.
+    while (j > i + 1 && !dry(path[i]!, path[j]!, shores)) j--;
+    out.push(path[j]!); i = j;
+  }
+  return out;
+}
+
+/** Only reroute broad same-boundary crossings. A crossing between different
+ * islands/boundaries retains the original route (possible ferry). */
+function routeLeg(a: P, b: P, shores: Shore[]): P[] | undefined {
+  const size = dist(a, b);
+  if (size < NARROW) return;
+  const wide = shores.flatMap(s => runs(a, b, s)).filter(r => (r.end.t - r.start.t) * size >= NARROW);
+  if (!wide.length || wide.some(r => !r.start.ring || r.start.ring !== r.end.ring)) return;
+  return detour(a, b, shores);
+}
+
+/** Dry point near a wet station endpoint, preserving the marker itself.
+ * The short connector is still allowed to reach a port or ferry landing. */
+function dryLanding(p: P, shores: Shore[]): P | undefined {
+  let best: P | undefined, distance = 12;
+  const x = Math.round(p[0] / GRID), y = Math.round(p[1] / GRID);
+  for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) {
+    const q: P = [(x + i) * GRID, (y + j) * GRID], d = dist(p, q);
+    if (d < distance && gridDry(x + i, y + j, shores)) { best = q; distance = d; }
+  }
+  return best;
+}
+
+export function avoidWater(pts: P[], shores: Shore[]): P[] {
+  if (!shores.length || pts.length < 2) return pts;
+  const path = [...pts];
+  // If a shared offset endpoint is just offshore, add a nearby landfall
+  // without moving the endpoint. Do not add a detour to an existing short tail.
+  if (waterAt(path[0]!, shores) && longestWaterRun(path.slice(0, 2), shores) >= NARROW) {
+    const landing = dryLanding(path[0]!, shores);
+    if (landing) path.splice(1, 0, landing);
+  }
+  if (waterAt(path.at(-1)!, shores) && longestWaterRun(path.slice(-2), shores) >= NARROW) {
+    const landing = dryLanding(path.at(-1)!, shores);
+    if (landing) path.splice(path.length - 1, 0, landing);
+  }
+  const out: P[] = [path[0]!];
+  for (let i = 0; i < path.length - 1;) {
+    const a = path[i]!;
+    let j = i + 1;
+    // Collapse only broad runs through offshore guide vertices. This also
+    // catches water accidentally introduced by a dense hub approach.
+    if (!waterAt(a, shores)) while (j < path.length - 1 && waterAt(path[j]!, shores)) j++;
+    const original = path.slice(i, j + 1), b = path[j]!;
+    if (longestWaterRun(original, shores) >= NARROW) {
+      const replacement = dry(a, b, shores) ? [a, b] : routeLeg(a, b, shores);
+      if (replacement) { out.push(...replacement.slice(1)); i = j; continue; }
+    }
+    out.push(...original.slice(1)); i = j;
+  }
+  return out;
+}
+
+/** Round each corner independently. Never replace a dry corner by a chord
+ * which cuts through water, even when the new chord is only a few pixels. */
+export function roundRailCorners(points: P[], shores: Shore[], passes = 3): P[] {
+  let line = points;
+  for (let k = 0; k < passes && line.length > 2; k++) {
+    const next: P[] = [line[0]!];
+    for (let i = 1; i < line.length - 1; i++) {
+      const a = lerp(line[i - 1]!, line[i]!, .75), b = lerp(line[i]!, line[i + 1]!, .25);
+      if (!shores.length || dry(a, b, shores)) next.push(a, b);
+      else next.push(line[i]!);
+    }
+    next.push(line.at(-1)!);
+    line = next;
+  }
+  return line;
 }

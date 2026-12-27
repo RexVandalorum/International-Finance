@@ -66,6 +66,33 @@ The Chicago browser review asserts that every ordinary approach meets the
 city marker within SVG rounding tolerance and remains selectable via its own
 path; it captures overview, zoom and traffic screenshots for visual review.
 
+## M4 — shoreline routing and land-safe curves
+
+Tracks use the exact projected and weathered water polygons used by the atlas,
+including the holes that represent islands. The renderer measures contiguous
+water exposure across the complete polyline, not just its individual legs.
+Broad same-shore crossings use a bounded deterministic land search, checking
+each candidate connection against the actual polygon and removing unnecessary
+grid vertices with land-safe sight lines. The search has a four-times-distance
+limit and a 10,000-node budget; narrow crossings below six map units and
+disconnected-island/ferry-like routes remain as drawn if no reasonable land
+detour is available. A wet offset endpoint can use a short nearby landing without
+moving the marker. Wet interior guide points are bypassed only when doing so
+removes a broad crossing. Shore edges are indexed by horizontal strips to
+limit the cost of local geometry checks.
+
+Corner cutting now checks each new chord against water, including the rounded
+SVG coordinates, retaining the original corner if a new chord would cut
+across water. A final check after M3 hub layout repairs broad new water runs
+before spurs attach. No station keys, ownership, selection, route calculations,
+track mileage, construction costs, gameplay, or London inset layouts change.
+
+Tests cover lakes, bays, island holes, narrow and ferry-like crossings,
+dense wet polylines, offshore anchors and land-safe smoothing. The real
+Trunk Line Wars Chicago map has an additional contiguous water-exposure
+assertion, and the browser workflow captures M4 overview, zoom and traffic.
+A global visual sweep, including unusual ferry-like routes and any budget-
+limited detours, remains M5 scope.
+
 ## Next phases
-- M4: shore routing and curve refinement, checked against land/water.
 - M5: visual review across campaign maps, including small layouts and overlays.

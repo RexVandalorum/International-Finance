@@ -53,7 +53,7 @@ const assert = require('node:assert/strict');
     const width=()=>sample.evaluate(el=>({units:Number(el.getAttribute('stroke-width')),pixels:Number(el.getAttribute('stroke-width'))*el.getScreenCTM().a}));
     const first=await width();
     fs.mkdirSync('playtest/map-rendering',{recursive:true});
-    await map.screenshot({path:'playtest/map-rendering/m3-overview.png'});
+    await map.screenshot({path:'playtest/map-rendering/m4-overview.png'});
     for(let i=0;i<16;i++){
       const p=await chicago.boundingBox();
       assert.ok(p);
@@ -72,10 +72,10 @@ const assert = require('node:assert/strict');
     assert.ok(last.units<first.units);
     const unscaled=first.units/before.ink;
     assert.ok(last.pixels<=unscaled*1.25+0.15,'screen thickness capped');
-    await map.screenshot({path:'playtest/map-rendering/m3-chicago-zoom.png'});
+    await map.screenshot({path:'playtest/map-rendering/m4-chicago-zoom.png'});
     await page.getByRole('button',{name:'Traffic',exact:true}).click();
     await page.waitForFunction(()=>document.querySelector('.map-stage .segment title')?.textContent.includes('tons and passengers'));
-    await map.screenshot({path:'playtest/map-rendering/m3-chicago-traffic.png'});
+    await map.screenshot({path:'playtest/map-rendering/m4-chicago-traffic.png'});
     assert.deepEqual(errors,[]);
     console.log(JSON.stringify({before:{scale:before.scale,ink:before.ink,width:first},after:{scale:after.scale,ink:after.ink,width:last},segment:before.sample.key,segments:before.routes.length,hub},null,2));
   } finally { await browser.close(); }
