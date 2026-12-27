@@ -167,7 +167,7 @@ describe('P5C4 approved British Railway Mania paintings', () => {
     }
   });
   it('preserves current fallback markup for unapproved figures and custom photos', () => {
-    for (const [id, label] of [['chaplin', 'William Chaplin'], ['russell', 'Charles Russell'], ['denison', 'Edmund Denison']]) {
+    for (const [id, label] of [['chaplin', 'William Chaplin'], ['russell', 'Charles Russell'], ['denison', 'Edmund Denison']] as const) {
       const props = { id, label, size: 32 };
       expect(renderToStaticMarkup(createElement(BaronPortrait, { ...props, scenarioId: BRITAIN })))
         .toBe(renderToStaticMarkup(createElement(BaronPortrait, props)));
