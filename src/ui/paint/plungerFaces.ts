@@ -1,67 +1,49 @@
-// Photographs for the plungers. A man of history wears his own photograph,
-// plungers/<key>.jpg, when there is one (or his photograph in the barons'
-// gallery, where the figure names it). An invented man wears one of the
-// strangers, plungers/stranger-*.jpg, and so does a man of history of whom no
-// picture survives. No plunger ever wears a face that a baron in this game
-// wears, or that you wear, and no two plungers on the Street share one: when
-// there is no free face, he is shown by his initials.
+// Painted faces for the plungers. Every plunger, a man of history or one made
+// up, wears one of the first painted sitters, always the same one for the
+// same man. No plunger ever wears a face that a baron in this game wears, or
+// that you wear, and no two plungers on the Street share one: when there is
+// no free face, he is shown by his initials.
 
 import { DEFAULT_PORTRAIT } from '../../sim/rail/player';
-import { figureOf } from '../../sim/rail/plungerCharacter';
+import { catalogRevisionOne } from '../../sim/rail/portraitCatalog';
+import { randomPaintedPortrait, readPaintedPortrait, type PaintedPortrait, type PaintedSitter } from '../../sim/rail/portraitDesign';
 import { worldOf, type RailGameState } from '../../sim/rail/railGame';
 import type { Speculator } from '../../sim/rail/speculators';
 import { baronSitter } from './BaronPortrait';
-import { HISTORICAL_PHOTOS } from './photos';
 
-import { PLUNGER_FILES as byName, STRANGERS } from './strangers';
+/** The painted sitters a plunger may wear, in a fixed order. */
+export const PLUNGER_SITTERS: PaintedSitter[] = catalogRevisionOne({ gender: 'male' }).map((s) => s.id);
 
-export { STRANGERS };
-/** Men of history, by their key. */
-export const NAMED_PLUNGERS: Record<string, string> = Object.fromEntries(Object.entries(byName).filter(([k]) => !k.startsWith('stranger-')));
-
-/** Every face a baron in this game wears, and yours. */
-export function baronFaces(game: RailGameState): Set<string> {
-  const out = new Set<string>();
-  const add = (src?: string) => { if (src) out.add(src); };
-  for (const b of worldOf(game).scenario.barons) add(baronSitter(b.id).photo?.src);
-  if (game.playingAs) add(baronSitter(game.playingAs).photo?.src);
+/** Every painted sitter a baron in this game wears, and yours. */
+export function baronFaces(game: RailGameState): Set<PaintedSitter> {
+  const out = new Set<PaintedSitter>();
+  const add = (p?: PaintedPortrait) => { const d = readPaintedPortrait(p); if (d) out.add(d.sitter); };
+  for (const b of worldOf(game).scenario.barons) add(baronSitter(b.id)?.painted);
+  if (game.playingAs) add(baronSitter(game.playingAs)?.painted);
   const me = game.player;
-  if (me?.baron) add(baronSitter(me.baron).photo?.src);
-  const p = me?.portrait ?? DEFAULT_PORTRAIT;
-  add(p.photo?.src);
-  if (p.sitter) add(HISTORICAL_PHOTOS[p.sitter]);
+  if (me?.baron) add(baronSitter(me.baron)?.painted);
+  add((me?.portrait ?? DEFAULT_PORTRAIT).painted);
   return out;
 }
 
-/** Which photograph each plunger on the Street wears, by his id: none when there is no free face for him. */
-export function plungerFaces(game: RailGameState, list: Speculator[] = game.speculators ?? []): Map<number, string | undefined> {
+/** Which painted face each plunger on the Street wears, by his id: none when there is no free face for him. */
+export function plungerFaces(game: RailGameState, list: Speculator[] = game.speculators ?? []): Map<number, PaintedPortrait | undefined> {
   const barred = baronFaces(game);
-  const taken = new Set<string>();
-  const out = new Map<number, string | undefined>();
-  const men = [...list].sort((a, b) => a.id - b.id);
-  // History's men first: their faces are their own.
-  for (const s of men) {
-    const fig = s.note ? figureOf(s.name) : undefined;
-    if (!fig) continue;
-    const src = NAMED_PLUNGERS[fig.key] ?? (fig.photo ? HISTORICAL_PHOTOS[fig.photo] : undefined);
-    if (!src || barred.has(src) || taken.has(src)) continue;
-    taken.add(src);
-    out.set(s.id, src);
-  }
-  // Then the strangers, the longest on the Street first, so a newcomer never takes an old face.
-  const free = STRANGERS.filter((src) => !barred.has(src));
-  for (const s of men) {
-    if (out.has(s.id)) continue;
-    let pick: string | undefined;
+  const free = PLUNGER_SITTERS.filter((id) => !barred.has(id));
+  const taken = new Set<PaintedSitter>();
+  const out = new Map<number, PaintedPortrait | undefined>();
+  // The longest on the Street first, so a newcomer never takes an old face.
+  for (const s of [...list].sort((a, b) => a.id - b.id)) {
+    let pick: PaintedSitter | undefined;
     if (free.length) {
       const start = (s.face ?? s.id * 7) % free.length;
       for (let k = 0; k < free.length && !pick; k++) {
-        const src = free[(start + k) % free.length]!;
-        if (!taken.has(src)) pick = src;
+        const id = free[(start + k) % free.length]!;
+        if (!taken.has(id)) pick = id;
       }
     }
     if (pick) taken.add(pick);
-    out.set(s.id, pick);
+    out.set(s.id, pick ? { ...randomPaintedPortrait('plunger', s.name, 'npc', { version: 2 }), sitter: pick } : undefined);
   }
   return out;
 }

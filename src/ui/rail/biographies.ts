@@ -3,8 +3,7 @@ import { GERMAN_BIOGRAPHIES } from './historyGermany';
 import { JAPANESE_BIOGRAPHIES } from './historyJapan';
 import { SOUTH_BIOGRAPHIES } from './historySouth';
 // Short lives of the rival barons, for the biographies page. Dates are as
-// the standard biographies give them. A photograph can be added to an entry
-// as `photo`, a small black-and-white image URL or data URI.
+// the standard biographies give them.
 
 export interface Biography {
   id: string;
@@ -15,7 +14,6 @@ export interface Biography {
   paragraphs: string[];
   accomplishments: string[];
   scandals: string[];
-  photo?: string;
   /** The scenario a figure belongs to; left out, the 1865 game. */
   scenario?: string;
 }

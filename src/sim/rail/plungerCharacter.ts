@@ -49,7 +49,7 @@ export const TEMPER_LIST = Object.keys(TEMPERS) as Temper[];
 
 /** A man of the period, in the years he worked the Street. */
 export interface Figure {
-  /** A short id: his photograph, when there is one, is plungers/<key>.jpg. */
+  /** A short id. */
   key: string;
   name: string;
   style: SpecStyle;
@@ -70,8 +70,6 @@ export interface Figure {
   rival?: string;
   /** Once, when a squeeze has him, he delivers in converted bonds instead of buying. */
   converts?: boolean;
-  /** A photograph of him in the barons' gallery, when one is there already. */
-  photo?: string;
   /** What the papers hear from him. */
   sayings: string[];
 }
@@ -134,7 +132,7 @@ export const NEW_YORK: Figure[] = [
     ],
   },
   {
-    key: 'daniel-drew', name: 'Daniel Drew', style: 'raider', temper: 'pious', from: 1844, to: 1876, cash: 1_000_000, fails: [1876, 3], photo: 'drew',
+    key: 'daniel-drew', name: 'Daniel Drew', style: 'raider', temper: 'pious', from: 1844, to: 1876, cash: 1_000_000, fails: [1876, 3],
     failText: 'Daniel Drew fails, an old man short of everything in a rising market. He says the Lord\'s will be done.',
     note: 'Uncle Daniel, a cattle drover turned broker. He sells short, sings hymns, endows a seminary, and sells his partners out.',
     sayings: [
