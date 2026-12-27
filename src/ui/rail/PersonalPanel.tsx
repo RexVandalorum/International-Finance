@@ -86,7 +86,7 @@ export function PersonalPanel({ network, game, act, requestedTab }: { network: N
       {tab === 'society' && <>
       <section className="panel personal">
         <div className="me">
-          {me.baron ? <BaronPortrait id={me.baron} size={84} label={me.name} /> : <Likeness p={me.portrait ?? DEFAULT_PORTRAIT} size={84} label={me.name} />}
+          {me.baron ? <BaronPortrait scenarioId={network.scenario.id} id={me.baron} size={84} label={me.name} /> : <Likeness p={me.portrait ?? DEFAULT_PORTRAIT} size={84} label={me.name} />}
           <div>
             <h2>{me.name}</h2>
             <p className="small quiet">Born {me.born}, aged {age}. Lives in {homeCity?.name ?? p.home}.</p>

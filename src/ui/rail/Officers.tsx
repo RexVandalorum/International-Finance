@@ -122,9 +122,9 @@ export function Officers({ network, game, railroad, act, ask }: { network: Netwo
     <div className="executives officers" ref={root}>
       <ManagementTiles game={game} railroad={railroad} />
       <h3 data-tip="Hire a man for a post and he makes its choices by his own lights. Overrule him too often and he resigns. Leave it vacant and the choices are yours, with no skill behind them. Or take the post yourself and learn the job.">Officers<Help topic="officers" /></h3>
-      <OfficeTiles tiles={tiles} open={open} setOpen={setOpen} me={game.player}
+      <OfficeTiles scenarioId={game.scenarioId} tiles={tiles} open={open} setOpen={setOpen} me={game.player}
         body={(id) => <OfficerPost network={network} game={game} railroad={railroad} post={id as Post} act={act} />}
-        board={<BoardTeam me={game.player} kind="road" plan={(b) => railBoardPlan(game, railroad, b)} label={(p) => POST_LABEL[p as Post]} onAppoint={(brief) => { act({ type: 'boardHire', railroad, brief }); setOpen(null); }} />} />
+        board={<BoardTeam scenarioId={game.scenarioId} me={game.player} kind="road" plan={(b) => railBoardPlan(game, railroad, b)} label={(p) => POST_LABEL[p as Post]} onAppoint={(brief) => { act({ type: 'boardHire', railroad, brief }); setOpen(null); }} />} />
       <CutThemIn game={game} railroad={railroad} act={act} />
       {c.execs && Object.keys(c.execs).length > 0 && (
         <p className="quiet small">Salaries come to {formatDollars(Object.values(c.execs).reduce((s, e) => s + e.salary, 0))} a year, paid by the company.</p>
@@ -162,7 +162,7 @@ function Holding({ game, railroad, post, act }: { game: RailGameState; railroad:
     const learned = learnedSkill(game, post);
     return (
       <div className="holding npc-agent-name">
-        {game.player && <PlayerPortrait me={game.player} size={50} />}
+        {game.player && <PlayerPortrait scenarioId={game.scenarioId} me={game.player} size={50} />}
         <div>
         <p className="quiet small">You hold the post, {skillWord(e.skill)}{skillWord(e.skill) !== skillWord(learned) ? ` (${skillWord(learned)} with your full attention)` : ''}, drawing {formatDollars(e.salary)} a year. {game.experience?.[post] ?? 0} months in the job.</p>
         <button className="link small" onClick={() => act({ type: 'fire', railroad, post })}>Step down</button>
