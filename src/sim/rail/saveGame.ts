@@ -207,6 +207,7 @@ const stateShape = shape({
   strategicLedger: optional(shape({ ...date, reviews: shareCount, accounts: record(shape({
     budget: nonneg, spent: nonneg, raid: nonneg, defense: record(nonneg), aged: optional(oneOf(true)),
   })) })),
+  railsLaid: optional(record(nonneg)),
   constructionAccrual: optional(shape({ ...date, days: shareCount, roads: record(integer), paper: optional(record(shape({ bonds: num, interest: num }))) })),
   operatingAccrual: optional(shape({ ...date, days: shareCount, roads: record(shape({ revenue: nonneg, runningCost: nonneg, wear: nonneg, payable: num, posted: integer })) })),
   scenarioId: str, seed: uint32, rngState: uint32, ...date, cash: num, holdings: record(count),

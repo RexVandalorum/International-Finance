@@ -427,12 +427,15 @@ function yearly(state: RailGameState, network: Network, plan: RegionPlan, map: M
         for (const end of [s.from, s.to]) { const r = plan.of.get(end); if (r) y.fixed[r]! += each; }
       }
     }
-    for (const p of state.projects) {
-      const r = plan.of.get(p.from);
-      if (!r || p.stage !== 'building' || p.held || p.stalled || !(p.cost > 0)) continue;
-      // Rails go down as the work is paid for: a month's part of the line, at a year's rate.
-      const laid = p.miles * Math.max(0, Math.min(1 - p.spent / p.cost, monthlyBill(p) / p.cost));
-      y.fixed[r]! += ((laid * IRON_PER_MILE * (map.railsHere ?? 1)) / 1000) * 12;
+    // Rails go down as the work is paid for, at a year's rate. The month's own record counts once there is one; a game just opened has only its plans.
+    const add = (from: string, miles: number) => {
+      const r = plan.of.get(from);
+      if (r && miles > 0) y.fixed[r]! += ((miles * IRON_PER_MILE * (map.railsHere ?? 1)) / 1000) * 12;
+    };
+    if (state.railsLaid) for (const [from, miles] of Object.entries(state.railsLaid)) add(from, miles);
+    else for (const p of state.projects) {
+      if (p.stage !== 'building' || p.held || p.stalled || !(p.cost > 0)) continue;
+      add(p.from, p.miles * Math.max(0, Math.min(1 - p.spent / p.cost, monthlyBill(p) / p.cost)));
     }
   }
   // People in good pay buy more, and burn more coal.
@@ -444,7 +447,7 @@ function yearly(state: RailGameState, network: Network, plan: RegionPlan, map: M
 const PRODUCES: Partial<Record<WorksKind, Good>> = { farm: 'grain', colliery: 'coal', furnace: 'iron' };
 const INPUT: Record<string, Good> = { Grain: 'grain', Coal: 'coal', 'Pig iron': 'iron' };
 
-/** What founded works make and buy: yours by last month's books, other men's by the size of their plant. */
+/** What founded works make and buy, by what each turned out last month. */
 function addWorks(state: RailGameState, plan: RegionPlan, good: Good, y: Yearly): void {
   const add = (city: string, kind: WorksKind, made: number) => {
     const r = plan.of.get(city);
@@ -453,7 +456,11 @@ function addWorks(state: RailGameState, plan: RegionPlan, good: Good, y: Yearly)
     for (const i of WORKS_SPECS[kind].inputs ?? []) if (INPUT[i.label] === good) y.fixed[r]! += made * i.per;
   };
   for (const w of state.industries ?? []) if (w.building <= 0) add(w.city, w.kind, (((w.books[w.books.length - 1]?.tons ?? 0) * 12) / 1000) * addedPart(w, state.scenarioId));
-  for (const w of state.rivalWorks ?? []) if (w.building <= 0 && !w.local) add(w.city, w.kind, (WORKS_SPECS[w.kind].output * SIZES[w.size]!.scale * w.yield * addedPart(w, state.scenarioId)) / 1000);
+  for (const w of state.rivalWorks ?? []) {
+    if (w.building > 0 || w.local) continue;
+    const year = w.made !== undefined ? w.made * 12 : WORKS_SPECS[w.kind].output * SIZES[w.size]!.scale * w.yield;
+    add(w.city, w.kind, (year * addedPart(w, state.scenarioId)) / 1000);
+  }
 }
 
 /** The harvest a month's grain comes from, against an ordinary one: corn for the most part, and wheat. */
@@ -512,7 +519,11 @@ export function regionNotes(state: RailGameState, good: Good): Record<string, Re
   if (good === 'iron') {
     const plan = planOf(network, marketMapOf(state.scenarioId)!);
     furnaces(state, plan).forEach((k, i) => {
-      if (k <= 1 - ODD_FURNACES && (state.regionMarkets?.goods.iron.rows[plan.ids[i]!]!.made ?? 0) >= FURNACES) add([plan.ids[i]!], { label: 'Costly coal', tip: `The furnaces here make about ${Math.round((1 - k) * 100)}% less for the price of their coal` });
+      if (k > 1 - ODD_FURNACES || (state.regionMarkets?.goods.iron.rows[plan.ids[i]!]!.made ?? 0) < FURNACES) return;
+      const lack = coalLack(state, plan.ids[i]!) >= ODD_FURNACES / 2;
+      add([plan.ids[i]!], lack
+        ? { label: 'Short of coal', tip: `The furnaces here make about ${Math.round((1 - k) * 100)}% less, for coal is scarce and dear` }
+        : { label: 'Costly coal', tip: `The furnaces here make about ${Math.round((1 - k) * 100)}% less for the price of their coal` });
     });
     return notes;
   }
@@ -528,7 +539,14 @@ export function regionNotes(state: RailGameState, good: Good): Record<string, Re
   return notes;
 }
 
-/** What the price of coal does to each region's furnaces: they make less iron when it costs them more than it usually does. */
+/** The part of a region's coal its buyers went without this month (or last, before the coal market has closed). */
+function coalLack(state: RailGameState, id: string): number {
+  const r = state.regionMarkets?.goods.coal.rows[id];
+  if (!r || !(r.short > 0)) return 0;
+  return Math.min(1, r.short / Math.max(0.001, r.used + r.short));
+}
+
+/** What coal does to each region's furnaces: they make less iron when it costs them more than it usually does, and none from the coal that could not be had. */
 function furnaces(state: RailGameState, plan: RegionPlan): number[] {
   const coal = state.regionMarkets?.goods.coal;
   const coalRef = ordinaryPrice(state, 'coal');
@@ -536,7 +554,8 @@ function furnaces(state: RailGameState, plan: RegionPlan): number[] {
   return plan.ids.map((id) => {
     const usual = coal?.norm?.[id]?.[state.month - 1];
     if (!coal || usual === undefined) return 1;
-    return clamp(1 - (COAL_PER_IRON * (coal.rows[id]!.price - usual * coalRef)) / ironRef, ...FURNACE_RANGE);
+    // The furnaces go without in the same part as the region's other buyers.
+    return clamp(1 - (COAL_PER_IRON * (coal.rows[id]!.price - usual * coalRef)) / ironRef, ...FURNACE_RANGE) * (1 - coalLack(state, id));
   });
 }
 
@@ -930,7 +949,10 @@ export function marketsNow(state: RailGameState): RegionMarkets | undefined {
 /** The markets' month. Mutates the state. */
 export function regionMarketsMonth(state: RailGameState): void {
   const map = marketMapOf(state.scenarioId);
-  if (!map) return;
+  if (!map) {
+    delete state.railsLaid;
+    return;
+  }
   const { network } = worldOf(state);
   const m = readyMarkets(state, network)!;
   const plan = planOf(network, map);
@@ -949,6 +971,8 @@ export function regionMarketsMonth(state: RailGameState): void {
   }
   m.year = state.year;
   m.month = state.month;
+  // The month's rails are counted. The record stays, empty, so a month without building counts none.
+  state.railsLaid = {};
 }
 
 /** Each region's price of a good now against the usual one for the month, weighted by what each makes: how the country stands. */

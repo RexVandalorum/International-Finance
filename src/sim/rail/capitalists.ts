@@ -37,6 +37,8 @@ export interface RivalWorks {
   founded: [number, number];
   /** What it earns a month, smoothed over the last year or so. */
   earn: number;
+  /** What it turned out last month, in its own measure. Before its first month at work it is counted at its plant's size. */
+  made?: number;
   /** The improvements its owners have fitted. */
   plant?: string[];
   /** The company it belongs to, where its owners have one: see otherCosOf. */
@@ -234,7 +236,7 @@ export function asTheirs(state: RailGameState, w: Works, owner: string): RivalWo
   const last = w.books.slice(-12);
   return {
     id, kind: w.kind, city: w.city, name: w.name, owner, size: w.size, building: w.building, yield: w.yield, invested: w.invested,
-    founded: w.founded, earn: last.length ? Math.round(last.reduce((s, b) => s + b.net, 0) / last.length) : 0, plant: [...(w.plant ?? []), ...(w.fitting ? [w.fitting.item] : [])], books: w.books,
+    founded: w.founded, ...(w.books.length ? { made: w.books[w.books.length - 1]!.tons } : {}), earn: last.length ? Math.round(last.reduce((s, b) => s + b.net, 0) / last.length) : 0, plant: [...(w.plant ?? []), ...(w.fitting ? [w.fitting.item] : [])], books: w.books,
     ...(w.co !== undefined ? { co: w.co } : {}), ...(w.bonds?.length ? { bonds: w.bonds } : {}), ...(w.localHands ? { localHands: w.localHands } : {}), ...(w.expanding ? { expanding: w.expanding } : {}),
   };
 }
@@ -311,6 +313,7 @@ export function capitalistsMonth(state: RailGameState, rng: Rng, news: RailNews[
     if (!r.sale) modernize(state, network, r, news);
     const p = planWorks(ctx!, asWorks(r));
     r.earn = Math.round(r.earn * 0.85 + p.net * 0.15);
+    r.made = Math.round(p.tons);
     if (r.co !== undefined) {
       companyWorksMonth(state, r, p);
       continue;
