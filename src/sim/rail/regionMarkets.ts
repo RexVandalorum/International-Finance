@@ -286,6 +286,12 @@ function planOf(network: Network, map: MarketMap): RegionPlan {
   return plan;
 }
 
+/** The regions this game's markets keep a ledger for, by the city at each one's center. Empty on a map without markets. */
+export function marketRegionIds(state: RailGameState, network: Network = worldOf(state).network): string[] {
+  const map = marketMapOf(state.scenarioId);
+  return map ? planOf(network, map).ids : [];
+}
+
 /** The region each town trades in, by the city at its center. */
 export function regionOf(state: RailGameState, city: string, network: Network = worldOf(state).network): string | undefined {
   const map = marketMapOf(state.scenarioId);
