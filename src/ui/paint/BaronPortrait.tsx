@@ -8,10 +8,12 @@ const paintings = import.meta.glob<string>('../../assets/portraits/historical-pa
 const TRUNK_LINE_PORTRAITS = new Set(['vanderbilt', 'richmond', 'drew', 'thomson', 'garrett', 'lockwood', 'forbes', 'gould', 'fisk', 'scott', 'wh-vanderbilt']);
 const JAPAN_PORTRAITS = new Set(['shibusawa', 'iwasaki', 'yasuda', 'fujita', 'matsumoto']);
 const GERMANY_PORTRAITS = new Set(['borsig', 'hansemann', 'harkort', 'mevissen']);
+const BRITAIN_PORTRAITS = new Set(['hudson', 'glyn', 'pease', 'peto', 'moss']);
 const CAMPAIGN_PORTRAITS = new Map<string, ReadonlySet<string>>([
   ['trunk-lines-1865', TRUNK_LINE_PORTRAITS],
   ['japan-1881', JAPAN_PORTRAITS],
   ['germany-1844', GERMANY_PORTRAITS],
+  ['railway-mania-1844', BRITAIN_PORTRAITS],
 ]);
 export function historicalBaronPainting(id: string, scenarioId?: string) {
   if (!scenarioId || !CAMPAIGN_PORTRAITS.get(scenarioId)?.has(id)) return undefined;
