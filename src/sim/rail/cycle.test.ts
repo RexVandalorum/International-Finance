@@ -36,7 +36,7 @@ describe('the harvest', () => {
   // Where there are regional markets the crop comes to the roads through them: see bulkFreight.test.ts.
   it('moves the grain the roads carry on a map without regional markets', () => {
     const run = (grain: number) => {
-      let g = newRailGame('pacific-race-1864', 2);
+      let g = newRailGame('germany-1844', 2);
       g.cycle = { strain: 0, warned: -1, grain };
       g = railStep(g, { type: 'endTurn' });
       return Object.values(g.companies).reduce((s, c) => s + c.results[c.results.length - 1]!.revenue.grain, 0);

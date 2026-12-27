@@ -11,6 +11,7 @@ import { endTurn } from './month';
 import { startPlan } from './rivals';
 import { parseSave, stringifySave } from './saveGame';
 import { bondQuote, bondWorth } from './wrecking';
+import { marketMapOf } from './scenarios/marketRegions';
 
 const TRUNK = 'trunk-lines-1865';
 const opened = endTurn(newRailGame(TRUNK, 7));
@@ -57,7 +58,7 @@ describe('the rule of credit', () => {
 describe('credit on the pilot map', () => {
   it('is kept only where there are regional markets', () => {
     for (const { id } of RAIL_SCENARIOS) {
-      if (id === TRUNK) continue;
+      if (marketMapOf(id)) continue;
       const g = newRailGame(id, 3);
       const rr = Object.keys(g.companies)[0]!;
       expect(creditOf(g, rr)).toBeNull();

@@ -1,5 +1,6 @@
 import type { PaintedPortrait } from './portraitDesign';
 import type { MonthClose } from './monthClose';
+import { withIron } from './scenarios/marketRegions';
 import { freezeReports } from './report';
 import { logRoads } from './roadLog';
 import type { StrategicLedger } from './strategicTrades';
@@ -182,7 +183,7 @@ import { FLOOD_PASS, floodsNow } from './marketShocks';
 import { keepCarriage, type CarriageBook } from './carriage';
 import { DIVIDENDS, noteIncome, roadsPaid, type Yearbook } from './yearbook';
 import { roadWage, type TaxRoll, type WageBook } from './wageBook';
-import { GOODS, hasRegionMarkets, keepLate, lanePulls, readyMarkets, regionOf, type RegionMarkets } from './regionMarkets';
+import { GOODS, hasRegionMarkets, inCotton, keepLate, lanePulls, readyMarkets, regionOf, type RegionMarkets } from './regionMarkets';
 import { HIRED_BOATS, segmentKeys, trackLimits, type BulkInput, type BulkTally } from './bulkFreight';
 import { initGrowth, sizesTraffic, startingSizes, tradeMix, trafficGrowth, type CityGrowthState } from './growth';
 import { publicFinds, type Find } from './resources';
@@ -261,6 +262,7 @@ export function rateDrift(state: Pick<RailGameState, 'priceDrift'>, years: numbe
 }
 
 const SCENARIOS: Record<string, RailScenario> = { [trunkLines1865.id]: trunkLines1865, [railwayMania1844.id]: railwayMania1844, [railwayInterest1848.id]: railwayInterest1848, [nyCentral1853.id]: nyCentral1853, [pacificRace1864.id]: pacificRace1864, [indiana1840.id]: indiana1840, [gateway1847.id]: gateway1847, [south1865.id]: south1865, [germany1844.id]: germany1844, [japan1881.id]: japan1881, ...Object.fromEntries(WORLD_SCENARIOS.map((s) => [s.id, s])) };
+for (const id of Object.keys(SCENARIOS)) SCENARIOS[id] = withIron(SCENARIOS[id]!);
 
 export function getRailScenario(id: string): RailScenario {
   const s = SCENARIOS[id];
@@ -2195,7 +2197,7 @@ function bulkInput(state: RailGameState, { scenario, network }: World, plants: R
   return {
     region,
     lanes: pulls,
-    pull: (from, to, freight) => pulls[freight]?.[`${region(from)}>${region(to)}`] ?? 1,
+    pull: (from, to, freight) => (freight === 'grain' && inCotton(state, network.cities.get(from)) ? 1 : pulls[freight]?.[`${region(from)}>${region(to)}`] ?? 1),
     limit: trackLimits(scenario.railroads, (id) => plants[id]?.capacity ?? 1),
     broken,
   };

@@ -28,14 +28,13 @@ function withWorks(kind: WorksKind, city: string, year = 1868, more: Partial<Wor
 const month = (s: RailGameState) => industryMonth(s, worldOf(s), new Rng(1), s.news);
 
 describe('works plant', () => {
-  it('gives every kind on the pilot map two to four improvements, and none elsewhere', () => {
+  it('gives every kind some improvements where there are regional markets, and none elsewhere', () => {
     for (const k of KINDS) {
       const n = improvementsFor(k, TRUNK).length;
       expect(n, k).toBeGreaterThanOrEqual(2);
-      expect(n, k).toBeLessThanOrEqual(4);
       expect(improvementsFor(k, 'railway-mania-1844'), k).toEqual([]);
     }
-    expect(plantPrice('rollingmill', 'indiana-1840', undefined, 1880, 1)).toBe(1);
+    expect(plantPrice('rollingmill', 'germany-1844', undefined, 1880, 1)).toBe(1);
   });
 
   it('writes its effects without colons or semicolons', () => {
@@ -82,7 +81,7 @@ describe('works plant', () => {
     const w = s.industries![0]!;
     expect(worksLabel('rollingmill', 1870, TRUNK)).toBe('Rolling mill');
     expect(worksLabel('rollingmill', 1870, TRUNK, ['bessemer'])).toBe('Bessemer steel works');
-    expect(worksLabel('rollingmill', 1870, 'ny-central-1853')).toBe('Bessemer steel works');
+    expect(worksLabel('rollingmill', 1870, 'germany-1844')).toBe('Bessemer steel works');
     const ctx = planContext(s, worldOf(s));
     const iron = planWorks(ctx, w);
     const steel = planWorks(ctx, { ...w, plant: ['bessemer'] });
@@ -193,7 +192,7 @@ describe('works plant', () => {
     expect(withPlant(read)).toBe(read);
     const plain = withWorks('rollingmill', 'pittsburgh', 1874, { plant: [] });
     expect(withPlant(plain)).toBe(plain);
-    const other = structuredClone(newRailGame('indiana-1840', 5));
+    const other = structuredClone(newRailGame('germany-1844', 5));
     expect(withPlant(other)).toBe(other);
   });
 

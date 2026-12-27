@@ -57,7 +57,7 @@ export function onRecord(state: Pick<WinterGame, 'sandbox'>): boolean {
 
 /** How hard the winter that begins in `winter` is, from -1 (mild) to 1 (hard). */
 export function winterSeverity(state: WinterGame, winter: number): number {
-  const record = isGateway(state.scenarioId) ? REMEMBERED : AT_BUFFALO;
+  const record = isGateway(state.scenarioId) ? REMEMBERED : { ...REMEMBERED, ...AT_BUFFALO };
   if (onRecord(state) && record[winter] !== undefined) return record[winter]!;
   // Two draws, so that middling winters are the commonest.
   return hash(`${state.seed}|winter|${winter}|a`) + hash(`${state.seed}|winter|${winter}|b`) - 1;
@@ -85,22 +85,30 @@ const dayOf = (at: number) => Math.min(28, Math.max(1, Math.round((at - Math.flo
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const dateOf = (at: number) => `${MONTHS[Math.floor(at) - 1]} ${dayOf(at)}`;
 
+/** The waters the papers speak of where they are not the lakes, the Erie Canal and the Hudson. */
+const WATERS: Record<string, { all: string; lesser: string; haul: string; first: string }> = {
+  'indiana-1840': { all: 'the lakes and the canals', lesser: 'the canals', haul: 'the farmers hold their grain or haul it to the cars', first: 'Buffalo' },
+  'pacific-race-1864': { all: 'the lakes, the upper Mississippi and the Missouri', lesser: 'the upper Mississippi and the Missouri', haul: 'the grain must go east by rail', first: 'St. Louis for St. Paul' },
+};
+const EASTERN = { all: 'the lakes, the Erie Canal and the Hudson', lesser: 'the canal and the Hudson', haul: 'the grain must go east by rail', first: 'Buffalo' };
+
 /** Word of the ice for the month just begun, in a game whose winters vary: null in other months. */
 export function iceNews(state: WinterGame): string | null {
   const m = state.month;
+  const w = WATERS[state.scenarioId] ?? EASTERN;
   if (m === 11 || m === 12) {
     const { close, severity } = iceDates(state, state.year);
     if (Math.floor(close) !== m) return null;
-    if (severity > 0.35) return `A hard winter comes early. Ice closes the lakes and the canal about ${dateOf(close)}, and the grain must go east by rail until spring.`;
-    if (severity < -0.35) return `A mild fall keeps the lakes open until about ${dateOf(close)}. Then ice closes the canal and the Hudson, and through freight returns to the railroads.`;
-    return `Ice closes the lakes, the canal and the Hudson about ${dateOf(close)}. Through freight returns to the railroads for the winter.`;
+    if (severity > 0.35) return `A hard winter comes early. Ice closes ${w === EASTERN ? 'the lakes and the canal' : w.all} about ${dateOf(close)}, and ${w.haul} until spring.`;
+    if (severity < -0.35) return `A mild fall keeps the lakes open until about ${dateOf(close)}. Then ice closes ${w.lesser}, and through freight returns to the railroads.`;
+    return `Ice closes ${w === EASTERN ? 'the lakes, the canal and the Hudson' : w.all} about ${dateOf(close)}. Through freight returns to the railroads for the winter.`;
   }
   if (m === 3 || m === 4) {
     const { open, severity } = iceDates(state, state.year - 1);
     if (Math.floor(open) !== m) return null;
     if (severity > 0.35) return `The ice holds late on the lakes this year. Navigation opens about ${dateOf(open)}, and the railroads keep the grain until then.`;
-    if (severity < -0.35) return `An early spring. The ice goes out and the first boats leave Buffalo about ${dateOf(open)}. Grain turns to the boats.`;
-    return `Navigation opens on the lakes, the Erie Canal and the Hudson about ${dateOf(open)}. Grain turns to the boats, and the railroads lose much of their through freight until winter.`;
+    if (severity < -0.35) return `An early spring. The ice goes out and the first boats leave ${w.first} about ${dateOf(open)}. Grain turns to the boats.`;
+    return `Navigation opens on ${w.all} about ${dateOf(open)}. Grain turns to the boats, and the railroads lose much of their through freight until winter.`;
   }
   return null;
 }

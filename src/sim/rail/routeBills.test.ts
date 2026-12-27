@@ -5,7 +5,7 @@ import { baronActive } from './rivals';
 import { routeMoveProblem, BARON_ASK_CHANCE, grantRouteAsks, installment, RIVAL_OPPOSITION, ROUTE_RETRY_MONTHS, ROUTE_VOTE_MONTHS, routeVoteOdds, joins, openRouteBills, PRESS_SHARE_MIN, pressProblem, received, ROUTE_BILLS, ROUTE_LENDER, routeBillById, routeBillsMonth, routeBonus, routeClaimProblem, stillOwed } from './routeBills';
 import { INDIANA_TIMELINE } from './eventsIndiana';
 import { DEFAULT_SPEC, survey } from './building';
-import { buildPrice } from './prices';
+import { trackPrice } from './railPrice';
 
 const ID = 'indiana-1840';
 const ROAD = 'madison-indianapolis';
@@ -23,7 +23,7 @@ describe('Railroad Fever route bonus bills', () => {
     expect(ROUTE_BILLS).toHaveLength(5);
     for (const b of ROUTE_BILLS) {
       expect(network.cities.has(b.from) && network.cities.has(b.to), b.id).toBe(true);
-      const s = survey(network, b.from, b.to, { ...DEFAULT_SPEC, stops: 'direct' }, g.year, buildPrice(g))!;
+      const s = survey(network, b.from, b.to, { ...DEFAULT_SPEC, stops: 'direct' }, g.year, trackPrice(g, 'line', [b.from, b.to]))!;
       expect(routeBonus(g, routeBillById(b.id)!)).toBe(Math.round((s.cost * 0.6) / 1000) * 1000);
       expect(b.months).toBe(b.id === 'new-albany-lafayette' ? 60 : 36);
     }

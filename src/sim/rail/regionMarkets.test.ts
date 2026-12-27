@@ -3,6 +3,7 @@ import { endTurn } from './month';
 import { newRailGame, RAIL_SCENARIOS, type RailGameState } from './railGame';
 import { GOODS, marketsNow, openMarkets, ordinaryPrice, PRICE_CEILING, PRICE_FLOOR, regionMarketsMonth, regionOf, trade, type RegionMarkets } from './regionMarkets';
 import { parseSave, stringifySave } from './saveGame';
+import { marketMapOf } from './scenarios/marketRegions';
 
 const TRUNK = 'trunk-lines-1865';
 const opening = (seed = 7) => newRailGame(TRUNK, seed);
@@ -37,7 +38,7 @@ function run(g: RailGameState, years: number, each: (g: RailGameState) => void) 
 
 describe('the regional markets', () => {
   it('are kept only on maps with trade centers', () => {
-    for (const s of RAIL_SCENARIOS) if (s.id !== TRUNK) expect(openMarkets({ scenarioId: s.id } as RailGameState)).toBeUndefined();
+    for (const s of RAIL_SCENARIOS) if (!marketMapOf(s.id)) expect(openMarkets({ scenarioId: s.id } as RailGameState)).toBeUndefined();
     expect(Object.keys(openMarkets(opening())!.goods.grain.rows)).toHaveLength(12);
   });
 

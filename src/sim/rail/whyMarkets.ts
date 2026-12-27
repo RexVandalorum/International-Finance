@@ -1,6 +1,6 @@
 import { coalStrikes, listed, type CoalStrike } from './marketShocks';
 import { worldOf, type RailGameState } from './railGame';
-import { furnacesNow, harvestsNow, marketsNow, ordinaryPrice, regionOf, type Good, type GoodsBook, type RegionMarkets } from './regionMarkets';
+import { furnacesNow, harvestsNow, marketsNow, ordinaryPrice, regionOf, shipsAbroad, type Good, type GoodsBook, type RegionMarkets } from './regionMarkets';
 import { waterOpen } from './traffic';
 import { openShare } from './winter';
 
@@ -145,7 +145,7 @@ export function pricePulls(state: RailGameState, good: Good, region: string): Ca
     const wide = Math.sign(1 - country) === Math.sign(all) && Math.abs(1 - country) >= 0.6 * Math.abs(all);
     const word = all > 0 ? 'short' : 'heavy';
     add('crop', CROP * all, wide ? `The country's last crop was ${word}` : `The last crop around ${name(top(same))} was ${word}`);
-    add('abroad', ABROAD * ((state.cycle?.abroad ?? 1) - 1) * (row.exported / Math.max(1, row.used + row.exported)), (state.cycle?.abroad ?? 1) > 1 ? 'Europe is bidding for grain' : 'Europe is buying little');
+    if (shipsAbroad(state, region)) add('abroad', ABROAD * ((state.cycle?.abroad ?? 1) - 1) * (row.exported / Math.max(1, row.used + row.exported)), (state.cycle?.abroad ?? 1) > 1 ? 'Europe is bidding for grain' : 'Europe is buying little');
   }
   if (good === 'coal') {
     const { pull, now, past } = strikeHold(state, s.strikes, from);

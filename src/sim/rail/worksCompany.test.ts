@@ -52,8 +52,8 @@ describe('works as companies', () => {
     validateGame(part);
   });
 
-  it('leaves the other scenarios owning works as they did', () => {
-    const s = { ...structuredClone(newRailGame('gateway-1847', 5)), cash: 5_000_000 };
+  it('leaves a map with no regional markets owning works as it did', () => {
+    const s = { ...structuredClone(newRailGame('germany-1844', 5)), cash: 5_000_000 };
     const net = worldOf(s).network;
     const city = [...net.cities.keys()].find((c) => go(s, { type: 'foundWorks', kind: 'flourmill', city: c }) !== s)!;
     const g = go(s, { type: 'foundWorks', kind: 'flourmill', city });

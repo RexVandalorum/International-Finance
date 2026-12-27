@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { GOOD_LABEL, marketsNow, ordinaryPrice, regionNotes, type Good, type GoodsRow } from '../../sim/rail/regionMarkets';
+import { GOOD_LABEL, marketsNow, offMap, ordinaryPrice, regionNotes, type Good, type GoodsRow } from '../../sim/rail/regionMarkets';
 import { coin } from '../../sim/rail/money';
 import type { Step } from '../../sim/rail/officeBooks';
 import { railsPrice } from '../../sim/rail/industry';
@@ -108,7 +108,7 @@ function GoodTable({ game, good, bar }: { game: RailGameState; good: Good; bar: 
                 <td className="num">{net === 0 ? '—' : `${net > 0 ? '+' : '−'}${tonsOf(Math.abs(net))}`}</td>
                 <td><Sparkline values={l.history} width={64} height={18} label={`${l.name}, ${GOOD_LABEL[good].toLowerCase()} prices over ${l.history.length} months`} /></td>
               </tr>,
-              shown && <tr key={`${l.id}-more`} className="goods-more"><td colSpan={6}><Ledger good={good} row={l.row} id={l.id} trades={book.trades} name={name} /></td></tr>,
+              shown && <tr key={`${l.id}-more`} className="goods-more"><td colSpan={6}><Ledger game={game} good={good} row={l.row} id={l.id} trades={book.trades} name={name} /></td></tr>,
             ];
           })}
         </tbody>
@@ -129,18 +129,19 @@ function RailsLine({ game }: { game: RailGameState }) {
 }
 
 /** One region's month, line by line, from what it opened with to what is left. */
-function Ledger({ good, row, id, trades, name }: { good: Good; row: GoodsRow; id: string; trades: [string, string, number][]; name: (id: string) => string }) {
+function Ledger({ game, good, row, id, trades, name }: { game: RailGameState; good: Good; row: GoodsRow; id: string; trades: [string, string, number][]; name: (id: string) => string }) {
   const list = (rows: [string, number][]) => rows.sort((a, b) => b[1] - a[1]).map(([c, q]) => `${name(c)} ${tonsOf(q)}`).join(', ');
   const from = list(trades.filter((t) => t[1] === id).map((t) => [t[0], t[2]]));
   const to = list(trades.filter((t) => t[0] === id).map((t) => [t[1], t[2]]));
+  const off = offMap(game, good, id);
   const lines: { label: string; tons: number; sign: '' | '+' | '−'; tip?: string; note?: string }[] = [
     { label: 'In store when the month began', tons: row.opening, sign: '' },
     { label: good === 'grain' ? 'Came in from the farms' : good === 'coal' ? 'Raised at the mines' : 'Made at the furnaces', tons: row.made, sign: '+' },
     { label: 'Brought from other regions', tons: row.inward, sign: '+', note: from },
-    { label: 'Landed from abroad', tons: row.landed, sign: '+' },
+    { label: off.from, tons: row.landed, sign: '+', tip: off.fromTip },
     { label: 'Used here', tons: row.used, sign: '−' },
     { label: 'Sent to other regions', tons: row.outward, sign: '−', note: to },
-    { label: 'Shipped off the map', tons: row.exported, sign: '−', tip: 'Abroad from the seaports, or down the river to the South' },
+    { label: 'Shipped off the map', tons: row.exported, sign: '−', tip: off.toTip },
   ];
   return (
     <dl className="goods-ledger">

@@ -6,6 +6,7 @@ import { coin } from './money';
 import { routeMiles } from './network';
 import { bondRoom, floatingDebt, parOf, receivershipLimit, refundOffer, trailing, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
 import { hasRegionMarkets } from './regionMarkets';
+import { marketMapOf } from './scenarios/marketRegions';
 
 // Credit that answers to earnings. On the maps with regional markets, one
 // rule (creditRule.ts) sets what every road pays to borrow and what its bonds
@@ -71,6 +72,7 @@ export function creditOf(state: RailGameState, id: string): RoadCredit | null {
   const debt = c.bonds + floatingDebt(c);
   const line = (rr ? routeMiles(rr) : 0) * COST_PER_MILE * (scenario.buildCost ?? 1);
   const income = earned(c);
+  const backed = marketMapOf(state.scenarioId)?.backed?.[id];
   return {
     income,
     interest: c.bondInterest,
@@ -80,6 +82,7 @@ export function creditOf(state: RailGameState, id: string): RoadCredit | null {
     floating: Math.min(1, floatingDebt(c) / Math.max(1, receivershipLimit(c))),
     tight: tightness(state),
     crunch: state.creditCrunch > 0,
+    ...(backed !== undefined ? { backed } : {}),
     // A road still building its first line, or in its first year of trains, is not judged yet.
     failing: (c.results.at(-12)?.gross ?? 0) > 0 && c.bondInterest > 0 && income < c.bondInterest * 0.9,
   };

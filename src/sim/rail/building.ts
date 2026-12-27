@@ -652,7 +652,7 @@ function offerOnCredit(opts: Parameters<typeof bondOffer>[0] & { credit: RoadCre
   const rate = quoted(yieldWanted(credit, amount * 0.07, amount) + premium);
   if (coverOf(credit, amount * rate) >= coverWanted(credit)) return { rate, security: 'earnings' };
   const parts = creditParts(credit, amount);
-  const unbuilt = quoted(UNBUILT_RATE + premium + Math.max(0, parts.pledge) + parts.floating + parts.money);
+  const unbuilt = quoted((credit.backed ?? UNBUILT_RATE) + premium + (credit.backed !== undefined ? 0 : Math.max(0, parts.pledge)) + parts.floating + parts.money);
   // A road on paper borrows on its promoter's name and its first line, even after a panic, at a price.
   if (opts.charter !== undefined && (opts.debt ?? 0) + amount <= opts.charter) return { rate: unbuilt, security: 'construction' };
   if (credit.crunch) return null;

@@ -38,18 +38,30 @@ const PURSE = 0.06;
  * The Tredegar works at Richmond were a partnership until northern money made
  * a company of them in 1867. The Canton Company of Baltimore is not here, for
  * its stock is on the Exchange's own list already.
+ *
+ * The rest are for the other American maps: the Scrantons' ironworks, a
+ * company from 1853, Eber Ward's mills at Chicago and Milwaukee, Henry
+ * Chisholm's at Cleveland, the first rolling mill on the Pacific coast, the
+ * Union officers' ironworks in east Tennessee, and James Sloss's furnaces.
  */
-interface Named { town: string; kinds: WorksKind[]; name: string; founded: number; owner?: string }
+interface Named { town: string; kinds: WorksKind[]; name: string; founded: number; owner?: string; maps?: string[] }
 const NAMED: Named[] = [
   { town: 'Johnstown', kinds: ['furnace', 'rollingmill'], name: 'Cambria Iron Company', founded: 1852, owner: 'Philadelphia merchants' },
   { town: 'Baltimore', kinds: ['rollingmill'], name: 'Abbott Iron Company', founded: 1850 },
   { town: 'Boston', kinds: ['wharves'], name: 'Boston Wharf Company', founded: 1836 },
   { town: 'New York', kinds: ['wharves'], name: 'Atlantic Dock Company', founded: 1840 },
   { town: 'Richmond', kinds: ['furnace'], name: 'Tredegar Company', founded: 1867 },
+  { town: 'Scranton', kinds: ['furnace', 'rollingmill'], name: 'Lackawanna Iron and Coal Company', founded: 1853, maps: ['ny-central-1853'] },
+  { town: 'Chicago', kinds: ['rollingmill'], name: 'North Chicago Rolling Mill Company', founded: 1857, owner: 'Detroit capitalists', maps: ['gateway-1847', 'pacific-race-1864'] },
+  { town: 'Milwaukee', kinds: ['rollingmill'], name: 'Milwaukee Iron Company', founded: 1866, maps: ['gateway-1847', 'pacific-race-1864'] },
+  { town: 'Cleveland', kinds: ['rollingmill'], name: 'Cleveland Rolling Mill Company', founded: 1863, maps: ['ny-central-1853', 'gateway-1847'] },
+  { town: 'San Francisco', kinds: ['rollingmill'], name: 'Pacific Rolling Mill Company', founded: 1866, maps: ['pacific-race-1864'] },
+  { town: 'Chattanooga', kinds: ['furnace', 'rollingmill'], name: 'Roane Iron Company', founded: 1867, owner: 'Ohio capitalists', maps: ['south-1865'] },
+  { town: 'Birmingham', kinds: ['furnace'], name: 'Sloss Furnace Company', founded: 1881, maps: ['south-1865'] },
 ];
 
 const townName = (state: RailGameState, city: string) => worldOf(state).network.cities.get(city)?.name ?? city;
-const namedFor = (state: RailGameState, w: LocalWorks) => NAMED.find((n) => n.town === townName(state, w.city) && n.kinds.includes(w.kind) && n.founded <= state.year);
+const namedFor = (state: RailGameState, w: LocalWorks) => NAMED.find((n) => (!n.maps || n.maps.includes(state.scenarioId)) && n.town === townName(state, w.city) && n.kinds.includes(w.kind) && n.founded <= state.year);
 
 /** Whose money is in a town's own works: the town's own men where it is a city of some size, else the nearest big city's. */
 function townOwners(state: RailGameState, city: string): string {
