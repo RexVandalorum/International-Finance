@@ -2,6 +2,7 @@ import { cityNumber, findRoute, roadIn, routeFinderForOrigin, GAUGE_BREAK_PENALT
 import type { City, Freight, Route } from './types';
 import { isSouth, onEra } from './era';
 import { worldMap } from './worldMaps';
+import { WORLD_SEASONS } from './worldMaps/seasons';
 
 // How freight and passengers move across the network.
 //
@@ -94,7 +95,7 @@ export const SEASON: Record<Freight, number[]> = {
 /** In the South the harvest is cotton: at the depots in September, over by spring, and nothing in the summer. It averages 1 as well. */
 const COTTON_SEASON = [1.5, 1.25, 0.95, 0.7, 0.5, 0.4, 0.35, 0.4, 0.9, 1.6, 1.8, 1.65];
 const GRAIN_SEASON = SEASON.grain;
-onEra((id) => { SEASON.grain = isSouth(id) ? COTTON_SEASON : GRAIN_SEASON; });
+onEra((id) => { SEASON.grain = isSouth(id) ? COTTON_SEASON : WORLD_SEASONS[id]?.grain ?? GRAIN_SEASON; });
 
 export interface RouteOption {
   route: Route;

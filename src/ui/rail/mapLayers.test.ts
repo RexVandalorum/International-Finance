@@ -1,7 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { cityTrade, regionPrices } from './mapLayers';
 import { newRailGame } from '../../sim/rail/railGame';
 import type { Flow } from '../../sim/rail/traffic';
+import { PLAIN } from '../../testPlainMap';
+
+vi.mock('../../sim/rail/scenarios/marketRegions', async (real) => (await import('../../testPlainMap')).withoutMarkets(await real()));
 
 const flow = (from: string, to: string, freight: Flow['freight'], volume: number): Flow => ({ from, to, freight, volume, water: false, routes: [] });
 
@@ -28,6 +31,6 @@ describe('the price layer', () => {
     expect(tags.boston!.tone).toBeGreaterThan(tags.chicago!.tone);
   });
   it('has none on a map without regional markets', () => {
-    expect(regionPrices(newRailGame('world-india', 7), 'grain', (id) => id)).toEqual({});
+    expect(regionPrices(newRailGame(PLAIN, 7), 'grain', (id) => id)).toEqual({});
   });
 });

@@ -164,6 +164,7 @@ import { grantCharters, besideState, jealous, voteCharter, type OfficialMove } f
 import { bankById, bankOffer, BANKS, type BankOffer, type BondIssue } from './banks';
 import { FREIGHTS, planFlows, routesStillGood, type Flow, type Rates, type RouteBook } from './traffic';
 import { iceNews, openShare, usualOpen, variableWinters, type WinterGame } from './winter';
+import { WORLD_SEASONS } from './worldMaps/seasons';
 import { RIOT_WORK, riotRoads } from './gaugeRiot';
 import type { Freight, Gauge, Railroad, RailScenario, Segment } from './types';
 import { takeOvers } from './types';
@@ -2895,7 +2896,7 @@ function payTrack(state: RailGameState, p: Project, c: CompanyState, spend: numb
 }
 
 /** What a track job costs in a month at the pace its contractor keeps. */
-const monthlyBill = (p: Project): number => (p.months ? Math.ceil(p.cost / p.months) : Math.round((p.cost * buildPace(p.spec)) / Math.max(1, p.miles)));
+export const monthlyBill = (p: Project): number => (p.months ? Math.ceil(p.cost / p.months) : Math.round((p.cost * buildPace(p.spec)) / Math.max(1, p.miles)));
 
 /**
  * Pay for one elapsed day of building: track, second tracks and steel, depots,
@@ -3170,6 +3171,11 @@ export function seasonNews(month: number, state?: WinterGame): RailNews[] {
   if (isBritain(eraOf()) && month !== 9) return [];
   // The South's rivers do not freeze, and its harvest is the cotton (cotton.ts).
   if (isSouth(eraOf())) return [];
+  const world = WORLD_SEASONS[eraOf()];
+  if (world) {
+    const text = (state && iceNews({ ...state, month })) ?? world.news[month];
+    return text ? [{ kind: 'season', text }] : [];
+  }
   // Where the winters vary, the ice comes and goes on its own dates.
   if (state && variableWinters(state) && month !== 9) {
     const text = iceNews({ ...state, month });

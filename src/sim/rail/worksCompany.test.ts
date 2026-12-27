@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { newRailGame, railNetWorth, railStep, worldOf, type RailAction, type RailGameState } from './railGame';
 import { companyWorth, expandProblem, foundingCostAt, industriesWorth, industryMonth, saleProceeds, worksDebt, worksValue, type Works, type WorksKind } from './industry';
 import { corpCandidates, officersOf, staffed } from './corpOfficers';
@@ -9,6 +9,9 @@ import { homePorts, lineWorth, classesFor, callable, vesselCost } from './shippi
 import { cashOutlook } from '../../ui/rail/cashOutlook';
 import { parseSave, stringifySave, validateGame } from './saveGame';
 import { Rng } from '../rng';
+import { PLAIN } from '../../testPlainMap';
+
+vi.mock('./scenarios/marketRegions', async (real) => (await import('../../testPlainMap')).withoutMarkets(await real()));
 
 const TRUNK = 'trunk-lines-1865';
 const OPENING = newRailGame(TRUNK, 5);
@@ -53,7 +56,7 @@ describe('works as companies', () => {
   });
 
   it('leaves a map with no regional markets owning works as it did', () => {
-    const s = { ...structuredClone(newRailGame('world-india', 5)), cash: 5_000_000 };
+    const s = { ...structuredClone(newRailGame(PLAIN, 5)), cash: 5_000_000 };
     const net = worldOf(s).network;
     const city = [...net.cities.keys()].find((c) => go(s, { type: 'foundWorks', kind: 'flourmill', city: c }) !== s)!;
     const g = go(s, { type: 'foundWorks', kind: 'flourmill', city });

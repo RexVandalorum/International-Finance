@@ -1,10 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { newRailGame, railStep, type RailGameState } from '../../sim/rail/railGame';
 import { firmEntries } from '../../sim/rail/firmMarket';
 import { otherCosOf, worksIn } from '../../sim/rail/worksCompany';
 import { askProblem, companyGroups, companyPage, companyRows, townWorks } from './companyRows';
 import { industryCompany, NO_INDUSTRY, picksSite } from './IndustryDrawer';
 import { readViews } from './tableViews';
+import { PLAIN } from '../../testPlainMap';
+
+vi.mock('../../sim/rail/scenarios/marketRegions', async (real) => (await import('../../testPlainMap')).withoutMarkets(await real()));
 
 const TRUNK = 'trunk-lines-1865';
 const OPENING = newRailGame(TRUNK, 31);
@@ -65,7 +68,7 @@ describe('the list of companies in the Industry drawer', () => {
   });
 
   it('works in a scenario with no shares in industry', () => {
-    const g = newRailGame('world-india', 7);
+    const g = newRailGame(PLAIN, 7);
     const rows = companyRows(g, townWorks(g));
     expect(rows.length).toBeGreaterThan(0);
     expect(rows.every((r) => r.group === 'private' || r.group === 'local')).toBe(true);

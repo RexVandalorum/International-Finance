@@ -370,8 +370,8 @@ export function splitsOf(game: RailGameState, view: Pick<OfficeView, 'path' | 'p
 function leftOver(parts: Part[], page: Figures, s: Sums, spending: boolean): Part[] {
   const got = parts.reduce((a, p) => a + p.main, 0);
   const rest = page.main - got;
-  // The accounts round a month's gross and each of its six sources by themselves, so a dollar or two a month is only that.
-  if (Math.abs(rest) < 2.5 + 0.5 * s.cells.reduce((n, c) => n + (c.month ? 1 : 12), 0)) return [];
+  // The accounts round a month's gross and each of its seven sources by themselves, so a dollar or two a month is only that.
+  if (Math.abs(rest) < 3.5 + 0.7 * s.cells.reduce((n, c) => n + (c.month ? 1 : 12), 0)) return [];
   const cost = page.cost !== undefined && parts.every((p) => p.cost !== undefined) ? page.cost - parts.reduce((a, p) => a + p.cost!, 0) : undefined;
   const earned = page.earned !== undefined && parts.every((p) => p.earned !== undefined) ? page.earned - parts.reduce((a, p) => a + p.earned!, 0) : undefined;
   const early = !s.booked;

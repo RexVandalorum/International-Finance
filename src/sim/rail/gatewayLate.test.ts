@@ -8,7 +8,6 @@ import { buyOwnTerminal, hostWithRoom, openTenancy, ownTerminalProblem, terminal
 import { waterOpen } from './traffic';
 import { gatewayGoals, ownWay } from './trunks';
 import { iceDates, iceNews, openShare } from './winter';
-import { WORLD_SCENARIOS } from './worldMaps';
 
 // Gateway to Chicago, part three: the winters on the lakes, the Chicago
 // terminal, the gauge riot at Erie and the two goals.
@@ -38,7 +37,8 @@ describe('the winters on the lakes', () => {
   });
 
   it('keep the fixed season on a map without regional markets', () => {
-    const f = { ...g, scenarioId: WORLD_SCENARIOS[0]!.id };
+    // Every map has markets now, so this is one that is not in the game.
+    const f = { ...g, scenarioId: 'nowhere' };
     for (let m = 1; m <= 12; m++) expect(openShare(f, 1850, m)).toBe(waterOpen(m) ? 1 : 0);
   });
 });

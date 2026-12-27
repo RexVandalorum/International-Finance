@@ -21,8 +21,8 @@ import type { RailGameState } from './railGame';
 // for want of it until the year after. What every works had by a later map's
 // opening (`gone`) is not offered there at all.
 //
-// The dates are America's. Britain, Germany and Japan have some of their own
-// (AT_HOME), and there and on the world maps what is said of them leaves the
+// The dates are America's. Britain, Germany, Japan and the world maps have
+// some of their own (AT_HOME), and what is said of them there leaves the
 // American makers out (ABROAD).
 
 export interface Improvement {
@@ -207,7 +207,7 @@ const ABROAD: Locals = {
 };
 
 /** The same plant by each country's own dates, where they are far from America's, and under its own name. The dates are approximate. */
-const AT_HOME: Partial<Record<Nation, Locals>> = {
+const AT_HOME: Partial<Record<Nation | `world-${string}`, Locals>> = {
   gb: {
     colliery: { haulage: { from: [1846, 1], blurb: 'A stationary engine draws the tubs along the main roads on an endless rope, and most of the ponies go.' }, cutters: { from: [1888, 1] }, electric: { blurb: 'A motor at the pit bottom works the ropes, and another works the pumps.' } },
     furnace: { gas: { from: [1850, 1] }, blowing: { from: [1866, 1], blurb: 'Cleveland builds them eighty feet high and drives them for all they can make.' }, stoves: { from: [1862, 1] }, hard: { from: [1897, 1] } },
@@ -238,6 +238,53 @@ const AT_HOME: Partial<Record<Nation, Locals>> = {
     farm: { reaper: { from: [1890, 1] }, phosphate: { from: [1888, 1], blurb: 'Bean cake from Manchuria and phosphate by the bag give the paddy back what the rice took.' }, tractor: { from: [1938, 1] } },
     wharves: { coalpier: { from: [1903, 1] }, hoistbridge: { from: [1909, 1] }, cranes: { from: [1911, 1] }, belts: { from: [1920, 1] } },
   },
+  'world-europe': {
+    colliery: { haulage: { from: [1860, 1] }, cutters: { from: [1895, 1] }, electric: { from: [1883, 1], blurb: 'Siemens\'s small locomotive draws the cars to the shaft faster than any rope or pony.' } },
+    furnace: { gas: { from: [1850, 1] }, stoves: { from: [1862, 1] }, hard: { from: [1898, 1] }, gasengine: { from: [1899, 1] } },
+    farm: { reaper: { from: [1852, 1] }, plows: { label: 'Steam plows', from: [1858, 1], blurb: 'Two engines drag the plow across the field on a wire rope, and go deeper than any team.' }, phosphate: { from: [1862, 1], blurb: 'Stassfurt potash and phosphate give a tired field back what the wheat took.' }, binder: { from: [1880, 1] }, twine: { from: [1884, 1] } },
+    flourmill: { rolls: { from: [1874, 1], blurb: 'The porcelain and iron rolls of Budapest take the place of the stones, and leave the bran in one piece.' }, purifier: { from: [1868, 1] } },
+    rollingmill: { bessemer: { from: [1862, 1] }, gas: { from: [1862, 1] }, openhearth: { from: [1882, 1] } },
+    textile: { corliss: { from: [1864, 1] }, ring: { from: [1880, 1] }, sawyer: { from: [1880, 1] }, rabbeth: { from: [1886, 1] }, northrop: { from: [1904, 1] } },
+    wharves: { hoists: { label: 'Hydraulic cranes', from: [1850, 1], blurb: 'Water under pressure does the lifting at the turn of a tap.' }, coalpier: { label: 'Coal hoists', from: [1857, 1], blurb: 'The whole wagon is lifted, tipped into the hold and set down empty.' } },
+  },
+  'world-russia': {
+    colliery: { fan: { from: [1874, 1] }, haulage: { from: [1882, 1] }, cutters: { from: [1909, 1] }, electric: { from: [1899, 1] }, conveyor: { from: [1927, 1] }, loaders: { from: [1934, 1] } },
+    furnace: { stoves: { from: [1880, 1] }, hard: { from: [1897, 1] }, skip: { from: [1899, 1] }, gasengine: { from: [1908, 1] }, sinter: { from: [1926, 1] } },
+    farm: { harvester: { from: [1872, 1] }, plows: { from: [1875, 1] }, binder: { from: [1888, 1] }, twine: { from: [1893, 1] }, phosphate: { from: [1902, 1] }, tractor: { from: [1924, 1] } },
+    flourmill: { rolls: { from: [1880, 1] }, purifier: { from: [1876, 1] } },
+    rollingmill: { bessemer: { from: [1872, 1] }, gas: { from: [1870, 1] }, openhearth: { from: [1885, 1] }, continuous: { from: [1934, 1] } },
+    textile: { ring: { from: [1886, 1] }, sawyer: { from: [1886, 1] }, rabbeth: { from: [1890, 1] }, northrop: { from: [1926, 1] } },
+  },
+  'world-india': {
+    colliery: { fan: { from: [1896, 1] }, haulage: { from: [1892, 1] }, cutters: { from: [1907, 1] }, electric: { from: [1906, 1] }, washer: { from: [1925, 1] }, conveyor: { from: [1934, 1] }, loaders: { from: [1938, 1] } },
+    furnace: { stoves: { from: [1889, 1] }, hard: { from: [1911, 1] }, skip: { from: [1911, 1] }, gasengine: { from: [1924, 1] }, sinter: { from: [1936, 1] } },
+    farm: { harvester: { from: [1895, 1] }, plows: { from: [1890, 1] }, binder: { from: [1905, 1] }, twine: { from: [1905, 1] }, phosphate: { from: [1906, 1] }, tractor: { from: [1928, 1] } },
+    flourmill: { rolls: { from: [1884, 1] }, purifier: { from: [1882, 1] } },
+    rollingmill: { bessemer: { from: [1904, 1] }, soaking: { from: [1911, 1] }, tables: { from: [1911, 1] }, openhearth: { from: [1911, 1] }, motors: { from: [1912, 1] }, continuous: { from: [1938, 1] } },
+    textile: { ring: { from: [1883, 1], blurb: 'Mr. Tata tried two of them at Nagpur, where the hands would not mind a mule, and they spun more from the first week.' }, sawyer: { from: [1883, 1] }, rabbeth: { from: [1888, 1] }, northrop: { from: [1922, 1] }, motors: { from: [1911, 1] } },
+    wharves: { hoists: { label: 'Hydraulic cranes', from: [1880, 1], blurb: 'Water under pressure does the lifting at the turn of a tap.' }, coalpier: { from: [1893, 1] } },
+  },
+  'world-china': {
+    colliery: { haulage: { from: [1882, 1] }, cutters: { from: [1924, 1] }, electric: { from: [1908, 1] }, washer: { from: [1912, 1] }, conveyor: { from: [1930, 1] }, loaders: { from: [1938, 1] } },
+    furnace: { stoves: { from: [1894, 1] }, hard: { from: [1919, 1] }, skip: { from: [1919, 1] }, gasengine: { from: [1922, 1] }, sinter: { from: [1926, 1] } },
+    farm: { harvester: { from: [1908, 1] }, plows: { from: [1905, 1] }, binder: { from: [1912, 1] }, twine: { from: [1912, 1] }, phosphate: { from: [1909, 1], blurb: 'Bean cake from Manchuria and ammonia by the bag give the field back what the grain took.' }, tractor: { from: [1926, 1] } },
+    flourmill: { rolls: { from: [1896, 1] }, purifier: { from: [1896, 1] } },
+    rollingmill: { bessemer: { from: [1894, 1] }, soaking: { from: [1907, 1] }, tables: { from: [1907, 1] }, openhearth: { from: [1907, 1] }, motors: { from: [1917, 1] }, continuous: { from: [1938, 1] } },
+    textile: {
+      ring: { from: [1890, 1] }, sawyer: { from: [1890, 1] }, rabbeth: { from: [1890, 1] },
+      northrop: { label: 'Toyoda looms', from: [1926, 1], blurb: 'Sakichi Toyoda\'s loom changes its own shuttle at full speed, so one girl minds fifty.' }, motors: { from: [1912, 1] },
+    },
+    wharves: { coalpier: { from: [1902, 1] }, cranes: { from: [1912, 1] }, belts: { from: [1924, 1] } },
+  },
+  'world-south-america': {
+    colliery: { haulage: { from: [1880, 1] }, electric: { from: [1897, 1], blurb: 'The falls of Chivilingo light the pits at Lota and drive a small locomotive out under the sea.' }, cutters: { from: [1912, 1] }, conveyor: { from: [1926, 1] }, loaders: { from: [1936, 1] } },
+    furnace: { stoves: { from: [1890, 1] }, hard: { from: [1910, 1] }, skip: { from: [1912, 1] }, gasengine: { from: [1924, 1] }, sinter: { from: [1936, 1] } },
+    farm: { plows: { from: [1878, 1] }, binder: { from: [1880, 1] }, twine: { from: [1885, 1] }, phosphate: { from: [1905, 1] }, tractor: { from: [1919, 1] } },
+    packing: { ice: { label: 'Extract kettles', blurb: 'Liebig\'s way boils thirty pounds of beef down to one of brown paste, and nothing waits on the weather.' }, compressor: { from: [1883, 1], blurb: 'Cold made by machine freezes the mutton hard enough to cross the line to London.' }, canning: { from: [1884, 1] } },
+    rollingmill: { bessemer: { from: [1890, 1] }, openhearth: { from: [1910, 1] }, motors: { from: [1912, 1] }, continuous: { from: [1938, 1] } },
+    textile: { ring: { from: [1885, 1] }, sawyer: { from: [1885, 1] }, rabbeth: { from: [1888, 1] }, northrop: { from: [1912, 1] }, motors: { from: [1908, 1] } },
+    wharves: { hoists: { label: 'Hydraulic cranes', from: [1885, 1], blurb: 'Water under pressure does the lifting at the turn of a tap.' }, coalpier: { from: [1902, 1] } },
+  },
 };
 
 const localLists = new Map<string, Improvement[]>();
@@ -245,11 +292,11 @@ const localLists = new Map<string, Improvement[]>();
 /** The improvements of a trade as the map's country knows them. */
 function localImprovements(kind: WorksKind, scenarioId: string): Improvement[] {
   const all = IMPROVEMENTS[kind] ?? [];
-  const nation = nationOf(scenarioId);
-  if (nation === 'us' && !isWorldMap(scenarioId)) return all;
-  const key = `${isWorldMap(scenarioId) ? 'world' : nation}|${kind}`;
+  const place = isWorldMap(scenarioId) ? (scenarioId as `world-${string}`) : nationOf(scenarioId);
+  if (place === 'us') return all;
+  const key = `${place}|${kind}`;
   let list = localLists.get(key);
-  if (!list) localLists.set(key, (list = all.map((i) => ({ ...i, ...ABROAD[kind]?.[i.id], ...(isWorldMap(scenarioId) ? {} : AT_HOME[nation]?.[kind]?.[i.id]) })).sort((a, b) => at(...a.from) - at(...b.from))));
+  if (!list) localLists.set(key, (list = all.map((i) => ({ ...i, ...ABROAD[kind]?.[i.id], ...AT_HOME[place]?.[kind]?.[i.id] })).sort((a, b) => at(...a.from) - at(...b.from))));
   return list;
 }
 

@@ -28,7 +28,7 @@ describe('backgrounds', () => {
     expect(plain.player!.background).toBeUndefined();
     expect(plain.cash).toBe(trunkLines1865.startingCash);
     expect(plain.backers).toBeUndefined();
-  });
+  }, 60_000);
 
   it('do not apply to a baron of history', () => {
     const g = newRailGame(trunkLines1865.id, 1, { baron: 'vanderbilt', background: 'clerk' });

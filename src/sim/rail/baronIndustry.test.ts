@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { newRailGame, worldOf, type RailGameState } from './railGame';
 import { endTurn } from './month';
 import { asksOf, companiesRunBy, HOUSEHOLD_PART, interestsOf, linesRunBy, MOST_LINES, baronDividend, purseOf } from './baronInterests';
@@ -13,6 +13,9 @@ import { validateGame } from './saveGame';
 import { linesOf, otherLinesOf } from './shipping';
 import { FORCED_MONTHS, otherCosOf, passBlocks } from './worksCompany';
 import { Rng } from '../rng';
+import { PLAIN } from '../../testPlainMap';
+
+vi.mock('./scenarios/marketRegions', async (real) => (await import('../../testPlainMap')).withoutMarkets(await real()));
 
 const TRUNK = 'trunk-lines-1865';
 const OPENING = newRailGame(TRUNK, 7);
@@ -180,7 +183,7 @@ describe('barons in industry', () => {
     const before = s.baronCash['drew'] ?? 0;
     baronDividend(s, 'drew', 1_000);
     expect(s.baronCash['drew']! - before).toBeCloseTo(1_000 * (1 - HOUSEHOLD_PART));
-    const other = { scenarioId: 'world-india', baronCash: { x: 0 } };
+    const other = { scenarioId: PLAIN, baronCash: { x: 0 } };
     baronDividend(other, 'x', 1_000);
     expect(other.baronCash.x).toBe(1_000);
   });
@@ -252,7 +255,7 @@ describe('bonds a works cannot pay', () => {
     expect(calledOf(s, w, b)).toBe(0);
     s.creditCrunch = 6;
     expect(calledOf(s, w, b)).toBe(50_000);
-    expect(calledOf({ scenarioId: 'world-india', creditCrunch: 6 }, w, b)).toBe(0);
+    expect(calledOf({ scenarioId: PLAIN, creditCrunch: 6 }, w, b)).toBe(0);
   });
 
   it('leave a purse as it is where a baron has none', () => expect(purseOf({ baronCash: {} }, 'nobody')).toBe(0));

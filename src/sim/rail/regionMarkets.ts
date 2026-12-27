@@ -3,14 +3,14 @@ import { cropOf, CROPS, cropYear, exportTrend, harvest, harvestPriceFactor } fro
 import { trafficGrowth } from './growth';
 import { addedPart, SIZES, WORKS_SPECS, type WorksKind } from './industry';
 import type { Network } from './network';
-import { roadDelays, startYearOf, worldOf, type RailGameState, type RailNews } from './railGame';
+import { monthlyBill, roadDelays, startYearOf, worldOf, type RailGameState, type RailNews } from './railGame';
 import { marketMapOf, type Course, type MarketMap } from './scenarios/marketRegions';
 import { pointMiles } from './towns';
 import { BASE_RATE, SEASON, candidateRoutes, draw, routeCost, type Rates } from './traffic';
 import type { City, Freight, Route } from './types';
 import { coalStrikes, cutAt, floodsNow, listed, regionCrops } from './marketShocks';
 import { onRecord, openShare, usualOpen } from './winter';
-import { isSouth, nationOf } from './era';
+import { isWorldMap, isSouth, nationOf } from './era';
 import { cottonTown } from './cotton';
 import { spending } from './regionWages';
 
@@ -215,7 +215,7 @@ export function interestLevel(state: Pick<RailGameState, 'scenarioId' | 'year' |
 /** Whether the war has the river to New Orleans closed. */
 function riverShut(state: RailGameState): boolean {
   const now = state.year * 12 + state.month - 1;
-  return nationOf(state.scenarioId) === 'us' && onRecord(state) && startYearOf(state) <= state.year && now >= RIVER_SHUT[0] && now < RIVER_SHUT[1];
+  return nationOf(state.scenarioId) === 'us' && !isWorldMap(state.scenarioId) && onRecord(state) && startYearOf(state) <= state.year && now >= RIVER_SHUT[0] && now < RIVER_SHUT[1];
 }
 
 /** A town of the South whose grain cars carry cotton. */
@@ -429,9 +429,10 @@ function yearly(state: RailGameState, network: Network, plan: RegionPlan, map: M
     }
     for (const p of state.projects) {
       const r = plan.of.get(p.from);
-      if (!r || p.stage !== 'building' || !(p.cost > 0)) continue;
-      const left = p.miles * Math.max(0, 1 - p.spent / p.cost);
-      y.fixed[r]! += ((left * IRON_PER_MILE * (map.railsHere ?? 1)) / 1000) * (12 / Math.max(1, p.monthsLeft));
+      if (!r || p.stage !== 'building' || p.held || p.stalled || !(p.cost > 0)) continue;
+      // Rails go down as the work is paid for: a month's part of the line, at a year's rate.
+      const laid = p.miles * Math.max(0, Math.min(1 - p.spent / p.cost, monthlyBill(p) / p.cost));
+      y.fixed[r]! += ((laid * IRON_PER_MILE * (map.railsHere ?? 1)) / 1000) * 12;
     }
   }
   // People in good pay buy more, and burn more coal.
@@ -561,12 +562,13 @@ function monthBefore(state: RailGameState, plan: RegionPlan, good: Good, book: G
   const out = calm ? plan.ids.map(() => 1) : yields(state, plan, good, y);
   const usedShare = good === 'coal' ? season : 1 / 12;
   const times = calm ? 1 : Math.pow(state.economy, s.times);
+  const map = marketMapOf(state.scenarioId);
   const lay = good === 'coal' ? plan.ids.map((id) => {
     const months = layUp(state, id);
     // A place where coal is always dear counts its months at the price it is used to.
     return months && months * Math.pow(clamp(book.rows[id]!.fair, 1, 2.4), 1 / s.bite);
   }) : [];
-  const target = plan.ids.map((id, i) => Math.max(0.5, ((lay[i] ?? 0) * (y.wants[id]! * book.scale + y.fixed[id]!) + s.cover * (y.wants[id]! * book.scale + y.fixed[id]! + y.abroad[id]! + y.downriver[id]! + 0.25 * y.made[id]!)) / 12));
+  const target = plan.ids.map((id, i) => Math.max(0.5, ((lay[i] ?? 0) * (y.wants[id]! * book.scale + y.fixed[id]!) + s.cover * (y.wants[id]! * book.scale + y.fixed[id]! + y.abroad[id]! + y.downriver[id]! + 0.25 * y.made[id]! + (map?.stores ?? 0) * y.inward[id]!)) / 12));
   const priceAt = (i: number, stock: number) => ref * clamp(Math.pow(target[i]! / Math.max(0.001, stock), s.bite), PRICE_FLOOR, PRICE_CEILING);
   const before = plan.ids.map((id, i) => {
     const r = book.rows[id]!;

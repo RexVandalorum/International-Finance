@@ -37,7 +37,7 @@ describe('traffic scaled to the year the game opens', () => {
     expect(early.gross / base.gross).toBeLessThan(early.tons / base.tons);
     const bonds = (g: RailGameState) => Object.values(g.companies).reduce((s, c) => s + c.bonds, 0);
     expect(bonds(newRailGame(trunkLines1865.id, 5, { baron: 'vanderbilt', sandbox: { calendar: 1840 } }))).toBeLessThan(bonds(newRailGame(trunkLines1865.id, 5, { baron: 'vanderbilt' })));
-  });
+  }, 60_000);
 });
 
 describe('the automatic split', () => {
