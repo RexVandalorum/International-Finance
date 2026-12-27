@@ -1052,6 +1052,8 @@ function layoutSegments(network: Network, places: SmallPlace[]): DrawnSegment[] 
   const byPair = new Map<string, { railroad: string; baron?: string; gauge: string; double: boolean; from: string; to: string; via?: [number, number][]; junction?: Segment['junction'] }[]>();
   for (const r of network.scenario.railroads) {
     for (const s of r.segments) {
+      // A line to a place the map no longer has cannot be drawn, and must not stop the rest of the map.
+      if (!network.cities.has(s.from) || !network.cities.has(s.to)) continue;
       const k = pairKey(s.from, s.to);
       const list = byPair.get(k) ?? [];
       list.push({ railroad: r.id, baron: r.baron, gauge: r.gauge, double: !!s.double, from: s.from, to: s.to, via: s.via, junction: s.junction });
