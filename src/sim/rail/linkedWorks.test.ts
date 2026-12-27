@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { FREIGHTS } from './traffic';
 import { laneOf } from './carriage';
 import { endTurn } from './month';
@@ -10,6 +10,9 @@ import { buildPrice } from './prices';
 import { countryIndex, marketsNow, regionNotes } from './regionMarkets';
 import { packBook } from './packFigures';
 import { parseSave, stringifySave } from './saveGame';
+import { PLAIN } from '../../testPlainMap';
+
+vi.mock('./scenarios/marketRegions', async (real) => (await import('../../testPlainMap')).withoutMarkets(await real()));
 
 const months = (s: RailGameState, n: number) => { for (let i = 0; i < n; i++) s = endTurn(s); return s; };
 const opened = months(newRailGame('trunk-lines-1865', 7), 2);
@@ -83,7 +86,7 @@ describe('linked works', () => {
     const r = opened.companies['pennsylvania']!.results.at(-1)!;
     expect(r.revenue.iron).toBeGreaterThan(0);
     expect(FREIGHTS.reduce((s, f) => s + (r.revenue[f] ?? 0), r.revenue.local)).toBeCloseTo(r.gross, -1);
-    const other = months(newRailGame('world-india', 7), 1);
+    const other = months(newRailGame(PLAIN, 7), 1);
     for (const c of Object.values(other.companies)) for (const x of c.results) expect(x.revenue).not.toHaveProperty('iron');
     expect(railIndex(other)).toBe(1);
     expect(trackPrice(other)).toBe(buildPrice(other));

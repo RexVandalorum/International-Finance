@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { PLAYER } from './control';
 import { baronWorth, standings } from './ending';
 import { populationNow } from './growth';
@@ -10,6 +10,9 @@ import { parseSave, stringifySave } from './saveGame';
 import { officePage } from './statistician';
 import { breathe, playMonths } from './testYield';
 import { keepWorld } from './worldBook';
+import { PLAIN } from '../../testPlainMap';
+
+vi.mock('./scenarios/marketRegions', async (real) => (await import('../../testPlainMap')).withoutMarkets(await real()));
 
 const YEAR: Period = { unit: 'year' };
 const EVERY: Period[] = [{ unit: 'month' }, { unit: 'quarter' }, YEAR, { unit: 'all' }];
@@ -198,7 +201,7 @@ describe('the world outside in the Statistician’s Office', () => {
   });
 
   it('has markets only where the map has regions', () => {
-    const plain = newRailGame('world-india', 7);
+    const plain = newRailGame(PLAIN, 7);
     expect(marketsNow(plain)).toBeUndefined();
     expect(page(plain, [MARKETS]).view.path).toEqual([RIVALS]);
   });

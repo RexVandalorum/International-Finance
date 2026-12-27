@@ -2,6 +2,7 @@ import { isGateway, isBritain, isSouth, isGermany, isJapan } from './era';
 import { hash } from './executives';
 import { marketMapOf } from './scenarios/marketRegions';
 import { riversOpen, waterOpen } from './traffic';
+import { WORLD_SEASONS, type WorldSeasons } from './worldMaps/seasons';
 
 // The winters on the lakes. In the Gateway to Chicago, and wherever the regional
 // markets are kept, each winter has its own
@@ -9,8 +10,8 @@ import { riversOpen, waterOpen } from './traffic';
 // ice into May, a mild one lets them run until Christmas and go out again in
 // March. While the boats are laid up the grain must go east by rail, so a long
 // winter is a good year for the roads to the seaboard. The German rivers have
-// winters of their own, and nothing freezes in Britain, Japan or the South. Other
-// maps keep the old fixed season: closed from December to March.
+// winters of their own, and so do Europe's, Russia's and the North of China.
+// Nothing freezes in Britain, Japan, the South, India or South America.
 
 /** A winter's place in the season, in months: month m runs from m to m + 1. */
 const NORMAL_CLOSE = 12;
@@ -71,7 +72,7 @@ export function onRecord(state: Pick<WinterGame, 'sandbox'>): boolean {
 
 /** How hard the winter that begins in `winter` is, from -1 (mild) to 1 (hard). */
 export function winterSeverity(state: WinterGame, winter: number): number {
-  const record = isGermany(state.scenarioId) ? ON_THE_ELBE : isGateway(state.scenarioId) ? REMEMBERED : { ...REMEMBERED, ...AT_BUFFALO };
+  const record = isGermany(state.scenarioId) || state.scenarioId === 'world-europe' ? ON_THE_ELBE : WORLD_SEASONS[state.scenarioId] ? {} : isGateway(state.scenarioId) ? REMEMBERED : { ...REMEMBERED, ...AT_BUFFALO };
   if (onRecord(state) && record[winter] !== undefined) return record[winter]!;
   // Two draws, so that middling winters are the commonest.
   return hash(`${state.seed}|winter|${winter}|a`) + hash(`${state.seed}|winter|${winter}|b`) - 1;
@@ -80,27 +81,30 @@ export function winterSeverity(state: WinterGame, winter: number): number {
 /** When the boats stop in the fall of `winter` and start again the next spring, in months (12.5 is the middle of December, and 13 the new year). */
 export function iceDates(state: WinterGame, winter: number): { close: number; open: number; severity: number } {
   const severity = winterSeverity(state, winter);
-  if (isGermany(state.scenarioId)) return { close: ELBE.close - ELBE.swing * severity, open: ELBE.open + ELBE.swing * severity, severity };
+  const own = isGermany(state.scenarioId) ? ELBE : WORLD_SEASONS[state.scenarioId]?.ice;
+  if (own) return { close: own.close - own.swing * severity, open: own.open + own.swing * severity, severity };
   return { close: NORMAL_CLOSE - CLOSE_SWING * severity, open: NORMAL_OPEN + OPEN_SWING * severity, severity };
 }
 
 /** Where no water freezes that carries freight. */
-const noIce = (id: string) => isBritain(id) || isJapan(id) || isSouth(id);
+const noIce = (id: string) => isBritain(id) || isJapan(id) || isSouth(id) || (!!WORLD_SEASONS[id] && !WORLD_SEASONS[id].ice);
 
 /** The share of a month the boats run in an ordinary year. */
 export function usualOpen(scenarioId: string, month: number): number {
   if (noIce(scenarioId)) return 1;
+  const own = WORLD_SEASONS[scenarioId]?.ice;
+  if (own) return openBetween(own, month);
   return (isGermany(scenarioId) ? riversOpen(month) : waterOpen(month)) ? 1 : 0;
 }
 
 /** The share of a month the boats run, from 0 (laid up all month) to 1. */
 export function openShare(state: WinterGame, year = state.year, month = state.month): number {
   if (noIce(state.scenarioId) || !variableWinters(state)) return usualOpen(state.scenarioId, month);
-  // A mild winter on the German rivers closes them only after the new year.
-  if (month >= 7) return clamp(iceDates(state, year).close - month);
-  const { close, open } = iceDates(state, year - 1);
-  return clamp(close - 12 - month) + clamp(month + 1 - open);
+  return openBetween(iceDates(state, month >= 7 ? year : year - 1), month);
 }
+
+/** The share of a month the boats run, by the dates of its winter. A mild winter on the German rivers closes them only after the new year. */
+const openBetween = ({ close, open }: { close: number; open: number }, month: number): number => (month >= 7 ? clamp(close - month) : clamp(close - 12 - month) + clamp(month + 1 - open));
 
 const clamp = (x: number) => Math.max(0, Math.min(1, x));
 
@@ -121,6 +125,8 @@ export function iceNews(state: WinterGame): string | null {
   const m = state.month;
   if (noIce(state.scenarioId)) return null;
   if (isGermany(state.scenarioId)) return germanIce(state);
+  const world = WORLD_SEASONS[state.scenarioId]?.iceWords;
+  if (world) return worldIce(state, world);
   const w = WATERS[state.scenarioId] ?? EASTERN;
   if (m === 11 || m === 12) {
     const { close, severity } = iceDates(state, state.year);
@@ -136,6 +142,16 @@ export function iceNews(state: WinterGame): string | null {
     if (severity < -0.35) return `An early spring. The ice goes out and the first boats leave ${w.first} about ${dateOf(open)}. Grain turns to the boats.`;
     return `Navigation opens on ${w.all} about ${dateOf(open)}. Grain turns to the boats, and the railroads lose much of their through freight until winter.`;
   }
+  return null;
+}
+
+/** Word of the ice on a sandbox map. */
+function worldIce(state: WinterGame, words: NonNullable<WorldSeasons['iceWords']>): string | null {
+  const m = state.month;
+  const winter = m >= 7 ? state.year : state.year - 1;
+  const { close, open, severity } = iceDates(state, winter);
+  if (Math.floor(close) === (m >= 7 ? m : m + 12)) return `${severity > 0.35 ? words.hardClose : words.close[0]} ${dateOf(close)}${words.close[1]}`;
+  if (m < 7 && Math.floor(open) === m) return `${severity > 0.35 ? words.lateOpen : words.open[0]} ${dateOf(open)}${words.open[1]}`;
   return null;
 }
 

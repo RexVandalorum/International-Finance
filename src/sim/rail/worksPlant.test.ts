@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { newRailGame, railStep, worldOf, type RailGameState } from './railGame';
 import { capacityOf, expandCost, foundingCostAt, improveCost, improveProblem, industryMonth, planContext, planWorks, worksLabel, type Works, type WorksKind } from './industry';
 import { capitalistsMonth, rivalWorksOf } from './capitalists';
@@ -6,6 +6,9 @@ import { behindTrade, effectWords, improvementOf, improvementsFor, isOut, midLab
 import { choicesFor, managerPick, managersMonth, weigh } from './worksAdvice';
 import { validateGame } from './saveGame';
 import { Rng } from '../rng';
+import { PLAIN } from '../../testPlainMap';
+
+vi.mock('./scenarios/marketRegions', async (real) => (await import('../../testPlainMap')).withoutMarkets(await real()));
 
 const TRUNK = 'trunk-lines-1865';
 const KINDS: WorksKind[] = ['colliery', 'furnace', 'sawmill', 'oilwells', 'saltworks', 'quarry', 'stockfarm', 'farm', 'flourmill', 'packing', 'rollingmill', 'refinery', 'textile', 'distillery', 'wharves'];
@@ -32,9 +35,9 @@ describe('works plant', () => {
     for (const k of KINDS) {
       const n = improvementsFor(k, TRUNK).length;
       expect(n, k).toBeGreaterThanOrEqual(2);
-      expect(improvementsFor(k, 'world-india'), k).toEqual([]);
+      expect(improvementsFor(k, PLAIN), k).toEqual([]);
     }
-    expect(plantPrice('rollingmill', 'world-india', undefined, 1880, 1)).toBe(1);
+    expect(plantPrice('rollingmill', PLAIN, undefined, 1880, 1)).toBe(1);
   });
 
   it('writes its effects without colons or semicolons', () => {
@@ -81,7 +84,7 @@ describe('works plant', () => {
     const w = s.industries![0]!;
     expect(worksLabel('rollingmill', 1870, TRUNK)).toBe('Rolling mill');
     expect(worksLabel('rollingmill', 1870, TRUNK, ['bessemer'])).toBe('Bessemer steel works');
-    expect(worksLabel('rollingmill', 1870, 'world-india')).toBe('Bessemer steel works');
+    expect(worksLabel('rollingmill', 1870, PLAIN)).toBe('Bessemer steel works');
     const ctx = planContext(s, worldOf(s));
     const iron = planWorks(ctx, w);
     const steel = planWorks(ctx, { ...w, plant: ['bessemer'] });
@@ -192,7 +195,7 @@ describe('works plant', () => {
     expect(withPlant(read)).toBe(read);
     const plain = withWorks('rollingmill', 'pittsburgh', 1874, { plant: [] });
     expect(withPlant(plain)).toBe(plain);
-    const other = structuredClone(newRailGame('world-india', 5));
+    const other = structuredClone(newRailGame(PLAIN, 5));
     expect(withPlant(other)).toBe(other);
   });
 

@@ -8,6 +8,7 @@ import { localWorksAt, type LocalWorks } from './localWorks';
 import { onMapCities } from './edgeTowns';
 import { round8, worldOf, type RailGameState } from './railGame';
 import { asWorks, FORCED_MONTHS, hasCompanies, logCompany, newCompany, otherCosOf, type CompanyMonth, type IndustryCo } from './worksCompany';
+import { WORLD_COMPANIES } from './worldMaps/companies';
 
 // Companies other men run. When the war ended the big ironworks, wharves and
 // packing houses were already there, with shareholders of their own. The
@@ -104,6 +105,7 @@ export const NAMED: Named[] = [
     { town: 'Omuta', kinds: ['colliery'], name: 'Mitsui Mining Company', founded: 1892, owner: 'Mitsui partners' },
     { town: 'Muroran', kinds: ['furnace', 'rollingmill'], name: 'Japan Steel Works Company', founded: 1907, owner: 'Hokkaido and English steel men' },
   ] satisfies Named[]).map((n) => ({ ...n, maps: ['japan-1881'] })),
+  ...WORLD_COMPANIES,
 ];
 
 const townName = (state: RailGameState, city: string) => worldOf(state).network.cities.get(city)?.name ?? city;
@@ -120,6 +122,7 @@ export function nameFor(kind: WorksKind, town: string): string {
   const what: Partial<Record<WorksKind, string>> = {
     furnace: 'Furnace Company', rollingmill: 'Rolling Mill Company', wharves: 'Wharf Company', packing: 'Packing Company', flourmill: 'Milling Company', colliery: 'Coal Company',
     textile: 'Manufacturing Company', sawmill: 'Lumber Company', refinery: 'Oil Company', oilwells: 'Petroleum Company', saltworks: 'Salt Company', tobacco: 'Tobacco Company', mine: 'Mining Company', quarry: 'Stone Company',
+    distillery: 'Distilling Company', resort: 'Hotel Company',
   };
   return `${town} ${what[kind] ?? 'Company'}`;
 }

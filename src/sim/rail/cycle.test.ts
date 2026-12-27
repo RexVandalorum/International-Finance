@@ -1,9 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { abroadOf, cropOf, cycleMonth, cycleOf, grainTrade, moneyWord, PANIC_STRAIN, strain, strainPremium } from './cycle';
 import { loanRate } from './loans';
 import { CALL_RATE, callRate, CRUNCH_RATE } from './margin';
 import { newRailGame, railStep, type RailGameState, type RailNews } from './railGame';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
+import { PLAIN } from '../../testPlainMap';
+
+vi.mock('./scenarios/marketRegions', async (real) => (await import('../../testPlainMap')).withoutMarkets(await real()));
 
 const fresh = (seed = 1) => structuredClone(newRailGame(trunkLines1865.id, seed)) as RailGameState;
 
@@ -36,7 +39,7 @@ describe('the harvest', () => {
   // Where there are regional markets the crop comes to the roads through them: see bulkFreight.test.ts.
   it('moves the grain the roads carry on a map without regional markets', () => {
     const run = (grain: number) => {
-      let g = newRailGame('world-india', 2);
+      let g = newRailGame(PLAIN, 2);
       g.cycle = { strain: 0, warned: -1, grain };
       g = railStep(g, { type: 'endTurn' });
       return Object.values(g.companies).reduce((s, c) => s + c.results[c.results.length - 1]!.revenue.grain, 0);

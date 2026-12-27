@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { setCrossing } from './bridges';
 import { HIRED_BOATS, JAM, trackLimits } from './bulkFreight';
 import { cropOf } from './cycle';
@@ -9,6 +9,9 @@ import { lanePulls, readyMarkets, regionMarketsMonth } from './regionMarkets';
 import { parseSave, stringifySave } from './saveGame';
 import { FREIGHTS } from './traffic';
 import type { Freight } from './types';
+import { PLAIN } from '../../testPlainMap';
+
+vi.mock('./scenarios/marketRegions', async (real) => (await import('../../testPlainMap')).withoutMarkets(await real()));
 
 const opening = (seed = 7) => newRailGame('trunk-lines-1865', seed);
 const calm = Object.fromEntries(FREIGHTS.map((f) => [f, 1])) as Record<Freight, number>;
@@ -136,7 +139,7 @@ describe('the pull of the markets', () => {
       expect(mean).toBeLessThan(1.2);
     }
     expect(inputOf(newRailGame('trunk-lines-1865', 3)).bulk).toBeDefined();
-    const other = newRailGame('world-india', 3);
+    const other = newRailGame(PLAIN, 3);
     const world = worldOf(other);
     const plants = Object.fromEntries(Object.keys(other.companies).map((id) => [id, plantOf(other, id, world)]));
     expect(monthInput(other, world, plants, monthBudgets(other, world), calm).bulk).toBeUndefined();

@@ -1,6 +1,6 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { newRailGame, railStep, worldOf, type RailGameState } from '../../sim/rail/railGame';
 import { PLAYER } from '../../sim/rail/control';
 import { OPENING_VIEW, type OfficeView, type Step } from '../../sim/rail/officeBooks';
@@ -12,6 +12,9 @@ import { FinanceTab } from './FinanceTab';
 import { booksOf, cashLine, firmBooksOf, fortuneOf, OfficeDoors, type DoorTo } from './officeDoor';
 import { ownOrder, pictureOf } from './officePicture';
 import { columnsOf, tableText } from './officeTable';
+import { PLAIN } from '../../testPlainMap';
+
+vi.mock('../../sim/rail/scenarios/marketRegions', async (real) => (await import('../../testPlainMap')).withoutMarkets(await real()));
 
 let game: RailGameState = newRailGame('trunk-lines-1865', 7);
 for (let i = 0; i < 3; i++) {
@@ -81,7 +84,7 @@ describe('the Statistician’s Office on the screen', () => {
     expect(at('railway-mania-1844')).toContain('Other railways');
     expect(at('railway-mania-1844')).toContain('>Markets<');
     // No regions, no markets.
-    expect(at('world-india')).not.toContain('>Markets<');
+    expect(at(PLAIN)).not.toContain('>Markets<');
   });
 
   it('opens from the figures of a report, at the months the report covers', () => {

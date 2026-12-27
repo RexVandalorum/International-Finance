@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { newRailGame, upgradeQuote, worldOf, type RailGameState } from './railGame';
 import { endTurn } from './month';
 import { CENSUS, CENSUS_YEARS } from './growthData';
@@ -12,6 +12,9 @@ import { parseSave, stringifySave } from './saveGame';
 import { taxable } from './taxRolls';
 import { breathe } from './testYield';
 import { roadWage } from './wageBook';
+import { PLAIN } from '../../testPlainMap';
+
+vi.mock('./scenarios/marketRegions', async (real) => (await import('../../testPlainMap')).withoutMarkets(await real()));
 
 const MAP = 'trunk-lines-1865';
 let opened: RailGameState;
@@ -30,7 +33,7 @@ function paying(region: string, level: number): RailGameState {
 describe('the regional wages', () => {
   it('keep a wage for each region after the first month, and none on other maps', () => {
     expect(Object.keys(opened.wages!.rows)).toHaveLength(12);
-    const other = endTurn(newRailGame('world-india', 7));
+    const other = endTurn(newRailGame(PLAIN, 7));
     expect(other.wages).toBeUndefined();
     expect(other.taxRolls).toBeUndefined();
     expect(wageAt(other, 'calcutta')).toBe(1);

@@ -1,6 +1,7 @@
 import type { Good } from '../regionMarkets';
 import type { City } from '../types';
 import { FOREIGN_MAPS } from './foreignMarkets';
+import { WORLD_MARKETS } from './worldMarkets';
 
 // The trade centers each map's goods are priced at. Every town, edge towns
 // too, trades at the center nearest to it. A scenario with no entry here has
@@ -60,6 +61,8 @@ export interface MarketMap {
   foreign?: boolean;
   /** What the country uses keeps pace with what it makes and what comes in, as it does over a long game. Without this it goes with the growth of the towns. */
   paced?: boolean;
+  /** The part of a year's landings the seaports keep in store for the country behind them. Without this they keep what their own towns use. */
+  stores?: number;
   /** What the map's farms grow against their crop at its opening, apart from the growth of its towns. Without this they grow with the towns, as new country does. */
   farms?: [year: number, crop: number][];
   /** What good railroad bonds pay here against America's, by the year. */
@@ -83,12 +86,15 @@ export interface MarketMap {
   spread: Record<Good, number>;
   fields: CoalField[];
   rivers: FloodRiver[];
+  /** Chance of a flood on a river with no record, by the month, where the rains or the snow come at other times than America's. */
+  floodMonths?: number[];
   /** The commodities on the Exchange that follow a good's price at one of the centers. */
   exchange: Record<string, { good: Good; at: string }>;
 }
 
 const MAPS: Record<string, MarketMap> = {
   ...FOREIGN_MAPS,
+  ...WORLD_MARKETS,
   'trunk-lines-1865': {
     opens: 1865,
     centers: [

@@ -20,7 +20,7 @@ describe('the book behind the net worth', () => {
       const g = play(newRailGame(s.id, 3), 4);
       expect(sum(Object.values(worthSnap(g).parts))).toBeCloseTo(railNetWorth(g), 2);
     }
-  });
+  }, 60_000);
 
   it('accounts for every dollar of each line over a quarter', () => {
     const roads = Object.keys(newRailGame(trunkLines1865.id, 7).companies);

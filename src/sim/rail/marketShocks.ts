@@ -69,9 +69,10 @@ export function cutAt(state: Game): Record<string, number> {
 
 /** The rivers in flood this month. */
 export function floodsNow(state: Game): FloodRiver[] {
-  return (marketMapOf(state.scenarioId)?.rivers ?? []).filter((r) => (r.floods && onRecord(state)
+  const map = marketMapOf(state.scenarioId);
+  return (map?.rivers ?? []).filter((r) => (r.floods && onRecord(state)
     ? r.floods.some(([y, m]) => y === state.year && m === state.month)
-    : hash(`${state.seed}|flood|${r.name}|${state.year}|${state.month}`) < FLOOD_CHANCE[state.month - 1]!));
+    : hash(`${state.seed}|flood|${r.name}|${state.year}|${state.month}`) < (map?.floodMonths ?? FLOOD_CHANCE)[state.month - 1]!));
 }
 
 /** Names in a sentence. */
