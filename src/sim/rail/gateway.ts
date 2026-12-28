@@ -15,7 +15,7 @@ const fever = (id: string, also: Partial<Founding> = {}): Founding => ({ ...FOUN
 
 const FOUNDED: Founding[] = [
   fever('terre-haute-richmond', { month: 2 }),
-  fever('peru-indianapolis', { year: 1847, month: 4 }),
+  fever('peru-indianapolis', { year: 1847, month: 4, route: ['indianapolis', 'kokomo', 'peru'] }),
   {
     id: 'chicago-alton', year: 1847, month: 2, name: 'Alton and Sangamon Railroad', short: 'Alton & Sangamon', control: 'Alton merchants, with Boston money behind them',
     capital: 1.2 * M, paid: 0.3, county: 0.05 * M, route: ['alton', 'springfield', 'bloomington-il', 'joliet', 'chicago'],
@@ -30,18 +30,24 @@ const FOUNDED: Founding[] = [
   },
   fever('new-albany-salem'),
   {
+    id: 'great-western-canada', year: 1847, month: 10, name: 'Great Western Railway of Canada', short: 'Great Western', control: 'Sir Allan MacNab and a Hamilton board, with Michigan Central and New York men behind them',
+    capital: 5 * M, paid: 0.3, county: 0.2 * M, gauge: 'provincial', route: ['buffalo', 'st-catharines', 'hamilton', 'london-on', 'chatham-on', 'detroit'], more: [['hamilton', 'toronto'], ['london-on', 'sarnia']],
+    blurb: 'The short way from New York to the West, across Canada West from the Niagara River to the Detroit River. Boston and New York men who own the Michigan Central want it built, because it will hand their road the trains of the New York Central.',
+    news: 'Sir Allan MacNab turns the first sod of the Great Western Railway at London, Canada West. It is to run from the Niagara River by Hamilton and London to the Detroit River, the shortest line from New York to Chicago.',
+  },
+  {
     id: 'ohio-pennsylvania', year: 1848, month: 4, name: 'Ohio and Pennsylvania Railroad', short: 'Ohio & Pennsylvania', control: 'A Pittsburgh board, with Philadelphia friends',
-    capital: 4 * M, paid: 0.4, county: 0.15 * M, route: ['pittsburgh', 'alliance', 'canton', 'massillon', 'wooster', 'mansfield', 'crestline'],
+    capital: 4 * M, paid: 0.4, county: 0.15 * M, route: ['pittsburgh', 'alliance', 'massillon', 'wooster', 'mansfield', 'crestline'],
     blurb: 'Chartered by Ohio and Pennsylvania to run west from Pittsburgh across the wheat country of Stark and Wayne to Crestline, where it will meet whatever road the West builds toward it.',
-    news: 'Pittsburgh charters the Ohio and Pennsylvania Railroad, to run west through Canton and Massillon to the middle of Ohio. The Pennsylvania road, still in the mountains, is a friend.',
+    news: 'Pittsburgh charters the Ohio and Pennsylvania Railroad, to run west through Massillon to the middle of Ohio. The Pennsylvania road, still in the mountains, is a friend.',
   },
   fever('jeffersonville'),
   fever('lafayette-indianapolis'),
   fever('ohio-mississippi', { route: ['cincinnati', 'lawrenceburg', 'north-vernon', 'vincennes', 'olney', 'east-st-louis'] }),
-  fever('bellefontaine'),
+  fever('bellefontaine', { route: ['indianapolis', 'muncie', 'union-city', 'bellefontaine'] }),
   {
     id: 'ccc', year: 1848, month: 8, name: 'Cleveland, Columbus and Cincinnati Railroad', short: 'Cleveland, Col. & Cin.', control: 'Alfred Kelley and a Cleveland board',
-    capital: 1.8 * M, paid: 0.35, county: 0.1 * M, route: ['cleveland', 'shelby-oh', 'galion', 'delaware-oh', 'columbus-oh'],
+    capital: 1.8 * M, paid: 0.35, county: 0.1 * M, route: ['cleveland', 'crestline', 'delaware-oh', 'columbus-oh'],
     blurb: 'An old charter of 1836 revived by Alfred Kelley, who built Ohio\'s canals. It will join the lake at Cleveland to the capital, and by the Little Miami and the Columbus and Xenia to Cincinnati.',
     news: 'Alfred Kelley revives the Cleveland, Columbus and Cincinnati charter and canvasses Cleveland for its stock, a street at a time. The city votes two hundred thousand dollars.',
   },
@@ -86,12 +92,12 @@ const FOUNDED: Founding[] = [
   },
   {
     id: 'central-ohio', year: 1850, month: 5, name: 'Central Ohio Railroad', short: 'Central Ohio', control: 'A Zanesville and Newark board',
-    capital: 2 * M, paid: 0.3, county: 0.12 * M, route: ['bellaire', 'cambridge-oh', 'zanesville', 'newark-oh', 'columbus-oh'],
+    capital: 2 * M, paid: 0.3, county: 0.12 * M, route: ['wheeling', 'cambridge-oh', 'zanesville', 'newark-oh', 'columbus-oh'],
     blurb: 'Chartered from the Ohio River opposite Wheeling to Columbus, along the National Road, to carry the Baltimore and Ohio\'s traffic west when it reaches the river.',
     news: 'Zanesville and Newark charter the Central Ohio Railroad, from the river opposite Wheeling to the capital. They are counting on the Baltimore road.',
   },
   fever('dayton-western'),
-  fever('ohio-indiana', { route: ['crestline', 'bucyrus', 'upper-sandusky', 'lima', 'van-wert', 'fort-wayne'] }),
+  fever('ohio-indiana', { route: ['crestline', 'bucyrus', 'lima', 'van-wert', 'fort-wayne'] }),
   {
     id: 'mississippi-missouri', year: 1853, month: 2, name: 'Mississippi and Missouri Railroad', short: 'Mississippi & Missouri', control: 'Henry Farnam and the Rock Island\'s New York men',
     capital: 3 * M, paid: 0.25, county: 0.15 * M, route: ['davenport', 'iowa-city', 'newton-ia', 'des-moines'], more: [['davenport', 'muscatine']],
@@ -113,13 +119,13 @@ const FOUNDED: Founding[] = [
   },
   {
     id: 'chicago-milwaukee', year: 1851, month: 6, name: 'Illinois Parallel Railroad', short: 'Illinois Parallel', control: 'A Chicago and Waukegan board',
-    capital: 1.2 * M, paid: 0.3, county: 0.05 * M, route: ['chicago', 'waukegan', 'kenosha', 'racine', 'milwaukee'],
+    capital: 1.2 * M, paid: 0.3, county: 0.05 * M, route: ['chicago', 'waukegan', 'racine', 'milwaukee'],
     blurb: 'Chartered to run up the lake shore from Chicago to the Wisconsin line, where a Wisconsin company will carry it on to Milwaukee.',
     news: 'Chicago and Waukegan men charter a railroad up the lake shore toward Milwaukee.',
   },
   {
     id: 'dayton-michigan', year: 1851, month: 7, name: 'Dayton and Michigan Railroad', short: 'Dayton & Michigan', control: 'A Dayton board',
-    capital: 1.5 * M, paid: 0.25, county: 0.1 * M, route: ['dayton', 'troy-oh', 'piqua', 'sidney-oh', 'lima', 'findlay', 'toledo'],
+    capital: 1.5 * M, paid: 0.25, county: 0.1 * M, route: ['dayton', 'piqua', 'sidney-oh', 'lima', 'findlay', 'toledo'],
     blurb: 'Chartered to give Dayton its own road to the lake at Toledo, up the Miami valley and across the Black Swamp.',
     news: 'Dayton charters a railroad north to Toledo by the canal towns of the Miami valley.',
   },
@@ -141,10 +147,16 @@ const FOUNDED: Founding[] = [
     blurb: 'Chartered at Burlington to cross southern Iowa to the Missouri River. It has a survey, a board, and the promise of a land grant from Congress if it ever lays a rail.',
     news: 'Burlington men charter a railroad west to the Missouri River, to meet whatever road comes from Chicago to the other bank.',
   },
-  fever('indiana-central'),
+  fever('indiana-central', { route: ['indianapolis', 'richmond'] }),
+  {
+    id: 'buffalo-lake-huron', year: 1851, month: 6, name: 'Buffalo, Brantford and Goderich Railway', short: 'Buffalo & Goderich', control: 'Buffalo merchants and the town of Brantford',
+    capital: 2 * M, paid: 0.25, county: 0.1 * M, gauge: 'provincial', route: ['buffalo', 'stratford-on', 'goderich'],
+    blurb: 'A road from Buffalo across Canada West to Goderich on Lake Huron, to bring the grain of the upper lakes to Buffalo without the long way round by Detroit.',
+    news: 'Buffalo men and the town of Brantford get up the Buffalo, Brantford and Goderich Railway, from Fort Erie across the peninsula to Lake Huron. The upper lake boats are to unload at Goderich.',
+  },
   fever('fort-wayne-chicago'),
-  fever('toledo-wabash', { route: ['toledo', 'defiance', 'fort-wayne', 'wabash', 'logansport', 'lafayette', 'danville'] }),
-  fever('cincinnati-chicago'),
+  fever('toledo-wabash', { route: ['toledo', 'defiance', 'fort-wayne', 'huntington', 'peru', 'logansport', 'lafayette', 'danville'] }),
+  fever('cincinnati-chicago', { route: ['richmond', 'new-castle', 'kokomo', 'logansport'] }),
   fever('terre-haute-alton', { route: ['terre-haute', 'mattoon', 'pana', 'alton'] }),
   {
     id: 'chicago-north-western', year: 1855, month: 3, name: 'Chicago, St. Paul and Fond du Lac Railroad', short: 'Chicago, St. Paul & F. du L.', control: 'A Chicago and Janesville board',
@@ -154,7 +166,7 @@ const FOUNDED: Founding[] = [
   },
   {
     id: 'atlantic-great-western', year: 1858, month: 4, gauge: 'broad', name: 'Atlantic and Great Western Railroad', short: 'Atlantic & Great Western', control: 'James McHenry of London, with English money, for the Erie\'s friends',
-    capital: 6 * M, paid: 0.3, route: ['meadville', 'akron', 'mansfield', 'galion', 'dayton'],
+    capital: 6 * M, paid: 0.3, route: ['meadville', 'akron', 'mansfield', 'crestline', 'dayton'],
     blurb: 'A six-foot road chartered to carry the Erie\'s gauge from the Pennsylvania oil country across Ohio to Dayton, where the Cincinnati, Hamilton and Dayton and the Ohio and Mississippi will take it on to Cincinnati and St. Louis without a change of cars.',
     news: 'James McHenry, an Englishman with a fortune in Liverpool, organizes the Atlantic and Great Western to carry the Erie\'s broad gauge to Dayton. London will find the money.',
   },
@@ -209,15 +221,27 @@ const REVIVED: Revival[] = [
     news: 'The old Northern Cross, sold by the state for a song and sold again, is reorganized as the Great Western Railroad of Illinois, to cross the state from the Illinois River by Springfield and Decatur to the Indiana line.',
   },
   {
-    id: 'detroit-pontiac', year: 1855, month: 8, raise: 1.5 * M, route: ['pontiac-mi', 'grand-rapids'], rename: 'Detroit and Milwaukee Railway',
+    id: 'detroit-pontiac', year: 1855, month: 8, raise: 1.5 * M, route: ['pontiac-mi', 'grand-rapids', 'grand-haven'], rename: 'Detroit and Milwaukee Railway',
     news: 'The Detroit and Pontiac is joined to a new company with English money, the Detroit and Milwaukee, to cross Michigan to Grand Haven and the Milwaukee boats. The Great Western of Canada stands behind it.',
+  },
+  {
+    id: 'grand-trunk', year: 1856, month: 10, raise: 0, route: [], track: [{ from: 'east-montreal', to: 'toronto', miles: 333 }],
+    news: 'The Grand Trunk opens from Montreal along the north shore of Lake Ontario to Toronto. Its English contractors have built it well and dear, and its English shareholders have yet to see a dividend.',
+  },
+  {
+    id: 'grand-trunk', year: 1857, month: 6, raise: 3 * M, route: ['toronto', 'guelph', 'stratford-on', 'sarnia', 'detroit'], key: 'revive-grand-trunk-sarnia',
+    news: 'The Grand Trunk lets the contracts west of Toronto, by Guelph and Stratford to Sarnia on the St. Clair River and across it to Detroit. It means to have the traffic of Michigan for the St. Lawrence.',
+  },
+  {
+    id: 'grand-trunk', year: 1868, month: 6, raise: 5 * M, route: ['sarnia', 'flint', 'lansing', 'battle-creek', 'south-bend', 'valparaiso', 'chicago'], key: 'revive-grand-trunk-chicago',
+    news: 'The Grand Trunk takes up the little roads building across Michigan from the St. Clair River by Flint and Lansing to Battle Creek, and means to carry them on round the lake to Chicago. Its trains will not stop at Detroit to be handed to the Michigan Central.',
   },
   {
     id: 'atlantic-great-western', year: 1862, month: 10, raise: 1 * M, route: [], track: [{ from: 'east-erie', to: 'meadville', miles: 470 }], key: 'revive-atlantic-great-western-erie',
     news: 'The Atlantic and Great Western joins the Erie at Salamanca, and six-foot trains run from the Hudson through the oil country to Meadville. The Erie has a line to the West it can call its own gauge.',
   },
   {
-    id: 'baltimore-ohio', year: 1872, month: 3, raise: 4 * M, route: ['shelby-oh', 'defiance', 'plymouth', 'valparaiso', 'chicago'], key: 'revive-baltimore-ohio-chicago',
+    id: 'baltimore-ohio', year: 1872, month: 3, raise: 4 * M, route: ['mansfield', 'defiance', 'plymouth', 'valparaiso', 'chicago'], key: 'revive-baltimore-ohio-chicago',
     news: 'John W. Garrett lets the contracts for the Baltimore and Ohio\'s own road to Chicago, from the Sandusky line across the Black Swamp and northern Indiana. Baltimore will not be left on the Ohio while New York and Philadelphia go to the lake.',
   },
 ];
@@ -239,7 +263,9 @@ const JOINED: Union[] = [
   fromFever('cic'),
   { key: 'cnw-gcu', year: 1864, month: 6, buyer: 'chicago-north-western', target: 'galena-chicago', text: 'Consolidation. The Galena and Chicago Union, Chicago\'s first railroad, is merged into the Chicago and North Western, which has every road north and west of the city.' },
   fromFever('thi-name'),
-  { key: 'bo-co', year: 1866, month: 3, buyer: 'baltimore-ohio', target: 'central-ohio', text: 'The Baltimore and Ohio takes the Central Ohio on a lease for ever. Its trains will run from the bridge at Bellaire to Columbus.' },
+  { key: 'blh-name', year: 1856, month: 4, buyer: 'buffalo-lake-huron', rename: 'Buffalo and Lake Huron Railway', text: 'The Buffalo, Brantford and Goderich, out of money, is sold to English shareholders, who call it the Buffalo and Lake Huron and promise to finish it to Goderich.' },
+  { key: 'gt-blh', year: 1864, month: 7, buyer: 'grand-trunk', target: 'buffalo-lake-huron', text: 'The Grand Trunk takes the Buffalo and Lake Huron on a perpetual lease, and has its own way from Lake Huron to Buffalo and the New York roads.' },
+  { key: 'bo-co', year: 1866, month: 3, buyer: 'baltimore-ohio', target: 'central-ohio', text: 'The Baltimore and Ohio takes the Central Ohio on a lease for ever. Its trains will run from the Ohio bridge at Wheeling to Columbus.' },
   fromFever('jmi'),
   { key: 'crip', year: 1866, month: 7, buyer: 'rock-island', target: 'mississippi-missouri', rename: 'Chicago, Rock Island and Pacific Railroad', text: 'Consolidation. The Rock Island buys the Mississippi and Missouri at foreclosure and joins it to its own line as the Chicago, Rock Island and Pacific, from Chicago across Iowa toward Council Bluffs.' },
   fromFever('icl'),

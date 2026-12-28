@@ -17,7 +17,7 @@ import { pointMiles } from './towns';
 // forgive a road that breaks its word.
 
 /** The trunk lines from the seaboard, by road: their railheads lie at the map's eastern edge. */
-export const GATEWAY_TRUNKS = ['ny-central', 'erie', 'pennsylvania', 'baltimore-ohio'];
+export const GATEWAY_TRUNKS = ['ny-central', 'erie', 'pennsylvania', 'baltimore-ohio', 'grand-trunk'];
 /** The city every trunk is making for. */
 export const PRIZE = 'chicago';
 

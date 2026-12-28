@@ -217,7 +217,7 @@ const MAPS: Record<string, MarketMap> = {
     rivers: [
       { name: 'Ohio River', towns: ['madison', 'lawrenceburg', 'new-albany', 'wheeling', 'marietta', 'evansville'], floods: [[1847, 12], [1862, 1], [1865, 3], [1867, 3]] },
       { name: 'Mississippi River', towns: ['east-st-louis', 'alton', 'quincy', 'keokuk', 'burlington', 'rock-island'], floods: [[1851, 6], [1858, 6]] },
-      { name: 'Miami River', towns: ['dayton', 'hamilton-oh', 'troy-oh', 'piqua'], floods: [[1866, 9]] },
+      { name: 'Miami River', towns: ['dayton', 'hamilton-oh', 'piqua'], floods: [[1866, 9]] },
       { name: 'Wabash River', towns: ['lafayette', 'terre-haute', 'vincennes', 'logansport'] },
     ],
     exchange: { 'in-corn': { good: 'grain', at: 'cincinnati' }, 'in-flour': { good: 'grain', at: 'cincinnati' }, 'in-coal': { good: 'coal', at: 'cincinnati' } },

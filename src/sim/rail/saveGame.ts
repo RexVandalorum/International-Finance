@@ -1,5 +1,5 @@
 import { journalFor, restoreJournal, type DeskEntry } from './deskJournal';
-import { withCutTowns } from './feverCutTowns';
+import { withCutTowns, withoutLateRoads } from './feverCutTowns';
 import { packGame, unpackGame, type PackedGame } from './savePack';
 import { strategicActorActive } from './rivals';
 import { strategicCount, STRATEGIC_MONTH_PACE } from './strategicTrades';
@@ -445,6 +445,7 @@ export function readSave(value: unknown): RailGameState {
   let state: RailGameState;
   try {
     const saved = withoutOldMarks(unpackGame(entry.state));
+    if (saved && typeof saved === 'object') withoutLateRoads(saved as RailGameState);
     validateGame(saved);
     state = withFittingMarkets(withCutTowns(withOtherFirms(withCompanies(withPlant(saved)))));
     checkReferences(state);

@@ -1,7 +1,7 @@
 import { japan } from './worldMaps/japan';
 import { NEIGHBOUR_CENSUS } from './scenarios/indianaNeighbours';
 import { NYC_MORE_CENSUS } from './scenarios/nyCentralTowns';
-import { GATEWAY_CENSUS } from './scenarios/gatewayTowns';
+import { GATEWAY_CENSUS, GATEWAY_FOLDED } from './scenarios/gatewayTowns';
 import { SOUTH_CENSUS } from './scenarios/southTowns';
 import { GERMAN_CENSUS, GERMAN_CENSUS_YEARS } from './scenarios/germanTowns';
 import { MANIA_CENSUS } from './scenarios/britishCensus';
@@ -464,6 +464,11 @@ export const SETTLERS: Record<string, Record<number, number>> = {
 };
 // The Gateway to Chicago follows Railroad Fever's tides, and the trunk line country's after them.
 CENSUS['gateway-1847'] = { ...CENSUS['indiana-1840']!, ...GATEWAY_CENSUS };
+// A town folded into its neighbour on the Gateway map counts its people there.
+for (const [cut, into] of Object.entries(GATEWAY_FOLDED)) {
+  const gw = CENSUS['gateway-1847']!, a = gw[into], b = gw[cut];
+  if (a && b) gw[into] = a.map((n, i) => n + (b[i] ?? 0));
+}
 ARRIVALS['gateway-1847'] = ARRIVALS['indiana-1840']!;
 SETTLERS['gateway-1847'] = { ...SETTLERS['trunk-lines-1865']!, ...SETTLERS['indiana-1840']! };
 // The South hears of the trunk line country's arrivals, though few of them come south.
