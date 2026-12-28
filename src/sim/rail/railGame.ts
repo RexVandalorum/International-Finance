@@ -1534,8 +1534,8 @@ export type RailAction =
   | { type: 'combineCompanies'; id: number; into: number; name?: string; keep?: Partial<Record<'president' | 'treasurer' | 'counsel', 'from' | 'into'>> }
   | { type: 'buyLots'; city: string; amount: number }
   | { type: 'sellLots'; city: string }
-  | { type: 'buyLot'; city: string }
-  | { type: 'buildHouses'; city: string }
+  | { type: 'buyLot'; city: string; spot?: number }
+  | { type: 'buildHouses'; city: string; spot?: number }
   | { type: 'buyLocalWorks'; city: string; kind: WorksKind; co?: number }
   | { type: 'askCrown'; railroad: string; ask: CrownAsk }
   | { type: 'askAid'; railroad: string }

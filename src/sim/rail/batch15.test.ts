@@ -110,10 +110,10 @@ describe('Washington and the works of the country', () => {
     g.companies[rr.id]!.treasury = 5_000_000;
     g.holdings[rr.id] = Math.ceil(g.companies[rr.id]!.shares * 0.6);
     g.companies[rr.id]!.stakes = {};
-    expect(workProblem(g, rr.id, coal.id, 'colliery')).toBeNull();
-    let next = railStep(g, { type: 'orderWork', railroad: rr.id, city: coal.id, kind: 'colliery' });
-    expect(next.works?.some((w) => w.kind === 'colliery')).toBe(true);
-    next = run(next, WORKS.colliery.months + 1);
-    expect(next.facilities?.some((f) => f.kind === 'colliery' && f.city === coal.id)).toBe(true);
+    // Mines and furnaces are industries now, founded from the Industry drawer.
+    expect(WORK_KINDS).not.toContain('colliery');
+    expect(WORK_KINDS).not.toContain('furnace');
+    expect(workProblem(g, rr.id, coal.id, 'colliery')).toBeTruthy();
+    expect(railStep(g, { type: 'orderWork', railroad: rr.id, city: coal.id, kind: 'colliery' })).toBe(g);
   });
 });

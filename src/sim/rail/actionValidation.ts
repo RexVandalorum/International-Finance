@@ -71,6 +71,7 @@ export function validAction(action: RailAction): boolean {
     case 'sellShort': case 'coverShort': return shares(action.lots);
     case 'takeLoan': case 'repayLoan': case 'advance': case 'repayMargin': case 'brokerDeposit': case 'brokerWithdraw': case 'issueBonds': case 'buyLots':
       return positive(action.amount);
+    case 'buyLot': case 'buildHouses': return action.spot === undefined || count(action.spot);
     case 'lend': return count(action.request) && positive(action.amount);
     case 'plate':
       if (action.do !== 'keep' && !count(action.id)) return false;

@@ -80,13 +80,13 @@ export function PaintedPortraitControls({value,onChange,name,age,years,filters,o
           <div className="catalog-more-action">{reset}</div>
         </div>
         {design?.version===2 && design.ornament && design.ornament!=='none' && (
-          <div role="group" aria-label="Adjust accessory position" style={{display:'flex',alignItems:'center',gap:4,flexWrap:'wrap',marginTop:6}}>
+          <div role="group" aria-label="Adjust accessory position" className="accessory-nudge">
             <span className="quiet small">Accessory position</span>
             {([['←','left',-2,0],['→','right',2,0],['↑','up',0,-2],['↓','down',0,2]] as const).map(([arrow,direction,dx,dy])=>(
-              <button key={direction} type="button" className="secondary small catalog-arrow" aria-label={'Move accessory '+direction} title={'Move accessory '+direction}
+              <button key={direction} type="button" className="secondary small" aria-label={'Move accessory '+direction} title={'Move accessory '+direction}
                 onClick={()=>setDesign({ornamentPosition:nudgeOrnament(design,dx,dy)})}>{arrow}</button>
             ))}
-            <button type="button" className="secondary small" disabled={!design.ornamentPosition} aria-label="Reset accessory position" title="Restore the calibrated accessory placement" onClick={()=>setDesign({ornamentPosition:undefined})}>Reset position</button>
+            <button type="button" className="secondary small" disabled={!design.ornamentPosition} aria-label="Reset accessory position" data-tip="Put the accessory back where it started" onClick={()=>setDesign({ornamentPosition:undefined})}>Reset</button>
           </div>
         )}
       </fieldset>

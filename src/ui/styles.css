@@ -3071,3 +3071,37 @@ button.office-bar-row:hover { background: var(--paper-row); }
 .bill-count span { flex-basis: 24px; text-align: center; border: 1px solid var(--rule); border-radius: 2px; }
 .bill-count .yes { border-color: var(--up); color: var(--up); }
 .bill-count .no { border-color: var(--down); color: var(--down); }
+/* Accessory position nudges on the portrait maker: small, so they don't crowd the finish choices. */
+.accessory-nudge { display:flex; align-items:center; gap:3px; flex-wrap:wrap; margin-top:6px; }
+.accessory-nudge .secondary { width:auto; min-width:0; min-height:0; height:20px; margin:0; padding:0 5px; font-size:.7rem; line-height:1; flex:0 0 auto; }
+.accessory-nudge .secondary[aria-label^='Move'] { width:20px; padding:0; }
+
+/* The State panel, laid out like the City panel */
+.state-pies { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 8px; margin: 6px 0; }
+.pie-chart { margin: 0; border: 1px solid var(--rule); padding: 5px 7px; background: var(--paper); }
+.pie-chart h3 { margin: 0 0 4px; }
+.pie-body { display: flex; gap: 8px; align-items: center; }
+.pie-ring { position: relative; flex: 0 0 84px; width: 84px; height: 84px; }
+.pie-ring svg { width: 100%; height: 100%; display: block; }
+.pie-ring path:hover { opacity: 0.8; }
+.pie-center { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; font-variant-numeric: tabular-nums; }
+.pie-key { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 1px 10px; font-size: 0.75rem; min-width: 0; flex: 1; }
+.pie-key li { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 5px; align-items: center; }
+.pie-key i { width: 10px; height: 10px; border-radius: 2px; }
+.pie-key-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.state-detail .pie-chart .pie-caption { margin: 2px 0 0; font-size: 0.78rem; color: var(--ink-soft); }
+.city-tile.static { cursor: default; }
+.city-tile.static:hover { background: var(--paper); }
+.state-tiles { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
+.state-tiles .influence-row .influence { width: 80px; }
+.state-actions { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 5px; margin: 4px 0 6px; }
+.state-action { margin: 0; padding: 5px 6px; font: inherit; font-size: 0.8rem; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: var(--paper); color: var(--ink); border: 1px solid var(--rule); border-radius: 2px; cursor: pointer; }
+.state-action:hover:not(:disabled) { background: var(--paper-deep); }
+.state-action:disabled { opacity: 0.45; cursor: default; }
+.state-action.danger { color: var(--down); }
+.state-action.on { box-shadow: inset 0 0 0 2px var(--accent); }
+.state-action.tag { display: flex; align-items: center; justify-content: center; }
+.state-gains { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 6px; }
+.state-list { margin: 4px 0; }
+.state-list .state-roads, .state-list .state-towns { margin: 4px 0 2px; }
+.state-towns { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 1px 10px; font-size: 0.85rem; }
