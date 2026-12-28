@@ -27,19 +27,21 @@ describe('P5C1 historical paintings', () => {
     }
     expect(renderToStaticMarkup(createElement(BaronPortrait, { id: 'lockwood', scenarioId: TRUNK }))).toContain(historicalBaronPainting('lockwood', TRUNK)!);
   });
-  it('shows initials, never an old photograph, outside the painted campaigns and for an ambiguous Forbes', () => {
-    expect(baronSitter('forbes')).toBeUndefined();
+  it('gives a painted stand-in, never an old photograph, outside the painted campaigns and for an ambiguous Forbes', () => {
     for (const scenarioId of ['railway-interest-1848', undefined]) {
       expect(unresolvedBaronIdentity('forbes', scenarioId)).toBe(true);
       const html = renderToStaticMarkup(createElement(BaronPortrait, { id: 'forbes', scenarioId, label: 'James Staats Forbes' }));
-      expect(html).not.toContain('<img');
-      expect(html).toContain('JSF');
+      expect(html).not.toContain(historicalBaronPainting('forbes', TRUNK)!);
+      expect(html).not.toContain('.jpg');
+      expect(html).toContain('painted-portrait-sitter');
     }
     for (const [id, scenarioId] of [['forbes', 'gateway-1847'], ['vanderbilt', 'ny-central-1853']] as const) {
       const html = renderToStaticMarkup(createElement(BaronPortrait, { id, scenarioId, label: 'Some Baron' }));
-      expect(html).not.toContain('<img');
-      expect(html).toContain('SB');
+      expect(html).not.toContain(historicalBaronPainting(id, TRUNK)!);
+      expect(html).toContain('painted-portrait-sitter');
     }
+    // A man with his own painting needs no stand-in, so no plunger is kept from that face.
+    expect(baronSitter('vanderbilt', TRUNK)).toBeUndefined();
   });
   it('threads the historical identity into the player face without touching custom designs', () => {
     const markup = renderToStaticMarkup(createElement(PlayerPortrait, { me: { baron: 'vanderbilt', name: 'Cornelius Vanderbilt', portrait: DEFAULT_PORTRAIT }, scenarioId: TRUNK, size: 30 }));
@@ -129,7 +131,7 @@ describe('P5C3 approved German historical paintings', () => {
     for (const id of germanyIds) {
       const legacy = renderToStaticMarkup(createElement(BaronPortrait, { id, size: 32 }));
       expect(legacy).not.toContain(historicalBaronPainting(id, GERMANY)!);
-      expect(legacy).toBe(renderToStaticMarkup(createElement(BaronPortrait, { id, scenarioId: JAPAN, size: 32 })));
+      expect(legacy).toBe(renderToStaticMarkup(createElement(BaronPortrait, { id, scenarioId: TRUNK, size: 32 })));
     }
     const me = { name: 'Custom', portrait: { ...DEFAULT_PORTRAIT, photo: { src: 'data:image/png;base64,abc', zoom: 1, x: 0, y: 0 } } };
     expect(renderToStaticMarkup(createElement(PlayerPortrait, { me, scenarioId: GERMANY, size: 30 }))).toContain('data:image/png;base64,abc');

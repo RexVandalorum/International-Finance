@@ -2260,6 +2260,9 @@ table.sheet.divisions .div-name { white-space: normal; min-width: 6.5em; }
 
 /* Map styles, chosen under Options. The watercolor keeps the period inks; the
    painted relief blues its rivers and haloes its names to read over colour. */
+.rail-map .map-painting { animation: map-painting-in 0.6s ease-out; }
+@keyframes map-painting-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .rail-map .map-painting { animation: none; } }
 .rail-map[data-map-style="watercolor"] { --shore: #4a6f86; --hill: rgba(110, 84, 52, 0.28); }
 .rail-map[data-map-style="relief"] { --shore: #2f6fa8; }
 .rail-map[data-map-style="relief"] .river-label { fill: #1f4f80; paint-order: stroke; stroke: rgb(236 240 226 / 0.75); stroke-width: 2px; stroke-linejoin: round; }

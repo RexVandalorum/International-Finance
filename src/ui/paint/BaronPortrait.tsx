@@ -1,6 +1,8 @@
 import { BARON_PORTRAITS, DEFAULT_PORTRAIT, type Portrait } from '../../sim/rail/player';
-import { generateCatalogPortrait } from '../../sim/rail/portraitCatalog';
+import { filterPortraitCatalog, generateCatalogPortrait, type Ancestry } from '../../sim/rail/portraitCatalog';
+import { RAIL_SCENARIOS } from '../../sim/rail/railGame';
 import { Likeness } from './Likeness';
+import { nationOf } from '../../sim/rail/era';
 
 // Historical paintings are commissioned for a specific campaign entry age. Only use an explicit
 // scenario/identity match; never infer an age from the running simulation year.
@@ -28,20 +30,78 @@ export function unresolvedBaronIdentity(id: string, scenarioId?: string) {
 
 /**
  * The painted face a baron wears when no painting of his own is approved: the one set for him in
- * BARON_PORTRAITS, or a painted stranger for a baron a sandbox makes up. A man of history without
- * either is shown by his initials, never by a stand-in face.
+ * BARON_PORTRAITS, or else a stand-in from the painted catalog until his own painting is made
+ * (Nick, 2026-12-28). In a scenario no two barons share a face, and each keeps his face every
+ * time. A sandbox baron keeps the face he had.
  */
-export function baronSitter(id: string): Portrait | undefined {
-  const set = BARON_PORTRAITS[id];
-  if (set?.painted) return set;
-  if (!/^rival-\d+$/.test(id)) return undefined;
-  const painted = generateCatalogPortrait('sandbox-baron', id, 'baron', { gender: 'male' });
-  return painted ? { ...DEFAULT_PORTRAIT, painted } : undefined;
+export function baronSitter(id: string, scenarioId?: string): Portrait | undefined {
+  if (/^rival-\d+$/.test(id)) {
+    const painted = generateCatalogPortrait('sandbox-baron', id, 'baron', { gender: 'male' });
+    return painted ? { ...DEFAULT_PORTRAIT, painted } : undefined;
+  }
+  // A man with his own painting here needs no stand-in.
+  if (ownPainting(id, scenarioId)) return undefined;
+  const cast = scenarioId ? castOf(scenarioId) : undefined;
+  if (cast?.has(id)) return cast.get(id);
+  return BARON_PORTRAITS[id]?.painted ? BARON_PORTRAITS[id] : standIn(id, scenarioId, new Set());
+}
+
+const ancestryOf = (scenarioId?: string): Ancestry => scenarioId && nationOf(scenarioId) === 'jp' ? 'East Asian' : 'European';
+
+/** A catalog face for a man, the same for the same man, passing over faces already worn. */
+function standIn(id: string, scenarioId: string | undefined, worn: Set<string>): Portrait | undefined {
+  const base = generateCatalogPortrait('baron-stand-in', id, 'baron', { gender: 'male' });
+  if (!base) return undefined;
+  let hash = 2166136261;
+  for (const c of id) hash = Math.imul(hash ^ c.charCodeAt(0), 16777619);
+  // Men of his country first, then any man, before a face is worn twice.
+  const pools = [filterPortraitCatalog({ gender: 'male', ancestry: ancestryOf(scenarioId) }), filterPortraitCatalog({ gender: 'male' })];
+  for (const pool of pools) {
+    if (!pool.length) continue;
+    const start = (hash >>> 0) % pool.length;
+    for (let k = 0; k < pool.length; k++) {
+      const sitter = pool[(start + k) % pool.length]!.id;
+      if (!worn.has(sitter)) return { ...DEFAULT_PORTRAIT, painted: { ...base, sitter } };
+    }
+  }
+  return { ...DEFAULT_PORTRAIT, painted: base };
+}
+
+// Each scenario's barons' faces, worked out once: the set face where no earlier baron wears it,
+// otherwise a stand-in no one else in the scenario wears.
+const CASTS = new Map<string, Map<string, Portrait | undefined>>();
+function castOf(scenarioId: string) {
+  const known = CASTS.get(scenarioId);
+  if (known) return known;
+  const scenario = RAIL_SCENARIOS.find((s) => s.id === scenarioId);
+  if (!scenario) return undefined;
+  const cast = new Map<string, Portrait | undefined>();
+  const worn = new Set<string>();
+  const barons = scenario.barons.filter((b) => !ownPainting(b.id, scenarioId));
+  // The set faces first, so a stand-in never takes one.
+  for (const b of barons) {
+    const set = BARON_PORTRAITS[b.id];
+    const sitter = set?.painted?.sitter;
+    if (set?.painted && sitter && !worn.has(sitter)) { cast.set(b.id, set); worn.add(sitter); }
+  }
+  for (const b of barons) {
+    if (cast.has(b.id)) continue;
+    const p = standIn(b.id, scenarioId, worn);
+    if (p?.painted?.sitter) worn.add(p.painted.sitter);
+    cast.set(b.id, p);
+  }
+  CASTS.set(scenarioId, cast);
+  return cast;
+}
+
+/** His own painting in this scenario, unless the name is shared by two men of history. */
+function ownPainting(id: string, scenarioId?: string) {
+  return unresolvedBaronIdentity(id, scenarioId) ? undefined : historicalBaronPainting(id, scenarioId);
 }
 
 /** Whether a baron has a likeness to show in this scenario. */
 export function hasBaronLikeness(id: string, scenarioId?: string) {
-  return !unresolvedBaronIdentity(id, scenarioId) && !!(historicalBaronPainting(id, scenarioId) || baronSitter(id));
+  return !!(ownPainting(id, scenarioId) || baronSitter(id, scenarioId));
 }
 
 export function BaronPortrait({ id, scenarioId, size = 110, label, mount = true }: { id: string; scenarioId?: string; size?: number; label?: string; mount?: boolean }) {
@@ -49,5 +109,5 @@ export function BaronPortrait({ id, scenarioId, size = 110, label, mount = true 
     const initials = (label ?? id).split(/\s+/).filter((w) => /^[A-Z]/.test(w)).map((w) => w[0]).join('') || '?';
     return <span className={`likeness${mount ? ' mounted' : ''}`} style={{ width: size }}><span className="likeness-window bio-photo-empty" style={{ height: Math.round((size - (mount ? 10 : 0)) * 1.2) }} aria-label={label ?? 'Portrait unavailable'}>{initials}</span></span>;
   }
-  return <Likeness illustration={historicalBaronPainting(id, scenarioId)} p={baronSitter(id) ?? DEFAULT_PORTRAIT} size={size} label={label} mount={mount} />;
+  return <Likeness illustration={ownPainting(id, scenarioId)} p={baronSitter(id, scenarioId) ?? DEFAULT_PORTRAIT} size={size} label={label} mount={mount} />;
 }
