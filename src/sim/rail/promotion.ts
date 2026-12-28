@@ -58,10 +58,25 @@ function stopIndex(b: BuiltSegment, town: Town, network?: Network): number {
   return stops.findIndex((name, i) => name === town.name && (bends ? isStopAt(town, name, [town.at, town.at], b.via![i]) : !network || isStopAt(town, name, endsOf(network, b) ?? [town.at, town.at])));
 }
 
-/** Lines built in this game that stop at a village, with when each opened. */
+/** Whether a stretch of line that lists a stop by this village's name means this very village, not a namesake. */
+export function stopsHere(seg: { from: string; to: string; via?: Pt[]; junction?: { at: Pt } }, town: Pick<Town, 'name' | 'at'>, network: Network): boolean {
+  if (seg.via?.some((p) => Math.abs(p[0] - town.at[0]) < 0.02 && Math.abs(p[1] - town.at[1]) < 0.02)) return true;
+  const ends = endsOf(network, seg);
+  return !!ends && isStopAt(town as Town, town.name, ends);
+}
+
+/** Lines that stop at a village, with when the first opened: built in this game, or the map's own. */
 function servedSince(state: Served, town: Town, network?: Network): number | null {
   let first: number | null = null;
   for (const b of state.built ?? []) if (stopIndex(b, town, network) >= 0) first = Math.min(first ?? Infinity, b.opened ?? Infinity);
+  // The roads the map opened with stop at the villages on their way, from the day their track opened or the game began.
+  if (network) {
+    const start = network.scenario.startYear;
+    for (const rr of network.railroads.values()) for (const seg of rr.segments) {
+      if (!seg.stops?.includes(town.name) || !stopsHere(seg, town, network)) continue;
+      first = Math.min(first ?? Infinity, Math.max(start, seg.opened ?? start));
+    }
+  }
   // A depot added later to an old line serves it from the day it opened.
   for (const u of state.upgrades ?? []) {
     if (u.stop !== town.name) continue;
