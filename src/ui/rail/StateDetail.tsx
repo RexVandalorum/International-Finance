@@ -24,6 +24,8 @@ import { FederalBills, influenceWord, StateBills } from './LegislaturesPanel';
 import { ProjectOrder } from './LobbyPanel';
 import { Swatch } from './RailDetail';
 import { PartyStrip } from './PartyStrip';
+import { BlocStrip, MembersList } from './MembersPanel';
+import { hasBlocs } from '../../sim/rail/blocs';
 import { houseOf, PARTIES } from '../../sim/rail/parties';
 import { baronColor, type Controllers, type Selection } from './selection';
 import { onMapCities } from '../../sim/rail/edgeTowns';
@@ -47,7 +49,8 @@ export function StateDetail({ network, game, name, act, onSelect, controllers }:
   const house = houseOf(game, name);
   const next = nextElection(game);
   const up = debates(game).filter((d) => d.body === name);
-  const officials = federal ? [] : officialsOf(name, game);
+  // Where the house has named members, the Speaker and the chairman are listed among them.
+  const officials = federal ? [] : officialsOf(name, game).filter((o) => !hasBlocs(game, name) || o.office === 'governor');
   const roads = federal ? [] : roadsIn(game, name);
   const cities = federal ? [] : onMapCities(network.cities.values()).filter((c) => c.state === name).sort((a, b) => b.population - a.population);
   const gains = GAIN_ORDER.filter((k) => gainLeft(game, name, k) > 0);
@@ -60,6 +63,7 @@ export function StateDetail({ network, game, name, act, onSelect, controllers }:
     ...(isGermany(game.scenarioId) && !house ? [] : house && !isBritain(game.scenarioId) ? [['The house', <PartyStrip house={house} />] as [string, ReactNode]]
       : [['Party in control', party ? `${party.party}${federal || name === 'Canada' ? '' : `, ${HOLD[party.hold]}`}, since ${party.since}` : 'Not known'] as [string, ReactNode]]),
     ...(house && isBritain(game.scenarioId) ? [['The members', <PartyStrip house={house} />] as [string, ReactNode]] : []),
+    ...(hasBlocs(game, name) ? [['The blocs', <BlocStrip game={game} body={name} />] as [string, ReactNode]] : []),
     ...(federal && nationOf(game.scenarioId) === 'us' && !isWorldMap(game.scenarioId) ? [['President', president ? PRESIDENTS[president]!.name : 'Andrew Johnson'] as [string, ReactNode]] : []),
     ...(federal && isInterest(game.scenarioId) ? [['Railway directors', <span data-tip={`Members who sit on railway boards, of ${HOUSE}. The more of them, the kinder the House.${yourMembers(game) ? ` You put in ${yourMembers(game)}, who vote for your bills.` : ' Men you back in a close seat vote for your bills.'}`}>{railwayMembers(game)} members{yourMembers(game) ? `, ${yourMembers(game)} of them yours` : ''}</span>] as [string, ReactNode]] : []),
     ['Toward the railroads', <span className={mood < -0.2 ? 'down' : ''}>{moodWord(mood)}</span>],
@@ -128,6 +132,8 @@ export function StateDetail({ network, game, name, act, onSelect, controllers }:
           </ul>
         </>
       )}
+
+      <MembersList game={game} body={name} />
 
       <h3>Your Money</h3>
       <label className="check small">
