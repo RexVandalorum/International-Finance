@@ -267,7 +267,7 @@ export function TitleScreen({ scenarios, start = 'home', canContinue, current, s
         {page === 'home' && (
           <>
             <header className="title-head">
-              <p className="kicker">A Game of 19th Century Finance, Schemes &amp; Wealth</p>
+              <p className="kicker">Build your Fortune in the Age of Steel, Steam &amp; Speculation.</p>
               <h1>The Iron Barons</h1>
             </header>
             <div className="title-plate"><TitleArt /></div>
