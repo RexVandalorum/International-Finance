@@ -71,7 +71,10 @@ describe('M1 cartographic track ink', () => {
     expect(cityTrack).toContain('d="'+chicago.d+'"');
     expect(cityTrack).toContain('stroke-linecap="round"');
     expect(cityTrack).not.toContain('stroke-dasharray');
-    expect(cityTrack).toContain('class="hit"');
+    const pick = base.slice(base.indexOf('data-pick-key="' + chicago.key + '"'));
+    expect(pick.slice(0, pick.indexOf('</path>'))).toContain('d="' + chicago.d + '"');
+    expect(pick.slice(0, pick.indexOf('</path>'))).toContain('pointer-events="stroke"');
+    expect(base.indexOf('data-pick-key="' + chicago.key + '"')).toBeLessThan(base.indexOf('data-track-key="' + chicago.key + '"'));
     const broad=segments.find(s=>s.gauge!=='standard'&&!s.beyond)!;
     expect(group(base,broad.key)).toContain('stroke="var(--land)" stroke-width="2"');
     const [from,to]=chicago.key.split('|')[1]!.split('~');

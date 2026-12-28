@@ -524,6 +524,9 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
 
   const dim = (railroad: string) => (route ? !routeKeysHas(routeKeys, railroad) : focusRailroads ? !focusRailroads.has(railroad) : false);
 
+  const visibleTracks = segments.filter((s) => roads === 'all' || (ctl(s.railroad) === 'player') === (roads === 'mine'));
+  const paintOf = (s: DrawnSegment) => trackPaint({ ink: railInk, selected: selection?.kind === 'railroad' && selection.id === s.railroad,
+    double: s.double, broad: s.gauge !== 'standard', beyond: !!s.beyond, trafficTons: mode === 'traffic' ? density[s.key] ?? 0 : undefined });
   return (
     <div className={fill ? 'rail-map-wrap fill' : 'rail-map-wrap'}>
     <svg
@@ -533,7 +536,7 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
       viewBox={fill ? `${view.x} ${view.y} ${view.w} ${view.h}` : `0 0 ${WIDTH} ${HEIGHT}`}
       preserveAspectRatio="xMidYMid meet"
       role="group"
-      aria-label="Map of the railroads between New York and Chicago"
+      aria-label={`Railroad map of ${network.scenario.region}`}
       onWheel={onWheel}
       onKeyDown={onKeyDown}
       tabIndex={fill ? 0 : undefined}
@@ -654,23 +657,33 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
       {network.scenario.cities.some((c) => c.inset) && <LondonFrame onSelect={onSelect} names={names} picking={!!pick} />}
 
       <g className="track" data-track-ink={railInk}>
-        {segments.filter((s) => roads === 'all' || (ctl(s.railroad) === 'player') === (roads === 'mine')).map((s) => {
+        {/* Forgiving transparent pick strokes belong beneath every visible
+            railroad. Otherwise the next company's wide hit area can steal
+            a click on the previous company's actual painted line. */}
+        <g className="track-picks">
+          {visibleTracks.map(s => (
+            <path key={s.key} className="hit" data-pick-key={s.key} d={s.d} fill="none" stroke="transparent"
+              strokeWidth={paintOf(s).hitWidth} strokeLinecap="round" strokeLinejoin="round" pointerEvents="stroke"
+              style={{ cursor: 'pointer' }} onClick={e => { e.stopPropagation(); onSelect({ kind: 'railroad', id: s.railroad }); }}>
+              <title>{network.railroads.get(s.railroad)!.name}</title>
+            </path>
+          ))}
+        </g>
+        {visibleTracks.map((s) => {
           const color = baronColor(network, ctl(s.railroad));
           // While you pick a route the other roads stay readable: they are where you connect.
           const faded = dim(s.railroad) ? (pick && !route ? 0.6 : 0.25) : 1;
           const selected = selection?.kind === 'railroad' && selection.id === s.railroad;
           const onRoute = routeKeys.has(s.key);
           const name = network.railroads.get(s.railroad)!.name;
-          const paint = trackPaint({ ink: railInk, selected, double: s.double, broad: s.gauge !== 'standard', beyond: !!s.beyond,
-            trafficTons: mode === 'traffic' ? density[s.key] ?? 0 : undefined });
+          const paint = paintOf(s);
           return (
             <g key={s.key} opacity={faded} className="segment" data-track-key={s.key} onClick={(e) => { e.stopPropagation(); onSelect({ kind: 'railroad', id: s.railroad }); }}>
               <title>{mode === 'traffic' ? `${name}, ${Math.round(density[s.key] ?? 0).toLocaleString('en-US')} tons and passengers last month` : name}</title>
-              {onRoute && <path d={s.d} fill="none" strokeLinejoin="round" stroke="var(--accent)" strokeWidth={paint.routeWidth} strokeLinecap="round" opacity="0.35" />}
+              {onRoute && <path d={s.d} fill="none" strokeLinejoin="round" stroke="var(--accent)" strokeWidth={paint.routeWidth} strokeLinecap="round" opacity="0.35" pointerEvents="none" />}
               <path d={s.d} fill="none" strokeLinejoin="round" strokeLinecap={paint.cap} stroke={color} strokeWidth={paint.width} strokeDasharray={paint.dash} opacity={mode === 'traffic' ? 0.85 : undefined} />
               {paint.gaugeGap !== undefined && <path d={s.d} fill="none" strokeLinejoin="round" strokeLinecap="round" stroke="var(--land)" strokeWidth={paint.gaugeGap} />}
               {mode !== 'traffic' && works.get(s.key)?.map((w) => <TrackWorks key={w.kind} d={s.d} kind={w.kind} done={w.done} color={color} selected={selected} broad={s.gauge !== 'standard'} ink={railInk} />)}
-              <path d={s.d} fill="none" strokeLinejoin="round" strokeLinecap="round" stroke="transparent" strokeWidth={paint.hitWidth} className="hit" />
             </g>
           );
         })}
@@ -1145,11 +1158,16 @@ function layoutSegments(network: Network, places: SmallPlace[]): DrawnSegment[] 
 }
 
 /** The lines as drawn, worked out once for a network and shared with the plates of the Statistician's Office. */
-const laidOut = new WeakMap<Network, DrawnSegment[]>();
+const laidOut = new WeakMap<Network, { stage: number; lines: DrawnSegment[] }>();
 export function drawnLines(network: Network): DrawnSegment[] {
-  let lines = laidOut.get(network);
-  if (!lines) laidOut.set(network, (lines = layoutSegments(network, smallPlaces(network))));
-  return lines;
+  enterScenario(network.scenario.id);
+  const stage = stageOf();
+  let cached = laidOut.get(network);
+  if (!cached || cached.stage !== stage) {
+    cached = { stage, lines: layoutSegments(network, smallPlaces(network)) };
+    laidOut.set(network, cached);
+  }
+  return cached.lines;
 }
 export const lineKey = (railroad: string, a: string, b: string): string => `${railroad}|${pairKey(a, b)}`;
 
