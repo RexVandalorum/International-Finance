@@ -1,4 +1,3 @@
-import { noteHouseBought } from './politicians';
 import { JAPAN_NATIONAL, japanBody } from './japanesePolitics';
 import { commissionCap } from './commission';
 import { priced } from './prices';
@@ -16,6 +15,7 @@ import { trunkLines1865 } from './scenarios/trunkLines1865';
 import { INCORPORATION_BONUS, roadRateLaw } from './stateBills';
 import { OPINION_WEIGHT, opinionIn } from './opinion';
 import { houseOf, PARTIES, partyTilt, ranked, REFORM_BLOC, REFORMERS, reformShare } from './parties';
+import { noteHouseBought } from './politicians';
 
 // The state legislatures and Congress. Each has a price and a mood toward
 // the railroads. Mood sets the odds of a charter, whether the towns vote aid

@@ -1,4 +1,3 @@
-import { noteHouseBought } from './politicians';
 import { inNation } from './era';
 import { priced } from './prices';
 import { legalChance } from './difficulty';
@@ -14,6 +13,7 @@ import { offence, statesOf, yourStates } from './legal';
 import { coin } from './money';
 import { illicitSince } from './illicit';
 import { printIntoCorner } from './street';
+import { noteHouseBought } from './politicians';
 
 // The dark arts of the Gilded Age: watering stock, printing shares into a
 // raid, cooking the books, buying legislators and judges, breaking strikes
