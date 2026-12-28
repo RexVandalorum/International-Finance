@@ -1,6 +1,8 @@
 import type { PaintedPortrait } from './portraitDesign';
 import type { MonthClose } from './monthClose';
 import { withIron } from './scenarios/marketRegions';
+import { VILLAGE_STOPS } from './scenarios/villageStops';
+import { withThroughStations, withVillageStops } from './villageStops';
 import { freezeReports } from './report';
 import { logRoads } from './roadLog';
 import type { StrategicLedger } from './strategicTrades';
@@ -265,7 +267,9 @@ export function rateDrift(state: Pick<RailGameState, 'priceDrift'>, years: numbe
 }
 
 const SCENARIOS: Record<string, RailScenario> = { [trunkLines1865.id]: trunkLines1865, [railwayMania1844.id]: railwayMania1844, [railwayInterest1848.id]: railwayInterest1848, [nyCentral1853.id]: nyCentral1853, [pacificRace1864.id]: pacificRace1864, [indiana1840.id]: indiana1840, [gateway1847.id]: gateway1847, [south1865.id]: south1865, [germany1844.id]: germany1844, [japan1881.id]: japan1881, ...Object.fromEntries(WORLD_SCENARIOS.map((s) => [s.id, s])) };
-for (const id of Object.keys(SCENARIOS)) SCENARIOS[id] = withIron(SCENARIOS[id]!);
+/** The maps as written, before their old roads were given the villages they pass: what passedVillages.test.ts works from. */
+export const WRITTEN_SCENARIOS: Readonly<Record<string, RailScenario>> = Object.fromEntries(Object.entries(SCENARIOS).map(([id, s]) => [id, withThroughStations(s)]));
+for (const id of Object.keys(SCENARIOS)) SCENARIOS[id] = withIron(withVillageStops(WRITTEN_SCENARIOS[id]!, VILLAGE_STOPS[id]));
 
 export function getRailScenario(id: string): RailScenario {
   const s = SCENARIOS[id];
@@ -447,7 +451,9 @@ function worldFor(state: WorldInputs): World {
   const cutKey = Object.keys(cut).length ? `|cut:${Object.entries(cut).map(([k, v]) => `${k}:${v.join('/')}`).join(',')}` : '';
   const pair = (s: Segment) => (s.from < s.to ? `${s.from}~${s.to}` : `${s.to}~${s.from}`);
   // Track spun off to another company is cut from the line it came with.
-  const kept = (x: Railroad) => (cut[x.id]?.length ? x.segments.filter((s) => !cut[x.id]!.includes(pair(s))) : x.segments);
+  // A stretch cut away in a save made before it was broken at a station takes all its pieces with it.
+  const wholePair = (s: Segment) => (s.whole ? pair({ ...s, from: s.whole[0], to: s.whole[1] }) : undefined);
+  const kept = (x: Railroad) => (cut[x.id]?.length ? x.segments.filter((s) => !cut[x.id]!.includes(pair(s)) && !cut[x.id]!.includes(wholePair(s)!)) : x.segments);
   // A new name changes nothing about where traffic can go: the flows are kept by the shape of the track alone.
   // Contracts and quarrels between roads change which way the freight goes, as a new shape of the track would.
   const pairs = pairsOf(state);
@@ -485,7 +491,9 @@ function worldFor(state: WorldInputs): World {
       const gauge = gauges[rr.id] ?? rr.gauge;
       if (!extra.length && !ups.length && !bought.length && gauge === rr.gauge && own === rr0.segments) return rr;
       const segments = oneLinePerPair([...own, ...bought, ...extra.map(({ railroad: _, ...seg }) => seg)]).map((seg) => {
-        const mine = ups.filter((u) => (u.from === seg.from && u.to === seg.to) || (u.from === seg.to && u.to === seg.from));
+        // Work done on an old stretch before it was broken at a station counts on each piece.
+        const on = (u: TrackUpgrade, a: string, b: string) => (u.from === a && u.to === b) || (u.from === b && u.to === a);
+        const mine = ups.filter((u) => on(u, seg.from, seg.to) || (!u.stop && seg.whole && on(u, seg.whole[0], seg.whole[1])));
         if (!mine.length) return seg;
         const added = mine.flatMap((u) => (u.stop && !seg.stops?.includes(u.stop) ? [u.stop] : []));
         return { ...seg, ...(mine.some((u) => u.double) ? { double: true } : {}), ...(mine.some((u) => u.rail) ? { rail: 'steel' as const } : {}), ...(added.length ? { stops: [...(seg.stops ?? []), ...added] } : {}) };
