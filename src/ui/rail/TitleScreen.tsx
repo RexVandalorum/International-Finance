@@ -12,6 +12,7 @@ import { HistoryPages } from './History';
 import { NewGame } from './NewGame';
 import { RailMap } from './RailMap';
 import { TitleArt } from './TitleArt';
+import { Tutorial } from './Tutorial';
 import { MapStyleOptions, ThemeOptions } from './Options';
 
 // What you see when the program opens: the name of the game, a picture, and
@@ -371,8 +372,7 @@ export function TitleScreen({ scenarios, start = 'home', canContinue, current, s
           <>
             {back()}
             <h2>How to Play</h2>
-            <p className="quiet">This page is left empty for now. The guide will be written when the game has settled into its final shape.</p>
-            <p className="quiet small">Until then, every panel in the game has a small question mark beside its title that explains what it does, and the Keys button lists the keyboard shortcuts.</p>
+            <Tutorial />
           </>
         )}
 
