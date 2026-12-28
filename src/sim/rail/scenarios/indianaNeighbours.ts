@@ -51,7 +51,7 @@ const OHIO: Row[] = [
   ['findlay', 'Findlay', 41.044, -83.65, 500, [0.5, 1.3, 2.5, 3.3], 'The Hancock County seat on the Blanchard, on the old Hull\'s Trace.'],
   ['fostoria', 'Fostoria', 41.157, -83.417, 200, [0.2, 0.4, 0.8, 1.7], 'Two rival villages on the Portage, under the Foster store.'],
   ['tiffin', 'Tiffin', 41.114, -83.178, 700, [0.7, 2.7, 3.9, 5.6], 'The Seneca County seat on the Sandusky River.'],
-  ['fremont-oh', 'Fremont', 41.35, -83.122, 1_100, [1.1, 1.5, 3.5, 5.1], 'Lower Sandusky, the head of navigation on the Sandusky River, where Croghan held Fort Stephenson.', { port: 'lake', water: 'lakes' }],
+  ['fremont-oh', 'Fremont', 41.35, -83.122, 1_100, [1.1, 1.5, 3.5, 5.1], 'Lower Sandusky, the head of navigation on the Sandusky River, where Croghan held Fort Stephenson. The lake boats stop at Sandusky.'],
   ['bellevue-oh', 'Bellevue', 41.274, -82.84, 300, [0.3, 0.6, 1, 1.6], 'A village on the Western Reserve line, east of Lower Sandusky.'],
   ['sandusky-oh', 'Sandusky', 41.449, -82.708, 1_400, [1.4, 5.1, 8.4, 13], 'A lake port on Sandusky Bay, whose Mad River railroad is building south to Springfield and Dayton.', { ...LAKE, ships: { merchandise: 40, grain: 40, passengers: 30 } }],
   ['port-clinton', 'Port Clinton', 41.512, -82.938, 100, [0.1, 0.3, 0.6, 1.3], 'A fishing harbor at the mouth of the Portage River.', LAKE],

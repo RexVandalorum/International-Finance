@@ -35,9 +35,10 @@ const POP_KEY = 'international-finance:rail:report-popup';
 export function useReportPopUp() {
   const [on, setState] = useState<boolean>(() => {
     try {
-      return localStorage.getItem(POP_KEY) === '1';
+      // On unless the player has turned it off.
+      return localStorage.getItem(POP_KEY) !== '0';
     } catch {
-      return false;
+      return true;
     }
   });
   const set = (v: boolean) => {

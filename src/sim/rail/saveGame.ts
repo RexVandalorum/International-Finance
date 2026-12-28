@@ -1,4 +1,5 @@
 import { journalFor, restoreJournal, type DeskEntry } from './deskJournal';
+import { withCutTowns, withoutLateRoads } from './feverCutTowns';
 import { packGame, unpackGame, type PackedGame } from './savePack';
 import { strategicActorActive } from './rivals';
 import { strategicCount, STRATEGIC_MONTH_PACE } from './strategicTrades';
@@ -13,6 +14,7 @@ import { RAIL_SCENARIOS, worldOf, type RailGameState } from './railGame';
 import { withPlant } from './worksPlant';
 import { withCompanies } from './worksCompany';
 import { withOtherFirms } from './otherFirms';
+import { checkReferences, SaveReferenceError, withFittingMarkets } from './saveReferences';
 
 export const SAVE_FORMAT = 'iron-barons';
 export const SAVE_VERSION = 7;
@@ -152,7 +154,7 @@ const goodsBook = shape({ scale: positive,
   rows: record(shape({ plant: positive, fair: positive, price: positive, stock: nonneg, opening: nonneg, made: nonneg, used: nonneg, inward: nonneg, outward: nonneg, exported: nonneg, landed: nonneg, short: nonneg, held: optional(nonneg) })),
   trades: array((v, p) => { if (!Array.isArray(v) || v.length !== 3) fail(p); str(v[0], p + '[0]'); str(v[1], p + '[1]'); nonneg(v[2], p + '[2]'); }),
   history: record(array(positive)),
-  usual: optional(record(shape({ send: array(positive), take: array(positive) }))), charge: optional(record(nonneg)), waiting: optional(record(nonneg)), late: optional(record(nonneg)), norm: optional(record(array(positive))) });
+  usual: optional(record(shape({ send: array(positive), take: array(positive) }))), charge: optional(record(nonneg)), waiting: optional(record(nonneg)), late: optional(record(nonneg)), norm: optional(record(array(positive))), season: optional(array(positive)), byRail: optional(nonneg), railed: optional(nonneg) });
 const wageRow = shape({ works: num, building: num, mines: num, times: num, settled: num, level: positive, came: num });
 const laneRow: Check = (v, p) => {
   if (!Array.isArray(v) || (v.length !== 2 && v.length !== 3)) fail(p);
@@ -206,6 +208,7 @@ const stateShape = shape({
   strategicLedger: optional(shape({ ...date, reviews: shareCount, accounts: record(shape({
     budget: nonneg, spent: nonneg, raid: nonneg, defense: record(nonneg), aged: optional(oneOf(true)),
   })) })),
+  railsLaid: optional(record(nonneg)),
   constructionAccrual: optional(shape({ ...date, days: shareCount, roads: record(integer), paper: optional(record(shape({ bonds: num, interest: num }))) })),
   operatingAccrual: optional(shape({ ...date, days: shareCount, roads: record(shape({ revenue: nonneg, runningCost: nonneg, wear: nonneg, payable: num, posted: integer })) })),
   scenarioId: str, seed: uint32, rngState: uint32, ...date, cash: num, holdings: record(count),
@@ -440,9 +443,19 @@ export function readSave(value: unknown): RailGameState {
       ? 'This game was saved by an older version of The Iron Barons and can no longer be opened.'
       : 'This game was saved by a newer version of The Iron Barons. Open it in that version.', true);
   }
-  const saved = withoutOldMarks(unpackGame(entry.state));
-  validateGame(saved);
-  const state = withOtherFirms(withCompanies(withPlant(saved)));
+  let state: RailGameState;
+  try {
+    const saved = withoutOldMarks(unpackGame(entry.state));
+    if (saved && typeof saved === 'object') withoutLateRoads(saved as RailGameState);
+    validateGame(saved);
+    state = withFittingMarkets(withCutTowns(withOtherFirms(withCompanies(withPlant(saved)))));
+    checkReferences(state);
+  } catch (err) {
+    if (err instanceof SaveReferenceError) throw new SaveError(err.message);
+    if (err instanceof SaveError) throw err;
+    // Anything the checks above did not foresee still gets a message, not a blank screen.
+    throw new SaveError('This saved game is damaged and could not be opened (' + (err instanceof Error ? err.message : String(err)) + ').');
+  }
   restoreJournal(state, entry.deskJournal);
   return state;
 }

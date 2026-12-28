@@ -373,19 +373,20 @@ export function endTurn(state: RailGameState): RailGameState {
   const tills = snapTills(next);
   const work: MonthWork = { next, state, rng, news };
   const actualClose = state.clock.phase === 'open' && state.clock.day === daysIn(state.year, state.month);
-  const posted = Object.fromEntries(Object.entries(next.operatingAccrual?.roads ?? {}).map(([id, row]) => [id, row.posted]));
-  const construction = { ...next.constructionAccrual?.roads };
   let roads: Record<string, RoadClose> = {};
   delete next.monthClose; // a legacy direct settlement cannot reuse stale close data.
 
   for (const stage of MONTH_STAGES) {
     const before = actualClose && stage.name === 'operate' ? Object.fromEntries(Object.entries(next.companies).map(([id, c]) => [id, c.treasury])) : undefined;
+    // Read the ledgers as operate will find them: a merger earlier in the month (a state bill, a union) moves the target's posted cash to the buyer.
+    const posted = before && Object.fromEntries(Object.entries(next.operatingAccrual?.roads ?? {}).map(([id, row]) => [id, row.posted]));
+    const construction = before && { ...next.constructionAccrual?.roads };
     if (stageWatch) {
       const t = performance.now();
       stage.run(work);
       stageWatch(stage.name, performance.now() - t);
     } else stage.run(work);
-    if (before) roads = captureOperatingClose(next, state, before, posted, construction);
+    if (before) roads = captureOperatingClose(next, state, before, posted!, construction!);
     if (stage.book) book(stage.book);
   }
   // The daily bills were paid earlier; the monthly builder did not repeat them.

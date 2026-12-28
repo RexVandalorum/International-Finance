@@ -7,6 +7,7 @@ import { sameSpot, TOWNS } from './towns';
 import { getRailScenario, newRailGame, railStep, worldOf, type RailGameState } from './railGame';
 import { INSTRUMENTS, listed } from './exchange';
 import { GATEWAY_HISTORY } from './gateway';
+import { GATEWAY_TRUNKS } from './trunks';
 import { indianaMonth } from './indiana';
 import { playableBarons } from './player';
 import { LEGISLATURES } from './politics';
@@ -93,4 +94,14 @@ describe('Gateway to Chicago', () => {
     const miles = [...worldOf(g).network.railroads.values()].reduce((s, r) => s + r.segments.reduce((m, x) => m + x.miles, 0), 0);
     expect(miles).toBeGreaterThan(2000);
   }, 120_000);
+});
+
+describe('Canada West on the Gateway map', () => {
+  it('has the Grand Trunk among the trunk lines, coming in from Montreal', () => {
+    expect(GATEWAY_TRUNKS).toContain('grand-trunk');
+    const { network } = worldOf(newRailGame('gateway-1847', 3));
+    for (const id of ['toronto', 'hamilton', 'london-on', 'sarnia', 'goderich']) expect(network.cities.get(id)?.state).toBe('Canada');
+    expect(network.cities.get('east-montreal')?.edge).toBe(true);
+    expect(network.railroads.has('grand-trunk')).toBe(true);
+  });
 });

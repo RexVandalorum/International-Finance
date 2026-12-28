@@ -1,0 +1,85 @@
+name: Railroad map rendering review
+on:
+  pull_request:
+    paths:
+      - 'src/ui/rail/RailMap.tsx'
+      - 'src/ui/rail/mapTrackStyle*'
+      - 'src/ui/rail/mapCampaigns*'
+      - 'src/ui/rail/officeMap*'
+      - 'src/ui/rail/mapCorridors*'
+      - 'src/ui/rail/mapHubs*'
+      - 'src/ui/rail/waterways*'
+      - 'scripts/map-rendering/**'
+      - '.github/workflows/map-rendering.yml'
+permissions:
+  contents: read
+jobs:
+  chicago:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Corridor and track rendering regressions
+        run: npm test -- src/ui/rail/mapCorridors.test.ts src/ui/rail/mapTrackStyle.test.ts src/ui/rail/mapHubs.test.ts src/ui/rail/waterways.test.ts src/ui/rail/mapCampaigns.test.ts src/ui/rail/officeMapReadability.test.ts
+      - run: npm run build:single
+      - run: npm install --no-save playwright
+      - name: Chicago zoom and traffic map review
+        shell: bash
+        run: |
+          if command -v google-chrome >/dev/null; then
+            export CHROME_BIN="$(command -v google-chrome)"
+          else
+            npx playwright install chromium --with-deps
+            export CHROME_BIN="$(node -e "console.log(require('playwright').chromium.executablePath())")"
+          fi
+          mkdir -p playtest/map-rendering
+          set -o pipefail
+          node scripts/map-rendering/m1-smoke.cjs | tee playtest/map-rendering/m4-smoke.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iron-barons-map-chicago
+          path: playtest/map-rendering/
+          retention-days: 14
+
+  campaign-atlas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm install --no-save playwright
+      - name: All registered maps at overview, hub zoom, traffic and compact size
+        env:
+          MAP_SHARD: ${{ matrix.shard }}
+          MAP_SHARDS: 3
+        shell: bash
+        run: |
+          if command -v google-chrome >/dev/null; then
+            export CHROME_BIN="$(command -v google-chrome)"
+          else
+            npx playwright install chromium --with-deps
+            export CHROME_BIN="$(node -e "console.log(require('playwright').chromium.executablePath())")"
+          fi
+          mkdir -p playtest/map-rendering/campaigns
+          set -o pipefail
+          node scripts/map-rendering/m5-campaigns.cjs | tee playtest/map-rendering/campaigns/shard-${MAP_SHARD}.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iron-barons-atlas-shard-${{ matrix.shard }}
+          path: playtest/map-rendering/campaigns/
+          retention-days: 14

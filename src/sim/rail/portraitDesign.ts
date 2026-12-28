@@ -391,6 +391,8 @@ export type PortraitAge = 'any' | 'young' | 'mature' | 'senior';
 export type PaintedSitter = typeof PAINTED_SITTERS[number]['id'];
 export type PaintedBackdrop = typeof PAINTED_BACKDROPS[number]['id'];
 export type PortraitRole = 'baron' | 'agent' | 'officer' | 'npc';
+/** Position in the unmirrored standard bust crop; tied to a single sitter. */
+export interface OrnamentPosition { sitter: PaintedSitter; x: number; y: number; }
 export interface PaintedPortrait {
   version: 1 | 2;
   sitter: PaintedSitter;
@@ -400,6 +402,7 @@ export interface PaintedPortrait {
   /** Version 2 only. Cosmetic fabric tone and removable painted ornament. */
   fabric?: PaintedFabric;
   ornament?: PaintedOrnament;
+  ornamentPosition?: OrnamentPosition;
 }
 export const DEFAULT_PAINTED_PORTRAIT: PaintedPortrait = {
   version: 1, sitter: '01', backdrop: 'walnut', framing: 'bust', mirror: false,
@@ -425,7 +428,14 @@ export function readPaintedPortrait(value: unknown): PaintedPortrait | undefined
     return { version: 1, ...common };
   }
   if (!PAINTED_FABRICS.some(f => f.id === v.fabric) || !PAINTED_ORNAMENTS.some(o => o.id === v.ornament)) return undefined;
-  return { version: 2, ...common, fabric: v.fabric as PaintedFabric, ornament: v.ornament as PaintedOrnament };
+  // Optional cosmetic placement. Invalid or stale coordinates fall back to the art's
+  // calibrated default without rejecting the rest of an older/imported portrait.
+  const position = v.ornamentPosition as Partial<OrnamentPosition> | undefined;
+  const validPosition = position && position.sitter === common.sitter
+    && typeof position.x === 'number' && Number.isFinite(position.x) && position.x >= 8 && position.x <= 92
+    && typeof position.y === 'number' && Number.isFinite(position.y) && position.y >= 50 && position.y <= 95;
+  return { version: 2, ...common, fabric: v.fabric as PaintedFabric, ornament: v.ornament as PaintedOrnament,
+    ...(validPosition && position ? { ornamentPosition: { sitter: common.sitter, x: position.x!, y: position.y! } } : {}) };
 }
 
 // Freeze this v1 mapping even when future painted assets are appended. Keep the

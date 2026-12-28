@@ -28,8 +28,8 @@ export function moveMix<M extends Mix>(mix: M, part: MixPart, value: number, hel
 }
 
 /**
- * The three sliders with their locks and the bar beneath. What each part comes to sits on a line under its slider,
- * a refusal under that. Double-clicking a slider locks or unlocks it, as its lock button does.
+ * The three sliders with their locks and the bar beneath. What each part comes to sits under its slider, or a refusal
+ * in its place, in a slot of set height. Double-clicking a slider locks or unlocks it, as its lock button does.
  */
 export function MixSliders<M extends Mix>({ mix, setMix, label, note, refusal, limit, barred, legend, legendTip, whole, wholeName, className = '' }: {
   mix: M; setMix: (m: M) => void;
@@ -84,15 +84,16 @@ export function MixSliders<M extends Mix>({ mix, setMix, label, note, refusal, l
               )}
             </span>
             <span className="mix-pct">{Math.round(mix[p] * 100)}%</span>
-            {said ? <span className="quiet small mix-note">{said}</span> : null}
-            {why && <span className="small down mix-refused">{why}</span>}
+            {/* One slot of set height for what the part comes to or why it is refused, so the picker keeps its size as the sliders move. */}
+            <span className={`small mix-note ${why ? 'down mix-refused' : 'quiet'}`} data-tip={typeof (why || said) === 'string' ? (why || said) as string : undefined}>{why || said || null}</span>
           </div>
         );
       })}
       <div className="mix-bar" role="img" aria-label={`${label.cash} ${Math.round(mix.cash * 100)}%, ${label.bonds.toLowerCase()} ${Math.round(mix.bonds * 100)}%, ${label.stock.toLowerCase()} ${Math.round(mix.stock * 100)}%`}>
         {MIX_PARTS.map((p) => <span key={p} className={p} style={{ width: `${(mix[p] * 100) / scale}%` }} />)}
       </div>
-      {off && <p className="small down mix-warn" role="status">{wholeName} needs to equal 100%. It comes to {total}% now.</p>}
+      {/* The warning keeps its line when there is nothing to warn of, so the picker does not grow when the parts stop coming to the whole. */}
+      <p className="small down mix-warn" role="status">{off ? `${wholeName} needs to equal 100%. It comes to ${total}% now.` : null}</p>
     </fieldset>
   );
 }

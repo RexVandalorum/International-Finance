@@ -9,6 +9,7 @@ import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { formatDollars, formatPct } from '../format';
 import { Help } from './Icons';
 import { CoinInput } from './CoinInput';
+import { WarnLine } from './WarnLine';
 
 // Your broker: a house you hire to manage money for you. A lump sum to start,
 // so much a month if you like, and a slider for how bold he is to be.
@@ -121,7 +122,7 @@ function Hire({ game, act }: { game: RailGameState; act: (a: RailAction) => void
           <RiskSlider risk={risk} setRisk={setRisk} />
           <div className="broker-go">
             <button className="primary" disabled={!!problem} data-tip={problem ?? `Pay in ${formatDollars(amount)} now${monthly ? ` and ${formatDollars(monthly)} a month` : ''}`} onClick={() => act({ type: 'hireBroker', house: h.id, amount, risk, monthly })}>Open the account</button>
-            {problem && <span className="small down">{problem}</span>}
+            <WarnLine as="span">{problem}</WarnLine>
           </div>
         </div>
       )}
@@ -170,7 +171,7 @@ function Account({ game, act }: { game: RailGameState; act: (a: RailAction) => v
         {worth > 0 && a.cash / worth > 0.1 ? ' Everything is dealt in whole lots, so a small account cannot hold some of everything, and what he cannot place waits in cash.' : ''}</p>
       <div className="broker-form">
         <RiskSlider risk={a.risk} setRisk={(r) => act({ type: 'brokerSet', risk: r, monthly: a.monthly })} />
-        {risk !== a.risk && <p className="small down">He runs it as {RISK_LEVELS[risk - 1]!.label.toLowerCase()}, whatever you say.</p>}
+        <WarnLine>{risk !== a.risk && <>He runs it as {RISK_LEVELS[risk - 1]!.label.toLowerCase()}, whatever you say.</>}</WarnLine>
         <label className="desk-row"><span>Each month</span>
           <select value={a.monthly} onChange={(e) => act({ type: 'brokerSet', risk: a.risk, monthly: Number(e.target.value) })}>
             {[...new Set([...MONTHLY, a.monthly])].sort((p, q) => p - q).map((m) => <option key={m} value={m}>{m ? formatDollars(m) : 'Nothing more'}</option>)}

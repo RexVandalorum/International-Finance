@@ -6,7 +6,7 @@ import type { RailGameState, RailNews } from './railGame';
 import { SIZES, WORKS_SPECS, type Works } from './industry';
 import { VESSELS, type ShippingLine } from './shipping';
 import { coin } from './money';
-import { companyById, worksIn, type IndustryCo } from './worksCompany';
+import { companyById, HEAD_POSTS, worksIn, type IndustryCo } from './worksCompany';
 
 // The officers of your other corporations: a president, a manager, a
 // treasurer and a counsel for each works and each shipping line. The
@@ -70,6 +70,8 @@ type Holder = {
   officerPay?: number;
   /** The part of the president's, treasurer's and counsel's pay this works bears, where they serve several. */
   headShare?: number;
+  /** How many open works the company's president sees to. */
+  spread?: number;
 };
 type Sized = Holder & ({ fleet: ShippingLine['fleet'] } | Pick<Works, 'kind' | 'size'>);
 
@@ -87,9 +89,37 @@ export function corpPostPay(h: Sized, costLevel = 1): number {
   return payFor(corpPayroll(h, costLevel));
 }
 
+// One president, treasurer and counsel serve all a company's works. The
+// largest works sets the scale of their pay, and each works past it adds only
+// part of its payroll, so two works in one company pay one set of heads for not
+// much more than one, where two companies pay two. Each works still takes its
+// own foremen and clerks off its wage bill, so the difference is the saving.
+// The price is the president's time: spread over many works, he does a little
+// less for each, and past three or four works that costs more than it saves.
+
+/** The part of each works' payroll past the largest that the heads are paid on. */
+export const HEAD_SPREAD = 0.4;
+/** Takings lost at each works for every other open works its president sees to. */
+export const STRETCH = 0.004;
+
+/** The president's takings at each works, against one who has only that works to see to. */
+export const stretchOf = (spread = 1): number => 1 - STRETCH * Math.max(0, spread - 1);
+
+/** The payroll a company's heads are paid on: the largest works', and part of the rest. */
+export function headPayroll(works: Pick<Works, 'kind' | 'size'>[], costLevel = 1): number {
+  const p = works.map((w) => corpPayroll(w, costLevel)).sort((a, b) => b - a);
+  return (p[0] ?? 0) + HEAD_SPREAD * p.slice(1).reduce((s, x) => s + x, 0);
+}
+
 /** What an average man asks to be head of all these works together. */
-export function headPay(works: Works[], costLevel = 1): number {
-  return payFor(works.reduce((s, w) => s + corpPayroll(w, costLevel), 0));
+export function headPay(works: Pick<Works, 'kind' | 'size'>[], costLevel = 1): number {
+  return payFor(headPayroll(works, costLevel));
+}
+
+/** What these works would save a year on their heads in one company, against each in a company of its own, with average men in every post. */
+export function headSaving(works: Pick<Works, 'kind' | 'size'>[], costLevel = 1): number {
+  if (works.length < 2) return 0;
+  return HEAD_POSTS.length * (works.reduce((s, w) => s + payFor(corpPayroll(w, costLevel)), 0) - headPay(works, costLevel));
 }
 
 /** Taken off the wage or crew bill a month for the foremen and clerks the officers replace. */
@@ -142,7 +172,7 @@ export function staffed<T extends Works>(state: Corps, w: T): T & Holder {
   if (!co) return w;
   const payroll = (list: Works[]) => list.reduce((s, x) => s + corpPayroll(x), 0);
   const open = worksIn(state, co.id).filter(corpOpen);
-  return { ...w, officers: { ...co.officers, ...(w.officers?.manager ? { manager: w.officers.manager } : {}) }, headShare: open.length > 1 ? corpPayroll(w) / Math.max(1, payroll(open)) : 1 };
+  return { ...w, officers: { ...co.officers, ...(w.officers?.manager ? { manager: w.officers.manager } : {}) }, headShare: open.length > 1 ? corpPayroll(w) / Math.max(1, payroll(open)) : 1, spread: Math.max(1, open.length) };
 }
 
 /** The four officers of a works or a line, whoever keeps them. */
@@ -152,7 +182,7 @@ export function officersOf(state: Corps, kind: CorpKind, id: number): Partial<Re
 }
 
 /** Fit the heads' pay to a company that has grown or shrunk since they were hired. Mutates the company. */
-export function refitHeads(co: IndustryCo, before: number, now: number): void {
+export function refitHeads(co: Pick<IndustryCo, 'officers'>, before: number, now: number): void {
   if (before <= 0 || now === before) return;
   for (const e of Object.values(co.officers ?? {})) if (e) e.salary = Math.max(100, Math.round((e.salary * now) / before / 50) * 50);
 }
@@ -180,17 +210,22 @@ export function corpOpen(h: { building?: number; fleet?: { building?: number }[]
   return !(h.building && h.building > 0);
 }
 
-/** What the offices cost a month: the salaries, and the clerks' waste with no treasurer. Nothing until the company opens. */
-export function corpOfficeCost(h: Holder & Parameters<typeof corpOpen>[0], takings: number): number {
+/** The manager's pay a month, which a works carries on its wage bill. Nothing until it opens. */
+export function corpManagerPay(h: Holder & Parameters<typeof corpOpen>[0]): number {
+  return corpOpen(h) ? (h.officers?.manager?.salary ?? 0) / 12 : 0;
+}
+
+/** What the offices cost a month: the salaries, and the clerks' waste with no treasurer. Nothing until the company opens. A works carries its manager in its wages instead (`manager` false). */
+export function corpOfficeCost(h: Holder & Parameters<typeof corpOpen>[0], takings: number, manager = true): number {
   if (!corpOpen(h)) return 0;
-  const salaries = CORP_POSTS.reduce((s, p) => s + (h.officers?.[p]?.salary ?? 0) * (p === 'manager' ? 1 : h.headShare ?? 1), 0) / 12;
+  const salaries = CORP_POSTS.reduce((s, p) => s + (p === 'manager' && !manager ? 0 : (h.officers?.[p]?.salary ?? 0) * (p === 'manager' ? 1 : h.headShare ?? 1)), 0) / 12;
   return salaries + (h.officers?.treasurer ? 0 : CORP_WASTE * Math.max(0, takings));
 }
 
 /** Takings against the usual, from the president, and from the manager's traits as for a railroad superintendent. */
 export function corpSalesFactor(h: Holder): number {
   const e = h.officers?.president;
-  return (e ? (1 + (e.skill - 0.45) * 0.05) * fx(e, 'revenue') : CORP_VACANT_SALES) * fx(h.officers?.manager, 'revenue');
+  return (e ? (1 + (e.skill - 0.45) * 0.05) * fx(e, 'revenue') * stretchOf(h.spread) : CORP_VACANT_SALES) * fx(h.officers?.manager, 'revenue');
 }
 
 /** Where the manager's traits move the hands' temper, as a railroad superintendent's move the men's. */

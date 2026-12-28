@@ -200,7 +200,7 @@ export function industryStep(state: RailGameState, action: RailAction): RailGame
     }
     case 'combineCompanies': {
       const next = structuredClone(state);
-      return combineCompanies(next, action.id, action.into, action.name, next.news) ? next : state;
+      return combineCompanies(next, action.id, action.into, action.name, next.news, action.keep) ? next : state;
     }
     case 'lineBonds': {
       const next = structuredClone(state);

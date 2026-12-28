@@ -671,15 +671,32 @@ export function answer(state: RailGameState, news: RailNews[]): void {
 // ---------------------------------------------------------------------------
 // Building the routes.
 
-function hasPair(rr: Railroad, a: string, b: string): boolean {
-  return rr.segments.some((s) => (s.from === a && s.to === b) || (s.from === b && s.to === a));
+/**
+ * Whether a road already joins two places: by one stretch of track, or by a
+ * line that a village grown into a town has since split in two. Without the
+ * second, a road would build its leg again beside its own track.
+ */
+function hasPair(rr: Railroad, a: string, b: string, grown: ReadonlySet<string> = new Set()): boolean {
+  const seen = new Set([a]);
+  const queue = [a];
+  while (queue.length) {
+    const at = queue.shift()!;
+    for (const s of rr.segments) {
+      const next = s.from === at ? s.to : s.to === at ? s.from : undefined;
+      if (next === undefined || seen.has(next)) continue;
+      if (next === b) return true;
+      seen.add(next);
+      if (grown.has(next)) queue.push(next);
+    }
+  }
+  return false;
 }
 
 /** The next leg a road means to build, its main line first and then its branches, or null when all are done. */
-function nextLeg(rr: Railroad, route: string[], more: string[][] = []): [string, string] | null {
+function nextLeg(rr: Railroad, route: string[], more: string[][] = [], grown: ReadonlySet<string> = new Set()): [string, string] | null {
   for (const line of [route, ...more]) {
     for (let i = 0; i + 1 < line.length; i++) {
-      if (!hasPair(rr, line[i]!, line[i + 1]!)) return [line[i]!, line[i + 1]!];
+      if (!hasPair(rr, line[i]!, line[i + 1]!, grown)) return [line[i]!, line[i + 1]!];
     }
   }
   return null;
@@ -689,12 +706,13 @@ function nextLeg(rr: Railroad, route: string[], more: string[][] = []): [string,
 function buildRoutes(state: RailGameState, news: RailNews[]): void {
   const ind = indianaOf(state);
   const { network } = worldOf(state);
+  const grown = new Set((state.promoted ?? []).map((p) => p.id));
   for (const [id, s] of Object.entries(ind.schemes)) {
     const c = state.companies[id];
     const rr = network.railroads.get(id);
     if (!c || !rr || c.controller === PLAYER || c.receivership > 0) continue;
     if (state.projects.some((p) => p.railroad === id)) continue;
-    const leg = nextLeg(rr, s.route, s.more);
+    const leg = nextLeg(rr, s.route, s.more, grown);
     if (!leg) continue;
     const [from, to] = leg;
     if (surveyProblem(network, rr, state.projects, from, to, state.year)) continue;

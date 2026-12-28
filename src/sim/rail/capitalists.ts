@@ -9,6 +9,7 @@ import {
   monthIndex, renewBond, type Ownership, type PlanContext, type Works, type WorksBond, type WorksKind, type WorksMonth, type WorksPlan,
 } from './industry';
 import { anyCompany, asWorks, companyOf, fundsFor, FORCED_MONTHS, hasCompanies, logCompany, shortOf } from './worksCompany';
+import { corpOpen, corpPayroll, headSaving, stretchOf } from './corpOfficers';
 import { worldOf, type RailGameState, type RailNews, type World } from './railGame';
 import { onMapCities } from './edgeTowns';
 import { hasPlant, improvementOf, ownersPlant, plantShare } from './worksPlant';
@@ -37,6 +38,8 @@ export interface RivalWorks {
   founded: [number, number];
   /** What it earns a month, smoothed over the last year or so. */
   earn: number;
+  /** What it turned out last month, in its own measure. Before its first month at work it is counted at its plant's size. */
+  made?: number;
   /** The improvements its owners have fitted. */
   plant?: string[];
   /** The company it belongs to, where its owners have one: see otherCosOf. */
@@ -234,7 +237,7 @@ export function asTheirs(state: RailGameState, w: Works, owner: string): RivalWo
   const last = w.books.slice(-12);
   return {
     id, kind: w.kind, city: w.city, name: w.name, owner, size: w.size, building: w.building, yield: w.yield, invested: w.invested,
-    founded: w.founded, earn: last.length ? Math.round(last.reduce((s, b) => s + b.net, 0) / last.length) : 0, plant: [...(w.plant ?? []), ...(w.fitting ? [w.fitting.item] : [])], books: w.books,
+    founded: w.founded, ...(w.books.length ? { made: w.books[w.books.length - 1]!.tons } : {}), earn: last.length ? Math.round(last.reduce((s, b) => s + b.net, 0) / last.length) : 0, plant: [...(w.plant ?? []), ...(w.fitting ? [w.fitting.item] : [])], books: w.books,
     ...(w.co !== undefined ? { co: w.co } : {}), ...(w.bonds?.length ? { bonds: w.bonds } : {}), ...(w.localHands ? { localHands: w.localHands } : {}), ...(w.expanding ? { expanding: w.expanding } : {}),
   };
 }
@@ -265,6 +268,17 @@ export function bookOf(p: WorksPlan, year: number, month: number): WorksMonth {
 function companyWorksMonth(state: RailGameState, r: RivalWorks, p: WorksPlan): void {
   const co = anyCompany(state, r.co)!;
   const book = bookOf(p, state.year, state.month);
+  // One company's works share one set of heads, as yours do, and one president spread over them all.
+  const open = rivalWorksOf(state).filter((x) => x.co === co.id && corpOpen(x));
+  if (open.length > 1 && corpOpen(r)) {
+    const level = state.costLevel ?? 1;
+    const part = corpPayroll(r, level) / Math.max(1, open.reduce((s, x) => s + corpPayroll(x, level), 0));
+    const saved = Math.min(book.wages, Math.round((headSaving(open, level) * part) / 12));
+    const lost = Math.round(book.revenue * (1 - stretchOf(open.length)));
+    book.wages -= saved;
+    book.revenue -= lost;
+    book.net += saved - lost;
+  }
   co.treasury += book.net;
   const books = (r.books ??= []);
   books.push(book);
@@ -311,6 +325,7 @@ export function capitalistsMonth(state: RailGameState, rng: Rng, news: RailNews[
     if (!r.sale) modernize(state, network, r, news);
     const p = planWorks(ctx!, asWorks(r));
     r.earn = Math.round(r.earn * 0.85 + p.net * 0.15);
+    r.made = Math.round(p.tons);
     if (r.co !== undefined) {
       companyWorksMonth(state, r, p);
       continue;

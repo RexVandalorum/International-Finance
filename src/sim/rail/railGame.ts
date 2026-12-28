@@ -186,7 +186,7 @@ import { keepCarriage, type CarriageBook } from './carriage';
 import { DIVIDENDS, noteIncome, roadsPaid, type Yearbook } from './yearbook';
 import { roadWage, type TaxRoll, type WageBook } from './wageBook';
 import { usualCoupon } from './creditRule';
-import { GOODS, hasRegionMarkets, inCotton, interestLevel, keepLate, lanePulls, readyMarkets, regionOf, type RegionMarkets } from './regionMarkets';
+import { GOODS, hasRegionMarkets, inCotton, interestLevel, keepLate, keepRailed, lanePulls, readyMarkets, regionOf, type RegionMarkets } from './regionMarkets';
 import { HIRED_BOATS, segmentKeys, trackLimits, type BulkInput, type BulkTally } from './bulkFreight';
 import { initGrowth, sizesTraffic, startingSizes, tradeMix, trafficGrowth, type CityGrowthState } from './growth';
 import { publicFinds, type Find } from './resources';
@@ -1020,6 +1020,8 @@ export interface RailGameState {
   monthClose?: MonthClose;
   /** Actual daily construction cash changes during this open month. */
   constructionAccrual?: ConstructionAccrual;
+  /** Miles of rail laid since the iron market last closed, by the town each job starts from. */
+  railsLaid?: Record<string, number>;
   /** Actual rival review cursor and cash/share budgets for the open month. */
   strategicLedger?: StrategicLedger;
   rngState: number;
@@ -1529,7 +1531,7 @@ export type RailAction =
   | { type: 'firmDividend'; firm: FirmKind; id: number; amount: number }
   | { type: 'companyPayIn'; id: number; amount: number }
   | { type: 'companyPayout'; id: number; payout: Payout }
-  | { type: 'combineCompanies'; id: number; into: number; name?: string }
+  | { type: 'combineCompanies'; id: number; into: number; name?: string; keep?: Partial<Record<'president' | 'treasurer' | 'counsel', 'from' | 'into'>> }
   | { type: 'buyLots'; city: string; amount: number }
   | { type: 'sellLots'; city: string }
   | { type: 'buyLot'; city: string }
@@ -2273,6 +2275,7 @@ export function operate(state: RailGameState, rng: Rng, usual = false): void {
   if (markets && traffic.bulk) for (const good of GOODS) {
     // The markets settle later in the month, and find what the roads could not move still waiting.
     keepLate(state, markets.goods[good], good, traffic.bulk.lanes[good] ?? {}, input.bulk?.lanes?.[good] ?? {});
+    keepRailed(markets.goods[good], traffic.bulk.lanes[good] ?? {});
     markets.goods[good].waiting = Object.fromEntries(Object.entries(traffic.bulk.lanes[good] ?? {}).filter(([, [want, left]]) => left > 0.001 * want).map(([k, [want, left]]) => [k, Math.round((left / want) * 10000) / 10000]));
   }
   const level = difficultyOf(state).revenue * revenueTrait(state);
@@ -2893,6 +2896,11 @@ function payTrack(state: RailGameState, p: Project, c: CompanyState, spend: numb
   if (p.stalled) news.push({ kind: 'building', railroad: p.railroad, text: `The contractors are back at work on the ${short} line to ${to}.` });
   p.stalled = false;
   p.spent += spend;
+  // The iron market counts the rails as they go down.
+  if (p.cost > 0 && spend > 0) {
+    const laid = (state.railsLaid ??= {});
+    laid[p.from] = (laid[p.from] ?? 0) + (p.miles * Math.min(spend, p.cost)) / p.cost;
+  }
   payContract(state, p.railroad, spec, spend, (p.owner ?? PLAYER) === PLAYER, daily ? p : undefined);
   c.invested += spend;
   return true;

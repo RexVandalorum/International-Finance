@@ -15,12 +15,16 @@ describe('saved portraits and the barons\' faces', () => {
     expect(readCode(odd, DEFAULT_PORTRAIT)).toMatchObject({ hair: DEFAULT_PORTRAIT.hair, face: DEFAULT_PORTRAIT.face });
   });
 
-  it('shows no old photograph or drawn face for a man of history without a painting', () => {
-    for (const id of ['morgan', 'carnegie', 'huntington', 'thomson']) expect(baronSitter(id)).toBeUndefined();
-    expect(hasBaronLikeness('morgan', 'pacific-race-1864')).toBe(false);
+  it('gives a man of history without a painting a painted stand-in, the same one every time', () => {
+    for (const id of ['morgan', 'carnegie', 'huntington', 'thomson']) {
+      const a = baronSitter(id, 'pacific-race-1864');
+      expect(a?.painted).toBeDefined();
+      expect(baronSitter(id, 'pacific-race-1864')).toEqual(a);
+    }
+    expect(hasBaronLikeness('morgan', 'pacific-race-1864')).toBe(true);
     const html = renderToStaticMarkup(createElement(BaronPortrait, { id: 'morgan', scenarioId: 'pacific-race-1864', label: 'J. P. Morgan' }));
-    expect(html).not.toContain('<img');
-    expect(html).toContain('JPM');
+    expect(html).toContain('painted-portrait-sitter');
+    expect(html).not.toContain('.jpg');
   });
 
   it('paints a baron a sandbox makes up, the same face every time', () => {

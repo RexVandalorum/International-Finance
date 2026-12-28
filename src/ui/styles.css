@@ -1067,7 +1067,7 @@ kbd { padding: 1px 6px; border: 1px solid var(--ink-soft); border-bottom-width: 
 .mix-row .check { display: inline-flex; align-items: center; gap: 5px; }
 .mix-row input[type='range'] { width: 100%; accent-color: var(--accent); }
 .mix-row .mix-pct { text-align: right; font-variant-numeric: tabular-nums; font-size: 0.86rem; }
-.mix-row .mix-note { grid-column: 2 / 4; min-height: 1em; }
+.mix-row .mix-note { grid-column: 2 / 4; line-height: 1.3; height: 2.6em; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .mix-row.off { opacity: 0.55; }
 .mix-bar { display: flex; height: 6px; border: 1px solid var(--ink-soft); border-radius: 3px; overflow: hidden; margin-top: 2px; }
 .mix-bar .cash { background: var(--mix-cash); }
@@ -1080,7 +1080,10 @@ kbd { padding: 1px 6px; border: 1px solid var(--ink-soft); border-bottom-width: 
 .mix-bonds .mix-cap { background: var(--mix-bonds); }
 .mix-picker.mix-off { border-color: var(--down); box-shadow: 0 0 0 1px var(--down); }
 .mix-picker.mix-off .mix-bar { border-color: var(--down); }
-.mix-warn { margin: 2px 0 0; }
+.mix-warn { margin: 2px 0 0; line-height: 1.3; height: 1.3em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* A form warning keeps one line even when empty, so the menu does not jump as it comes and goes. */
+.warn-line { min-height: 1.3em; line-height: 1.3; }
+span.warn-line { display: inline-block; }
 .their-books { margin: 6px 0; }
 
 /* The opening menu. */
@@ -1458,7 +1461,7 @@ kbd { padding: 1px 6px; border: 1px solid var(--ink-soft); border-bottom-width: 
 /* The merger's payment sliders, packed closer together. */
 .mix-picker.tight { gap: 0; }
 .mix-picker.tight .mix-row { row-gap: 0; }
-.mix-picker.tight .mix-note { min-height: 0; line-height: 1.15; margin-top: -2px; }
+.mix-picker.tight .mix-note { line-height: 1.15; height: 1.15em; -webkit-line-clamp: 1; margin-top: -2px; }
 
 
 .short-desk { margin-top: 8px; padding-top: 6px; border-top: 1px dotted var(--rule); display: grid; gap: 4px; }
@@ -1514,7 +1517,6 @@ kbd { padding: 1px 6px; border: 1px solid var(--ink-soft); border-bottom-width: 
 .found-row input { flex: 1; min-width: 0; font: inherit; font-size: 0.86rem; padding: 4px 6px; background: var(--paper); color: var(--ink); border: 1px solid var(--ink); border-radius: 3px; }
 .found-row button.secondary { width: auto; margin: 0; min-height: 32px; padding: 0 12px; white-space: nowrap; }
 .found-row.wraps { flex-wrap: wrap; }
-.mix-row .mix-note:empty { display: none; }
 .mix-picker { gap: 2px; }
 .route-leg { margin: 6px 0 0; }
 .icon-button.halt-btn { color: var(--alert); border: 1.5px solid var(--alert); background: var(--paper); font-weight: bold; padding: 3px 7px; }
@@ -2041,7 +2043,6 @@ kbd { padding: 1px 6px; border: 1px solid var(--ink-soft); border-bottom-width: 
 .mix-lock.on { opacity: 1; background: var(--accent); border-color: var(--accent); color: var(--paper); }
 .mix-lock:disabled { cursor: default; opacity: 0.3; }
 .mix-row.locked input[type='range'] { opacity: 0.6; cursor: not-allowed; }
-.mix-row .mix-refused { grid-column: 1 / 4; }
 /* A baron's offer for one of your roads. */
 .modal.merger-offer { width: min(620px, 100%); }
 .modal.merger-offer .label { margin: 0; }
@@ -2259,6 +2260,9 @@ table.sheet.divisions .div-name { white-space: normal; min-width: 6.5em; }
 
 /* Map styles, chosen under Options. The watercolor keeps the period inks; the
    painted relief blues its rivers and haloes its names to read over colour. */
+.rail-map .map-painting { animation: map-painting-in 0.6s ease-out; }
+@keyframes map-painting-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .rail-map .map-painting { animation: none; } }
 .rail-map[data-map-style="watercolor"] { --shore: #4a6f86; --hill: rgba(110, 84, 52, 0.28); }
 .rail-map[data-map-style="relief"] { --shore: #2f6fa8; }
 .rail-map[data-map-style="relief"] .river-label { fill: #1f4f80; paint-order: stroke; stroke: rgb(236 240 226 / 0.75); stroke-width: 2px; stroke-linejoin: round; }
@@ -2959,6 +2963,12 @@ button.office-bar-row:hover { background: var(--paper-row); }
 .office-cross { stroke: var(--ink-soft); stroke-width: 1; }
 .office-hit { fill: transparent; }
 .office-hit.opens { cursor: pointer; }
+.office-map-tools { display: flex; justify-content: flex-end; gap: 4px; margin-bottom: 4px; }
+.office-map-tools button { min-width: 27px; padding: 3px 7px; font: inherit; font-size: 0.8rem; line-height: 1.1; color: var(--ink); background: var(--paper); border: 1px solid var(--rule); border-radius: 3px; }
+.office-map-tools button:disabled { opacity: 0.45; cursor: default; }
+.office-map svg.office-zoomed { cursor: grab; touch-action: none; }
+.office-map svg.office-zoomed:active { cursor: grabbing; }
+.office-map-hint { font-size: 0.75rem; color: var(--ink-soft); text-align: center; margin: 4px 0 0; }
 .office-map svg { display: block; border: 1px solid var(--rule); background: color-mix(in srgb, var(--ink) 2%, var(--paper)); }
 .office-map path { fill: none; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .office-map .office-water { fill: color-mix(in srgb, var(--ink) 11%, var(--paper)); stroke: color-mix(in srgb, var(--ink) 34%, var(--paper)); stroke-width: 0.8; }
@@ -2974,7 +2984,7 @@ button.office-bar-row:hover { background: var(--paper-row); }
 .office-band.opens { cursor: pointer; }
 .office-names { pointer-events: none; }
 .office-names circle { fill: var(--paper); stroke: var(--ink); stroke-width: 1.4; }
-.office-names text { font-size: 11.5px; fill: var(--ink); stroke: var(--paper); stroke-width: 3px; paint-order: stroke; stroke-linejoin: round; }
+.office-names text { font-family: Georgia, serif; font-weight: normal; font-size: 11.5px; fill: var(--ink); stroke: var(--paper); stroke-width: 3.5px; paint-order: stroke; stroke-linejoin: round; }
 .office-key-band { display: inline-block; width: 30px; background: var(--plot); }
 .office-key-band.lost { height: 4px; margin-left: 10px; background: var(--down); }
 .office-key-note { margin-left: 10px; cursor: help; text-decoration: underline dotted var(--rule); text-underline-offset: 3px; }
@@ -3048,3 +3058,10 @@ button.office-bar-row:hover { background: var(--paper-row); }
 .member-lean.hostile { color: var(--down, #9b2c2c); }
 .member-lean.open { opacity: 0.7; }
 .state-detail h3 .quiet { text-transform: none; letter-spacing: 0; font-weight: normal; margin-left: 6px; }
+
+/* Shown instead of a blank page when the game fails while drawing. */
+.startup-guard-card { max-width: 640px; padding: 24px 28px; background: var(--paper); border: 3px double var(--ink); }
+.startup-guard-card h1 { margin: 0 0 12px; }
+.startup-guard-error { font-weight: 700; }
+.startup-guard-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+.startup-guard-card pre { max-height: 240px; overflow: auto; white-space: pre-wrap; font-size: 12px; }

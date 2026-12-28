@@ -17,7 +17,7 @@ import type { Find } from './resources';
 import { siteCost, type SiteCost } from './worksSite';
 import { ironFreight, worksMarkets, type Good, type WorksMarkets } from './regionMarkets';
 import { railIndex } from './railPrice';
-import { corpAccidentFactor, corpClaimFactor, corpCostFactor, corpMoraleShift, corpOfficeCost, corpSalesFactor, corpStaffSaving, headPay, refitHeads, staffed, type CorpPost } from './corpOfficers';
+import { corpAccidentFactor, corpClaimFactor, corpCostFactor, corpManagerPay, corpMoraleShift, corpOfficeCost, corpSalesFactor, corpStaffSaving, headPay, refitHeads, staffed, type CorpPost } from './corpOfficers';
 import { companiesOf, companyOf, fundsFor, hasCompanies, logCompany, shortOf, spendFor, startCompany, worksIn, yourPart, type IndustryCo, type Shareholding } from './worksCompany';
 import type { Executive } from './executives';
 import { cartelTerms, newcomerTerms, type CartelId, type CartelTerms } from './syndicate';
@@ -1754,7 +1754,13 @@ export function industryMonth(state: RailGameState, world: Pick<World, 'network'
       book.wages -= staff;
       book.net += staff;
     }
-    const office = Math.round(corpOfficeCost(men, book.revenue));
+    // The general manager is paid with the hands he runs. The heads are the company's office.
+    const manager = Math.round(corpManagerPay(men));
+    if (manager > 0) {
+      book.wages += manager;
+      book.net -= manager;
+    }
+    const office = Math.round(corpOfficeCost(men, book.revenue, false));
     if (office > 0) {
       book.office = office;
       book.net -= office;

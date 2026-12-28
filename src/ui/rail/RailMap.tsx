@@ -14,12 +14,15 @@ import { paperGrain, paperStains } from './paperTexture';
 import { paintMap, type PaintInput, type PaintStyle } from './mapPaint';
 // Inlined, so the worker travels inside the single-file build too.
 import PaintWorker from './mapPaint.worker.ts?worker&inline';
-import { useMapStyle, type MapStyle } from '../mapStyle';
+import { loadMapStyle, useMapStyle, type MapStyle } from '../mapStyle';
 import { RIVER_BANKS } from './riverBanks';
-import { avoidWater, type Shore } from './waterways';
+import { avoidWater, roundRailCorners, type Shore } from './waterways';
 import { BOUNDS, LABELS, LAKES, MINOR_RIVERS, MOUNTAINS, PLACES, PRAIRIE, RIVER_LABELS, BORDER_RIVERS, RIVERS, SEAS, STATE_LINES, STATE_NAMES, STATE_PARTS, QUIET_STATES, TERRAIN_LABELS, VILLAGES, WOODS } from './geography';
 import { baronColor, useBaronColors, type Controllers, type Selection } from './selection';
 import { sameMapPresentation } from './mapPresentation';
+import { trackInk, trackDash, trackPaint } from './mapTrackStyle';
+import { layoutCorridorLanes, offsetCorridorPath, type Corridor, type Point } from './mapCorridors';
+import { layoutHubApproaches, type HubTrack } from './mapHubs';
 import { FILLED, MARK_COLOR, MARK_GLYPH, marksOf, markTitle, tradeScale } from './cityMarks';
 
 const WIDTH = 1300;
@@ -270,12 +273,28 @@ function paintLater(key: string, scenario: string, style: PaintStyle, terrain: b
  * (and for the simplified map, which is drawn rather than painted). The plain
  * map shows meanwhile.
  */
-function usePainting(style: MapStyle, withTerrain: boolean, scenario: string): string | null {
+function paintingKey(style: MapStyle, withTerrain: boolean, scenario: string) {
   // The watercolor's terrain is drawn as symbols over the painting, so it is painted without.
   const terrain = withTerrain && style === 'relief';
   // A country whose borders have moved is painted again.
   const stage = scenario === eraOf() ? stageOf() : 0;
-  const key = `${scenario}|${stage}|${style}|${terrain ? 't' : ''}`;
+  return { terrain, stage, key: `${scenario}|${stage}|${style}|${terrain ? 't' : ''}` };
+}
+
+/**
+ * Start painting a country's map in the chosen style before its map is shown,
+ * so a new game opens on the painted map. The New Game screen calls this.
+ */
+export function preloadPainting(scenario: string, withTerrain = true) {
+  const style = loadMapStyle();
+  if (style === 'simple') return;
+  const { terrain, stage, key } = paintingKey(style, withTerrain, scenario);
+  if (PAINTED.has(key)) return;
+  void paintLater(key, scenario, style, terrain, stage);
+}
+
+function usePainting(style: MapStyle, withTerrain: boolean, scenario: string): string | null {
+  const { terrain, stage, key } = paintingKey(style, withTerrain, scenario);
   const [, redraw] = useState(0);
   useEffect(() => {
     if (style === 'simple' || PAINTED.has(key)) return;
@@ -352,10 +371,7 @@ function clampView(v: View, aspect: number): View {
   return { x: fit(v.x, cx, w, WIDTH, w === v.w), y: fit(v.y, cy, h, HEIGHT, w === v.w && h === v.h), w, h };
 }
 
-/** Line width for a month's traffic: 100,000 tons is about 9px. */
-export function trafficWidth(tons: number): number {
-  return 1 + Math.sqrt(Math.max(tons, 0) / 1000) * 0.8;
-}
+export { trafficWidth } from './mapTrackStyle';
 
 export interface DrawnSegment {
   key: string;
@@ -376,8 +392,12 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
   useBaronColors();
   const [mapStyle] = useMapStyle();
   const painting = usePainting(mapStyle, terrainColor, network.scenario.id);
-  /** The look in force: the plain map until the painting is ready. */
-  const look: MapStyle = painting ? mapStyle : 'simple';
+  /**
+   * The look in force. While the watercolor is still being painted the map keeps
+   * its look (symbols on bare paper) and the washes fade in when ready. Painted
+   * relief's pale labels need the painting under them, so it shows the plain map meanwhile.
+   */
+  const look: MapStyle = painting || mapStyle === 'watercolor' ? mapStyle : 'simple';
   // The same element every render, so panning the map does not redraw a thousand symbols.
   const iconLayer = useMemo(() => look === 'watercolor' ? (
     <g className="terrain-icons">{icons().map((t, i) => <use key={i} href={`#icon-${t.kind}`} transform={`translate(${t.x.toFixed(1)} ${t.y.toFixed(1)}) scale(${t.s.toFixed(2)})`} />)}</g>
@@ -504,6 +524,8 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
   const zoom = fill ? WIDTH / view.w / Math.min(MAX_SMALL_MAP, Math.max(1, NAME_REF_W / boxW)) : 1;
   const shown = places.filter((p) => zoom >= (p.tier === 1 ? 1.35 : 2.4));
   const ink = Math.min(1, 1.6 / zoom);
+  // Track uses actual screen magnification, not the name visibility zoom.
+  const railInk = fill ? trackInk(view.w, boxW) : 1;
   const routeKeys = useMemo(() => {
     const keys = new Set<string>();
     for (const leg of route?.legs ?? []) {
@@ -522,6 +544,9 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
 
   const dim = (railroad: string) => (route ? !routeKeysHas(routeKeys, railroad) : focusRailroads ? !focusRailroads.has(railroad) : false);
 
+  const visibleTracks = segments.filter((s) => roads === 'all' || (ctl(s.railroad) === 'player') === (roads === 'mine'));
+  const paintOf = (s: DrawnSegment) => trackPaint({ ink: railInk, selected: selection?.kind === 'railroad' && selection.id === s.railroad,
+    double: s.double, broad: s.gauge !== 'standard', beyond: !!s.beyond, trafficTons: mode === 'traffic' ? density[s.key] ?? 0 : undefined });
   return (
     <div className={fill ? 'rail-map-wrap fill' : 'rail-map-wrap'}>
     <svg
@@ -531,7 +556,7 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
       viewBox={fill ? `${view.x} ${view.y} ${view.w} ${view.h}` : `0 0 ${WIDTH} ${HEIGHT}`}
       preserveAspectRatio="xMidYMid meet"
       role="group"
-      aria-label="Map of the railroads between New York and Chicago"
+      aria-label={`Railroad map of ${network.scenario.region}`}
       onWheel={onWheel}
       onKeyDown={onKeyDown}
       tabIndex={fill ? 0 : undefined}
@@ -593,7 +618,7 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
       </defs>
       <g clipPath="url(#map-clip)">
       <rect width={WIDTH} height={HEIGHT} fill="var(--land)" onClick={() => onSelect(null)} />
-      {painting && <image href={painting} width={WIDTH} height={HEIGHT} preserveAspectRatio="none" pointerEvents="none" />}
+      {painting && <image className="map-painting" href={painting} width={WIDTH} height={HEIGHT} preserveAspectRatio="none" pointerEvents="none" />}
       {terrainColor && <g className="terrain colored" pointerEvents="none">
         {look === 'simple' && <>
           <path d={OUTLINES.prairie} fill="var(--prairie-fill)" />
@@ -651,30 +676,34 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
 
       {network.scenario.cities.some((c) => c.inset) && <LondonFrame onSelect={onSelect} names={names} picking={!!pick} />}
 
-      <g className="track">
-        {segments.filter((s) => roads === 'all' || (ctl(s.railroad) === 'player') === (roads === 'mine')).map((s) => {
+      <g className="track" data-track-ink={railInk}>
+        {/* Forgiving transparent pick strokes belong beneath every visible
+            railroad. Otherwise the next company's wide hit area can steal
+            a click on the previous company's actual painted line. */}
+        <g className="track-picks">
+          {visibleTracks.map(s => (
+            <path key={s.key} className="hit" data-pick-key={s.key} d={s.d} fill="none" stroke="transparent"
+              strokeWidth={paintOf(s).hitWidth} strokeLinecap="round" strokeLinejoin="round" pointerEvents="stroke"
+              style={{ cursor: 'pointer' }} onClick={e => { e.stopPropagation(); onSelect({ kind: 'railroad', id: s.railroad }); }}>
+              <title>{network.railroads.get(s.railroad)!.name}</title>
+            </path>
+          ))}
+        </g>
+        {visibleTracks.map((s) => {
           const color = baronColor(network, ctl(s.railroad));
           // While you pick a route the other roads stay readable: they are where you connect.
           const faded = dim(s.railroad) ? (pick && !route ? 0.6 : 0.25) : 1;
           const selected = selection?.kind === 'railroad' && selection.id === s.railroad;
           const onRoute = routeKeys.has(s.key);
           const name = network.railroads.get(s.railroad)!.name;
+          const paint = paintOf(s);
           return (
-            <g key={s.key} opacity={faded} className="segment" onClick={(e) => { e.stopPropagation(); onSelect({ kind: 'railroad', id: s.railroad }); }}>
+            <g key={s.key} opacity={faded} className="segment" data-track-key={s.key} onClick={(e) => { e.stopPropagation(); onSelect({ kind: 'railroad', id: s.railroad }); }}>
               <title>{mode === 'traffic' ? `${name}, ${Math.round(density[s.key] ?? 0).toLocaleString('en-US')} tons and passengers last month` : name}</title>
-              {onRoute && <path d={s.d} fill="none" strokeLinejoin="round" stroke="var(--accent)" strokeWidth="9" strokeLinecap="round" opacity="0.35" />}
-              {mode === 'traffic' ? (
-                <path d={s.d} fill="none" strokeLinejoin="round" strokeLinecap="round" stroke={color} strokeWidth={trafficWidth(density[s.key] ?? 0) + (selected ? 2 : 0)} opacity="0.85" />
-              ) : s.gauge !== 'standard' && !s.beyond ? (
-                <>
-                  <path d={s.d} fill="none" strokeLinejoin="round" stroke={color} strokeWidth={selected ? 7.5 : 6} />
-                  <path d={s.d} fill="none" strokeLinejoin="round" stroke="var(--land)" strokeWidth={selected ? 2.5 : 2} />
-                </>
-              ) : (
-                <path d={s.d} fill="none" strokeLinejoin="round" stroke={color} strokeWidth={selected ? 5 : s.double ? 4 : 3} strokeDasharray={s.beyond ? '7 5' : undefined} />
-              )}
-              {mode !== 'traffic' && works.get(s.key)?.map((w) => <TrackWorks key={w.kind} d={s.d} kind={w.kind} done={w.done} color={color} selected={selected} broad={s.gauge !== 'standard'} />)}
-              <path d={s.d} fill="none" strokeLinejoin="round" stroke="transparent" strokeWidth="14" className="hit" />
+              {onRoute && <path d={s.d} fill="none" strokeLinejoin="round" stroke="var(--accent)" strokeWidth={paint.routeWidth} strokeLinecap="round" opacity="0.35" pointerEvents="none" />}
+              <path d={s.d} fill="none" strokeLinejoin="round" strokeLinecap={paint.cap} stroke={color} strokeWidth={paint.width} strokeDasharray={paint.dash} opacity={mode === 'traffic' ? 0.85 : undefined} />
+              {paint.gaugeGap !== undefined && <path d={s.d} fill="none" strokeLinejoin="round" strokeLinecap="round" stroke="var(--land)" strokeWidth={paint.gaugeGap} />}
+              {mode !== 'traffic' && works.get(s.key)?.map((w) => <TrackWorks key={w.kind} d={s.d} kind={w.kind} done={w.done} color={color} selected={selected} broad={s.gauge !== 'standard'} ink={railInk} />)}
             </g>
           );
         })}
@@ -692,8 +721,8 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
           return (
             <g key={p.id} className="project-line">
               <title>{p.stage === 'charter' ? 'Awaiting a charter' : `Under construction, ${Math.round(done * 100)}% done`}</title>
-              <line x1={ax} y1={ay} x2={bx} y2={by} stroke={ink} strokeWidth="2" strokeDasharray="5 4" opacity={p.stage === 'charter' ? 0.45 : 0.8} />
-              {done > 0 && <line x1={ax} y1={ay} x2={ax + (bx - ax) * done} y2={ay + (by - ay) * done} stroke={ink} strokeWidth="3" />}
+              <line x1={ax} y1={ay} x2={bx} y2={by} stroke={ink} strokeWidth={2 * railInk} strokeLinecap="butt" strokeDasharray={trackDash(railInk, 5, 4)} opacity={p.stage === 'charter' ? 0.45 : 0.8} />
+              {done > 0 && <line x1={ax} y1={ay} x2={ax + (bx - ax) * done} y2={ay + (by - ay) * done} stroke={ink} strokeWidth={3 * railInk} strokeLinecap="round" />}
             </g>
           );
         })}
@@ -903,24 +932,24 @@ const WORKS_INK = { double: 'var(--paper)', steel: '#7d93a6' } as const;
  * alternating dashes of the road's colour and the work's, and the stretch
  * finished is drawn as the line will look when the work is done.
  */
-function TrackWorks({ d, kind, done, color, selected, broad }: { d: string; kind: 'double' | 'steel'; done: number; color: string; selected: boolean; broad: boolean }) {
+function TrackWorks({ d, kind, done, color, selected, broad, ink }: { d: string; kind: 'double' | 'steel'; done: number; color: string; selected: boolean; broad: boolean; ink: number }) {
   const width = broad ? (selected ? 7.5 : 6) : kind === 'double' ? (selected ? 5 : 4) : (selected ? 5 : 3);
   const label = kind === 'double' ? 'Laying a second track' : 'Relaying with steel';
   return (
     <g className={`track-works works-${kind}`} pointerEvents="none">
       <title>{`${label}, ${Math.round(done * 100)}% done`}</title>
-      <path d={d} fill="none" strokeLinejoin="round" stroke={color} strokeWidth={width} />
-      <path d={d} fill="none" strokeLinejoin="round" stroke={WORKS_INK[kind]} strokeWidth={width - (kind === 'double' ? 2 : 1)} strokeDasharray="5 5" />
+      <path d={d} fill="none" strokeLinejoin="round" stroke={color} strokeWidth={width * ink} strokeLinecap="round" />
+      <path d={d} fill="none" strokeLinejoin="round" stroke={WORKS_INK[kind]} strokeWidth={(width - (kind === 'double' ? 2 : 1)) * ink} strokeLinecap="butt" strokeDasharray={trackDash(ink, 5, 5)} />
       {done > 0 && (kind === 'double' ? (
         <>
-          <path d={d} pathLength={1} fill="none" strokeLinejoin="round" stroke={color} strokeWidth={width} strokeDasharray={`${done} 2`} />
-          {broad && <path d={d} pathLength={1} fill="none" strokeLinejoin="round" stroke="var(--land)" strokeWidth={selected ? 2.5 : 2} strokeDasharray={`${done} 2`} />}
+          <path d={d} pathLength={1} fill="none" strokeLinejoin="round" stroke={color} strokeWidth={width * ink} strokeLinecap="butt" strokeDasharray={`${done} 2`} />
+          {broad && <path d={d} pathLength={1} fill="none" strokeLinejoin="round" stroke="var(--land)" strokeWidth={(selected ? 2.5 : 2) * ink} strokeLinecap="butt" strokeDasharray={`${done} 2`} />}
         </>
       ) : (
         <>
-          <path d={d} pathLength={1} fill="none" strokeLinejoin="round" stroke={color} strokeWidth={width} strokeDasharray={`${done} 2`} />
-          <path d={d} pathLength={1} fill="none" strokeLinejoin="round" stroke={WORKS_INK.steel} strokeWidth={1} strokeDasharray={`${done} 2`} />
-          {broad && <path d={d} pathLength={1} fill="none" strokeLinejoin="round" stroke="var(--land)" strokeWidth={selected ? 2.5 : 2} strokeDasharray={`${done} 2`} />}
+          <path d={d} pathLength={1} fill="none" strokeLinejoin="round" stroke={color} strokeWidth={width * ink} strokeLinecap="butt" strokeDasharray={`${done} 2`} />
+          <path d={d} pathLength={1} fill="none" strokeLinejoin="round" stroke={WORKS_INK.steel} strokeWidth={ink} strokeLinecap="butt" strokeDasharray={`${done} 2`} />
+          {broad && <path d={d} pathLength={1} fill="none" strokeLinejoin="round" stroke="var(--land)" strokeWidth={(selected ? 2.5 : 2) * ink} strokeLinecap="butt" strokeDasharray={`${done} 2`} />}
         </>
       ))}
     </g>
@@ -987,7 +1016,10 @@ function townsOnTheWay(ax: number, ay: number, bx: number, by: number, places: S
 
 /** A curve through the points, Catmull-Rom style, so track bends instead of zigzagging. */
 export function smoothPath(raw: [number, number][], shores: Shore[] = [], maxTurn = MAX_TURN): string {
-  const f = (n: number) => n.toFixed(1);
+  return railPath(smoothPoints(raw, shores, maxTurn));
+}
+
+function smoothPoints(raw: Point[], shores: Shore[], maxTurn: number): Point[] {
   // Drop any point the line would have to double back or kink to reach:
   // a railroad bends gently, so a town well off the run of the line is passed by.
   const pts = [...raw];
@@ -1009,19 +1041,11 @@ export function smoothPath(raw: [number, number][], shores: Shore[] = [], maxTur
   }
   // Round what's left with corner cutting, keeping the ends on their stations,
   // after bending it round any lake or bay a straight run would cross.
-  let line = avoidWater(pts, shores);
-  for (let k = 0; k < 3 && line.length > 2; k++) {
-    const next: [number, number][] = [line[0]!];
-    for (let i = 0; i < line.length - 1; i++) {
-      const [x0, y0] = line[i]!;
-      const [x1, y1] = line[i + 1]!;
-      if (i > 0) next.push([x0 * 0.75 + x1 * 0.25, y0 * 0.75 + y1 * 0.25]);
-      if (i < line.length - 2) next.push([x0 * 0.25 + x1 * 0.75, y0 * 0.25 + y1 * 0.75]);
-    }
-    next.push(line.at(-1)!);
-    line = next;
-  }
-  return line.map(([x, y], i) => `${i ? 'L' : 'M'}${f(x)},${f(y)}`).join('');
+  return roundRailCorners(avoidWater(pts, shores), shores);
+}
+
+function railPath(line: Point[]): string {
+  return line.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join('');
 }
 
 /** The sharpest turn a line may make at a town on the way, in radians. */
@@ -1039,12 +1063,9 @@ function turnAt(a: [number, number], b: [number, number], c: [number, number]): 
 }
 
 /** The shores of the map's lakes and seas, in map pixels. A sea drawn round its islands has water outside each of them. */
-function shoreLines(): Shore[] {
-  const ring = (pts: [number, number][]) => pts.map(([lon, lat]) => project(lon, lat));
-  return [
-    ...LAKES.filter((l) => l.points.length > 2).map((l) => ({ ring: ring(l.points), waterInside: true })),
-    ...SEAS.flatMap((w) => (w.holes?.length ? w.holes.map((h) => ({ ring: ring(h), waterInside: false })) : w.points.length > 2 ? [{ ring: ring(w.points), waterInside: true }] : [])),
-  ];
+export function shoreLines(): Shore[] {
+  // These are the same projected, weathered outlines drawn by the map.
+  return WATER.shapes.map(w => ({ ring: w.ring, holes: w.holes, waterInside: true }));
 }
 
 /** Track between cities, through the towns on the way, with lines that share a corridor drawn side by side. */
@@ -1052,6 +1073,8 @@ function layoutSegments(network: Network, places: SmallPlace[]): DrawnSegment[] 
   const byPair = new Map<string, { railroad: string; baron?: string; gauge: string; double: boolean; from: string; to: string; via?: [number, number][]; junction?: Segment['junction'] }[]>();
   for (const r of network.scenario.railroads) {
     for (const s of r.segments) {
+      // A line to a place the map no longer has cannot be drawn, and must not stop the rest of the map.
+      if (!network.cities.has(s.from) || !network.cities.has(s.to)) continue;
       const k = pairKey(s.from, s.to);
       const list = byPair.get(k) ?? [];
       list.push({ railroad: r.id, baron: r.baron, gauge: r.gauge, double: !!s.double, from: s.from, to: s.to, via: s.via, junction: s.junction });
@@ -1062,24 +1085,37 @@ function layoutSegments(network: Network, places: SmallPlace[]): DrawnSegment[] 
   const shores = shoreLines();
   // Each line's drawn course, so a spur can leave it where it is drawn.
   const drawn = new Map<string, [number, number][]>();
+  const hubTracks: HubTrack[] = [];
   const spurs: { railroad: string; baron?: string; gauge: string; double: boolean; k: string; to: string; via?: [number, number][]; junction: NonNullable<Segment['junction']> }[] = [];
+  const corridors: Corridor[] = [];
   for (const [k, list] of byPair) {
     const [a, b] = k.split('~').map((id) => network.cities.get(id)!) as [City, City];
-    const [ax, ay] = project(a.lon, a.lat);
-    const [bx, by] = project(b.lon, b.lat);
-    const len = Math.hypot(bx - ax, by - ay) || 1;
-    // Measure the side from a direction every stretch agrees on (eastward, or
-    // southward for a line that runs more north and south), so a road keeps
-    // its side of a shared corridor from one station to the next.
-    const flip = Math.abs(bx - ax) >= Math.abs(by - ay) ? bx < ax : by < ay;
-    const nx = (flip ? 1 : -1) * (by - ay) / len;
-    const ny = (flip ? -1 : 1) * (bx - ax) / len;
-    list.forEach((s, i) => {
+    const roads = list.filter(s => !s.junction).map(s => s.railroad);
+    if (roads.length) corridors.push({ id: k, a: a.id, b: b.id,
+      aAt: project(a.lon, a.lat), bAt: project(b.lon, b.lat), roads, locked: !!(a.inset || b.inset) });
+  }
+  const lanes = layoutCorridorLanes(corridors, id => {
+    const city = network.cities.get(id)!;
+    return !city.edge && !city.inset;
+  }, (_id, center, proposed) => {
+    // A new common endpoint should not move a dry station's track into water.
+    if (!inWater(center, WATER.shapes) && inWater(proposed, WATER.shapes)) {
+      let dry = center, wet = proposed;
+      for (let i = 0; i < 12; i++) {
+        const mid: Point = [(dry[0] + wet[0]) / 2, (dry[1] + wet[1]) / 2];
+        if (inWater(mid, WATER.shapes)) wet = mid;
+        else dry = mid;
+      }
+      return dry;
+    }
+    return proposed;
+  });
+  for (const [k, list] of byPair) {
+    list.forEach(s => {
       if (s.junction) {
         spurs.push({ ...s, k, junction: s.junction });
         return;
       }
-      const off = (i - (list.length - 1) / 2) * 7;
       const start = network.cities.get(s.from)!;
       const end = network.cities.get(s.to)!;
       const [sx, sy] = project(start.lon, start.lat);
@@ -1087,19 +1123,33 @@ function layoutSegments(network: Network, places: SmallPlace[]): DrawnSegment[] 
       // Track beyond the map runs straight to its edge town, through no town on the way.
       const inset = !!start.inset;
       const beyond = !inset && !!(start.edge || end.edge);
-      const pts: [number, number][] = [
+      const raw: Point[] = [
         [sx, sy],
         ...(s.via?.length ? s.via.map(([lon, lat]) => project(lon, lat)) : beyond || inset ? [] : townsOnTheWay(sx, sy, ex, ey, places)),
         [ex, ey],
-      ].map((p) => [p[0]! + nx * off, p[1]! + ny * off] as [number, number]);
-      drawn.set(`${s.railroad}|${k}`, pts);
+      ];
+      const pts = offsetCorridorPath(raw, lanes.get(k)!.get(s.railroad)!, s.from === k.split('~')[0]);
+      const line = smoothPoints(pts, inset ? [] : shores, s.via?.length ? VIA_TURN : MAX_TURN);
+      hubTracks.push({ key: `${s.railroad}|${k}`, from: s.from, to: s.to, points: line, locked: !!(start.inset || end.inset) });
       out.push({
         key: `${s.railroad}|${k}`, railroad: s.railroad, baron: s.baron, gauge: s.gauge, double: s.double,
         // A route laid down by way of its real towns keeps to them, round a valley's bends as well.
-        d: smoothPath(pts, inset ? [] : shores, s.via?.length ? VIA_TURN : MAX_TURN),
+        d: railPath(line),
         ...(beyond ? { beyond } : {}),
       });
     });
+  }
+  // Draw the hub throat after the ordinary corridor and shore geometry is known.
+  const hubLines = layoutHubApproaches(hubTracks, id => {
+    const city = network.cities.get(id)!;
+    return city.edge || city.inset ? undefined : project(city.lon, city.lat);
+  }, point => inWater(point, WATER.shapes), points => avoidWater(points, shores));
+  const lockedTracks = new Set(hubTracks.filter(t => t.locked).map(t => t.key));
+  for (const segment of out) {
+    const adjusted = hubLines.get(segment.key)!;
+    const line = lockedTracks.has(segment.key) ? adjusted : avoidWater(adjusted, shores);
+    drawn.set(segment.key, line);
+    segment.d = railPath(line);
   }
   // A spur leaves the line it branches from at the point of it drawn nearest its junction.
   for (const s of spurs) {
@@ -1120,18 +1170,24 @@ function layoutSegments(network: Network, places: SmallPlace[]): DrawnSegment[] 
     const end = network.cities.get(s.to)!;
     const [ex, ey] = project(end.lon, end.lat);
     const pts: [number, number][] = [start, ...(s.via?.length ? s.via.map(([lon, lat]) => project(lon, lat)) : []), [ex, ey]];
-    drawn.set(`${s.railroad}|${s.k}`, pts);
-    out.push({ key: `${s.railroad}|${s.k}`, railroad: s.railroad, baron: s.baron, gauge: s.gauge, double: s.double, d: smoothPath(pts, shores, s.via?.length ? VIA_TURN : MAX_TURN) });
+    const line = smoothPoints(pts, shores, s.via?.length ? VIA_TURN : MAX_TURN);
+    drawn.set(`${s.railroad}|${s.k}`, line);
+    out.push({ key: `${s.railroad}|${s.k}`, railroad: s.railroad, baron: s.baron, gauge: s.gauge, double: s.double, d: railPath(line) });
   }
   return out;
 }
 
 /** The lines as drawn, worked out once for a network and shared with the plates of the Statistician's Office. */
-const laidOut = new WeakMap<Network, DrawnSegment[]>();
+const laidOut = new WeakMap<Network, { stage: number; lines: DrawnSegment[] }>();
 export function drawnLines(network: Network): DrawnSegment[] {
-  let lines = laidOut.get(network);
-  if (!lines) laidOut.set(network, (lines = layoutSegments(network, smallPlaces(network))));
-  return lines;
+  enterScenario(network.scenario.id);
+  const stage = stageOf();
+  let cached = laidOut.get(network);
+  if (!cached || cached.stage !== stage) {
+    cached = { stage, lines: layoutSegments(network, smallPlaces(network)) };
+    laidOut.set(network, cached);
+  }
+  return cached.lines;
 }
 export const lineKey = (railroad: string, a: string, b: string): string => `${railroad}|${pairKey(a, b)}`;
 

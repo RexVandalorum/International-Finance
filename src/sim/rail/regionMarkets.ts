@@ -6,7 +6,7 @@ import type { Network } from './network';
 import { monthlyBill, roadDelays, startYearOf, worldOf, type RailGameState, type RailNews } from './railGame';
 import { marketMapOf, type Course, type MarketMap } from './scenarios/marketRegions';
 import { pointMiles } from './towns';
-import { BASE_RATE, SEASON, candidateRoutes, draw, routeCost, type Rates } from './traffic';
+import { BASE_RATE, NORTH_COAL_SEASON, SEASON, candidateRoutes, draw, routeCost, type Rates } from './traffic';
 import type { City, Freight, Route } from './types';
 import { coalStrikes, cutAt, floodsNow, listed, regionCrops } from './marketShocks';
 import { onRecord, openShare, usualOpen } from './winter';
@@ -83,6 +83,12 @@ export interface GoodsBook {
   late?: Record<string, number>;
   /** Each region's usual price in each month of the year, January first, against the ordinary price. */
   norm?: Record<string, number[]>;
+  /** Thousands of tons the merchants sent between regions this month that the railroads' share of each lane comes to. */
+  byRail?: number;
+  /** Thousands of tons the railroads did carry between regions this month. With byRail it shows whether the freight and price books stay in step (booksInStep). */
+  railed?: number;
+  /** Coal only: the year of burning its usual year was learned on, where it is not the northern one. */
+  season?: number[];
 }
 
 export interface RegionMarkets {
@@ -286,6 +292,12 @@ function planOf(network: Network, map: MarketMap): RegionPlan {
   return plan;
 }
 
+/** The regions this game's markets keep a ledger for, by the city at each one's center. Empty on a map without markets. */
+export function marketRegionIds(state: RailGameState, network: Network = worldOf(state).network): string[] {
+  const map = marketMapOf(state.scenarioId);
+  return map ? planOf(network, map).ids : [];
+}
+
 /** The region each town trades in, by the city at its center. */
 export function regionOf(state: RailGameState, city: string, network: Network = worldOf(state).network): string | undefined {
   const map = marketMapOf(state.scenarioId);
@@ -427,12 +439,15 @@ function yearly(state: RailGameState, network: Network, plan: RegionPlan, map: M
         for (const end of [s.from, s.to]) { const r = plan.of.get(end); if (r) y.fixed[r]! += each; }
       }
     }
-    for (const p of state.projects) {
-      const r = plan.of.get(p.from);
-      if (!r || p.stage !== 'building' || p.held || p.stalled || !(p.cost > 0)) continue;
-      // Rails go down as the work is paid for: a month's part of the line, at a year's rate.
-      const laid = p.miles * Math.max(0, Math.min(1 - p.spent / p.cost, monthlyBill(p) / p.cost));
-      y.fixed[r]! += ((laid * IRON_PER_MILE * (map.railsHere ?? 1)) / 1000) * 12;
+    // Rails go down as the work is paid for, at a year's rate. The month's own record counts once there is one; a game just opened has only its plans.
+    const add = (from: string, miles: number) => {
+      const r = plan.of.get(from);
+      if (r && miles > 0) y.fixed[r]! += ((miles * IRON_PER_MILE * (map.railsHere ?? 1)) / 1000) * 12;
+    };
+    if (state.railsLaid) for (const [from, miles] of Object.entries(state.railsLaid)) add(from, miles);
+    else for (const p of state.projects) {
+      if (p.stage !== 'building' || p.held || p.stalled || !(p.cost > 0)) continue;
+      add(p.from, p.miles * Math.max(0, Math.min(1 - p.spent / p.cost, monthlyBill(p) / p.cost)));
     }
   }
   // People in good pay buy more, and burn more coal.
@@ -444,7 +459,7 @@ function yearly(state: RailGameState, network: Network, plan: RegionPlan, map: M
 const PRODUCES: Partial<Record<WorksKind, Good>> = { farm: 'grain', colliery: 'coal', furnace: 'iron' };
 const INPUT: Record<string, Good> = { Grain: 'grain', Coal: 'coal', 'Pig iron': 'iron' };
 
-/** What founded works make and buy: yours by last month's books, other men's by the size of their plant. */
+/** What founded works make and buy, by what each turned out last month. */
 function addWorks(state: RailGameState, plan: RegionPlan, good: Good, y: Yearly): void {
   const add = (city: string, kind: WorksKind, made: number) => {
     const r = plan.of.get(city);
@@ -453,7 +468,11 @@ function addWorks(state: RailGameState, plan: RegionPlan, good: Good, y: Yearly)
     for (const i of WORKS_SPECS[kind].inputs ?? []) if (INPUT[i.label] === good) y.fixed[r]! += made * i.per;
   };
   for (const w of state.industries ?? []) if (w.building <= 0) add(w.city, w.kind, (((w.books[w.books.length - 1]?.tons ?? 0) * 12) / 1000) * addedPart(w, state.scenarioId));
-  for (const w of state.rivalWorks ?? []) if (w.building <= 0 && !w.local) add(w.city, w.kind, (WORKS_SPECS[w.kind].output * SIZES[w.size]!.scale * w.yield * addedPart(w, state.scenarioId)) / 1000);
+  for (const w of state.rivalWorks ?? []) {
+    if (w.building > 0 || w.local) continue;
+    const year = w.made !== undefined ? w.made * 12 : WORKS_SPECS[w.kind].output * SIZES[w.size]!.scale * w.yield;
+    add(w.city, w.kind, (year * addedPart(w, state.scenarioId)) / 1000);
+  }
 }
 
 /** The harvest a month's grain comes from, against an ordinary one: corn for the most part, and wheat. */
@@ -512,7 +531,11 @@ export function regionNotes(state: RailGameState, good: Good): Record<string, Re
   if (good === 'iron') {
     const plan = planOf(network, marketMapOf(state.scenarioId)!);
     furnaces(state, plan).forEach((k, i) => {
-      if (k <= 1 - ODD_FURNACES && (state.regionMarkets?.goods.iron.rows[plan.ids[i]!]!.made ?? 0) >= FURNACES) add([plan.ids[i]!], { label: 'Costly coal', tip: `The furnaces here make about ${Math.round((1 - k) * 100)}% less for the price of their coal` });
+      if (k > 1 - ODD_FURNACES || (state.regionMarkets?.goods.iron.rows[plan.ids[i]!]!.made ?? 0) < FURNACES) return;
+      const lack = coalLack(state, plan.ids[i]!) >= ODD_FURNACES / 2;
+      add([plan.ids[i]!], lack
+        ? { label: 'Short of coal', tip: `The furnaces here make about ${Math.round((1 - k) * 100)}% less, for coal is scarce and dear` }
+        : { label: 'Costly coal', tip: `The furnaces here make about ${Math.round((1 - k) * 100)}% less for the price of their coal` });
     });
     return notes;
   }
@@ -528,7 +551,14 @@ export function regionNotes(state: RailGameState, good: Good): Record<string, Re
   return notes;
 }
 
-/** What the price of coal does to each region's furnaces: they make less iron when it costs them more than it usually does. */
+/** The part of a region's coal its buyers went without this month (or last, before the coal market has closed). */
+function coalLack(state: RailGameState, id: string): number {
+  const r = state.regionMarkets?.goods.coal.rows[id];
+  if (!r || !(r.short > 0)) return 0;
+  return Math.min(1, r.short / Math.max(0.001, r.used + r.short));
+}
+
+/** What coal does to each region's furnaces: they make less iron when it costs them more than it usually does, and none from the coal that could not be had. */
 function furnaces(state: RailGameState, plan: RegionPlan): number[] {
   const coal = state.regionMarkets?.goods.coal;
   const coalRef = ordinaryPrice(state, 'coal');
@@ -536,7 +566,8 @@ function furnaces(state: RailGameState, plan: RegionPlan): number[] {
   return plan.ids.map((id) => {
     const usual = coal?.norm?.[id]?.[state.month - 1];
     if (!coal || usual === undefined) return 1;
-    return clamp(1 - (COAL_PER_IRON * (coal.rows[id]!.price - usual * coalRef)) / ironRef, ...FURNACE_RANGE);
+    // The furnaces go without in the same part as the region's other buyers.
+    return clamp(1 - (COAL_PER_IRON * (coal.rows[id]!.price - usual * coalRef)) / ironRef, ...FURNACE_RANGE) * (1 - coalLack(state, id));
   });
 }
 
@@ -645,13 +676,16 @@ function settle(state: RailGameState, network: Network, plan: RegionPlan, good: 
     rows[i]!.held = tons((rows[i]!.held ?? 0) + back);
   }
   book.trades = [];
+  let byRail = 0;
   for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
     const q = shipped[i]![j]!;
     if (!(q > 0)) continue;
     rows[i]!.outward = tons(rows[i]!.outward + q);
     rows[j]!.inward = tons(rows[j]!.inward + q);
     book.trades.push([plan.ids[i]!, plan.ids[j]!, q]);
+    byRail += q * ways.rail[i]![j]!;
   }
+  if (!calm) book.byRail = tons(byRail);
 
   rows.forEach((r, i) => {
     const id = plan.ids[i]!;
@@ -796,6 +830,8 @@ export function openMarkets(state: RailGameState): RegionMarkets | undefined {
 }
 
 
+const sameYear = (a: number[], b: number[]) => a.length === b.length && a.every((x, i) => x === b[i]);
+
 /** The usual year of a book that has none: an ordinary one, run on a copy of it. */
 function learnUsual(state: RailGameState, network: Network, plan: RegionPlan, map: MarketMap, good: Good, book: GoodsBook): void {
   const y = yearly(state, network, plan, map, good);
@@ -813,6 +849,7 @@ function learnUsual(state: RailGameState, network: Network, plan: RegionPlan, ma
     settle(then, network, plan, good, trial, y, carriage(then, network, plan, map, good, rates, usualOpen(state.scenarioId, then.month)), true);
     for (const id of plan.ids) norm[id]![then.month - 1] = round(trial.rows[id]!.price / ref, 4);
   }
+  if (!book.norm && good === 'coal' && !sameYear(SEASON.coal, NORTH_COAL_SEASON)) book.season = [...SEASON.coal];
   book.norm ??= norm;
   if (book.usual) return;
   book.usual = usual;
@@ -860,6 +897,63 @@ export function keepLate(state: RailGameState, book: GoodsBook, good: Good, lane
   const late = Object.entries(lanes).filter(([, [want, left]]) => left > 0.001 * want).map(([k, [want, left]]) => [k, round((left / want) * (pulls[k] ?? 1) * season, 4)] as const);
   if (late.length) book.late = Object.fromEntries(late);
   else delete book.late;
+}
+
+/** Note the tons the railroads carried between regions this month, from what was wanted on each lane and what was left. Mutates the book. */
+export function keepRailed(book: GoodsBook, lanes: Record<string, [wanted: number, left: number]>): void {
+  let carried = 0;
+  for (const [k, [want, left]] of Object.entries(lanes)) {
+    const [a, b] = k.split('>');
+    if (a !== b) carried += Math.max(0, want - left);
+  }
+  book.railed = tons(carried / 1000);
+}
+
+/** How the freight books and the price books stand against each other in the month just closed, for each good. */
+export interface BooksStep {
+  good: Good;
+  /** Thousands of tons the regional ledger sent by rail between regions. */
+  ledger: number;
+  /** Thousands of tons the railroads carried between regions. */
+  rail: number;
+}
+
+/**
+ * The two books are kept apart on purpose: the railroads' traffic is sized by
+ * the towns and only pulled by the markets (lanePulls), and the merchants'
+ * ledger prices what they ship. Over a year the two should move together.
+ * This gives the month's tons of each for a check to compare (see booksDrift).
+ */
+export function booksInStep(markets: RegionMarkets): BooksStep[] {
+  return GOODS.flatMap((good) => {
+    const b = markets.goods[good];
+    return b.byRail === undefined || b.railed === undefined ? [] : [{ good, ledger: b.byRail, rail: b.railed }];
+  });
+}
+
+/** The least tons a year, in thousands, a good must move on both books before their drift is judged. */
+export const DRIFT_FLOOR = 50;
+
+/**
+ * Where the books have drifted apart: for each good, the railroads' tons against
+ * the ledger's in each whole year of months given, and how far the latest year
+ * has moved from the first. A drift of 1 is none; 2 means the rail tons have
+ * doubled or halved against the ledger's.
+ */
+export function booksDrift(months: BooksStep[][]): { good: Good; ratios: number[]; drift: number }[] {
+  const years = Math.floor(months.length / 12);
+  return GOODS.flatMap((good) => {
+    const ratios: number[] = [];
+    for (let y = 0; y < years; y++) {
+      let ledger = 0;
+      let rail = 0;
+      for (const m of months.slice(y * 12, y * 12 + 12)) for (const s of m) if (s.good === good) { ledger += s.ledger; rail += s.rail; }
+      if (ledger >= DRIFT_FLOOR && rail >= DRIFT_FLOOR) ratios.push(rail / ledger);
+    }
+    if (!ratios.length) return [];
+    const last = ratios[ratios.length - 1]!;
+    return [{ good, ratios, drift: Math.max(last / ratios[0]!, ratios[0]! / last) }];
+  });
 }
 
 /** The market a commodity on the Exchange follows, if it follows one. */
@@ -910,6 +1004,13 @@ export function readyMarkets(state: RailGameState, network: Network = worldOf(st
     const { grain, coal } = openMarkets(state)!.goods;
     Object.assign(m.goods, { grain, coal });
   }
+  // A save from before each map burned coal by its own winter learned its usual year on the northern one, and learns it again.
+  const coal = m.goods.coal;
+  if (!sameYear(coal.season ?? NORTH_COAL_SEASON, SEASON.coal)) {
+    delete coal.norm;
+    delete coal.usual;
+    delete coal.season;
+  }
   for (const good of GOODS) if (!m.goods[good].norm || !m.goods[good].usual) learnUsual(state, network, planOf(network, map), map, good, m.goods[good]);
   return m;
 }
@@ -930,7 +1031,10 @@ export function marketsNow(state: RailGameState): RegionMarkets | undefined {
 /** The markets' month. Mutates the state. */
 export function regionMarketsMonth(state: RailGameState): void {
   const map = marketMapOf(state.scenarioId);
-  if (!map) return;
+  if (!map) {
+    delete state.railsLaid;
+    return;
+  }
   const { network } = worldOf(state);
   const m = readyMarkets(state, network)!;
   const plan = planOf(network, map);
@@ -949,6 +1053,8 @@ export function regionMarketsMonth(state: RailGameState): void {
   }
   m.year = state.year;
   m.month = state.month;
+  // The month's rails are counted. The record stays, empty, so a month without building counts none.
+  state.railsLaid = {};
 }
 
 /** Each region's price of a good now against the usual one for the month, weighted by what each makes: how the country stands. */

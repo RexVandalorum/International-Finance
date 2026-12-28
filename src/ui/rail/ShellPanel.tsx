@@ -17,6 +17,7 @@ import { Tile } from './FinanceTab';
 import { Segmented } from './IndustryDesk';
 import { Help, Icon, type IconName } from './Icons';
 import { CoinInput } from './CoinInput';
+import { WarnLine } from './WarnLine';
 
 const skillWord = (s: number) => (s >= 0.8 ? 'first rate' : s >= 0.6 ? 'able' : s >= 0.45 ? 'middling' : 'green');
 
@@ -156,7 +157,7 @@ export function FoundCompany({ game, act, onFounded }: { game: RailGameState; ac
               Organize it, {formatDollars(sums.cash)}
             </button>
           </div>
-          {problem && name && <p className="small down">{problem}</p>}
+          <WarnLine>{name ? problem : null}</WarnLine>
         </>
       )}
     </div>

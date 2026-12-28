@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
-  combineQuote, companyCredit, dealRoom, firmWorth, payInProblem, SHARE_ASK, SHARE_BID, sharePrices, shareQuote, sharesFor, type Firm, type FirmKind, type ShareDeal,
+  BOARD_SEATS, combineQuote, companyCredit, headChoices, type Keep, type KeepHeads, dealRoom, firmWorth, payInProblem, SHARE_ASK, SHARE_BID, sharePrices, shareQuote, sharesFor, type Firm, type FirmKind, type ShareDeal,
 } from '../../sim/rail/companyShares';
 import { companyWorth, SIZES, worksDebt, worksLabel, type Works } from '../../sim/rail/industry';
 import { coin } from '../../sim/rail/money';
@@ -16,6 +16,10 @@ import { Tile } from './FinanceTab';
 import { FirmChair, OwnersBar } from './FirmStocks';
 import { Help } from './Icons';
 import { Segmented } from './IndustryDesk';
+import { WarnLine } from './WarnLine';
+import { skillWord } from './OfficerTiles';
+import { corpLabel } from '../../sim/rail/corpOfficers';
+import type { Executive } from '../../sim/rail/executives';
 
 const pct = (x: number, places = 0) => `${(x * 100).toFixed(places)}%`;
 const many = (n: number) => n.toLocaleString('en-US');
@@ -188,7 +192,7 @@ function DealBody({ game, act, firm, f, deal, room }: { game: RailGameState; act
         <div><dt>Shares</dt><dd><strong>{many(q.shares)}</strong> <span className="quiet">at {coin(q.price, 2)}</span></dd></div>
         <div><dt>You hold</dt><dd>{pct(yourPart(f), 1)} → {pct(q.after.mine / q.after.shares, 1)}</dd></div>
       </dl>
-      {(deal === 'sell' || deal === 'issue') && yourPart(f) > 0.5 && q.after.mine / q.after.shares <= 0.5 && <p className="small down">With half the shares or less you can be voted out of the chair.</p>}
+      <WarnLine>{(deal === 'sell' || deal === 'issue') && yourPart(f) > 0.5 && q.after.mine / q.after.shares <= 0.5 && 'With half the shares or less you can be voted out of the chair.'}</WarnLine>
       <button type="button" className="secondary" onClick={() => act({ type: 'firmShares', firm, id: f.id, deal, shares: q.shares })}>{DEALS[deal].does(many(q.shares), formatDollars(q.total))}</button>
     </>
   );
@@ -197,23 +201,40 @@ function DealBody({ game, act, firm, f, deal, room }: { game: RailGameState; act
 function Combine({ game, act, co, others }: { game: RailGameState; act: Act; co: IndustryCo; others: IndustryCo[] }) {
   const [into, setInto] = useState(others[0]!.id);
   const [name, setName] = useState('');
+  const [keep, setKeep] = useState<KeepHeads>({});
   const to = others.find((c) => c.id === into) ?? others[0]!;
-  const q = useMemo(() => combineQuote(game, co.id, to.id), [game, co.id, to.id]);
+  const q = useMemo(() => combineQuote(game, co.id, to.id, keep), [game, co.id, to.id, keep]);
+  const heads = typeof q === 'string' ? headChoices(co, to, keep) : q.heads;
+  const man = (e: Executive) => (e.self ? 'You' : `${e.name}, ${skillWord(e.skill)}`);
+  const share = (x: { shares: number; mine: number }) => x.mine / Math.max(1, x.shares);
   return (
     <>
       <label className="desk-row"><span>Joins</span>
-        <select value={to.id} onChange={(e) => setInto(Number(e.target.value))}>{others.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+        <select value={to.id} onChange={(e) => { setInto(Number(e.target.value)); setKeep({}); }}>{others.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
       </label>
       <label className="desk-row"><span>Name</span>
         <input value={name} maxLength={48} placeholder={to.name} onChange={(e) => setName(e.target.value)} />
       </label>
+      {heads.map((h) => (
+        <label key={h.post} className="desk-row"><span data-tip={h.from && h.into ? 'One man keeps the office. The other leaves with half a year\'s pay. The abler one is chosen to start.' : h.from || h.into ? 'Only one of the two companies has a man in this office.' : 'Neither company has a man in this office.'}>{corpLabel('works', h.post)}</span>
+          {h.from && h.into ? (
+            <select value={h.keep} onChange={(e) => setKeep({ ...keep, [h.post]: e.target.value as Keep })}>
+              <option value="into">{man(h.into)}</option>
+              <option value="from">{man(h.from)}</option>
+            </select>
+          ) : <span className="quiet">{h.from ? man(h.from) : h.into ? man(h.into) : 'Vacant'}</span>}
+        </label>
+      ))}
       {typeof q === 'string' ? <p className="small down">{q}</p> : (
         <dl className="share-sum small">
-          <div><dt>You will hold</dt><dd>{pct(q.after.mine / q.after.shares, 1)}</dd></div>
-          {q.severance > 0 && <div data-tip={`${to.name} has men in the same posts already.`}><dt>Officers let go</dt><dd>{formatDollars(q.severance)}</dd></div>}
+          <div><dt>You will hold</dt><dd>{pct(share(q.after), 1)}</dd></div>
+          <div data-tip={`Directors sit in proportion to the shares. ${to.name} has ${BOARD_SEATS}.`}><dt>Your seats</dt><dd>{q.seats.before.yours} → {q.seats.after.yours} of {BOARD_SEATS}</dd></div>
+          <div data-tip="One president, treasurer and counsel for all the works, paid on a scale that grows slower than the works. Average men, a year."><dt>Heads saved</dt><dd>{formatDollars(q.saving)}</dd></div>
+          <div data-tip="The men who leave the board, half a year's pay each, out of the treasury"><dt>Officers let go</dt><dd>{formatDollars(q.severance)}</dd></div>
         </dl>
       )}
-      <button type="button" className="secondary" disabled={typeof q === 'string'} onClick={() => act({ type: 'combineCompanies', id: co.id, into: to.id, ...(name.trim() ? { name } : {}) })}>Join them</button>
+      <WarnLine>{typeof q !== 'string' && (share(q.after) <= 0.5 && share(to) > 0.5 ? 'With half the shares or less you can be voted out of the chair.' : q.spread > 3 ? `Its president will be spread over ${q.spread} works and does less at each.` : null)}</WarnLine>
+      <button type="button" className="secondary" disabled={typeof q === 'string'} onClick={() => act({ type: 'combineCompanies', id: co.id, into: to.id, ...(name.trim() ? { name } : {}), ...(Object.keys(keep).length ? { keep } : {}) })}>Join them</button>
     </>
   );
 }

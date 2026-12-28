@@ -34,6 +34,7 @@ import { companyOf, fundsFor, hasCompanies, worksIn } from '../../sim/rail/works
 import { officersOf } from '../../sim/rail/corpOfficers';
 import { outsideDemand } from '../../sim/rail/companyShares';
 import { CompanyMoney, CompanySummary, FirmShares, OwnerRows, PutUp, WorksPicker } from './CompanyPage';
+import { WarnLine } from './WarnLine';
 
 /** A works' mark, as the map draws its kind of place. */
 export function WorksGlyph({ kind, size = 18 }: { kind: WorksKind; size?: number }) {
@@ -147,7 +148,7 @@ export function FoundWorks({ network, game, act, kind, setKind, city, setCity, o
                       Found it, {formatDollars(Math.round((picked?.cost ?? foundingCost(game, kind)) * part))}
                     </button>
                   </div>
-                  {pickedProblem && <p className="small down">{pickedProblem} {picked && <PutUp game={game} act={act} co={co} need={picked.cost} />}</p>}
+                  <WarnLine>{pickedProblem && <>{pickedProblem} {picked && <PutUp game={game} act={act} co={co} need={picked.cost} />}</>}</WarnLine>
                 </>
               )}
             </>
@@ -399,11 +400,11 @@ export function IndustryWorksDesk({ network, game, act, works, open }: { network
                   {sum('captive') > 0 && <tr className="sub"><th scope="row">of which to your works</th><td className="num quiet">{formatDollars(sum('captive'))}</td></tr>}
                   {!spec.trade && <tr><th scope="row">Freight</th><td className="num">−{formatDollars(sum('freight'))}</td></tr>}
                   {sum('inputs') > 0 && <tr><th scope="row">Stuff and supplies</th><td className="num">−{formatDollars(sum('inputs'))}</td></tr>}
-                  <tr><th scope="row" data-tip="The hands, less the foremen and clerks whose work your officers now do">Wages</th><td className="num">−{formatDollars(sum('wages'))}</td></tr>
+                  <tr><th scope="row" data-tip="The hands and the general manager, less the foremen and clerks whose work your officers now do">Wages</th><td className="num">−{formatDollars(sum('wages'))}</td></tr>
                   <tr><th scope="row">Upkeep</th><td className="num">−{formatDollars(sum('upkeep'))}</td></tr>
                   {sum('forfeits') > 0 && <tr><th scope="row">Forfeits and accidents</th><td className="num">−{formatDollars(sum('forfeits'))}</td></tr>}
                   {sum('interest') > 0 && <tr><th scope="row">Interest on bonds</th><td className="num">−{formatDollars(sum('interest'))}</td></tr>}
-                  {sum('office') > 0 && <tr><th scope="row" data-tip="The treasurer's and counsel's salaries, and what goes astray in an office with no one at its head">Offices</th><td className="num">−{formatDollars(sum('office'))}</td></tr>}
+                  {sum('office') > 0 && <tr><th scope="row" data-tip={co ? "This works' part of the president's, treasurer's and counsel's salaries, and what goes astray in an office with no one at its head" : "The president's, treasurer's and counsel's salaries, and what goes astray in an office with no one at its head"}>Offices</th><td className="num">−{formatDollars(sum('office'))}</td></tr>}
                   <tr className="total"><th scope="row">{co ? 'Cleared' : 'Cleared, to you'}</th><td className={`num${net < 0 ? ' down' : ''}`}>{formatDollars(net)}</td></tr>
                 </tbody>
               </table>
