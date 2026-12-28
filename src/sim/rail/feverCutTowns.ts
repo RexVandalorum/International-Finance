@@ -87,8 +87,11 @@ const GATEWAY_CANADA = { road: 'grand-trunk', history: ['great-western-canada', 
  * changed in place. Runs before the save is checked.
  */
 export function withoutLateRoads(state: RailGameState): RailGameState {
-  if (state.scenarioId !== 'gateway-1847' || !state.companies || Object.hasOwn(state.companies, GATEWAY_CANADA.road)) return state;
-  if (!(state.wound ?? []).includes(GATEWAY_CANADA.road)) state.wound = [...(state.wound ?? []), GATEWAY_CANADA.road];
+  const road = GATEWAY_CANADA.road;
+  if (state.scenarioId !== 'gateway-1847' || !state.companies || Object.hasOwn(state.companies, road)) return state;
+  // A sandbox that set the scenario's roads aside, or a game that already closed the road, needs nothing.
+  if ((state.sandbox?.closed ?? []).includes(road) || (state.wound ?? []).includes(road) || Object.hasOwn(state.merged ?? {}, road)) return state;
+  state.wound = [...(state.wound ?? []), road];
   const ind = (state.indiana ??= { schemes: {}, done: [] });
   for (const key of GATEWAY_CANADA.history) if (!ind.done.includes(key)) ind.done.push(key);
   return state;
