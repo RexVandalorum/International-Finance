@@ -443,6 +443,35 @@ export function surveyRoute(network: Network, stops: string[], spec: BuildSpec =
   return { legs, total };
 }
 
+/** The routes a board weighs before it lets its contracts, as the Build track tiles offer them: Air Line, Villages and Every Hamlet. */
+export const RIVAL_ROUTES: StopLevel[] = ['direct', 'villages', 'every'];
+/** What a road keeps of a village's or hamlet's trade after the cost of working it. */
+export const LOCAL_KEEP = 0.4;
+/** What a board reckons each dollar of building costs it a year, in interest on the bonds. */
+export const CAPITAL_CHARGE = 0.07;
+
+/** What a route is worth a year to the board building it: the stops' trade it keeps, less the hamlets' upkeep and the interest on its cost. */
+export function routeWorth(s: Survey): number {
+  return s.towns.business * LOCAL_KEEP - s.towns.hamletUpkeep - s.cost * CAPITAL_CHARGE;
+}
+
+/**
+ * The route a rival board takes between two places: of the Air Line, Villages and Every Hamlet,
+ * the one that pays best in its first year, the cheaper on a tie. Its spec says the route, so the
+ * line is laid as it was priced. Null when the line cannot be surveyed.
+ */
+export function rivalRoute(network: Network, from: string, to: string, base: BuildSpec = DEFAULT_SPEC, year = 1865, price = 1): { spec: BuildSpec; survey: Survey } | null {
+  let best: { spec: BuildSpec; survey: Survey; worth: number } | null = null;
+  for (const stops of RIVAL_ROUTES) {
+    const spec = { ...base, stops };
+    const s = survey(network, from, to, spec, year, price);
+    if (!s) return null;
+    const worth = routeWorth(s);
+    if (!best || worth > best.worth + 1 || (Math.abs(worth - best.worth) <= 1 && s.cost < best.survey.cost)) best = { spec, survey: s, worth };
+  }
+  return best && { spec: best.spec, survey: best.survey };
+}
+
 export function survey(network: Network, from: string, to: string, spec: BuildSpec = DEFAULT_SPEC, year = 1865, price = 1): Survey | null {
   const a = network.cities.get(from);
   const b = network.cities.get(to);

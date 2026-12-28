@@ -47,7 +47,8 @@ export function raceMonth(state: RailGameState, news: RailNews[]): void {
   // The roads' own builders hire their own crews: the Casements on the plains, Crocker's Chinese gangs in the Sierra.
   for (const p of state.projects) {
     const crew = rules.crews?.[p.railroad];
-    if (crew && p.owner && p.owner !== PLAYER && !p.spec) p.spec = { ...DEFAULT_SPEC, contractor: crew };
+    // A rival's spec names only the route it chose, on the usual contractor: the crew takes the work on the same route.
+    if (crew && p.owner && p.owner !== PLAYER && (p.spec?.contractor ?? DEFAULT_SPEC.contractor) === DEFAULT_SPEC.contractor && p.spec?.contractor !== crew) p.spec = { ...DEFAULT_SPEC, ...p.spec, contractor: crew };
   }
   // The racing barons begin their next line as soon as the last is done.
   for (const id of rules.hurry ?? []) {

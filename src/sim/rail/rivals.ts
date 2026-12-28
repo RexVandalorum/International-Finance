@@ -17,7 +17,7 @@ import { revisedLift } from './commission';
 import { rateCap } from './politics';
 import { promised } from './endorsements';
 import { BOARD_SEATS } from './board';
-import { CHARTER_COST, CHARTER_MONTHS, GENERAL, survey, surveyProblem } from './building';
+import { CHARTER_COST, CHARTER_MONTHS, GENERAL, rivalRoute, surveyProblem } from './building';
 import { rivalTerminal } from './terminals';
 import { BOARD, blockHeld, controllerName, CROWN, inTrust, PLAYER, poorResults, PUBLIC_TURNOUT, MANAGEMENT_LOYALTY, POOR_RESULTS_PENALTY, publicShares } from './control';
 import type { Network } from './network';
@@ -539,8 +539,10 @@ export function startPlan(state: RailGameState, b: Baron, news: RailNews[]): boo
     // Dr. Strousberg pays his builders in the road's own shares, and needs no banker.
     const inShares = b.id === 'strousberg' && isGermany(state.scenarioId) && germanNow(state) < GENERAL_TO && !generalRefuses(state, rid);
     const terminal = rivalTerminal(state, network, rid, from, to);
-    const spec = inShares ? { ...terminal, contractor: GENERAL } : terminal;
-    const s = survey(network, from, to, spec, state.year, trackPrice(state, 'line', [from, to]))!;
+    // He weighs the Air Line, the villages and every hamlet, and takes whichever pays best.
+    const route = rivalRoute(network, from, to, inShares ? { ...terminal, contractor: GENERAL } : terminal, state.year, trackPrice(state, 'line', [from, to]));
+    if (!route) continue;
+    const { spec, survey: s } = route;
     // No baron tries a river no one has bridged, where the map says none will.
     if (s.barred) continue;
     // Only when the bankers would carry most of it.
@@ -558,7 +560,7 @@ export function startPlan(state: RailGameState, b: Baron, news: RailNews[]): boo
     }
     c.treasury -= CHARTER_COST;
     const states = chartersNeeded(state, rid, from, to);
-    state.projects.push({ id: `p${state.nextId++}`, railroad: rid, owner: b.id, from, to, miles: s.miles, cost: s.cost, spent: 0, stage: states.length ? 'charter' : 'building', monthsLeft: states.length ? CHARTER_MONTHS : 0, ...(states.length ? { states } : {}), ...(spec.terminal || inShares ? { spec } : {}) });
+    state.projects.push({ id: `p${state.nextId++}`, railroad: rid, owner: b.id, from, to, miles: s.miles, cost: s.cost, spent: 0, stage: states.length ? 'charter' : 'building', monthsLeft: states.length ? CHARTER_MONTHS : 0, ...(states.length ? { states } : {}), spec });
     news.push({ kind: 'building', text: isBritain(state.scenarioId) ? `${b.name}'s ${rr.short} deposits a bill in Parliament for a line from ${network.cities.get(from)!.name} to ${network.cities.get(to)!.name}, ${s.miles} miles.` : `${b.name}'s ${rr.short} applies for a ${isGermany(state.scenarioId) ? 'concession' : 'charter'} to build from ${network.cities.get(from)!.name} to ${network.cities.get(to)!.name}, ${s.miles} miles.` });
     return true;
   }
