@@ -16,6 +16,8 @@
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "test": "vitest run",
+    "test:quick": "node scripts/tests/shard.mjs quick",
+    "test:share": "node scripts/tests/shard.mjs",
     "desktop": "vite build && electron .",
     "desktop:win": "vite build && electron-builder --win --x64",
     "desktop:mac": "vite build && electron-builder --mac --arm64 --x64",

@@ -95,7 +95,14 @@ export const SEASON: Record<Freight, number[]> = {
 /** In the South the harvest is cotton: at the depots in September, over by spring, and nothing in the summer. It averages 1 as well. */
 const COTTON_SEASON = [1.5, 1.25, 0.95, 0.7, 0.5, 0.4, 0.35, 0.4, 0.9, 1.6, 1.8, 1.65];
 const GRAIN_SEASON = SEASON.grain;
-onEra((id) => { SEASON.grain = isSouth(id) ? COTTON_SEASON : WORLD_SEASONS[id]?.grain ?? GRAIN_SEASON; });
+/** Coal is burned most in the cold months. The South's winters are short and mild, so its year swings less. */
+const SOUTH_COAL_SEASON = [1.08, 1.06, 1, 0.95, 0.95, 0.95, 0.95, 0.97, 1, 1.02, 1.04, 1.08];
+/** The coal year of the northern maps, which the others replace. */
+export const NORTH_COAL_SEASON = SEASON.coal;
+onEra((id) => {
+  SEASON.grain = isSouth(id) ? COTTON_SEASON : WORLD_SEASONS[id]?.grain ?? GRAIN_SEASON;
+  SEASON.coal = WORLD_SEASONS[id]?.coal ?? (isSouth(id) ? SOUTH_COAL_SEASON : NORTH_COAL_SEASON);
+});
 
 export interface RouteOption {
   route: Route;
