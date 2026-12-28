@@ -43,13 +43,14 @@ Object.assign(window, { __m5: info });
 function Preview() {
   const [mode, setMode] = useState<'control' | 'traffic' | 'compact' | 'office' | 'empty'>('control');
   const [selection, setSelection] = useState<Selection | null>(null);
+  const [officeSelection, setOfficeSelection] = useState('');
   return <main style={{ margin: 0, padding: 0 }}>
     <div style={{ height: 38, display: 'flex', alignItems: 'center', gap: 6, padding: '0 8px' }}>
       {(['control', 'traffic', 'compact', 'office', 'empty'] as const).map(m => <button key={m} onClick={() => { setMode(m); setSelection(null); }}>{m}</button>)}
-      <span data-selection={selection?.kind === 'railroad' ? selection.id : ''}>{scenario.region}</span>
+      <span data-office-selection={officeSelection} data-selection={selection?.kind === 'railroad' ? selection.id : ''}>{scenario.region}</span>
     </div>
     {mode === 'office' || mode === 'empty' ? <div className="review-plate" style={{ width: 'min(760px, 100%)', margin: 'auto' }}>
-      <FreightMap network={network} name="Synthetic review traffic" bands={mode === 'empty' ? { ...bands, bands: [], towns: [], beyond: [], drawn: 0 } : bands} />
+      <FreightMap network={network} name="Synthetic review traffic" open={band => setOfficeSelection(band.road + "|" + band.from + "|" + band.to)} bands={mode === 'empty' ? { ...bands, bands: [], towns: [], beyond: [], drawn: 0 } : bands} />
     </div> : <div className="map-stage" style={mode === 'compact' ? { width: 'min(390px, 100%)', margin: 'auto' } : { width: '100%', height: 'calc(100vh - 40px)' }}>
       <RailMap key={mode === 'compact' ? 'compact' : 'full'} network={network} fill={mode !== 'compact'} selection={selection}
         route={null} onSelect={setSelection} mode={mode === 'traffic' ? 'traffic' : 'control'} density={density} />

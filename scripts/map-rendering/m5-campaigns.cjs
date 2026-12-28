@@ -52,6 +52,25 @@ const viewBoxOk = locator => locator.evaluate(el => {
   const v=el.viewBox.baseVal;
   return [v.x,v.y,v.width,v.height].every(Number.isFinite) && v.width>0 && v.height>0;
 });
+async function officeAudit(office, name) {
+  const result = await office.evaluate(el => {
+    const b=el.getBoundingClientRect();
+    const rect=node=>{ const r=node.getBoundingClientRect(); return [r.left,r.top,r.right,r.bottom]; };
+    const labels=[...el.querySelectorAll('.office-names text')].map(rect);
+    const markers=[...el.querySelectorAll('.office-names circle')].map(rect);
+    const boxes=[...labels,...markers];
+    const intersects=(a,b)=>Math.min(a[2],b[2])-Math.max(a[0],b[0])>0.5 && Math.min(a[3],b[3])-Math.max(a[1],b[1])>0.5;
+    const view=el.viewBox.baseVal;
+    return { labels:labels.length, overlaps:boxes.some((a,i)=>boxes.slice(i+1).some(b=>intersects(a,b))),
+      clipped:boxes.some(r=>r[0]<b.left-0.5||r[1]<b.top-0.5||r[2]>b.right+0.5||r[3]>b.bottom+0.5),
+      widths:[...el.querySelectorAll('.office-bands .paid,.office-bands .lost')].map(p=>parseFloat(getComputedStyle(p).strokeWidth)),
+      geometry:[...el.querySelectorAll('.office-band')].map(p=>p.getAttribute('d')), view:[view.x,view.y,view.width,view.height] };
+  });
+  assert.ok(!result.overlaps,name+' no overlapping Office labels/markers');
+  assert.ok(!result.clipped,name+' no clipped Office labels/markers');
+  assert.ok(result.widths.every(w=>w>0&&w<=13.01),name+' Office traffic width cap');
+  return result;
+}
 async function chooseVisible(page,map) {
   // Locate a point where the actual painted road is the topmost hit. This
   // avoids clicking underneath city markers, labels or unrelated overlays.
@@ -140,11 +159,43 @@ async function chooseVisible(page,map) {
         await page.getByRole('button',{name:'office',exact:true}).click();
         const office=page.locator('.office-map svg');
         assert.ok(await viewBoxOk(office),id+' valid office map');
+        const smallOffice=await officeAudit(office,id+' compact Office');
         await capture(page.locator('.office-map'),path.join(folder,'05-office.png'));
+        await page.setViewportSize({width:1280,height:850});
+        await page.waitForFunction(()=>Number(document.querySelector('.office-map svg')?.getAttribute('width'))>650);
+        const fullOffice=await officeAudit(office,id+' full Office');
+        assert.deepEqual(fullOffice.geometry,smallOffice.geometry,id+' Office resize preserves routes');
+        await capture(page.locator('.office-map'),path.join(folder,'06-office-desktop.png'));
+        await page.getByRole('button',{name:'Zoom in traffic map'}).click();
+        const zoomOffice=await officeAudit(office,id+' zoom Office');
+        assert.ok(zoomOffice.view[2]<fullOffice.view[2],id+' Office zoom increases detail');
+        assert.deepEqual(zoomOffice.geometry,fullOffice.geometry,id+' Office zoom preserves routes');
+        if(fullOffice.labels>0)assert.ok(zoomOffice.labels>0,id+' first Office zoom retains a station');
+        await capture(page.locator('.office-map'),path.join(folder,'07-office-zoom.png'));
+        const direction=zoomOffice.view[0]+zoomOffice.view[2]>=fullOffice.view[0]+fullOffice.view[2]-0.001?'ArrowLeft':'ArrowRight';
+        await office.press(direction);
+        const panOffice=await officeAudit(office,id+' pan Office');
+        assert.ok(direction==='ArrowLeft'?panOffice.view[0]<zoomOffice.view[0]:panOffice.view[0]>zoomOffice.view[0],id+' Office keyboard pan works');
+        await capture(page.locator('.office-map'),path.join(folder,'08-office-pan.png'));
+        await page.getByRole('button',{name:'Reset',exact:true}).click();
+        const resetOffice=await officeAudit(office,id+' reset Office');
+        assert.deepEqual(resetOffice.view,fullOffice.view,id+' Office reset restores bounds');
+        // A route remains selectable; the test fixture exposes callback state.
+        const hit=await office.evaluate(el=>{
+          const b=el.getBoundingClientRect();
+          for(const p of el.querySelectorAll('.office-band')){
+            for(const t of [.5,.25,.75]){
+              const pt=p.getPointAtLength(p.getTotalLength()*t).matrixTransform(p.getScreenCTM());
+              if(pt.x>b.left+5&&pt.x<b.right-5&&pt.y>b.top+5&&pt.y<b.bottom-5&&document.elementFromPoint(pt.x,pt.y)===p)return {x:pt.x,y:pt.y};
+            }
+          }
+          return null;
+        });
+        if(hit){ await page.mouse.click(hit.x,hit.y); await page.waitForFunction(()=>!!document.querySelector('[data-office-selection]')?.dataset.officeSelection); }
         await page.getByRole('button',{name:'empty',exact:true}).click();
         assert.ok(await viewBoxOk(office),id+' empty office map finite');
         assert.deepEqual(errors,[],id+' page errors');
-        report.push({id,name:item.name,status:'pass',segments:before.paths.length,clicked,wet:info.wet,overview:before.scale,zoom:zoom.scale});
+        report.push({id,name:item.name,status:'pass',segments:before.paths.length,clicked,officeClicked:!!hit,officeLabels:{compact:smallOffice.labels,desktop:fullOffice.labels,zoom:zoomOffice.labels},wet:info.wet,overview:before.scale,zoom:zoom.scale});
       } catch(error) {
         report.push({id,name:item.name,status:'fail',error:String(error),pageErrors:errors});
         await page.screenshot({path:path.join(folder,'error.png')}).catch(()=>{});
