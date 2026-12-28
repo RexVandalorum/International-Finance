@@ -226,11 +226,11 @@ export function industryStep(state: RailGameState, action: RailAction): RailGame
     }
     case 'buyLot': {
       const next = structuredClone(state);
-      return buyLot(next, action.city) ? next : state;
+      return buyLot(next, action.city, action.spot) ? next : state;
     }
     case 'buildHouses': {
       const next = structuredClone(state);
-      return buildHouses(next, action.city) ? next : state;
+      return buildHouses(next, action.city, action.spot) ? next : state;
     }
     case 'buyLocalWorks': {
       const next = structuredClone(state);

@@ -4,7 +4,7 @@ import { handsOf } from './industry';
 import { townPeopleFromWorks } from './capitalists';
 import { localWorksAt } from './localWorks';
 import { censusRecord, governmentOf, occupationsOf, originsOf, wealthOf } from './cityPeople';
-import { blockPrice, heldBlocks, houseRent, housesPrice, lotBlocks, lotsMonth, lotValue, openBlocks } from './townLots';
+import { blockPrice, heldBlocks, houseRent, housesPrice, lotBlocks, lotPlaces, lotsMonth, lotValue, openBlocks } from './townLots';
 import { parseSave, stringifySave } from './saveGame';
 
 const TRUNK = 'trunk-lines-1865';
@@ -100,6 +100,27 @@ describe('lots by the block', () => {
     const next = structuredClone(g);
     lotsMonth(next, news);
     expect(next.cash - cash).toBeGreaterThan(houseRent(g, g.lots![0]!));
+  });
+
+  it('puts a bought lot and its houses where the player clicked', () => {
+    let g = newRailGame(TRUNK, 4);
+    g = { ...g, cash: 2_000_000 };
+    g = railStep(g, { type: 'buyLot', city: 'albany', spot: 3 });
+    g = railStep(g, { type: 'buyLot', city: 'albany', spot: 1 });
+    let h = g.lots!.find((x) => x.city === 'albany')!;
+    expect(lotPlaces(heldBlocks(g, h), h.spots, 10)).toEqual([3, 1]);
+    g = railStep(g, { type: 'buildHouses', city: 'albany', spot: 1 });
+    h = g.lots!.find((x) => x.city === 'albany')!;
+    // Houses stand on the first place, so the chosen lot comes first.
+    expect(lotPlaces(heldBlocks(g, h), h.spots, 10)).toEqual([1, 3]);
+    expect(h.houses).toBe(1);
+    expect(parseSave(stringifySave(g)).lots).toEqual(g.lots);
+  });
+
+  it('places blocks bought without a place on the first free lots', () => {
+    expect(lotPlaces(3, [2], 6)).toEqual([2, 0, 1]);
+    expect(lotPlaces(2, undefined, 6)).toEqual([0, 1]);
+    expect(lotPlaces(2, [9], 6)).toEqual([0, 1]);
   });
 
   it('keeps blocks and houses through a save', () => {

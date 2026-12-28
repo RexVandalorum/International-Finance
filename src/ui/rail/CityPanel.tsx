@@ -148,7 +148,7 @@ export function CityPanel({ network, game, city, act, onSelect, onShares }: Prop
       <p className="city-kind quiet small">{[kindWord, port, boats].filter(Boolean).join(' · ')}</p>
       <Population game={game} city={city} people={people} />
       <figure className="city-map-frame">
-        <CityMap city={city} people={people} blocks={blocks} held={mineBlocks} houses={held?.houses ?? 0} open={open} roads={roads} works={mapWorks}
+        <CityMap city={city} people={people} blocks={blocks} held={mineBlocks} spots={held?.spots} houses={held?.houses ?? 0} open={open} roads={roads} works={mapWorks}
           playerColor={playerColor()} gov={gov} picked={pick} onPick={setPick} />
         {owners.length > 0 && (
           <figcaption className="city-map-key">
@@ -223,7 +223,7 @@ function Population({ game, city, people }: { game: RailGameState; city: City; p
   );
 }
 
-function ShareBars({ title, tip, rows }: { title: string; tip: string; rows: Share[] }) {
+export function ShareBars({ title, tip, rows }: { title: string; tip: string; rows: Share[] }) {
   return (
     <>
       <h3 data-tip={tip}>{title}</h3>
@@ -293,10 +293,10 @@ function PickSheet({ network, game, city, pick, works, act, close, onShares }: {
       </div>
     );
   }
-  return <LotPick network={network} game={game} city={city} use={pick.use} act={act} close={close} />;
+  return <LotPick network={network} game={game} city={city} use={pick.use} spot={pick.spot} act={act} close={close} />;
 }
 
-function LotPick({ network, game, city, use, act, close }: { network: Network; game: RailGameState; city: City; use: string; act: (a: RailAction) => void; close: () => void }) {
+function LotPick({ network, game, city, use, spot, act, close }: { network: Network; game: RailGameState; city: City; use: string; spot: number; act: (a: RailAction) => void; close: () => void }) {
   const kinds = useMemo(() => kindsOnMap(game, network).filter((k) => !siteProblemFor(game, network, k, city.id)), [game, network, city.id]);
   const [kind, setKind] = useState<WorksKind | ''>('');
   const price = Math.min(blockPrice(game, city.id), lotRoom(game, city.id));
@@ -311,13 +311,13 @@ function LotPick({ network, game, city, use, act, close }: { network: Network; g
       <header><strong>{title}</strong><button type="button" className="link small" onClick={close} aria-label="Close">×</button></header>
       {use === 'open' && (
         <button type="button" className="secondary" disabled={!!buyProblem} data-tip={buyProblem ?? `One block of the town's lots, with 4% to the land agent. It pays a small ground rent and rises as the town grows`}
-          onClick={() => { act({ type: 'buyLot', city: city.id }); close(); }}>
+          onClick={() => { act({ type: 'buyLot', city: city.id, spot }); close(); }}>
           Buy this lot, {formatDollars(price)}
         </button>
       )}
       {use === 'yours' && (
         <button type="button" className="secondary" disabled={!!housesProblem} data-tip={housesProblem ?? `Houses to let on the lot. They fill as the town grows and pay about 8% a year on what they cost`}
-          onClick={() => { act({ type: 'buildHouses', city: city.id }); close(); }}>
+          onClick={() => { act({ type: 'buildHouses', city: city.id, spot }); close(); }}>
           Build houses, {formatDollars(housesPrice(game, city.id))}
         </button>
       )}

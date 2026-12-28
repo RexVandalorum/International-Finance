@@ -86,10 +86,11 @@ onEra((id) => {
 
 
 /**
- * The works a road may build. Mills and factories are no longer among them: industry in the towns
- * is to be its own venture. Any a road built before still stands and still brings freight.
+ * The works a road may build. Mills, collieries and blast furnaces are no longer among them: they are
+ * founded as industries in the Industry drawer. Any a road built before still stands and still brings freight.
  */
-export const WORK_KINDS = (Object.keys(WORKS) as WorkKind[]).filter((k) => k !== 'mills');
+const INDUSTRY_KINDS: WorkKind[] = ['mills', 'colliery', 'furnace'];
+export const WORK_KINDS = (Object.keys(WORKS) as WorkKind[]).filter((k) => !INDUSTRY_KINDS.includes(k));
 
 const NO_RESOURCE: Record<Industry, string> = {
   coal: 'There is no coal under this country.',
@@ -372,6 +373,7 @@ export function workProblem(state: RailGameState, railroad: string, city: string
   const c = network.cities.get(city);
   if (!rr || !c || !WORKS[kind]) return 'No such place.';
   if (!citiesServed(rr).includes(city)) return 'The road does not reach that city.';
+  if (kind === 'colliery' || kind === 'furnace') return 'Mines and furnaces are founded as industries.';
   const site = siteProblem(c, kind, populationNow(state, c));
   if (site) return site;
   const mine = (state.works ?? []).filter((w) => buildingIt(w, railroad));

@@ -26,6 +26,8 @@ export interface LotHolding {
   served?: boolean;
   /** City blocks held, as the town map shows them. Old saves without it reckon them from the land's value. */
   blocks?: number;
+  /** Which of the town's outer lots are yours, as places counted from the first of them, in the order bought. Blocks without a place take the first free ones. */
+  spots?: number[];
   /** Blocks built over with houses to let, and what they cost at the opening's prices. */
   houses?: number;
   housesCost?: number;
@@ -141,12 +143,17 @@ export function buildHousesProblem(state: RailGameState, cityId: string): string
   return null;
 }
 
-/** Put up a block of houses to let on one of your lots. Mutates the state. */
-export function buildHouses(state: RailGameState, cityId: string): boolean {
+/** Put up a block of houses to let on one of your lots, on the one chosen on the plan if it is yours and bare. Mutates the state. */
+export function buildHouses(state: RailGameState, cityId: string, spot?: number): boolean {
   if (buildHousesProblem(state, cityId)) return false;
   const h = lotsOf(state).find((x) => x.city === cityId)!;
   const cost = housesPrice(state, cityId);
   h.blocks = heldBlocks(state, h);
+  const built = h.houses ?? 0;
+  const places = lotPlaces(h.blocks, h.spots, Number.MAX_SAFE_INTEGER);
+  const at = spot === undefined ? -1 : places.indexOf(spot);
+  // Houses stand on the first of your places, so the chosen lot moves up to be the next one built on.
+  if (at >= built) h.spots = [...places.slice(0, built), spot!, ...places.slice(built).filter((s) => s !== spot)];
   state.cash -= cost;
   h.houses = (h.houses ?? 0) + 1;
   h.housesCost = (h.housesCost ?? 0) + cost / state.costLevel;
@@ -181,7 +188,7 @@ export function buyLotsProblem(state: RailGameState, cityId: string, amount: num
 }
 
 /** Buy a town's lots. Mutates the state. */
-export function buyLots(state: RailGameState, cityId: string, amount: number): boolean {
+export function buyLots(state: RailGameState, cityId: string, amount: number, spot?: number): boolean {
   if (buyLotsProblem(state, cityId, amount)) return false;
   const k = landIndex(state, cityId) * state.costLevel;
   const units = (amount * (1 - LOT_FEE)) / k;
@@ -190,20 +197,34 @@ export function buyLots(state: RailGameState, cityId: string, amount: number): b
   const h = lots.find((x) => x.city === cityId);
   const served = railroadsAt(worldOf(state).network, cityId).length > 0;
   const added = Math.max(1, Math.round(amount / Math.max(1, blockPrice(state, cityId))));
+  const at = spot !== undefined && Number.isInteger(spot) && spot >= 0 ? spot : undefined;
   if (h) {
     h.blocks = heldBlocks(state, h) + added;
     h.units += units;
     h.paid += amount;
+    if (at !== undefined && !h.spots?.includes(at)) h.spots = [...(h.spots ?? []), at];
   } else {
-    lots.push({ city: cityId, units, paid: amount, bought: [state.year, state.month], rent: 0, blocks: added, ...(served ? { served } : {}) });
+    lots.push({ city: cityId, units, paid: amount, bought: [state.year, state.month], rent: 0, blocks: added, ...(at !== undefined ? { spots: [at] } : {}), ...(served ? { served } : {}) });
   }
   return true;
 }
 
-/** Buy one block of a town's lots, or what is left to be had if that is less. Mutates the state. */
-export function buyLot(state: RailGameState, cityId: string): boolean {
+/** Buy one block of a town's lots, or what is left to be had if that is less, at the place on the plan the player chose. Mutates the state. */
+export function buyLot(state: RailGameState, cityId: string, spot?: number): boolean {
   const amount = Math.min(blockPrice(state, cityId), lotRoom(state, cityId));
-  return buyLots(state, cityId, amount);
+  return buyLots(state, cityId, amount, spot);
+}
+
+/**
+ * Where your blocks stand among a town's outer lots: the places you chose
+ * first, then the first free places for blocks bought without one. Houses
+ * stand on the first of them.
+ */
+export function lotPlaces(held: number, spots: number[] | undefined, room: number): number[] {
+  const out: number[] = [];
+  for (const s of spots ?? []) if (out.length < held && s >= 0 && s < room && !out.includes(s)) out.push(s);
+  for (let k = 0; out.length < held && k < room; k++) if (!out.includes(k)) out.push(k);
+  return out;
 }
 
 /** Sell all your lots in a town. Mutates the state; returns what they fetched. */

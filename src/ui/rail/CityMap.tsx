@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import type { City } from '../../sim/rail/types';
+import { lotPlaces } from '../../sim/rail/townLots';
 import { WORKS_SPECS, type WorksKind } from '../../sim/rail/industry';
 import { FILLED, MARK_GLYPH } from './cityMarks';
 
@@ -24,13 +25,15 @@ export interface MapRoad { id: string; color: string; name: string; toward: [lon
 
 export type BlockUse = 'square' | 'commerce' | 'homes' | 'yours' | 'houses' | 'open';
 
-export type MapPick = { kind: 'lot'; index: number; use: BlockUse } | { kind: 'works'; key: string } | null;
+export type MapPick = { kind: 'lot'; index: number; use: BlockUse; spot: number } | { kind: 'works'; key: string } | null;
 
 interface Props {
   city: City;
   people: number;
   blocks: number;
   held: number;
+  /** Where your blocks stand among the outer lots (lotPlaces). */
+  spots?: number[];
   houses: number;
   open: number;
   roads: MapRoad[];
@@ -255,13 +258,13 @@ export function CityMap(p: Props) {
   const { water, cx, cy, size, tilt, kept, tracks, axes, sites, customs, depot } = plan;
   const total = kept.length;
   const lotsFrom = Math.max(1, total - p.held - p.open);
+  const places = lotPlaces(p.held, p.spots, Math.max(0, total - lotsFrom));
   const useOf = (i: number): BlockUse => {
     if (i === 0) return 'square';
     if (i >= lotsFrom) {
-      const k = i - lotsFrom;
-      if (k < p.houses) return 'houses';
-      if (k < p.held) return 'yours';
-      return 'open';
+      const at = places.indexOf(i - lotsFrom);
+      if (at < 0) return 'open';
+      return at < p.houses ? 'houses' : 'yours';
     }
     return i < Math.max(2, Math.round(total * 0.14)) ? 'commerce' : 'homes';
   };
@@ -279,7 +282,7 @@ export function CityMap(p: Props) {
         const use = useOf(i);
         const lot = use === 'open' || use === 'yours' || use === 'houses';
         const sel = picked?.kind === 'lot' && picked.index === i;
-        const click = lot ? () => p.onPick(sel ? null : { kind: 'lot', index: i, use }) : undefined;
+        const click = lot ? () => p.onPick(sel ? null : { kind: 'lot', index: i, use, spot: i - lotsFrom }) : undefined;
         const tip = use === 'open' ? 'Open lot, click to buy or build' : use === 'yours' ? 'Your lot, click to build on it' : use === 'houses' ? 'Your houses to let' : use === 'square' ? (p.gov.capital ? 'The capitol and the public square' : p.gov.hall ? 'Courthouse and city hall' : 'The village green') : use === 'commerce' ? 'Stores, banks and offices' : 'Houses';
         const fill = use === 'yours' || use === 'houses' ? p.playerColor : undefined;
         return (
