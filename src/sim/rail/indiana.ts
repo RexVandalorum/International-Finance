@@ -1,5 +1,5 @@
 import { trackPrice } from './railPrice';
-import { bondOffer, CHARTER_COST, CHARTER_MONTHS, MAX_SURVEY_MILES, survey, surveyProblem } from './building';
+import { bondOffer, CHARTER_COST, CHARTER_MONTHS, MAX_SURVEY_MILES, rivalRoute, survey, surveyProblem } from './building';
 import { chartersNeeded } from './charters';
 import { BOARD, PLAYER } from './control';
 import { hash } from './executives';
@@ -716,9 +716,9 @@ function buildRoutes(state: RailGameState, news: RailNews[]): void {
     if (!leg) continue;
     const [from, to] = leg;
     if (surveyProblem(network, rr, state.projects, from, to, state.year)) continue;
-    const spec = rivalTerminal(state, network, id, from, to);
-    const line = survey(network, from, to, spec, state.year);
-    if (!line) continue;
+    const route = rivalRoute(network, from, to, rivalTerminal(state, network, id, from, to), state.year);
+    if (!route) continue;
+    const { spec, survey: line } = route;
     // A road lets its contracts in the building season, and not every year it might.
     if (state.month < 3 || state.month > 9 || luck(state, `leg-${id}`) > (s.historic ? 0.5 : 0.35)) continue;
     const t = trailing(c.results);
@@ -736,7 +736,7 @@ function buildRoutes(state: RailGameState, news: RailNews[]): void {
     }
     state.projects.push({
       id: `p${state.nextId++}`, railroad: id, owner: c.controller, from, to, miles: line.miles, cost: line.cost, spent: 0,
-      stage: states.length ? 'charter' : 'building', monthsLeft: states.length ? CHARTER_MONTHS : 0, ...(states.length ? { states } : {}), ...(spec.terminal ? { spec } : {}),
+      stage: states.length ? 'charter' : 'building', monthsLeft: states.length ? CHARTER_MONTHS : 0, ...(states.length ? { states } : {}), spec,
     });
     const a = network.cities.get(from)!.name;
     const b = network.cities.get(to)!.name;

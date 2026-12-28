@@ -69,6 +69,8 @@ export interface Segment {
   hamlets?: number;
   /** A spur: it leaves the road's line between two stations here, and is booked to the nearer of them. */
   junction?: { on: [string, string]; at: [number, number]; along: [number, number] };
+  /** A piece of an old road's stretch broken at a station it ran through: the stretch's ends, as saves made before knew it. */
+  whole?: [string, string];
 }
 
 export interface Railroad {

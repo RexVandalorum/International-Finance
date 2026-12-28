@@ -1,5 +1,5 @@
 import { trackPrice } from './railPrice';
-import { CHARTER_COST, survey, surveyProblem } from './building';
+import { CHARTER_COST, rivalRoute, surveyProblem } from './building';
 import { PLAYER } from './control';
 import { isSouth } from './era';
 import { rivalTerminal } from './terminals';
@@ -62,11 +62,11 @@ export function mineralRoadsMonth(state: RailGameState, news: RailNews[]): void 
     let begun = false;
     for (const [x, y] of b.legs) {
       if (surveyProblem(network, rr, state.projects, x, y, state.year)) continue;
-      const spec = rivalTerminal(state, network, b.railroad, x, y);
-      const s = survey(network, x, y, spec, state.year, trackPrice(state, 'line', [x, y]));
-      if (!s || s.barred) continue;
+      const route = rivalRoute(network, x, y, rivalTerminal(state, network, b.railroad, x, y), state.year, trackPrice(state, 'line', [x, y]));
+      if (!route || route.survey.barred) continue;
+      const { spec, survey: s } = route;
       c.treasury -= CHARTER_COST;
-      state.projects.push({ id: `p${state.nextId++}`, railroad: b.railroad, owner: c.controller, from: x, to: y, miles: s.miles, cost: s.cost, spent: 0, stage: 'building', monthsLeft: 0, ...(spec.terminal ? { spec } : {}) });
+      state.projects.push({ id: `p${state.nextId++}`, railroad: b.railroad, owner: c.controller, from: x, to: y, miles: s.miles, cost: s.cost, spent: 0, stage: 'building', monthsLeft: 0, spec });
       begun = true;
     }
     if (now === from && (begun || mine().length)) news.push({ kind: 'building', railroad: b.railroad, text: b.text });

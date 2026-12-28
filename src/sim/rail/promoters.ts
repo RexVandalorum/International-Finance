@@ -1,6 +1,6 @@
 import { trackPrice } from './railPrice';
 import { buildingMood, rivalTerms } from './credit';
-import { bondOffer, CHARTER_COST, CHARTER_MONTHS, MAX_SURVEY_MILES, survey, surveyProblem } from './building';
+import { bondOffer, CHARTER_COST, CHARTER_MONTHS, DEFAULT_SPEC, MAX_SURVEY_MILES, rivalRoute, surveyProblem, type BuildSpec } from './building';
 import { isBritain, isGermany, isJapan } from './era';
 import { newRoadGauge } from './gaugeDay';
 import { chartersNeeded, besideState } from './charters';
@@ -53,15 +53,18 @@ function bestLine(state: RailGameState, from: City, roadId?: string): { to: stri
     if (p.to === from.id) linked.add(p.from);
   }
   const rr = roadId ? network.railroads.get(roadId) : undefined;
-  let best: { to: string; miles: number; cost: number; score: number } | null = null;
+  let best: { to: string; miles: number; cost: number; score: number; spec: BuildSpec } | null = null;
   const near = onMapCities(network.cities.values()).filter((c) => c.id !== from.id && !linked.has(c.id)).map((c) => ({ c, d: crow(from, c) })).filter((x) => x.d >= 15 && x.d <= MAX_SURVEY_MILES * 0.8).sort((a, b) => a.d - b.d).slice(0, 10);
   for (const { c } of near) {
     if (rr && surveyProblem(network, rr, state.projects, from.id, c.id, state.year)) continue;
     if (besideState(state, { from: from.id, to: c.id }) || keptForState(state, roadId ?? '', from.id, c.id)) continue;
-    const s = survey(network, from.id, c.id, undefined, state.year, trackPrice(state, 'line', [from.id, c.id]));
-    if (!s || s.barred || s.miles > MAX_SURVEY_MILES) continue;
-    const score = Math.sqrt(from.population * c.population) / s.miles;
-    if (!best || score > best.score) best = { to: c.id, miles: s.miles, cost: s.cost, score };
+    // The promoters take whichever of the Air Line, the villages or every hamlet pays best.
+    const route = rivalRoute(network, from.id, c.id, DEFAULT_SPEC, state.year, trackPrice(state, 'line', [from.id, c.id]));
+    if (!route) continue;
+    const s = route.survey;
+    if (s.barred || s.miles > MAX_SURVEY_MILES) continue;
+    const score = Math.sqrt(from.population * c.population) / Math.round(s.miles - s.towns.extraMiles);
+    if (!best || score > best.score) best = { to: c.id, miles: s.miles, cost: s.cost, score, spec: route.spec };
   }
   return best;
 }
@@ -146,7 +149,7 @@ export function foundRoad(state: RailGameState, news: RailNews[], offered: Baron
   return true;
 }
 
-function startLine(state: RailGameState, id: string, owner: string, from: string, to: string, line: { miles: number; cost: number }, borrow: number, rate = usualCoupon(interestLevel(state))): void {
+function startLine(state: RailGameState, id: string, owner: string, from: string, to: string, line: { miles: number; cost: number; spec?: BuildSpec }, borrow: number, rate = usualCoupon(interestLevel(state))): void {
   const states = chartersNeeded(state, id, from, to);
   const c = state.companies[id]!;
   c.treasury -= CHARTER_COST * states.length;
@@ -160,7 +163,7 @@ function startLine(state: RailGameState, id: string, owner: string, from: string
   }
   state.projects.push({
     id: `p${state.nextId++}`, railroad: id, owner, from, to, miles: line.miles, cost: line.cost, spent: 0,
-    stage: states.length ? 'charter' : 'building', monthsLeft: states.length ? CHARTER_MONTHS : 0, ...(states.length ? { states } : {}),
+    stage: states.length ? 'charter' : 'building', monthsLeft: states.length ? CHARTER_MONTHS : 0, ...(states.length ? { states } : {}), ...(line.spec ? { spec: line.spec } : {}),
   });
 }
 
