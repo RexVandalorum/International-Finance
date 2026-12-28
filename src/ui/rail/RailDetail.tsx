@@ -12,6 +12,7 @@ import { facilitiesOf } from '../../sim/rail/works';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { delayAt, roadDelay, segmentDensity, segmentLoad, SINGLE_CAPACITY } from '../../sim/rail/operations';
 import { coin } from '../../sim/rail/money';
+import { turnedWord } from '../../sim/rail/turnedWord';
 import { populationNow } from '../../sim/rail/growth';
 import { CityPanel } from './CityPanel';
 
@@ -212,7 +213,7 @@ export function RailDetail({ network, game, selection, onSelect, act, onBuild, o
           <CommissionSection network={network} game={game} railroad={rr.id} act={act} />
           <RaceSection game={game} railroad={rr.id} act={act} />
           <MoneyMix company={company} railroad={rr.id} />
-          <CarsWanted company={company} />
+          <CarsWanted company={company} game={game} network={network} railroad={rr.id} />
           <Divisions network={network} game={game} railroad={rr.id} link={link} />
           <ThroughTraffic network={network} game={game} railroad={rr.id} />
           <TopFlows company={company} railroad={rr.id} network={network} onSelect={onSelect} />
@@ -385,9 +386,12 @@ function MoneyMix({ company: c, railroad }: { company: CompanyState; railroad: s
 }
 
 /** On maps with regional markets: the grain, coal and iron shippers offered the road last month, and what it could carry. */
-function CarsWanted({ company: c }: { company: CompanyState }) {
+function CarsWanted({ company: c, game, network, railroad }: { company: CompanyState; game: RailGameState; network: Network; railroad: string }) {
   const rows = (['grain', 'coal', 'iron'] as const).flatMap((f) => (c.bulk?.[f] && c.bulk[f]!.some((t) => t > 0) ? [{ f, tons: c.bulk[f]! }] : []));
   if (!rows.length) return null;
+  // Your own road's general superintendent says why freight was turned away.
+  const words = c.controller === 'player' ? rows.flatMap(({ f }) => { const w = turnedWord(game, network, railroad, f); return w ? [{ f, w }] : []; }) : [];
+  const by = words[0]?.w;
   const n = (t: number) => (t > 0 ? Math.round(t).toLocaleString('en-US') : '—');
   return (
     <>
@@ -412,6 +416,14 @@ function CarsWanted({ company: c }: { company: CompanyState }) {
           ))}
         </tbody>
       </table>
+      {by && (
+        <details className="turned-word">
+          <summary data-tip={by.by ? (by.self ? 'Your own reckoning as general superintendent. It grows surer as you learn the post' : 'An able superintendent names every cause and what would win the freight back. A poor one guesses, and may guess wrong') : 'Hire a general superintendent under Management to hear why'}>
+            {by.by ? (by.self ? 'Your Own Reckoning' : `${by.by}'s Word`) : 'Why It Was Turned Away'}
+          </summary>
+          {by.by ? words.map(({ f, w }) => <p key={f} className="small"><strong>{FREIGHT_LABEL[f]}.</strong> {w.lines.join(' ')}</p>) : <p className="small quiet">{by.lines[0]}</p>}
+        </details>
+      )}
     </>
   );
 }
