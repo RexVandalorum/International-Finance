@@ -56,7 +56,6 @@ function StatePopulation({ game, name }: { game: RailGameState; name: string }) 
     <details className="city-pop">
       <summary>
         <span className="label">Population</span> <strong>{people.toLocaleString('en-US')}</strong>
-        {facts && <span className="quiet small">about {facts.towns} in 100 in towns</span>}
       </summary>
       <div className="city-pop-body">
         {facts && (
