@@ -46,6 +46,7 @@ import { renewalPrice, trackPrice } from './railPrice';
 import type { ChanceHistory } from './randomHistory';
 import type { House } from './parties';
 import type { HouseMembers } from './members';
+import { noteCharterVote, type PolRecord } from './politicians';
 import { arrivalPlan, INTERVAL_MAX, INTERVAL_MIN, madeBarons, madeRoads, MAX_RIVALS, MAX_ROADS, sandboxLuck, shuffled } from './sandboxSetup';
 import { backersCapital, backgroundOf, tradeEdge, type Backers } from './backgrounds';
 import { grainTrade, type Cycle } from './cycle';
@@ -1222,6 +1223,8 @@ export interface RailGameState {
   houses?: Record<string, House>;
   /** The named members of each house, in the scenarios with blocs (members.ts). */
   members?: Record<string, HouseMembers>;
+  /** What each man in office has done: his votes, and the money he took (politicians.ts). */
+  politicians?: Record<string, PolRecord>;
   /** In a sandbox of chance history, how far each house has drifted from the record. */
   partyDrift?: Record<string, number>;
   /** The duty on railroad iron. */
@@ -3018,6 +3021,7 @@ export function buildLines(state: RailGameState, rng: Rng, news: RailNews[]): vo
         const where = p.states?.length ? p.states.join(' and ') : 'the state';
         const mine = (p.owner ?? PLAYER) === PLAYER;
         const outcome = voteCharter(state, p, rng);
+        noteCharterVote(state, p, outcome, `the ${rr.short} charter`);
         if (outcome === 'granted' || outcome === 'conditions') {
           grantCharters(state, p);
           p.stage = 'building';

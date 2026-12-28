@@ -1,3 +1,4 @@
+import { noteHouseBought } from './politicians';
 import { inNation } from './era';
 import { priced } from './prices';
 import { legalChance } from './difficulty';
@@ -207,6 +208,7 @@ export function applyDarkArt(next: RailGameState, a: DarkArt, rng: Rng): boolean
       const p = next.projects.find((x) => x.id === a.project)!;
       const mine = (p.owner ?? PLAYER) === PLAYER;
       p.bribed = mine ? 'pass' : 'block';
+      for (const st of p.states ?? []) noteHouseBought(next, st, mine ? 'To pass your charter' : 'To block a rival charter');
       raise(mine ? 'bribePass' : 'bribeBlock');
       return true;
     }

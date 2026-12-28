@@ -18,6 +18,8 @@ import { WEST_LAND_GRANT_STATES } from './west';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 import { coin } from './money';
 import { federalDir, swayFrom, tallyWords } from './billCount';
+import { membersOf } from './members';
+import { noteExposed, noteMoney, noteRollCall, polKey } from './politicians';
 
 // Washington. Bills that matter to the railroads come before Congress one
 // after another; each has its friends and its enemies, who push it every
@@ -473,12 +475,17 @@ export function applyBillMove(state: RailGameState, body: string, b: BillTrack, 
     if (last && news.length > before && last.kind === 'politics') last.text = `${last.text} ${sway.text}`;
     else news.push({ kind: 'politics', text: sway.text });
   }
-  const temper = move === 'governor' ? governorOf(state, body)?.temper : undefined;
+  const gov = move === 'governor' ? governorOf(state, body) : undefined;
+  const temper = gov?.temper;
+  // What he took goes on his record.
+  const man = gov ?? ((move === 'dinners' || move === 'senator') && sway.id ? membersOf(state, body).find((x) => x.id === sway.id) : undefined);
+  if (man && man.temper !== 'principled') noteMoney(state, polKey(man.id, man.name), { what: move === 'dinners' ? `Dinners, over ${what}` : move === 'senator' ? 'A year\'s retainer' : `For ${what}`, amount: moveCost(state, move, body), by: PLAYER });
   const exposure = m.exposure * (move === 'campaign' ? pressTerms(state)?.exposure ?? 1 : move === 'dinners' ? hired(state)?.exposure ?? 1 : temper === 'principled' ? 3 : temper === 'venal' ? 0.5 : 1);
   if (exposure && rng.chance(legalChance(state, exposure))) {
     b.support = Math.max(-1, Math.min(1, b.support - push * side * 2));
     state.notoriety = Math.min(100, state.notoriety + 10);
     if (sway.id) delete b.swayed![sway.id];
+    if (man) noteExposed(state, polKey(man.id, man.name));
     if (move === 'governor') b.governor = undefined;
     const text = move === 'governor'
       ? `The governor of ${body} tells the papers you came to him about ${what}. He will do the opposite now, he says, and the members who were wavering agree with him.`
@@ -553,6 +560,7 @@ export function federalMonth(state: RailGameState, rng: Rng, news: RailNews[]): 
     const spec = BILLS[b.id];
     const final = b.support + (rng.next() - 0.5) * 0.1;
     const vote = tallyWords(state, CONGRESS, final);
+    noteRollCall(state, CONGRESS, spec.title, final, federalDir(b.id), { want: federalDir(b.id), ...(b.swayed ? { swayed: b.swayed } : {}) });
     if (final > 0) {
       if (b.id === 'tariff') state.tariff = 'reduced';
       else f.passed.push(b.id);

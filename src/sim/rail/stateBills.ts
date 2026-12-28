@@ -17,6 +17,7 @@ import { saleBeaten, salePassed } from './theSale';
 import { agendaOn, control, divided, houseOf } from './parties';
 import { hasBlocs } from './blocs';
 import { billStage, buriedInCommittee, chairmanOf, chairmanProblem, seeChairman, tallyWords } from './billCount';
+import { noteGovernor, noteRivalPay, noteRollCall } from './politicians';
 
 // The state houses' own railroad bills. Each session a legislature where you
 // run track may take one up: some you want (an aid act, a right-of-way act, a
@@ -558,6 +559,7 @@ export function stateBillsMonth(state: RailGameState, rng: Rng, news: RailNews[]
       if ((state.baronCash[b.aim.by] ?? 0) >= cost * 4) {
         state.baronCash[b.aim.by]! -= cost;
         lobby += RIVAL_PUSH;
+        noteRivalPay(state, b.body, b.aim.by, `For ${billTitle(b).replace(/^A /, 'a ')}`, cost);
       }
     }
     const mood = effectiveMood(state, b.body);
@@ -586,6 +588,7 @@ export function stateBillsMonth(state: RailGameState, rng: Rng, news: RailNews[]
     }
     const final = b.support + (rng.next() - 0.5) * 0.1;
     const vote = tallyWords(state, b.body, final);
+    noteRollCall(state, b.body, billTitle(b), final, wantOf(b), { want: wantOf(b), ...(b.swayed ? { swayed: b.swayed } : {}) });
     if (final > 0) {
       if (isGermany(state.scenarioId) && rng.chance(lordsChance(state, b))) {
         if (b.id === 'purchase') {
@@ -598,11 +601,14 @@ export function stateBillsMonth(state: RailGameState, rng: Rng, news: RailNews[]
       const gov = governorOf(state, b.body);
       if ((gov || governs(state, b.body)) && b.support < OVERRIDE && rng.chance(vetoChance(state, b))) {
         const text = `${billTitle(b)} passes ${theHouse(b.body)}${vote}, and ${governs(state, b.body) ? 'you veto it' : `Governor ${gov!.name} vetoes it`}. The members have not the votes to override him.`;
+        if (gov) noteGovernor(state, b.body, billTitle(b), false, wantOf(b));
         if (b.merger) refuseConsolidation(state, b, text, news);
         else news.push({ kind: 'politics', text });
         continue;
       }
-      if (gov && b.support >= OVERRIDE && rng.chance(vetoChance(state, b))) news.push({ kind: 'politics', text: `Governor ${gov.name} vetoes ${billTitle(b).toLowerCase()}, and ${theHouse(b.body)} passes it over his veto.` });
+      const over = !!gov && b.support >= OVERRIDE && rng.chance(vetoChance(state, b));
+      if (gov) noteGovernor(state, b.body, billTitle(b), !over, wantOf(b));
+      if (over) news.push({ kind: 'politics', text: `Governor ${gov!.name} vetoes ${billTitle(b).toLowerCase()}, and ${theHouse(b.body)} passes it over his veto.` });
       const at = news.length;
       pass(state, b, news);
       if (vote && news[at]) news[at]!.text += ` The vote is ${vote.slice(2)}.`;

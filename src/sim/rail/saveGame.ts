@@ -295,6 +295,10 @@ const stateShape = shape({
   ...opts('beyond milestones uncalled wound surveyed lobbyPresets listedBonds specGone risen rushing pledged pledgeVotes routeBillsWithdrawn defaulted fellRoads dueNoted', strings),
   ...opts('race legal federal stateBills favours office candidacy bosses officeholders press rebates agents agentAfter exchangeBan railCorner shortfall cycle chanceHistory backers wageWarning indiana trunks aidTally', obj),
   ...opts('lobbyGains stateLaws houses routeBills routeAsks', record(obj)),
+  politicians: optional(record(shape({
+    votes: optional(array(shape({ at: integer, what: str, aye: bool, want: optional(num), gov: optional(bool) }))),
+    money: optional(array(shape({ at: integer, from: optional(integer), what: str, amount: nonneg, by: str, out: optional(bool), refused: optional(bool) }))),
+    face: optional(count) }))),
   members: optional(record(shape({ at: num, sig: str, next: count, list: array(shape({ id: str, name: str, party: str, bloc: oneOf('farm', 'works', 'labor', 'trade', 'money', 'reform', 'rail'), role: oneOf('leader', 'minority', 'member'), home: str, since: integer, temper: oneOf('venal', 'ambitious', 'principled'), own: num })) }))),
   ...opts('cut charters stayOut', record(strings)),
   merged: optional(record(str)), gauges: optional(record(oneOf('standard', 'broad', 'provincial', 'mixed'))), renamed: optional(record(shape({ name: str, short: str }))),

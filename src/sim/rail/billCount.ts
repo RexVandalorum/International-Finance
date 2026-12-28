@@ -9,6 +9,8 @@ import { legalChance } from './difficulty';
 import { offence } from './legal';
 import { BILLS, type BillTrack, type FederalMove } from './federal';
 import type { RailGameState, RailNews } from './railGame';
+import { PLAYER } from './control';
+import { noteExposed, noteMoney, polKey } from './politicians';
 
 // Bills in stages, with a count (roadmap step 7.2). Where a house has blocs
 // and named members, a bill goes first to the railroad committee, then to the
@@ -199,12 +201,14 @@ export function seeChairman(state: RailGameState, body: string, b: BillTrack, ti
   state.cash -= cost;
   state.notoriety = Math.min(100, state.notoriety + 3);
   b.chair = side;
+  noteMoney(state, polKey(c.id, c.name), { what: side === 1 ? `To report ${what}` : `To bury ${what}`, amount: cost, by: PLAYER });
   if (side === 1) b.support = clamp(b.support + CHAIR_REPORT, -1, 1);
   news.push({ kind: 'politics', text: side === 1
     ? `${c.name}, chairman of the railroad committee, will report ${what} favorably.`
     : `${c.name}, chairman of the railroad committee, will keep ${what} in his drawer, unless the members take it from him.` });
   if (rng.chance(legalChance(state, CHAIR_EXPOSURE))) {
     b.chair = undefined;
+    noteExposed(state, polKey(c.id, c.name));
     b.support = clamp(b.support - 0.1 * side, -1, 1);
     state.notoriety = Math.min(100, state.notoriety + 10);
     news.push({ kind: 'scandal', text: `${c.name}'s clerk tells the papers what you paid the chairman over ${what}. The committee sends it to the floor with a report against you.` });

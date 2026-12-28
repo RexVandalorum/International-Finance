@@ -55,6 +55,7 @@ import { accidents, timeline } from './events';
 import { politicsMonth } from './politics';
 import { partiesMonth } from './parties';
 import { membersMonth } from './members';
+import { politiciansMonth } from './politicians';
 import {
   executivesMonth, workforceMonth
   ,
@@ -185,6 +186,7 @@ export const MONTH_STAGES: readonly MonthStage[] = [
   { name: 'bosses', run: ({ next, rng, news }) => bossesMonth(next, rng, news) },
   { name: 'favours', run: ({ next, rng, news }) => favoursMonth(next, rng, news) },
   { name: 'elections', run: ({ next, rng, news }) => electionsMonth(next, rng, news) },
+  { name: 'politicians', run: ({ next }) => politiciansMonth(next) },
   { name: 'office', run: ({ next, rng, news }) => officeMonth(next, rng, news), book: 'Politics' },
   { name: 'operate', run: ({ next, rng }) => operate(next, rng) },
   { name: 'shippers', run: ({ next, news }) => shippersMonth(next, news) },

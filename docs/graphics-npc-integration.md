@@ -28,3 +28,10 @@ their faces stay fixed all game. The player's own baron is not limited in any wa
    only on these 18 faces), then African and Middle Eastern men in the elderly band.
 5. Watch the size: the playable link is one file capped at 16 MB and the build is about 15 MB.
 
+
+## Politicians on the state panel
+Governors, Speakers, committee chairmen, named members and bosses each wear a catalog face that
+suits the origin of the name (`politicianFaces` in `src/sim/rail/politicians.ts`), different from
+everyone else's in the same state. To give a real boss his own painting, add
+`src/assets/portraits/politicians/<boss id>.webp`, with the id from `bossData.ts` (for example
+`tweed.webp` or `conkling.webp`). Nothing else is needed.

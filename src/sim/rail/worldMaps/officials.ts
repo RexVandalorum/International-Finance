@@ -1,6 +1,8 @@
 // The men a charter has to get past on the world maps. Invented, as the
 // American ones are, from the given names and family names of each country.
 
+import type { Ancestry } from '../portraitCatalog';
+
 interface NamePool {
   given: string[];
   family: string[];
@@ -65,10 +67,25 @@ const WHOSE: Record<string, { most: People; states: Partial<Record<People, strin
   'world-china': { most: 'chinese', states: { mongol: ['Mongolia'], korean: ['Korea'], japanese: ['Formosa'], french: ['Tonkin'] } },
 };
 
+function peopleOf(scenarioId: string, state: string): People {
+  const by = WHOSE[scenarioId];
+  return by ? (Object.keys(by.states) as People[]).find((k) => by.states[k]!.includes(state)) ?? by.most : 'british';
+}
+
+/** Where a people's faces are not European ones. */
+const FACES: Partial<Record<People, readonly Ancestry[]>> = {
+  ottoman: ['Middle Eastern'], bengali: ['South Asian'], indian: ['South Asian'], sinhalese: ['South Asian'],
+  chinese: ['East Asian'], mongol: ['East Asian'], korean: ['East Asian'], japanese: ['East Asian'], japanAtHome: ['East Asian'],
+};
+
+/** The faces that go with the names of a state's officials, on the maps that have such names. */
+export function officialFaces(scenarioId: string, state: string): readonly Ancestry[] | undefined {
+  return WHOSE[scenarioId] ? FACES[peopleOf(scenarioId, state)] ?? ['European'] : undefined;
+}
+
 /** One of the names a state's officials might bear, for any roll from 0 up to 1. */
 export function officialName(scenarioId: string, state: string, roll: number): string {
-  const by = WHOSE[scenarioId];
-  const people = by ? (Object.keys(by.states) as People[]).find((k) => by.states[k]!.includes(state)) ?? by.most : 'british';
+  const people = peopleOf(scenarioId, state);
   const pool: NamePool = POOLS[people];
   const n = Math.floor(roll * pool.given.length * pool.family.length);
   const family = pool.family[n % pool.family.length]!;

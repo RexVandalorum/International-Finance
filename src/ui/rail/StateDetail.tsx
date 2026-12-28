@@ -1,14 +1,11 @@
 import { priced } from '../../sim/rail/prices';
 import { useState, type ReactNode } from 'react';
-import { OFFICE_TITLE, officialsOf } from '../../sim/rail/charters';
 import { CAMPAIGN_TIERS, campaignCost, campaignLift, campaignProblem, nextElection, PRESIDENTS, raceCost, raceOdds, raceProblem } from '../../sim/rail/elections';
 import { HOUSE, railwayMembers, yourMembers } from '../../sim/rail/railwayMembers';
 import { BILLS } from '../../sim/rail/federal';
 import { opinionWord } from '../../sim/rail/opinion';
 import { homeState, officeTitle, runCost, runProblem, winChance, type OfficeKind } from '../../sim/rail/office';
 import { isBritain, inNation, nationOf, isGermany, isInterest, isJapan, isWorldMap } from '../../sim/rail/era';
-import { BOSSES, bossesNow } from '../../sim/rail/bosses';
-import { BossRow } from './BossesPanel';
 import { iousIn } from '../../sim/rail/favours';
 import { GAIN_ORDER, gainLeft, GAINS, influence } from '../../sim/rail/lobbying';
 import { debates, hired, isTarget, lobbySpend } from '../../sim/rail/lobbyist';
@@ -27,7 +24,7 @@ import { BlocPie, HousePie } from './StatePies';
 import { ShareBars } from './CityPanel';
 import { statePeople } from '../../sim/rail/statePeople';
 import { populationNow } from '../../sim/rail/growth';
-import { MembersList } from './MembersPanel';
+import { Politicians } from './Politicians';
 import { hasBlocs } from '../../sim/rail/blocs';
 import { houseOf, PARTIES } from '../../sim/rail/parties';
 import { baronColor, type Controllers, type Selection } from './selection';
@@ -97,8 +94,6 @@ export function StateDetail({ network, game, name, act, onSelect, controllers }:
   const house = houseOf(game, name);
   const next = nextElection(game);
   const up = debates(game).filter((d) => d.body === name);
-  // Where the house has named members, the Speaker and the chairman are listed among them.
-  const officials = federal ? [] : officialsOf(name, game).filter((o) => !hasBlocs(game, name) || o.office === 'governor');
   const roads = federal ? [] : roadsIn(game, name);
   const cities = federal ? [] : onMapCities(network.cities.values()).filter((c) => c.state === name).sort((a, b) => b.population - a.population);
   const gains = GAIN_ORDER.filter((k) => gainLeft(game, name, k) > 0);
@@ -126,7 +121,6 @@ export function StateDetail({ network, game, name, act, onSelect, controllers }:
     ...(roll ? [{ label: 'Taxable Property', value: formatDollarsCompact(roll.states[name]!), sub: `assessed ${roll.year}`, tip: `What the assessors could find to tax at the end of ${roll.year}, in farms, town property, railroads and works` }] : []),
     ...(info.aid ? [{ label: 'Town Aid', value: `${formatDollarsCompact(info.aid)}/mi`, sub: mood >= 0 ? 'for new track' : 'withheld', tone: mood >= 0 ? undefined : 'down' as const, tip: mood >= 0 ? 'What the towns here pay toward each mile of new track' : `Withheld while the ${inNation(game.scenarioId, 'legislature', 'legislature', 'government', 'governor')} is against you` }] : []),
   ];
-  const boss = bossesNow(game).filter((id) => BOSSES[id]!.body === name);
   const races = (game.races ?? []).map((r, i) => [r, i] as const).filter(([r]) => r.body === name);
   const blocked = (why: string | null | undefined) => (why ? ` (${why})` : '');
   return (
@@ -205,11 +199,7 @@ export function StateDetail({ network, game, name, act, onSelect, controllers }:
           ))}
         </ul>
       )}
-      {boss.length > 0 && (
-        <ul className="plain bosses">
-          {boss.map((id) => <BossRow key={id} game={game} act={act} id={id} />)}
-        </ul>
-      )}
+      <Politicians game={game} act={act} body={name} />
 
       <h3>Coming Up</h3>
       {up.length === 0 ? <p className="quiet small">No charter or law that matters to you is before {federal ? CONGRESS : isGermany(game.scenarioId) ? (name === 'Prussia' ? 'the chamber' : 'the government') : isJapan(game.scenarioId) ? 'the governor' : 'the legislature'}.</p> : (
@@ -239,17 +229,6 @@ export function StateDetail({ network, game, name, act, onSelect, controllers }:
           <ConvictLeaseDesk game={game} act={act} st={name} />
         </>
       )}
-
-      {officials.length > 0 && (
-        <>
-          <h3>In Office</h3>
-          <ul className="plain">
-            {officials.map((o) => <li key={o.id}><strong>{o.name}</strong> <span className="quiet small">{OFFICE_TITLE[o.office]}, {o.temper}{o.party && PARTIES[o.party] ? `, ${PARTIES[o.party]!.name}` : ''}</span></li>)}
-          </ul>
-        </>
-      )}
-
-      <MembersList game={game} body={name} />
 
       {(roads.length > 0 || federal) && (
         <details className="city-pop state-list">

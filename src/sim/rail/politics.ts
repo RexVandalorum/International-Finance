@@ -1,3 +1,4 @@
+import { noteHouseBought } from './politicians';
 import { JAPAN_NATIONAL, japanBody } from './japanesePolitics';
 import { commissionCap } from './commission';
 import { priced } from './prices';
@@ -291,6 +292,7 @@ export function applyPolitics(next: RailGameState, kind: 'buy', name: string): b
   {
     next.cash -= priced(next, info.price);
     l.bought = SESSION_MONTHS;
+    noteHouseBought(next, name, 'With the rest of the session');
     next.notoriety = Math.min(100, next.notoriety + BUY_NOTORIETY);
     if (l.granger) {
       l.granger = false;
