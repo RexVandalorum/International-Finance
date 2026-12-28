@@ -134,7 +134,8 @@ fallback, a paper-colored halo, and alternate placements that reserve both
 marker and text bounds. Traffic rank and population break ties; hovering a
 band gives its endpoints first choice of label placement. Unplaceable
 labels are omitted rather than allowed to collide. The budget expands at
-closer zoom. Compact zoom/reset buttons, background dragging and keyboard
+closer zoom. First zoom centers on the busiest legible station, avoiding
+empty territory on sparse networks. Compact zoom/reset buttons, background dragging and keyboard
 arrow panning preserve the underlying route geometries, band tooltips,
 and click callbacks. The map remains a display of the existing books, not
 a change to how traffic, costs, or losses are calculated.
@@ -142,4 +143,4 @@ a change to how traffic, costs, or losses are calculated.
 The M5 atlas browser matrix now also checks rendered Office label and marker
 bounds, width caps, compact/desktop layout, zoom/pan/reset, route geometry
 preservation, and route opening where an exposed stroke is available.
-Artifacts include compact, desktop, and zoomed Office views for each case.
+Artifacts include compact, desktop, initial zoom, and panned Office views for each case.

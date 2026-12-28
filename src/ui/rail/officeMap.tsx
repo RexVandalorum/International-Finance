@@ -40,7 +40,11 @@ export function FreightMap({ network, bands: b, name, open, height, note }: { ne
   const changeZoom = (next: number) => {
     const z = Math.max(1, Math.min(OFFICE_ZOOM_MAX, next));
     setZoom(z);
-    setCenter(c => officeCenter(c, z));
+    // The first close-up follows the busiest legible station rather than
+    // the geographical middle of a sparse or disjoint network.
+    const first = names[0];
+    setCenter(c => officeCenter(savedZoom === 1 && z > 1 && first
+      ? [first.at[0] / innerWidth, first.at[1] / innerHeight] : c, z));
   };
   const tall = height ?? Math.round(Math.min(420, Math.max(200, width * SHAPE)));
   const land = useMemo(bareCountry, [network, stage]);

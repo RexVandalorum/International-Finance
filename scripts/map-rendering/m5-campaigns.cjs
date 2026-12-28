@@ -170,10 +170,13 @@ async function chooseVisible(page,map) {
         const zoomOffice=await officeAudit(office,id+' zoom Office');
         assert.ok(zoomOffice.view[2]<fullOffice.view[2],id+' Office zoom increases detail');
         assert.deepEqual(zoomOffice.geometry,fullOffice.geometry,id+' Office zoom preserves routes');
-        await office.press('ArrowRight');
-        const panOffice=await officeAudit(office,id+' pan Office');
-        assert.ok(panOffice.view[0]>zoomOffice.view[0],id+' Office keyboard pan works');
+        if(fullOffice.labels>0)assert.ok(zoomOffice.labels>0,id+' first Office zoom retains a station');
         await capture(page.locator('.office-map'),path.join(folder,'07-office-zoom.png'));
+        const direction=zoomOffice.view[0]+zoomOffice.view[2]>=fullOffice.view[0]+fullOffice.view[2]-0.001?'ArrowLeft':'ArrowRight';
+        await office.press(direction);
+        const panOffice=await officeAudit(office,id+' pan Office');
+        assert.ok(direction==='ArrowLeft'?panOffice.view[0]<zoomOffice.view[0]:panOffice.view[0]>zoomOffice.view[0],id+' Office keyboard pan works');
+        await capture(page.locator('.office-map'),path.join(folder,'08-office-pan.png'));
         await page.getByRole('button',{name:'Reset',exact:true}).click();
         const resetOffice=await officeAudit(office,id+' reset Office');
         assert.deepEqual(resetOffice.view,fullOffice.view,id+' Office reset restores bounds');
