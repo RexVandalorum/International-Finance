@@ -24,6 +24,7 @@ import { trackInk, trackDash, trackPaint } from './mapTrackStyle';
 import { layoutCorridorLanes, offsetCorridorPath, type Corridor, type Point } from './mapCorridors';
 import { layoutHubApproaches, type HubTrack } from './mapHubs';
 import { FILLED, MARK_COLOR, MARK_GLYPH, marksOf, markTitle, tradeScale } from './cityMarks';
+import { layoutLabels, type FixedText, type LabelInput, type LabelLayout, type MapTown } from './mapLabels';
 
 const WIDTH = 1300;
 
@@ -523,7 +524,19 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
   // marks come in later and then hold the size they have on a full-width map.
   const zoom = fill ? WIDTH / view.w / Math.min(MAX_SMALL_MAP, Math.max(1, NAME_REF_W / boxW)) : 1;
   const shown = places.filter((p) => zoom >= (p.tier === 1 ? 1.35 : 2.4));
-  const ink = Math.min(1, 1.6 / zoom);
+  // Marks and names shrink as the map zooms in, a small step at a time, and are
+  // laid out afresh at each step (mapLabels.ts), so none lies on another.
+  const ink = labelInkStep(Math.min(1, 1.6 / zoom));
+  const tierShown = shown.length ? Math.max(...shown.map((p) => p.tier)) : 0;
+  // Each zoom step's layout is kept, so zooming back out and in again does not redo it.
+  const laidOut = useMemo(() => new Map<string, LabelLayout>(), [network, grown, resources]);
+  const labelKey = `${ink}|${tierShown}`;
+  const labels = laidOut.get(labelKey) ?? laidOut.set(labelKey, mapLabels(network, { ink, zoom, grown, resources })).get(labelKey)!;
+  /** Hand-set text where the layout put it, shifted off any town it would cover. */
+  const shifted = (key: string, [x, y]: [number, number]): [number, number] => {
+    const d = labels.moved.get(key);
+    return d ? [x + d[0], y + d[1]] : [x, y];
+  };
   // Track uses actual screen magnification, not the name visibility zoom.
   const railInk = fill ? trackInk(view.w, boxW) : 1;
   const routeKeys = useMemo(() => {
@@ -630,12 +643,13 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
         {look === 'simple' && OUTLINES.mountains.map((mt) => <path key={mt.name} d={mt.d} fill="url(#hill-hatch)" />)}
         {/* The watercolor shows its terrain as symbols only; the relief paints its own. */}
         {look === 'watercolor' && iconLayer}
-        {MOUNTAINS.filter((mt) => mt.label).map((mt) => {
-          const [x, y] = project(...mt.label!);
+        {MOUNTAINS.map((mt, i) => {
+          if (!mt.label || labels.hidden.has(`hills:${i}`)) return null;
+          const [x, y] = shifted(`hills:${i}`, project(...mt.label));
           const turn = mt.rotate ?? -28;
-          return <text key={mt.name} x={x} y={y} className="terrain-label" textAnchor="middle" transform={turn ? `rotate(${turn} ${x} ${y})` : undefined}>{mt.name}</text>;
+          return <text key={i} x={x} y={y} className="terrain-label" textAnchor="middle" transform={turn ? `rotate(${turn} ${x} ${y})` : undefined}>{mt.name}</text>;
         })}
-        {TERRAIN_LABELS.map((t) => { const [x, y] = project(...t.at); return <text key={t.name} x={x} y={y} className="terrain-label" textAnchor={t.anchor === 'middle' ? 'middle' : undefined}>{t.name}</text>; })}
+        {TERRAIN_LABELS.map((t, i) => { if (labels.hidden.has(`land:${i}`)) return null; const [x, y] = shifted(`land:${i}`, project(...t.at)); return <text key={t.name} x={x} y={y} className="terrain-label" textAnchor={t.anchor === 'middle' ? 'middle' : undefined}>{t.name}</text>; })}
       </g>}
       {/* Rivers stop at the shore of the water they run into, on the painted maps as on the plain one. */}
       <mask id="river-land" maskUnits="userSpaceOnUse" x="0" y="0" width={WIDTH} height={HEIGHT}>
@@ -658,19 +672,22 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
       ))}
       {look !== 'relief' && <PaperTexture />}
       {Object.entries(RIVER_LABELS).map(([name, [lon, lat, rotate]]) => {
-        const [x, y] = project(lon, lat);
+        if (labels.hidden.has(`river:${name}`)) return null;
+        const [x, y] = shifted(`river:${name}`, project(lon, lat));
         return <text key={name} x={x} y={y} className="river-label" textAnchor="middle" transform={`rotate(${rotate} ${x} ${y})`}>{name}</text>;
       })}
-      {[...SEAS, ...LAKES].filter((w) => w.label).map((w) => {
-        const [x, y] = project(...w.label!);
+      {[...SEAS, ...LAKES].map((w, i) => {
+        if (!w.label || labels.hidden.has(`water:${i}`)) return null;
+        const [x, y] = shifted(`water:${i}`, project(...w.label));
         return <text key={w.name} x={x} y={y} className="water-label" textAnchor="middle">{w.name}</text>;
       })}
 
       <g className="state-lines" pointerEvents="none">
         {STATE_LINES.map((l, i) => <path key={i} d={path(l, false)} fill="none" stroke="var(--ink)" strokeWidth="0.9" strokeDasharray="6 2 1.5 2" opacity="0.45" />)}
-        {STATE_NAMES.map((s) => {
-          const [x, y] = project(...s.at);
-          return <text key={s.name} x={x} y={y} className="state-label" textAnchor="middle">{s.name}</text>;
+        {STATE_NAMES.map((s, i) => {
+          if (labels.hidden.has(`state:${i}`)) return null;
+          const [x, y] = shifted(`state:${i}`, project(...s.at));
+          return <text key={i} x={x} y={y} className="state-label" textAnchor="middle">{s.name}</text>;
         })}
       </g>
 
@@ -751,7 +768,10 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
         {shown.map((p) => (
           <g key={`${p.name}${p.x}`}>
             <circle cx={p.x} cy={p.y} r={(p.tier === 1 ? 1.6 : 1.1) * ink} fill="var(--ink)" opacity="0.6" />
-            {names && <text x={p.x + 3.5 * ink} y={p.y + 2.5 * ink} className="place-label" style={{ fontSize: `${(p.tier === 1 ? 8.5 : 7) * ink}px` }}>{p.name}</text>}
+            {names && labels.places.has(placeKey(p)) && (() => {
+              const at = labels.places.get(placeKey(p))!;
+              return <text x={p.x + at.dx * ink} y={p.y + at.dy * ink} textAnchor={at.anchor} className="place-label" style={{ fontSize: `${(p.tier === 1 ? 8.5 : 7) * ink}px` }}>{p.name}</text>;
+            })()}
           </g>
         ))}
       </g>
@@ -769,12 +789,11 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
         {network.scenario.cities.map((c) => {
           if (c.inset && (londonStop(c.id)?.from ?? 0) > (year ?? 0)) return null;
           if (c.inset) return <LondonStopMark key={c.id} stop={c} selected={(selection?.kind === 'city' && selection.id === c.id) || (!!route && (route.from === c.id || route.to === c.id))} names={names} ink={ink} onSelect={onSelect} />;
-          if (c.edge) return <EdgeTown key={c.id} network={network} town={c} selected={selection?.kind === 'city' && selection.id === c.id} names={names} ink={ink} onSelect={onSelect} />;
+          if (c.edge) return <EdgeTown key={c.id} network={network} town={c} selected={selection?.kind === 'city' && selection.id === c.id} names={names && !labels.hidden.has(`edge:${c.id}`)} shift={labels.moved.get(`edge:${c.id}`)} ink={ink} onSelect={onSelect} />;
           const [x, y] = project(c.lon, c.lat);
-          const people = c.population * (grown?.[c.id] ?? 1);
-          const town = placeKind({ population: people }) === 'town';
-          const r = town ? 2.4 : 2.8 + Math.sqrt(people) / 170;
-          const label = LABELS[c.id] ?? { dx: 8, dy: 4, anchor: 'start' as const };
+          const { r, town } = townDot(c, grown);
+          const placed = labels.towns.get(c.id);
+          const label = placed?.spot;
           const selected = selection?.kind === 'city' && selection.id === c.id;
           const onRoute = route && (route.from === c.id || route.to === c.id);
           const choose = () => onSelect({ kind: 'city', id: c.id });
@@ -793,11 +812,13 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
               <circle cx={x} cy={y} r={Math.max(r + 6, 10)} fill="transparent" />
               <circle cx={x} cy={y} r={r} fill={selected || onRoute ? 'var(--accent)' : 'var(--paper)'} stroke="var(--ink)" strokeWidth="1.5" />
               {c.population > 150_000 && <circle cx={x} cy={y} r={r * 0.4} fill="var(--ink)" />}
-              {names && <text x={x + label.dx} y={y + label.dy} textAnchor={label.anchor} className={`city-label${c.population > 100_000 ? ' big' : ''}${town ? ' town' : ''}`}>
+              {/* A name with no room yet shows when zoomed in, and on hover meanwhile. */}
+              {names && !label && <title>{c.name}</title>}
+              {names && label && <text x={x + label.dx} y={y + label.dy} textAnchor={label.anchor} className={`city-label${c.population > 100_000 ? ' big' : ''}${town ? ' town' : ''}`}>
                 {c.name}
               </text>}
-              {resources && marks.map((k, i) => (
-                <g key={k} className={`resource mark-${k}`} transform={label.anchor === 'middle' ? `translate(${x + (i - (marks.length - 1) / 2) * 15} ${y + (label.dy < 0 ? r + 9 : -r - 9)})` : `translate(${x + (label.anchor === 'end' ? 1 : -1) * (r + 10 + i * 15)} ${y})`}>
+              {resources && marks.slice(0, placed?.marks.length ?? 0).map((k, i) => (
+                <g key={k} className={`resource mark-${k}`} transform={`translate(${x + placed!.marks[i]![0]} ${y + placed!.marks[i]![1]})`}>
                   <title>{markTitle(c, k)}</title>
                   <circle r="7" fill={MARK_COLOR[k]} stroke="#fff" strokeWidth="1.2" />
                   <path d={MARK_GLYPH[k]} transform="scale(0.9)" fill={FILLED.has(k) ? '#fff' : 'none'} stroke="#fff" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
@@ -849,7 +870,7 @@ const SIDE_VECTOR: Record<ReturnType<typeof edgeSide>, [number, number]> = {
 };
 
 /** A town off the map's edge: an arrow pointing toward it, its name, and the miles and carriers in its tip. */
-function EdgeTown({ network, town, selected, names, ink, onSelect }: { network: Network; town: City; selected: boolean; names: boolean; ink: number; onSelect: (s: Selection) => void }) {
+function EdgeTown({ network, town, selected, names, shift = [0, 0], ink, onSelect }: { network: Network; town: City; selected: boolean; names: boolean; shift?: [number, number]; ink: number; onSelect: (s: Selection) => void }) {
   const [x, y] = project(town.lon, town.lat);
   const [vx, vy] = SIDE_VECTOR[edgeSide(network.scenario.cities, town)];
   const k = 7 * Math.min(1, ink * 1.4);
@@ -857,7 +878,7 @@ function EdgeTown({ network, town, selected, names, ink, onSelect }: { network: 
   const tip: [number, number] = [x + vx * k, y + vy * k];
   const back = (side: number): [number, number] => [x - vx * k * 0.6 - vy * k * side, y - vy * k * 0.6 + vx * k * side];
   const [l, r] = [back(0.75), back(-0.75)];
-  const label = LABELS[town.id] ?? (vx > 0.5 ? { dx: -10, dy: 4, anchor: 'end' as const } : vx < -0.5 ? { dx: 10, dy: 4, anchor: 'start' as const } : vy < 0 ? { dx: 0, dy: 16, anchor: 'middle' as const } : { dx: 0, dy: -10, anchor: 'middle' as const });
+  const label = LABELS[town.id] ?? edgeLabel(vx, vy);
   const lines = (network.edges.get(town.id) ?? []).filter((e) => !e.over).map((e) => {
     const gate = network.cities.get(e.to)?.name ?? e.to;
     return `${e.miles} miles from ${gate} by ${network.railroads.has(e.railroad.id) ? `the ${e.railroad.short}` : e.railroad.name.replace(/^The /, 'the ')}`;
@@ -870,7 +891,7 @@ function EdgeTown({ network, town, selected, names, ink, onSelect }: { network: 
       <title>{`${town.name}, off the map. ${lines.length ? `${lines.join('. ')}.` : 'No line reaches it yet.'}`}</title>
       <circle cx={x} cy={y} r={12} fill="transparent" />
       <path d={`M${tip[0]} ${tip[1]}L${l[0]} ${l[1]}L${r[0]} ${r[1]}Z`} fill={selected ? 'var(--accent)' : 'var(--ink)'} stroke="var(--land)" strokeWidth="1" strokeLinejoin="round" />
-      {names && <text x={x + label.dx * Math.min(1, ink * 1.4)} y={y + label.dy * Math.min(1, ink * 1.4)} textAnchor={label.anchor} className="city-label edge">{town.name}</text>}
+      {names && <text x={x + label.dx * Math.min(1, ink * 1.4) + shift[0]} y={y + label.dy * Math.min(1, ink * 1.4) + shift[1]} textAnchor={label.anchor} className="city-label edge">{town.name}</text>}
     </g>
   );
 }
@@ -978,6 +999,76 @@ function routeKeysHas(keys: Set<string>, railroad: string) {
 const pairKey = (a: string, b: string) => (a < b ? `${a}~${b}` : `${b}~${a}`);
 
 interface SmallPlace { name: string; x: number; y: number; tier: 1 | 2 }
+
+const placeKey = (p: SmallPlace) => `${p.name}${p.x}`;
+
+/** The ink names and marks are drawn at: the top of the zoom step the map is in. */
+export function labelInkStep(ink: number): number {
+  return Math.min(1, Math.ceil(ink * 20 - 1e-9) / 20);
+}
+
+/** A town's dot radius on the map, as it is drawn. */
+function townDot(c: City, grown?: Record<string, number>): { r: number; town: boolean } {
+  const people = c.population * (grown?.[c.id] ?? 1);
+  const town = placeKind({ population: people }) === 'town';
+  return { r: town ? 2.4 : 2.8 + Math.sqrt(people) / 170, town };
+}
+
+/** Every name and mark the map draws, and the text they must keep off, at the given zoom. */
+export function mapLabelInput(network: Network, { ink, zoom, grown, resources = true }: { ink: number; zoom: number; grown?: Record<string, number>; resources?: boolean }): LabelInput {
+  const scale = tradeScale(network.scenario.cities);
+  const towns: MapTown[] = [];
+  const fixed: FixedText[] = [];
+  for (const c of network.scenario.cities) {
+    if (c.inset) continue;
+    const [x, y] = project(c.lon, c.lat);
+    if (c.edge) {
+      const [vx, vy] = SIDE_VECTOR[edgeSide(network.scenario.cities, c)];
+      const at = LABELS[c.id] ?? edgeLabel(vx, vy);
+      const k = Math.min(1, ink * 1.4);
+      fixed.push({ key: `edge:${c.id}`, text: c.name, style: 'edge', x: x + at.dx * k, y: y + at.dy * k, anchor: at.anchor, movable: true });
+      continue;
+    }
+    const { r, town } = townDot(c, grown);
+    towns.push({ id: c.id, name: c.name, x, y, r, style: c.population > 100_000 ? 'big' : town ? 'town' : 'city',
+      marks: resources ? marksOf(c, scale).length : 0, prefer: LABELS[c.id], people: c.population * (grown?.[c.id] ?? 1) });
+  }
+  for (const [name, [lon, lat, rotate]] of Object.entries(RIVER_LABELS)) {
+    const [x, y] = project(lon, lat);
+    fixed.push({ key: `river:${name}`, text: name, style: 'river', x, y, anchor: 'middle', rotate, movable: true });
+  }
+  for (const [i, w] of [...SEAS, ...LAKES].entries()) {
+    if (!w.label) continue;
+    const [x, y] = project(...w.label);
+    fixed.push({ key: `water:${i}`, text: w.name, style: 'water', x, y, anchor: 'middle', movable: true });
+  }
+  for (const [i, mt] of MOUNTAINS.entries()) {
+    if (!mt.label) continue;
+    const [x, y] = project(...mt.label);
+    fixed.push({ key: `hills:${i}`, text: mt.name, style: 'terrain', x, y, anchor: 'middle', rotate: mt.rotate ?? -28, movable: true });
+  }
+  for (const [i, t] of TERRAIN_LABELS.entries()) {
+    const [x, y] = project(...t.at);
+    fixed.push({ key: `land:${i}`, text: t.name, style: 'terrain', x, y, anchor: t.anchor === 'middle' ? 'middle' : 'start', movable: true });
+  }
+  const places = smallPlaces(network).filter((p) => zoom >= (p.tier === 1 ? 1.35 : 2.4)).map((p) => ({ ...p, key: placeKey(p) }));
+  for (const [i, st] of STATE_NAMES.entries()) {
+    const [x, y] = project(...st.at);
+    fixed.push({ key: `state:${i}`, text: st.name, style: 'state', x, y, anchor: 'middle', movable: true });
+  }
+  const tracks = drawnLines(network).map((l) => [...l.d.matchAll(/(-?[\d.]+)[ ,](-?[\d.]+)/g)].map((m): [number, number] => [Number(m[1]), Number(m[2])]));
+  return { towns, places, fixed, ink, tracks };
+}
+
+/** Where the map puts every name and mark, at the given zoom. */
+export function mapLabels(network: Network, opts: { ink: number; zoom: number; grown?: Record<string, number>; resources?: boolean }): LabelLayout {
+  return layoutLabels(mapLabelInput(network, opts));
+}
+
+/** An edge town's name spot when LABELS has none: on the map side of its arrow. */
+function edgeLabel(vx: number, vy: number): { dx: number; dy: number; anchor: 'start' | 'middle' | 'end' } {
+  return vx > 0.5 ? { dx: -10, dy: 4, anchor: 'end' } : vx < -0.5 ? { dx: 10, dy: 4, anchor: 'start' } : vy < 0 ? { dx: 0, dy: 16, anchor: 'middle' } : { dx: 0, dy: -10, anchor: 'middle' };
+}
 
 /** Towns and villages that are not stations, kept clear of the stations themselves. */
 function smallPlaces(network: Network): SmallPlace[] {
