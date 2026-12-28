@@ -16,7 +16,7 @@ describe('saved portraits and the barons\' faces', () => {
   });
 
   it('gives a man of history without a painting a painted stand-in, the same one every time', () => {
-    for (const id of ['morgan', 'carnegie', 'huntington', 'thomson']) {
+    for (const id of ['morgan', 'carnegie', 'gould', 'thomson']) {
       const a = baronSitter(id, 'pacific-race-1864');
       expect(a?.painted).toBeDefined();
       expect(baronSitter(id, 'pacific-race-1864')).toEqual(a);
