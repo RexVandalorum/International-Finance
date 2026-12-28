@@ -1,0 +1,126 @@
+import { worldOf, type RailGameState } from './railGame';
+import { CONGRESS, LEGISLATURES } from './politics';
+import { peopleIn, STATE_FACTS } from './states';
+import { reformShare } from './parties';
+import { mapStates } from './politics';
+
+// The voting blocs of a house (roadmap step 7.1). Parties say how a member
+// was elected; the bloc says whom he answers to between elections: the
+// farmers of his county, the mill owners of his town, the men in the shops,
+// the merchants and shippers, the bankers, the reformers or the railroads
+// themselves. A state's blocs come out of the state, its farms and towns, its
+// works, its track and its banks, so Ohio and Massachusetts differ. For now
+// they are only shown: nothing in the game reads them yet.
+
+export type BlocId = 'farm' | 'works' | 'labor' | 'trade' | 'money' | 'reform' | 'rail';
+
+export interface BlocSpec {
+  /** "the farmers". */
+  plural: string;
+  /** As a member's label: "Farmer". */
+  one: string;
+  color: string;
+  /** Friendship to the railroads, -1 to 1. */
+  rail: number;
+  /** What they want, for the tooltip. */
+  tip: string;
+}
+
+export const BLOCS: Record<BlocId, BlocSpec> = {
+  farm: { plural: 'Farmers', one: 'Farmer', color: '#8a7a3a', rail: -0.25, tip: 'Want lines to their county and low rates to market, and hate the roads that charge what the traffic will bear' },
+  works: { plural: 'Manufacturers', one: 'Manufacturer', color: '#6b5b4b', rail: 0.2, tip: 'Want cheap coal and iron in, low rates out, and the tariff kept up' },
+  labor: { plural: 'Labor', one: 'Workingman', color: '#a0522d', rail: -0.3, tip: 'Want the eight-hour day, safe cars and no Pinkertons. Remember every strike that was broken' },
+  trade: { plural: 'Merchants', one: 'Merchant', color: '#4a7a8c', rail: 0.05, tip: 'Want more lines, more trains and an end to rebates for their rivals' },
+  money: { plural: 'Financiers', one: 'Banker', color: '#5a5a7a', rail: 0.5, tip: 'Hold the bonds. Want the roads to pay, and sound money' },
+  reform: { plural: 'Reformers', one: 'Reformer', color: '#4f8a5b', rail: -0.6, tip: 'Want commissions, published rates, no free passes and no bought votes' },
+  rail: { plural: 'Railroad men', one: 'Railroad man', color: '#7a3b3b', rail: 0.85, tip: 'Sit on railroad boards or draw railroad pay, and vote accordingly' },
+};
+
+export const BLOC_ORDER = Object.keys(BLOCS) as BlocId[];
+
+/** The houses that have blocs and named members: the pilot of step 7 runs in Trunk Line Wars. */
+export const BLOC_SCENARIOS = new Set(['trunk-lines-1865']);
+
+export function hasBlocs(state: Pick<RailGameState, 'scenarioId' | 'legislatures'>, body?: string): boolean {
+  if (!BLOC_SCENARIOS.has(state.scenarioId) || !state.legislatures) return false;
+  return body === undefined || !!LEGISLATURES[body];
+}
+
+/** Town people of a state on the map, and its works capital and track miles. */
+interface Makeup { towns: number; people: number; works: number; miles: number; big: number; foreign: number; granger: boolean }
+
+function makeupOf(state: RailGameState, states: string[]): Makeup {
+  const { network } = worldOf(state);
+  const want = new Set(states);
+  let works = 0;
+  let miles = 0;
+  let big = 0;
+  for (const c of network.cities.values()) if (want.has(c.state) && !c.edge) big = Math.max(big, c.population * (state.cityGrowth?.index[c.id] ?? 1));
+  const at = (city: string) => network.cities.get(city)?.state;
+  for (const w of [...(state.industries ?? []), ...(state.rivalWorks ?? [])]) if (want.has(at(w.city) ?? '')) works += w.invested;
+  for (const rr of network.railroads.values()) for (const s of rr.segments) {
+    if (want.has(at(s.from) ?? '')) miles += s.miles / 2;
+    if (want.has(at(s.to) ?? '')) miles += s.miles / 2;
+  }
+  let people = 0;
+  let towns = 0;
+  let foreign = 0;
+  let granger = false;
+  for (const st of states) {
+    const f = STATE_FACTS[st];
+    if (!f) continue;
+    const n = peopleIn(st, state.year);
+    people += n;
+    // Towns grew everywhere through the century: a point a decade past 1870.
+    towns += n * Math.min(0.9, (f.towns + Math.max(0, state.year - 1870) / 10) / 100);
+    foreign += n * (f.foreign / 100);
+    const g = LEGISLATURES[st]?.granger;
+    if (g && state.year >= g) granger = true;
+  }
+  return { towns, people: Math.max(1, people), works, miles, big, foreign, granger };
+}
+
+/** The states a house speaks for: its own, or every state on the map for the national body. */
+function statesOf(state: RailGameState, body: string): string[] {
+  if (body !== CONGRESS) return [body];
+  const on = mapStates(state.scenarioId);
+  return Object.keys(LEGISLATURES).filter((s) => s !== CONGRESS && STATE_FACTS[s] && (!on || on.has(s)));
+}
+
+/**
+ * Each bloc's share of the house, 0 to 1, summing to 1. The country people
+ * make the farmers, the towns the merchants and, as works come, the
+ * manufacturers and labor; a great city brings the bankers; track per head
+ * the railroad men; the reform parties and the Grange the reformers.
+ */
+export function blocShares(state: RailGameState, body: string): Record<BlocId, number> {
+  const m = makeupOf(state, statesOf(state, body));
+  const town = m.towns / m.people;
+  const perHead = m.works / m.people / state.costLevel;
+  const reform = reformShare(state, body);
+  const raw: Record<BlocId, number> = {
+    farm: (1 - town) * (m.granger ? 1.15 : 1),
+    trade: town * 0.45,
+    works: town * 0.2 + Math.min(0.15, perHead * 0.004),
+    labor: town * 0.12 * (0.6 + (m.foreign / m.people) * 3) + Math.max(0, state.year - 1865) * 0.002,
+    money: Math.min(0.08, (m.big / 1e6) * 0.08),
+    rail: Math.min(0.15, (m.miles / (m.people / 1000)) * 0.03),
+    reform: 0.03 + reform * 0.8 + (m.granger ? 0.08 : 0),
+  };
+  const total = Object.values(raw).reduce((a, b) => a + b, 0);
+  return Object.fromEntries(BLOC_ORDER.map((b) => [b, raw[b] / total])) as Record<BlocId, number>;
+}
+
+/** Blocs largest first. */
+export function rankedBlocs(shares: Record<BlocId, number>): [BlocId, number][] {
+  return BLOC_ORDER.map((b) => [b, shares[b]] as [BlocId, number]).sort((a, b) => b[1] - a[1]);
+}
+
+/** How a party's men lean among the blocs: a Republican is likelier a manufacturer, a Greenbacker a farmer. */
+export function partyAffinity(party: string, bloc: BlocId): number {
+  const reformist = ['G', 'AX', 'P', 'PG', 'SO', 'FL', 'WP', 'PR', 'LB', 'LR', 'RA'].includes(party);
+  if (reformist) return { farm: 1.6, reform: 2.5, labor: 1.4, trade: 0.8, works: 0.4, money: 0.2, rail: 0.1 }[bloc];
+  if (['R', 'W', 'NR', 'U', 'Opp'].includes(party)) return { farm: 0.9, reform: 0.6, labor: 0.7, trade: 1.1, works: 1.5, money: 1.4, rail: 1.4 }[bloc];
+  if (['D', 'C', 'RD'].includes(party)) return { farm: 1.3, reform: 0.8, labor: 1.2, trade: 1, works: 0.7, money: 0.8, rail: 0.9 }[bloc];
+  return 1;
+}

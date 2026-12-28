@@ -43,6 +43,7 @@ import { buildPrice, priceRatio } from './prices';
 import { renewalPrice, trackPrice } from './railPrice';
 import type { ChanceHistory } from './randomHistory';
 import type { House } from './parties';
+import type { HouseMembers } from './members';
 import { arrivalPlan, INTERVAL_MAX, INTERVAL_MIN, madeBarons, madeRoads, MAX_RIVALS, MAX_ROADS, sandboxLuck, shuffled } from './sandboxSetup';
 import { backersCapital, backgroundOf, tradeEdge, type Backers } from './backgrounds';
 import { grainTrade, type Cycle } from './cycle';
@@ -1211,6 +1212,8 @@ export interface RailGameState {
   officeholders?: Officeholders;
   /** The seats in every house, party by party (parties.ts). */
   houses?: Record<string, House>;
+  /** The named members of each house, in the scenarios with blocs (members.ts). */
+  members?: Record<string, HouseMembers>;
   /** In a sandbox of chance history, how far each house has drifted from the record. */
   partyDrift?: Record<string, number>;
   /** The duty on railroad iron. */

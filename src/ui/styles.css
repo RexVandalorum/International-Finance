@@ -3050,6 +3050,15 @@ button.office-bar-row:hover { background: var(--paper-row); }
   .office-name input { width: 12em; }
 }
 
+/* Named members of a house (step 7.1) */
+.member-row { display: flex; align-items: baseline; gap: 6px; }
+.member-party { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex: none; align-self: center; outline: 1px solid rgb(0 0 0 / 0.18); }
+.member-lean { margin-left: auto; }
+.member-lean.friendly { color: var(--up, #2e6b3a); }
+.member-lean.hostile { color: var(--down, #9b2c2c); }
+.member-lean.open { opacity: 0.7; }
+.state-detail h3 .quiet { text-transform: none; letter-spacing: 0; font-weight: normal; margin-left: 6px; }
+
 /* Shown instead of a blank page when the game fails while drawing. */
 .startup-guard-card { max-width: 640px; padding: 24px 28px; background: var(--paper); border: 3px double var(--ink); }
 .startup-guard-card h1 { margin: 0 0 12px; }
