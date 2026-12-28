@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   DEFAULT_PORTRAIT, playableBarons,
   type NewGameOptions, type Portrait as P,
@@ -22,6 +22,7 @@ import { DEFAULT_P2_PAINTED_PORTRAIT } from '../../sim/rail/portraitDesign';
 import { DEFAULT_CATALOG_FILTERS, filterPortraitCatalog, portraitAgeAt, selectCatalogPortrait, type CatalogFilters } from '../../sim/rail/portraitCatalog';
 import { BaronPortrait } from '../paint/BaronPortrait';
 import { BIOGRAPHIES } from './biographies';
+import { preloadPainting } from './RailMap';
 import type { Baron } from '../../sim/rail/types';
 
 /** A multiplier as the change it makes, for the difficulty tooltips. */
@@ -109,6 +110,8 @@ const START_HOMES: Partial<Record<BackgroundId, string>> = { rhinelander: 'colog
 
 export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: RailScenario; rules?: SandboxOptions; onStart: (o: NewGameOptions) => void; onCancel?: () => void }) {
   enterScenario(scenario.id);
+  // Paint the map while the player chooses, so the game opens on the painted map.
+  useEffect(() => preloadPainting(scenario.id), [scenario.id]);
   const [mode, setMode] = useState<'baron' | 'own'>('baron');
   const [difficulty, setDifficulty] = useState<Difficulty>('executive');
   const [oldAge, setOldAge] = useState(true);

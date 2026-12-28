@@ -18,10 +18,11 @@ export const PLUNGER_SITTERS: PaintedSitter[] = catalogRevisionOne({ gender: 'ma
 export function baronFaces(game: RailGameState): Set<PaintedSitter> {
   const out = new Set<PaintedSitter>();
   const add = (p?: PaintedPortrait) => { const d = readPaintedPortrait(p); if (d) out.add(d.sitter); };
-  for (const b of worldOf(game).scenario.barons) add(baronSitter(b.id)?.painted);
-  if (game.playingAs) add(baronSitter(game.playingAs)?.painted);
+  const scenarioId = worldOf(game).scenario.id;
+  for (const b of worldOf(game).scenario.barons) add(baronSitter(b.id, scenarioId)?.painted);
+  if (game.playingAs) add(baronSitter(game.playingAs, scenarioId)?.painted);
   const me = game.player;
-  if (me?.baron) add(baronSitter(me.baron)?.painted);
+  if (me?.baron) add(baronSitter(me.baron, scenarioId)?.painted);
   add((me?.portrait ?? DEFAULT_PORTRAIT).painted);
   return out;
 }

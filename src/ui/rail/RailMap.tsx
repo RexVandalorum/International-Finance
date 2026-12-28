@@ -14,7 +14,7 @@ import { paperGrain, paperStains } from './paperTexture';
 import { paintMap, type PaintInput, type PaintStyle } from './mapPaint';
 // Inlined, so the worker travels inside the single-file build too.
 import PaintWorker from './mapPaint.worker.ts?worker&inline';
-import { useMapStyle, type MapStyle } from '../mapStyle';
+import { loadMapStyle, useMapStyle, type MapStyle } from '../mapStyle';
 import { RIVER_BANKS } from './riverBanks';
 import { avoidWater, roundRailCorners, type Shore } from './waterways';
 import { BOUNDS, LABELS, LAKES, MINOR_RIVERS, MOUNTAINS, PLACES, PRAIRIE, RIVER_LABELS, BORDER_RIVERS, RIVERS, SEAS, STATE_LINES, STATE_NAMES, STATE_PARTS, QUIET_STATES, TERRAIN_LABELS, VILLAGES, WOODS } from './geography';
@@ -273,12 +273,28 @@ function paintLater(key: string, scenario: string, style: PaintStyle, terrain: b
  * (and for the simplified map, which is drawn rather than painted). The plain
  * map shows meanwhile.
  */
-function usePainting(style: MapStyle, withTerrain: boolean, scenario: string): string | null {
+function paintingKey(style: MapStyle, withTerrain: boolean, scenario: string) {
   // The watercolor's terrain is drawn as symbols over the painting, so it is painted without.
   const terrain = withTerrain && style === 'relief';
   // A country whose borders have moved is painted again.
   const stage = scenario === eraOf() ? stageOf() : 0;
-  const key = `${scenario}|${stage}|${style}|${terrain ? 't' : ''}`;
+  return { terrain, stage, key: `${scenario}|${stage}|${style}|${terrain ? 't' : ''}` };
+}
+
+/**
+ * Start painting a country's map in the chosen style before its map is shown,
+ * so a new game opens on the painted map. The New Game screen calls this.
+ */
+export function preloadPainting(scenario: string, withTerrain = true) {
+  const style = loadMapStyle();
+  if (style === 'simple') return;
+  const { terrain, stage, key } = paintingKey(style, withTerrain, scenario);
+  if (PAINTED.has(key)) return;
+  void paintLater(key, scenario, style, terrain, stage);
+}
+
+function usePainting(style: MapStyle, withTerrain: boolean, scenario: string): string | null {
+  const { terrain, stage, key } = paintingKey(style, withTerrain, scenario);
   const [, redraw] = useState(0);
   useEffect(() => {
     if (style === 'simple' || PAINTED.has(key)) return;
@@ -376,8 +392,12 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
   useBaronColors();
   const [mapStyle] = useMapStyle();
   const painting = usePainting(mapStyle, terrainColor, network.scenario.id);
-  /** The look in force: the plain map until the painting is ready. */
-  const look: MapStyle = painting ? mapStyle : 'simple';
+  /**
+   * The look in force. While the watercolor is still being painted the map keeps
+   * its look (symbols on bare paper) and the washes fade in when ready. Painted
+   * relief's pale labels need the painting under them, so it shows the plain map meanwhile.
+   */
+  const look: MapStyle = painting || mapStyle === 'watercolor' ? mapStyle : 'simple';
   // The same element every render, so panning the map does not redraw a thousand symbols.
   const iconLayer = useMemo(() => look === 'watercolor' ? (
     <g className="terrain-icons">{icons().map((t, i) => <use key={i} href={`#icon-${t.kind}`} transform={`translate(${t.x.toFixed(1)} ${t.y.toFixed(1)}) scale(${t.s.toFixed(2)})`} />)}</g>
@@ -598,7 +618,7 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
       </defs>
       <g clipPath="url(#map-clip)">
       <rect width={WIDTH} height={HEIGHT} fill="var(--land)" onClick={() => onSelect(null)} />
-      {painting && <image href={painting} width={WIDTH} height={HEIGHT} preserveAspectRatio="none" pointerEvents="none" />}
+      {painting && <image className="map-painting" href={painting} width={WIDTH} height={HEIGHT} preserveAspectRatio="none" pointerEvents="none" />}
       {terrainColor && <g className="terrain colored" pointerEvents="none">
         {look === 'simple' && <>
           <path d={OUTLINES.prairie} fill="var(--prairie-fill)" />
