@@ -15,6 +15,8 @@ import { opinionIn } from './opinion';
 import { governs } from './office';
 import { saleBeaten, salePassed } from './theSale';
 import { agendaOn, control, divided, houseOf } from './parties';
+import { hasBlocs } from './blocs';
+import { billStage, buriedInCommittee, chairmanOf, chairmanProblem, seeChairman, tallyWords } from './billCount';
 
 // The state houses' own railroad bills. Each session a legislature where you
 // run track may take one up: some you want (an aid act, a right-of-way act, a
@@ -344,7 +346,21 @@ export function stateMoveProblem(state: RailGameState, body: string, move: Feder
 
 export function stateMove(state: RailGameState, body: string, move: FederalMove, side: 1 | -1, rng: Rng, news: RailNews[]): void {
   const b = billBefore(state, body)!;
-  applyBillMove(state, body, b, billTitle(b), move, side, rng, news);
+  applyBillMove(state, body, b, billTitle(b), move, side, rng, news, { dir: wantOf(b), session: STATE_SESSION_MONTHS });
+}
+
+/** Why you cannot see the committee chairman about the bill before a house, or null. */
+export function stateChairmanProblem(state: RailGameState, body: string): string | null {
+  if (state.finished) return 'The game is over.';
+  const b = billBefore(state, body);
+  if (b && (b.merger || b.id === 'purchase' || b.id === 'canal')) return 'This bill does not go through his committee.';
+  return chairmanProblem(state, body, b, STATE_SESSION_MONTHS);
+}
+
+/** See the chairman about the bill before a house. Mutates the state; the caller checks stateChairmanProblem. */
+export function stateChairman(state: RailGameState, body: string, side: 1 | -1, rng: Rng, news: RailNews[]): void {
+  const b = billBefore(state, body)!;
+  seeChairman(state, body, b, billTitle(b), side, wantOf(b), rng, news);
 }
 
 /** Miles a railroad runs in a state, counting a division that crosses the line as half in each. */
@@ -549,11 +565,28 @@ export function stateBillsMonth(state: RailGameState, rng: Rng, news: RailNews[]
     // The parties whip their members.
     const party = agendaOn(state, b.body, b.id, !!b.repeal) * PARTY_PUSH;
     b.support = Math.max(-1, Math.min(1, b.support + lobby + (b.repeal || spec.good ? 1 : -1) * mood * 0.01 + retained + party + (rng.next() - 0.5) * 0.04));
+    const was = billStage(b.monthsLeft, STATE_SESSION_MONTHS);
     b.monthsLeft -= 1;
+    // Out of committee, or into the chairman's drawer. Consolidations and the state's own purchases go by their own rules.
+    if (was === 'committee' && billStage(b.monthsLeft, STATE_SESSION_MONTHS) !== 'committee' && !b.merger && b.id !== 'purchase' && b.id !== 'canal' && hasBlocs(state, b.body)) {
+      if (buriedInCommittee(state, b.body, b, wantOf(b))) {
+        b.buried = true;
+        b.monthsLeft = 0;
+      } else if (b.chair === -1) {
+        const c = chairmanOf(state, b.body)!;
+        news.push({ kind: 'politics', text: `The members take ${billTitle(b).replace(/^A /, 'a ')} out of ${c.name}'s committee by a petition of the house. It goes to the floor.` });
+      }
+    }
   }
   for (const b of sb.open.filter((x) => x.monthsLeft <= 0)) {
     sb.waiting[key(b.body, b.repeal ?? b.id)] = STATE_RETRY_MONTHS;
-    if (b.support + (rng.next() - 0.5) * 0.1 > 0) {
+    if (b.buried) {
+      news.push({ kind: 'politics', text: `${billTitle(b)} dies in committee in ${theHouse(b.body)}. ${chairmanOf(state, b.body)?.name ?? 'The chairman'} never let it come to the floor.` });
+      continue;
+    }
+    const final = b.support + (rng.next() - 0.5) * 0.1;
+    const vote = tallyWords(state, b.body, final);
+    if (final > 0) {
       if (isGermany(state.scenarioId) && rng.chance(lordsChance(state, b))) {
         if (b.id === 'purchase') {
           saleBeaten(state, news, true);
@@ -564,18 +597,20 @@ export function stateBillsMonth(state: RailGameState, rng: Rng, news: RailNews[]
       }
       const gov = governorOf(state, b.body);
       if ((gov || governs(state, b.body)) && b.support < OVERRIDE && rng.chance(vetoChance(state, b))) {
-        const text = `${billTitle(b)} passes ${theHouse(b.body)}, and ${governs(state, b.body) ? 'you veto it' : `Governor ${gov!.name} vetoes it`}. The members have not the votes to override him.`;
+        const text = `${billTitle(b)} passes ${theHouse(b.body)}${vote}, and ${governs(state, b.body) ? 'you veto it' : `Governor ${gov!.name} vetoes it`}. The members have not the votes to override him.`;
         if (b.merger) refuseConsolidation(state, b, text, news);
         else news.push({ kind: 'politics', text });
         continue;
       }
       if (gov && b.support >= OVERRIDE && rng.chance(vetoChance(state, b))) news.push({ kind: 'politics', text: `Governor ${gov.name} vetoes ${billTitle(b).toLowerCase()}, and ${theHouse(b.body)} passes it over his veto.` });
+      const at = news.length;
       pass(state, b, news);
+      if (vote && news[at]) news[at]!.text += ` The vote is ${vote.slice(2)}.`;
     }
     else if (b.merger) refuseConsolidation(state, b, `${cap(theHouse(b.body))} refuses its consent to ${b.merger.title.toLowerCase()}. The roads stay as they were.`, news);
     else if (b.id === 'purchase') saleBeaten(state, news);
     else if (b.id === 'canal') canalBeaten(state, news);
-    else news.push({ kind: 'politics', text: `${billTitle(b)} fails in ${theHouse(b.body)}.` });
+    else news.push({ kind: 'politics', text: `${billTitle(b)} fails in ${theHouse(b.body)}${vote}.` });
   }
   sb.open = sb.open.filter((x) => x.monthsLeft > 0);
 }

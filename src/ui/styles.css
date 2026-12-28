@@ -3065,3 +3065,9 @@ button.office-bar-row:hover { background: var(--paper-row); }
 .startup-guard-error { font-weight: 700; }
 .startup-guard-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
 .startup-guard-card pre { max-height: 240px; overflow: auto; white-space: pre-wrap; font-size: 12px; }
+
+/* The count on a bill (step 7.2) */
+.bill-count { display: flex; gap: 1px; margin-top: 5px; font-size: 0.72rem; line-height: 16px; font-variant-numeric: tabular-nums; }
+.bill-count span { flex-basis: 24px; text-align: center; border: 1px solid var(--rule); border-radius: 2px; }
+.bill-count .yes { border-color: var(--up); color: var(--up); }
+.bill-count .no { border-color: var(--down); color: var(--down); }

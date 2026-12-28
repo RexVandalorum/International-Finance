@@ -12,7 +12,7 @@ import { federalMove, federalProblem, MOVES } from '../federal';
 import { run, runProblem } from '../office';
 import { bidForBoss, bidProblem, dropBoss, retainBoss, retainProblem } from '../bosses';
 import { grantFavour, grantProblem, refuseFavour } from '../favours';
-import { introduceBill, introduceProblem, stateMove, stateMoveProblem } from '../stateBills';
+import { introduceBill, introduceProblem, stateChairman, stateChairmanProblem, stateMove, stateMoveProblem } from '../stateBills';
 import { budgetMonthly, BUDGETS, bodies, LOBBY_SPEND_MAX, tierAt, isTarget, LOBBYISTS, placeProject, PRESETS, projectProblem, setPreset, type ProjectOrder } from '../lobbyist';
 import { GUARD_TIERS, guardTier, payJudgment, payProblem, quash, quashProblem, refuseJudgment } from '../legal';
 import { officialProblem, workOfficial } from '../charters';
@@ -200,6 +200,14 @@ export function politicsStep(state: RailGameState, action: RailAction): RailGame
       const next = structuredClone(state);
       const rng = new Rng(next.rngState);
       stateMove(next, action.body, action.move, action.side, rng, next.news);
+      next.rngState = rng.state;
+      return next;
+    }
+    case 'seeChairman': {
+      if ((action.side !== 1 && action.side !== -1) || stateChairmanProblem(state, action.body)) return state;
+      const next = structuredClone(state);
+      const rng = new Rng(next.rngState);
+      stateChairman(next, action.body, action.side, rng, next.news);
       next.rngState = rng.state;
       return next;
     }
