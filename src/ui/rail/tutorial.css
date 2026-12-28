@@ -1,0 +1,18 @@
+.title-card.page-how { width: min(1060px, 100%); }
+.tutorial { display: grid; gap: 12px; min-width: 0; }
+.tutorial h3, .tutorial p, .tutorial figure { margin: 0; }
+.tutorial h3 { font-size: 1.4em; }
+.tutorial-top, .tutorial-bottom { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.tutorial-list { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,265px),1fr)); gap: 8px; }
+.tutorial-choice { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; text-align: left; padding: 12px; }
+.tutorial-time { margin-top: auto; }
+.tutorial-picture { border: 1px solid var(--ink); padding: 8px; display: grid; gap: 8px; }
+.tutorial-picture img { display: block; width: 100%; max-height: 600px; object-fit: contain; }
+.tutorial-steps { display: grid; gap: 12px; padding-inline-start: 24px; margin: 4px 0; line-height: 1.5; }
+.tutorial-steps li p { margin-top: 3px; }
+.tutorial-tip { border: 1px solid var(--ink); padding: 12px; display: grid; gap: 4px; }
+.tutorial-bottom { padding-top: 8px; border-top: 1px solid var(--ink); }
+.tutorial-picture img { width: auto; max-width: 100%; margin: 0 auto; }
+.tutorial-picture.full-size { overflow-x: auto; }
+.tutorial-picture.full-size img { max-width: none; max-height: none; margin: 0; }
+.tutorial-picture > button { justify-self: start; }
