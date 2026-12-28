@@ -76,3 +76,20 @@ export function withCutTowns(state: RailGameState): RailGameState {
   if (named.length) state.promoted = [...(state.promoted ?? []), ...named.map((t) => ({ ...t, year: cut.year }))];
   return state;
 }
+
+/** The Canadian roads added to the Gateway on 2026-12-28, and the history that brings them in. */
+const GATEWAY_CANADA = { road: 'grand-trunk', history: ['great-western-canada', 'buffalo-lake-huron', 'revive-grand-trunk', 'revive-grand-trunk-sarnia', 'revive-grand-trunk-chicago'] };
+
+/**
+ * A Gateway game saved before the Grand Trunk joined the map has no company
+ * for it. Such a game goes on as it was: the Grand Trunk stays off the books
+ * and the Canadian roads are not got up years late. Returns the state,
+ * changed in place. Runs before the save is checked.
+ */
+export function withoutLateRoads(state: RailGameState): RailGameState {
+  if (state.scenarioId !== 'gateway-1847' || !state.companies || Object.hasOwn(state.companies, GATEWAY_CANADA.road)) return state;
+  if (!(state.wound ?? []).includes(GATEWAY_CANADA.road)) state.wound = [...(state.wound ?? []), GATEWAY_CANADA.road];
+  const ind = (state.indiana ??= { schemes: {}, done: [] });
+  for (const key of GATEWAY_CANADA.history) if (!ind.done.includes(key)) ind.done.push(key);
+  return state;
+}

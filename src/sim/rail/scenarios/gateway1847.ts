@@ -147,6 +147,12 @@ const lines1847: Railroad[] = [
     blurb: 'Chartered in 1832 to run from the Hudson to Lake Erie without touching another state, bankrupt in 1842, and building again with new money across the Southern Tier. Its six-foot gauge was chosen so that no other road\'s cars could run on it.',
   },
   {
+    id: 'grand-trunk', name: 'Grand Trunk Railway of Canada', short: 'Grand Trunk', gauge: 'provincial', chartered: 1852,
+    control: 'British shareholders through a London board, and the English contractors who build it', stock: 6 * M, bonds: 0, insiders: 0.1, condition: 0.85, costFactor: 1.05,
+    segments: [],
+    blurb: 'Montreal\'s road to the West, along the St. Lawrence and the north shore of the lake to Toronto and on to the St. Clair River, on the five-and-a-half-foot Canadian gauge. Its English owners mean to carry the trade of the Old Northwest to the St. Lawrence instead of New York.',
+  },
+  {
     id: 'pennsylvania', name: 'Pennsylvania Railroad', short: 'Pennsylvania', gauge: 'standard', chartered: 1846, baron: 'thomson',
     control: 'A Philadelphia board, with J. Edgar Thomson as its engineer', stock: 5 * M, bonds: 0, insiders: 0.1, condition: 0.9,
     segments: [],
@@ -250,6 +256,6 @@ export const gateway1847: RailScenario = {
   railroads: lines1847,
   barons,
   census: 1847,
-  bounds: { west: -94.0, east: -76.6, south: 36.95, north: 43.65 },
+  bounds: { west: -94.0, east: -76.6, south: 36.95, north: 44.15 },
   sourceNote: 'Routes follow the roads as they were chartered and built between 1847 and 1874. Capital, in dollars, is approximate, chosen to show each company\'s size against the others. People are reckoned for 1847 from the censuses of 1840 and 1850.',
 };

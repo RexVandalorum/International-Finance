@@ -16,7 +16,7 @@ const SIDES: Record<string, Record<string, string>> = {
   'pacific-race-1864': { 'edge-new-york': 'east' },
   'south-1865': { 'edge-philadelphia': 'north', 'edge-new-york': 'northeast', 'edge-chicago': 'north', 'edge-monterrey': 'south' },
   'indiana-1840': { 'edge-new-york': 'east', 'edge-baltimore': 'east', 'edge-st-louis': 'west', 'edge-nashville': 'south' },
-  'gateway-1847': { 'east-erie': 'east', 'east-central': 'east', 'east-pennsylvania': 'east', 'east-baltimore': 'east', 'edge-nashville': 'south', 'edge-kansas-city': 'west', 'edge-omaha': 'west' },
+  'gateway-1847': { 'east-erie': 'east', 'east-central': 'east', 'east-pennsylvania': 'east', 'east-baltimore': 'east', 'edge-nashville': 'south', 'edge-kansas-city': 'west', 'edge-omaha': 'west', 'east-montreal': 'northeast' },
   'japan-1881': { 'edge-busan': 'west', 'edge-dalian': 'west' },
   'germany-1844': { amsterdam: 'west', antwerp: 'west', paris: 'west', basel: 'south', prague: 'south', vienna: 'south', warsaw: 'east' },
 };

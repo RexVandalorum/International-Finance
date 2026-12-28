@@ -61,6 +61,17 @@ const ROWS: Row[] = [
   ['grand-rapids', 'Grand Rapids', 'Michigan', 42.96, -85.67, [0.5, 2.7, 8.1, 16.5], 'Mills and plaster beds at the rapids of the Grand, at the head of steamboats from the lake.', { industry: 'lumber' }],
   ['grand-haven', 'Grand Haven', 'Michigan', 43.06, -86.23, [0.2, 0.9, 1.6, 3.1], 'A sawmill harbor at the mouth of the Grand, where the river boats from Grand Rapids meet the lake schooners for Chicago and Milwaukee.', { ...LAKE, industry: 'lumber', ships: { merchandise: 10, passengers: 10 } }],
   ['muskegon', 'Muskegon', 'Michigan', 43.23, -86.25, [0.05, 0.4, 1.5, 6], 'A handful of sawmills on Muskegon Lake, behind a sandbar, at the edge of the greatest stand of white pine in Michigan.', { ...LAKE, industry: 'lumber' }],
+  // Canada West, the peninsula between the lakes that the Great Western and the Grand Trunk cross on the short way from the East to Detroit.
+  ['east-montreal', 'Montreal, by the Grand Trunk', 'Canada', 44.02, -78.42, [40, 57.7, 90.3, 107.2], 'Montreal, three hundred and thirty miles east along the north shore of Lake Ontario, the head of ocean navigation on the St. Lawrence and the Grand Trunk\'s home.', { edge: true, ships: { merchandise: 150, passengers: 100 }, draws: { grain: 0.6, livestock: 0.3 } }],
+  ['toronto', 'Toronto', 'Canada', 43.65, -79.38, [14.2, 30.8, 44.8, 56.1], 'The capital and the wholesale town of Canada West, with its harbor on the lake and its back country of wheat farms.', { ...LAKE, ships: { merchandise: 40, grain: 40, passengers: 40 } }],
+  ['hamilton', 'Hamilton', 'Canada', 43.25, -79.87, [3.4, 14.1, 19.1, 26.7], 'At the head of Lake Ontario, where Sir Allan MacNab\'s Great Western is to start for Detroit.', { ...LAKE, ships: { merchandise: 20, grain: 25, passengers: 20 } }],
+  ['st-catharines', 'St. Catharines', 'Canada', 43.16, -79.24, [2.5, 4.4, 6.3, 7.9], 'Mills and shipyards on the Welland Canal, which carries the lake trade around the Falls.', { water: 'canal', ships: { grain: 15 } }],
+  ['guelph', 'Guelph', 'Canada', 43.55, -80.25, [0.7, 1.9, 5.1, 6.9], 'The Canada Company\'s town on the Speed, among wheat farms and Scotch settlers.'],
+  ['stratford-on', 'Stratford', 'Canada', 43.37, -80.98, [0.1, 0.6, 2.8, 4.3], 'A Canada Company clearing on the Avon in the Huron Tract, with a tavern called the Shakespeare.'],
+  ['goderich', 'Goderich', 'Canada', 43.74, -81.71, [0.5, 1.3, 3.2, 4], 'The Canada Company\'s harbor on Lake Huron, at the mouth of the Maitland.', LAKE],
+  ['london-on', 'London', 'Canada', 42.98, -81.25, [2.1, 7, 11.6, 15.8], 'The market of the western peninsula, on the Thames, and a garrison town since the rebellion of 1837.'],
+  ['chatham-on', 'Chatham', 'Canada', 42.4, -82.19, [0.8, 2.1, 4.5, 5.9], 'A Thames River landing in the Kent County flats, where many who came north by the Underground Railroad settle.', { port: 'river' }],
+  ['sarnia', 'Sarnia', 'Canada', 42.97, -82.4, [0.2, 0.8, 2.5, 2.9], 'A village at the foot of Lake Huron, across the St. Clair River from Port Huron in Michigan.', LAKE],
   // Illinois.
   ['springfield', 'Springfield', 'Illinois', 39.8, -89.65, [2.6, 4.5, 9.3, 17.4], 'The new state capital on the Sangamon prairie, where a lawyer named Lincoln has just gone to Congress.', { ships: { grain: 40, livestock: 15, passengers: 20 } }],
   ['jacksonville-il', 'Jacksonville', 'Illinois', 39.73, -90.23, [1.9, 2.7, 5.5, 9.2], 'The Morgan County seat, a Yankee college town on the prairie.'],

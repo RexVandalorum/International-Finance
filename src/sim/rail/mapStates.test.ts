@@ -28,9 +28,9 @@ describe("each scenario's legislatures", () => {
     expect(houses()).toEqual(['Illinois', 'Indiana', 'Kentucky', 'Michigan', 'Ohio']);
   });
 
-  it('the Gateway to Chicago leaves out the eastern seaboard and the off-map termini', () => {
+  it('the Gateway to Chicago leaves out the eastern seaboard and the off-map termini, and sits Canada West\'s parliament', () => {
     newRailGame(gateway1847.id, 1);
-    expect(houses()).toEqual(['Illinois', 'Indiana', 'Iowa', 'Kentucky', 'Michigan', 'Missouri', 'New York', 'Ohio', 'Pennsylvania', 'Virginia', 'Wisconsin']);
+    expect(houses()).toEqual(['Canada', 'Illinois', 'Indiana', 'Iowa', 'Kentucky', 'Michigan', 'Missouri', 'New York', 'Ohio', 'Pennsylvania', 'Virginia', 'Wisconsin']);
   });
 
   it('the New York Central sits New Jersey, and has no western or southern houses', () => {

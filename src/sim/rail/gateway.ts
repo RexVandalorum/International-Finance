@@ -30,6 +30,12 @@ const FOUNDED: Founding[] = [
   },
   fever('new-albany-salem'),
   {
+    id: 'great-western-canada', year: 1847, month: 10, name: 'Great Western Railway of Canada', short: 'Great Western', control: 'Sir Allan MacNab and a Hamilton board, with Michigan Central and New York men behind them',
+    capital: 5 * M, paid: 0.3, county: 0.2 * M, gauge: 'provincial', route: ['buffalo', 'st-catharines', 'hamilton', 'london-on', 'chatham-on', 'detroit'], more: [['hamilton', 'toronto'], ['london-on', 'sarnia']],
+    blurb: 'The short way from New York to the West, across Canada West from the Niagara River to the Detroit River. Boston and New York men who own the Michigan Central want it built, because it will hand their road the trains of the New York Central.',
+    news: 'Sir Allan MacNab turns the first sod of the Great Western Railway at London, Canada West. It is to run from the Niagara River by Hamilton and London to the Detroit River, the shortest line from New York to Chicago.',
+  },
+  {
     id: 'ohio-pennsylvania', year: 1848, month: 4, name: 'Ohio and Pennsylvania Railroad', short: 'Ohio & Pennsylvania', control: 'A Pittsburgh board, with Philadelphia friends',
     capital: 4 * M, paid: 0.4, county: 0.15 * M, route: ['pittsburgh', 'alliance', 'massillon', 'wooster', 'mansfield', 'crestline'],
     blurb: 'Chartered by Ohio and Pennsylvania to run west from Pittsburgh across the wheat country of Stark and Wayne to Crestline, where it will meet whatever road the West builds toward it.',
@@ -142,6 +148,12 @@ const FOUNDED: Founding[] = [
     news: 'Burlington men charter a railroad west to the Missouri River, to meet whatever road comes from Chicago to the other bank.',
   },
   fever('indiana-central', { route: ['indianapolis', 'richmond'] }),
+  {
+    id: 'buffalo-lake-huron', year: 1851, month: 6, name: 'Buffalo, Brantford and Goderich Railway', short: 'Buffalo & Goderich', control: 'Buffalo merchants and the town of Brantford',
+    capital: 2 * M, paid: 0.25, county: 0.1 * M, gauge: 'provincial', route: ['buffalo', 'stratford-on', 'goderich'],
+    blurb: 'A road from Buffalo across Canada West to Goderich on Lake Huron, to bring the grain of the upper lakes to Buffalo without the long way round by Detroit.',
+    news: 'Buffalo men and the town of Brantford get up the Buffalo, Brantford and Goderich Railway, from Fort Erie across the peninsula to Lake Huron. The upper lake boats are to unload at Goderich.',
+  },
   fever('fort-wayne-chicago'),
   fever('toledo-wabash', { route: ['toledo', 'defiance', 'fort-wayne', 'huntington', 'peru', 'logansport', 'lafayette', 'danville'] }),
   fever('cincinnati-chicago', { route: ['richmond', 'new-castle', 'kokomo', 'logansport'] }),
@@ -209,8 +221,20 @@ const REVIVED: Revival[] = [
     news: 'The old Northern Cross, sold by the state for a song and sold again, is reorganized as the Great Western Railroad of Illinois, to cross the state from the Illinois River by Springfield and Decatur to the Indiana line.',
   },
   {
-    id: 'detroit-pontiac', year: 1855, month: 8, raise: 1.5 * M, route: ['pontiac-mi', 'grand-rapids'], rename: 'Detroit and Milwaukee Railway',
+    id: 'detroit-pontiac', year: 1855, month: 8, raise: 1.5 * M, route: ['pontiac-mi', 'grand-rapids', 'grand-haven'], rename: 'Detroit and Milwaukee Railway',
     news: 'The Detroit and Pontiac is joined to a new company with English money, the Detroit and Milwaukee, to cross Michigan to Grand Haven and the Milwaukee boats. The Great Western of Canada stands behind it.',
+  },
+  {
+    id: 'grand-trunk', year: 1856, month: 10, raise: 0, route: [], track: [{ from: 'east-montreal', to: 'toronto', miles: 333 }],
+    news: 'The Grand Trunk opens from Montreal along the north shore of Lake Ontario to Toronto. Its English contractors have built it well and dear, and its English shareholders have yet to see a dividend.',
+  },
+  {
+    id: 'grand-trunk', year: 1857, month: 6, raise: 3 * M, route: ['toronto', 'guelph', 'stratford-on', 'sarnia', 'detroit'], key: 'revive-grand-trunk-sarnia',
+    news: 'The Grand Trunk lets the contracts west of Toronto, by Guelph and Stratford to Sarnia on the St. Clair River and across it to Detroit. It means to have the traffic of Michigan for the St. Lawrence.',
+  },
+  {
+    id: 'grand-trunk', year: 1868, month: 6, raise: 5 * M, route: ['sarnia', 'flint', 'lansing', 'battle-creek', 'south-bend', 'valparaiso', 'chicago'], key: 'revive-grand-trunk-chicago',
+    news: 'The Grand Trunk takes up the little roads building across Michigan from the St. Clair River by Flint and Lansing to Battle Creek, and means to carry them on round the lake to Chicago. Its trains will not stop at Detroit to be handed to the Michigan Central.',
   },
   {
     id: 'atlantic-great-western', year: 1862, month: 10, raise: 1 * M, route: [], track: [{ from: 'east-erie', to: 'meadville', miles: 470 }], key: 'revive-atlantic-great-western-erie',
@@ -239,6 +263,8 @@ const JOINED: Union[] = [
   fromFever('cic'),
   { key: 'cnw-gcu', year: 1864, month: 6, buyer: 'chicago-north-western', target: 'galena-chicago', text: 'Consolidation. The Galena and Chicago Union, Chicago\'s first railroad, is merged into the Chicago and North Western, which has every road north and west of the city.' },
   fromFever('thi-name'),
+  { key: 'blh-name', year: 1856, month: 4, buyer: 'buffalo-lake-huron', rename: 'Buffalo and Lake Huron Railway', text: 'The Buffalo, Brantford and Goderich, out of money, is sold to English shareholders, who call it the Buffalo and Lake Huron and promise to finish it to Goderich.' },
+  { key: 'gt-blh', year: 1864, month: 7, buyer: 'grand-trunk', target: 'buffalo-lake-huron', text: 'The Grand Trunk takes the Buffalo and Lake Huron on a perpetual lease, and has its own way from Lake Huron to Buffalo and the New York roads.' },
   { key: 'bo-co', year: 1866, month: 3, buyer: 'baltimore-ohio', target: 'central-ohio', text: 'The Baltimore and Ohio takes the Central Ohio on a lease for ever. Its trains will run from the Ohio bridge at Wheeling to Columbus.' },
   fromFever('jmi'),
   { key: 'crip', year: 1866, month: 7, buyer: 'rock-island', target: 'mississippi-missouri', rename: 'Chicago, Rock Island and Pacific Railroad', text: 'Consolidation. The Rock Island buys the Mississippi and Missouri at foreclosure and joins it to its own line as the Chicago, Rock Island and Pacific, from Chicago across Iowa toward Council Bluffs.' },

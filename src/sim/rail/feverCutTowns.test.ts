@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { newRailGame, worldOf } from './railGame';
-import { parseSave, stringifySave } from './saveGame';
+import { parseSave, readSave, SAVE_FORMAT, SAVE_VERSION, stringifySave } from './saveGame';
+import { packGame } from './savePack';
 import { endTurn } from './month';
 
 describe('towns cut from the Railroad Fever map', () => {
@@ -43,5 +44,20 @@ describe('towns cut from the Gateway map', () => {
     let next = loaded;
     for (let i = 0; i < 2; i++) next = endTurn(next);
     expect(next.year * 12 + next.month).toBeGreaterThan(loaded.year * 12 + loaded.month);
+  });
+});
+
+describe('a Gateway game saved before the Grand Trunk joined the map', () => {
+  it('opens, with the Grand Trunk left off its books', () => {
+    const g = newRailGame('gateway-1847', 7);
+    // As an older save holds it: no company for the road, and nothing that names it.
+    const old = JSON.parse(JSON.stringify(g).replace(/"grand-trunk"/g, '"gone-road"')) as typeof g;
+    delete (old.companies as Record<string, unknown>)['gone-road'];
+    for (const book of [old.operatingAccrual?.roads, old.constructionAccrual?.roads] as (Record<string, unknown> | undefined)[]) if (book) delete book['gone-road'];
+    // Written as the older version wrote it, without this version's checks.
+    const loaded = readSave(JSON.parse(JSON.stringify({ format: SAVE_FORMAT, version: SAVE_VERSION, state: packGame(old) })));
+    expect(loaded.wound).toContain('grand-trunk');
+    expect(loaded.indiana?.done).toContain('revive-grand-trunk');
+    expect(endTurn(loaded).companies['grand-trunk']).toBeUndefined();
   });
 });
