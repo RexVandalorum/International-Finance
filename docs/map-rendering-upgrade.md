@@ -123,3 +123,23 @@ Visual sign-off requires reading all three atlas artifacts and investigating
 any reported render failures or visibly implausible water runs. Passing
 automated checks alone is not a substitute for that inspection. No campaign
 or simulation mechanics are changed.
+
+## M5B — Statistician's Office map readability
+
+The Office retains its historical Minard-style plate and a common linear
+traffic-width scale (with a small visibility floor). Width is capped at
+6–13 CSS pixels according to plate size; the legend uses the same scale.
+Names use measured Georgia text width with a conservative server-render
+fallback, a paper-colored halo, and alternate placements that reserve both
+marker and text bounds. Traffic rank and population break ties; hovering a
+band gives its endpoints first choice of label placement. Unplaceable
+labels are omitted rather than allowed to collide. The budget expands at
+closer zoom. Compact zoom/reset buttons, background dragging and keyboard
+arrow panning preserve the underlying route geometries, band tooltips,
+and click callbacks. The map remains a display of the existing books, not
+a change to how traffic, costs, or losses are calculated.
+
+The M5 atlas browser matrix now also checks rendered Office label and marker
+bounds, width caps, compact/desktop layout, zoom/pan/reset, route geometry
+preservation, and route opening where an exposed stroke is available.
+Artifacts include compact, desktop, and zoomed Office views for each case.
