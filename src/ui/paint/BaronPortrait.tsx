@@ -18,8 +18,8 @@ const CAMPAIGN_PORTRAITS = new Map<string, ReadonlySet<string>>([
   ['railway-mania-1844', BRITAIN_PORTRAITS],
   ['ny-central-1853', new Set(['corning'])],
   ['gateway-1847', new Set(['ogden'])],
-  ['pacific-race-1864', new Set(['huntington'])],
-  ['south-1865', new Set(['mahone'])],
+  ['pacific-race-1864', new Set(['huntington', 'durant', 'joy', 'blair'])],
+  ['south-1865', new Set(['mahone', 'guthrie'])],
 ]);
 export function historicalBaronPainting(id: string, scenarioId?: string) {
   if (!scenarioId || !CAMPAIGN_PORTRAITS.get(scenarioId)?.has(id)) return undefined;

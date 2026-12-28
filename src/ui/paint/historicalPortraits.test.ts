@@ -209,3 +209,31 @@ describe('P5C5 approved American campaign-entry portraits', () => {
     }
   });
 });
+
+const nextAmericanEntries = [['durant', 'pacific-race-1864'], ['joy', 'pacific-race-1864'], ['blair', 'pacific-race-1864'], ['guthrie', 'south-1865']] as const;
+describe('P5C6 additional approved American paintings', () => {
+  it('maps only approved campaign-entry likenesses and retains stand-ins elsewhere', () => {
+    const entries = [...americanEntries, ...nextAmericanEntries];
+    const assets = entries.map(([id, scenario]) => historicalBaronPainting(id, scenario));
+    const prior = [[TRUNK, ids], [JAPAN, japanIds], [GERMANY, germanyIds], [BRITAIN, britainIds]] as const;
+    expect(assets.every(Boolean)).toBe(true);
+    expect(new Set([...assets, ...prior.flatMap(([scenario, group]) => group.map(id => historicalBaronPainting(id, scenario)))]).size).toBe(33);
+    for (const [id, scenario] of nextAmericanEntries) {
+      expect(historicalBaronPainting(id)).toBeUndefined();
+      expect(historicalBaronPainting(id, TRUNK)).toBeUndefined();
+      expect(historicalBaronPainting(id, 'indiana-1840')).toBeUndefined();
+      expect(baronSitter(id, scenario)).toBeUndefined();
+    }
+    expect(baronSitter('guthrie', 'indiana-1840')?.painted).toBeDefined();
+  });
+  it('renders the four approved new paintings at historical and player portrait sizes', () => {
+    for (const [id, scenarioId] of nextAmericanEntries) {
+      for (const size of [28, 30, 32, 50, 84, 110]) {
+        const html = renderToStaticMarkup(createElement(BaronPortrait, { id, scenarioId, size, label: id, mount: size >= 84 }));
+        expect(html).toContain(historicalBaronPainting(id, scenarioId)!);
+        expect(html).toContain(`alt="${id}"`);
+      }
+      expect(renderToStaticMarkup(createElement(PlayerPortrait, { scenarioId, me: { baron: id, name: id, portrait: DEFAULT_PORTRAIT }, size: 30 }))).toContain(historicalBaronPainting(id, scenarioId)!);
+    }
+  });
+});
