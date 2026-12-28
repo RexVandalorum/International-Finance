@@ -144,3 +144,13 @@ The M5 atlas browser matrix now also checks rendered Office label and marker
 bounds, width caps, compact/desktop layout, zoom/pan/reset, route geometry
 preservation, and route opening where an exposed stroke is available.
 Artifacts include compact, desktop, initial zoom, and panned Office views for each case.
+
+## Stops on the drawn line
+
+A line bends only through its route's own points (`Segment.via`) and the
+villages the game stops it at (`Segment.stops`), never through villages it
+merely passes. Each stop is put into the course where it adds the least
+track. Stops are never dropped as too sharp a turn, and corner rounding
+rounds either side of a stop rather than cutting past it.
+`mapStops.test.ts` checks every map, and every line given the villages the
+game would pick for it, for a stop drawn more than 6 map units off its line.

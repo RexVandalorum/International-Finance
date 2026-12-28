@@ -1,4 +1,4 @@
-import { placeKind } from '../../sim/rail/towns';
+import { placeKind, townByName } from '../../sim/rail/towns';
 import { inFrame, LONDON_FRAME, THAMES } from '../../sim/rail/scenarios/londonStops';
 import { londonStop } from '../../sim/rail/underground';
 import { spurJunction, type BuildSpec } from '../../sim/rail/building';
@@ -993,25 +993,39 @@ function smallPlaces(network: Network): SmallPlace[] {
   return out;
 }
 
-/** Towns close enough to the straight line between two stations that the track would run through them, in order. */
-function townsOnTheWay(ax: number, ay: number, bx: number, by: number, places: SmallPlace[]): [number, number][] {
-  const dx = bx - ax;
-  const dy = by - ay;
-  const len2 = dx * dx + dy * dy;
-  const len = Math.sqrt(len2);
-  if (len < 30) return [];
-  const limit = Math.min(12, Math.max(5, len * 0.07));
-  return places
-    .map((p) => {
-      const t = ((p.x - ax) * dx + (p.y - ay) * dy) / len2;
-      const d = Math.abs((p.x - ax) * dy - (p.y - ay) * dx) / len;
-      return { p, t, d };
-    })
-    .filter(({ t, d }) => t > 0.06 && t < 0.94 && d < limit)
-    .sort((a, b) => a.t - b.t)
-    .filter((c, i, arr) => i === 0 || c.t - arr[i - 1]!.t > 0.05)
-    .slice(0, 8)
-    .map(({ p }) => [p.x, p.y]);
+/** The villages a line stops at, put into its course where each adds the least track, so the map shows the stops the game counts. */
+function withStops(course: Point[], stops: readonly string[] | undefined, ends: [[number, number], [number, number]]): { pts: Point[]; stops: Point[] } {
+  const [ax, ay] = course[0]!;
+  const [bx, by] = course.at(-1)!;
+  const along = ([x, y]: Point) => (x - ax) * (bx - ax) + (y - ay) * (by - ay);
+  const at = (stops ?? []).flatMap((name) => {
+    const town = townByName(name, ends);
+    if (!town) return [];
+    const p = project(town.at[0], town.at[1]);
+    // A village drawn on top of a station needs no bend of its own.
+    return Math.hypot(p[0] - ax, p[1] - ay) < 3 || Math.hypot(p[0] - bx, p[1] - by) < 3 ? [] : [p];
+  }).sort((p, q) => along(p) - along(q));
+  const pts = [...course];
+  const d = (p: Point, q: Point) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+  for (const p of at) {
+    // A stop the route already bends through, by its own via point, is kept where it is.
+    const on = pts.findIndex((q, i) => i > 0 && i < pts.length - 1 && d(p, q) < 1);
+    if (on > 0) {
+      pts[on] = p;
+      continue;
+    }
+    let best = 1;
+    let added = Infinity;
+    for (let i = 1; i < pts.length; i++) {
+      const extra = d(pts[i - 1]!, p) + d(p, pts[i]!) - d(pts[i - 1]!, pts[i]!);
+      if (extra < added) {
+        added = extra;
+        best = i;
+      }
+    }
+    pts.splice(best, 0, p);
+  }
+  return { pts, stops: at };
 }
 
 /** A curve through the points, Catmull-Rom style, so track bends instead of zigzagging. */
@@ -1019,7 +1033,8 @@ export function smoothPath(raw: [number, number][], shores: Shore[] = [], maxTur
   return railPath(smoothPoints(raw, shores, maxTurn));
 }
 
-function smoothPoints(raw: Point[], shores: Shore[], maxTurn: number): Point[] {
+/** Smooths a course. Points that keep() holds, a line's stops, are never dropped and the curve keeps to them. */
+function smoothPoints(raw: Point[], shores: Shore[], maxTurn: number, keep: (p: Point) => boolean = () => false): Point[] {
   // Drop any point the line would have to double back or kink to reach:
   // a railroad bends gently, so a town well off the run of the line is passed by.
   const pts = [...raw];
@@ -1028,6 +1043,7 @@ function smoothPoints(raw: Point[], shores: Shore[], maxTurn: number): Point[] {
     let worst = -1;
     let worstTurn = maxTurn;
     for (let i = 1; i < pts.length - 1; i++) {
+      if (keep(pts[i]!)) continue;
       const t = turnAt(pts[i - 1]!, pts[i]!, pts[i + 1]!);
       if (t > worstTurn) {
         worstTurn = t;
@@ -1041,7 +1057,13 @@ function smoothPoints(raw: Point[], shores: Shore[], maxTurn: number): Point[] {
   }
   // Round what's left with corner cutting, keeping the ends on their stations,
   // after bending it round any lake or bay a straight run would cross.
-  return roundRailCorners(avoidWater(pts, shores), shores);
+  return roundRailCorners(avoidWater(pts, shores), shores, 3, keep);
+}
+
+/** Holds a line's stops, moved over to its lane, against being smoothed away. */
+function keeper(stops: Point[], offset: Point = [0, 0]): (p: Point) => boolean {
+  const at = stops.map(([x, y]) => [x + offset[0], y + offset[1]] as Point);
+  return (p) => at.some(([x, y]) => Math.abs(p[0] - x) < 0.01 && Math.abs(p[1] - y) < 0.01);
 }
 
 function railPath(line: Point[]): string {
@@ -1068,16 +1090,16 @@ export function shoreLines(): Shore[] {
   return WATER.shapes.map(w => ({ ring: w.ring, holes: w.holes, waterInside: true }));
 }
 
-/** Track between cities, through the towns on the way, with lines that share a corridor drawn side by side. */
-function layoutSegments(network: Network, places: SmallPlace[]): DrawnSegment[] {
-  const byPair = new Map<string, { railroad: string; baron?: string; gauge: string; double: boolean; from: string; to: string; via?: [number, number][]; junction?: Segment['junction'] }[]>();
+/** Track between cities, through the villages each line stops at, with lines that share a corridor drawn side by side. */
+function layoutSegments(network: Network): DrawnSegment[] {
+  const byPair = new Map<string, { railroad: string; baron?: string; gauge: string; double: boolean; from: string; to: string; via?: [number, number][]; stops?: string[]; junction?: Segment['junction'] }[]>();
   for (const r of network.scenario.railroads) {
     for (const s of r.segments) {
       // A line to a place the map no longer has cannot be drawn, and must not stop the rest of the map.
       if (!network.cities.has(s.from) || !network.cities.has(s.to)) continue;
       const k = pairKey(s.from, s.to);
       const list = byPair.get(k) ?? [];
-      list.push({ railroad: r.id, baron: r.baron, gauge: r.gauge, double: !!s.double, from: s.from, to: s.to, via: s.via, junction: s.junction });
+      list.push({ railroad: r.id, baron: r.baron, gauge: r.gauge, double: !!s.double, from: s.from, to: s.to, via: s.via, stops: s.stops, junction: s.junction });
       byPair.set(k, list);
     }
   }
@@ -1086,7 +1108,7 @@ function layoutSegments(network: Network, places: SmallPlace[]): DrawnSegment[] 
   // Each line's drawn course, so a spur can leave it where it is drawn.
   const drawn = new Map<string, [number, number][]>();
   const hubTracks: HubTrack[] = [];
-  const spurs: { railroad: string; baron?: string; gauge: string; double: boolean; k: string; to: string; via?: [number, number][]; junction: NonNullable<Segment['junction']> }[] = [];
+  const spurs: { railroad: string; baron?: string; gauge: string; double: boolean; k: string; to: string; via?: [number, number][]; stops?: string[]; junction: NonNullable<Segment['junction']> }[] = [];
   const corridors: Corridor[] = [];
   for (const [k, list] of byPair) {
     const [a, b] = k.split('~').map((id) => network.cities.get(id)!) as [City, City];
@@ -1123,13 +1145,12 @@ function layoutSegments(network: Network, places: SmallPlace[]): DrawnSegment[] 
       // Track beyond the map runs straight to its edge town, through no town on the way.
       const inset = !!start.inset;
       const beyond = !inset && !!(start.edge || end.edge);
-      const raw: Point[] = [
-        [sx, sy],
-        ...(s.via?.length ? s.via.map(([lon, lat]) => project(lon, lat)) : beyond || inset ? [] : townsOnTheWay(sx, sy, ex, ey, places)),
-        [ex, ey],
-      ];
-      const pts = offsetCorridorPath(raw, lanes.get(k)!.get(s.railroad)!, s.from === k.split('~')[0]);
-      const line = smoothPoints(pts, inset ? [] : shores, s.via?.length ? VIA_TURN : MAX_TURN);
+      // The line bends by its route's own points and through the villages it stops at, and nowhere else.
+      const course: Point[] = [[sx, sy], ...(s.via ?? []).map(([lon, lat]) => project(lon, lat)), [ex, ey]];
+      const { pts: raw, stops } = beyond || inset ? { pts: course, stops: [] } : withStops(course, s.stops, [[start.lon, start.lat], [end.lon, end.lat]]);
+      const lane = lanes.get(k)!.get(s.railroad)!;
+      const pts = offsetCorridorPath(raw, lane, s.from === k.split('~')[0]);
+      const line = smoothPoints(pts, inset ? [] : shores, raw.length > 2 ? VIA_TURN : MAX_TURN, keeper(stops, lane.offset));
       hubTracks.push({ key: `${s.railroad}|${k}`, from: s.from, to: s.to, points: line, locked: !!(start.inset || end.inset) });
       out.push({
         key: `${s.railroad}|${k}`, railroad: s.railroad, baron: s.baron, gauge: s.gauge, double: s.double,
@@ -1169,8 +1190,9 @@ function layoutSegments(network: Network, places: SmallPlace[]): DrawnSegment[] 
     }
     const end = network.cities.get(s.to)!;
     const [ex, ey] = project(end.lon, end.lat);
-    const pts: [number, number][] = [start, ...(s.via?.length ? s.via.map(([lon, lat]) => project(lon, lat)) : []), [ex, ey]];
-    const line = smoothPoints(pts, shores, s.via?.length ? VIA_TURN : MAX_TURN);
+    const course: Point[] = [start, ...(s.via ?? []).map(([lon, lat]) => project(lon, lat)), [ex, ey]];
+    const { pts, stops } = withStops(course, s.stops, [s.junction.at, [end.lon, end.lat]]);
+    const line = smoothPoints(pts, shores, pts.length > 2 ? VIA_TURN : MAX_TURN, keeper(stops));
     drawn.set(`${s.railroad}|${s.k}`, line);
     out.push({ key: `${s.railroad}|${s.k}`, railroad: s.railroad, baron: s.baron, gauge: s.gauge, double: s.double, d: railPath(line) });
   }
@@ -1184,7 +1206,7 @@ export function drawnLines(network: Network): DrawnSegment[] {
   const stage = stageOf();
   let cached = laidOut.get(network);
   if (!cached || cached.stage !== stage) {
-    cached = { stage, lines: layoutSegments(network, smallPlaces(network)) };
+    cached = { stage, lines: layoutSegments(network) };
     laidOut.set(network, cached);
   }
   return cached.lines;

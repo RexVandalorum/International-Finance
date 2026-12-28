@@ -281,13 +281,15 @@ export function avoidWater(pts: P[], shores: Shore[]): P[] {
 
 /** Round each corner independently. Never replace a dry corner by a chord
  * which cuts through water, even when the new chord is only a few pixels. */
-export function roundRailCorners(points: P[], shores: Shore[], passes = 3): P[] {
+export function roundRailCorners(points: P[], shores: Shore[], passes = 3, keep: (p: P) => boolean = () => false): P[] {
   let line = points;
   for (let k = 0; k < passes && line.length > 2; k++) {
     const next: P[] = [line[0]!];
     for (let i = 1; i < line.length - 1; i++) {
       const a = lerp(line[i - 1]!, line[i]!, .75), b = lerp(line[i]!, line[i + 1]!, .25);
-      if (!shores.length || dry(a, b, shores)) next.push(a, b);
+      // A stop stays on the line: the bend is rounded either side of it.
+      if (keep(line[i]!) && (!shores.length || (dry(a, line[i]!, shores) && dry(line[i]!, b, shores)))) next.push(a, line[i]!, b);
+      else if (!shores.length || dry(a, b, shores)) next.push(a, b);
       else next.push(line[i]!);
     }
     next.push(line.at(-1)!);
