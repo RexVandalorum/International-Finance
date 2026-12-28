@@ -5,9 +5,11 @@ import { useState, type ReactNode } from 'react';
 import { isBritain, inNation, nationOf, isGermany, isJapan, eraOf } from '../../sim/rail/era';
 import { Help } from './Icons';
 import { nextElection, nextReichstag } from '../../sim/rail/elections';
-import { BILL_ORDER, BILLS, federalProblem, MOVE_ORDER, moveCost, moveLabel, MOVES, movePush, passed, type BillId, type BillTrack, type FederalMove } from '../../sim/rail/federal';
-import { billBefore, billEffect, billTitle, hasLaw, roadLawsIn, roadLawTitle, introduceCost, introduceProblem, introducible, LAW_TITLES, lawLeft, STATE_BILLS, stateMoveProblem, wantOf, type StateBillId, type StateLawId } from '../../sim/rail/stateBills';
+import { BILL_ORDER, BILLS, federalProblem, MOVE_ORDER, moveCost, moveLabel, MOVES, movePush, passed, SESSION_MONTHS, type BillId, type BillTrack, type FederalMove } from '../../sim/rail/federal';
+import { billBefore, billEffect, billTitle, hasLaw, roadLawsIn, roadLawTitle, introduceCost, introduceProblem, introducible, LAW_TITLES, lawLeft, STATE_BILLS, STATE_SESSION_MONTHS, stateMoveProblem, wantOf, type StateBillId, type StateLawId } from '../../sim/rail/stateBills';
 import { CONGRESS } from '../../sim/rail/politics';
+import { billCount, STAGE_TITLE } from '../../sim/rail/billCount';
+import { BillCountRow, ChairmanMove, stageTip } from './BillCountRow';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { formatDollars } from '../format';
 import type { Selection } from './selection';
@@ -93,15 +95,20 @@ export const MOVE_ICON: Record<FederalMove, IconName> = {
  * you take, and the moves you and your agents can make. Its blurb, what it
  * would do and who pushes it are in tooltips.
  */
-export function BillCard({ game, body, title, blurb, ifPassed, lobby, track, want, mine, by, escrow, problem, onMove, extra, staked }: {
+export function BillCard({ game, body, title, blurb, ifPassed, lobby, track, want, mine, by, escrow, problem, onMove, extra, staked, session, onChairman }: {
   game: RailGameState; body: string; title: string; blurb: string; ifPassed: string; lobby: { who: string; push: number }[];
   track: BillTrack; want: 1 | -1; mine?: boolean; by?: string; escrow?: number; problem: (m: FederalMove) => string | null; onMove: (m: FederalMove, side: 1 | -1) => void; extra?: ReactNode;
   /** Who has staked himself on the bill, for the tag and its tooltip, where it is not the usual one. */
   staked?: { tag: string; tip: string };
+  /** Months in a session here, where the bill goes through committee and floor with a count. */
+  session?: number;
+  /** See the committee chairman, taking the side chosen. */
+  onChairman?: (side: 1 | -1) => void;
 }) {
   const [side, setSide] = useState<1 | -1>(want);
   const pct = Math.round(((track.support + 1) / 2) * 100);
   const odds = track.support > 0.15 ? 'Likely to pass' : track.support < -0.15 ? 'Likely to fail' : 'Too close to call';
+  const count = session ? billCount(game, body, track, want, session) : null;
   const who = lobby.map((l) => `${l.who} ${l.push > 0 ? 'push for it' : 'work against it'}`).join(', and ');
   return (
     <li className="bill">
@@ -112,6 +119,7 @@ export function BillCard({ game, body, title, blurb, ifPassed, lobby, track, wan
         {!!escrow && <span className="tag" data-tip="The cash part of the price, held out of the buyer's treasury until the vote. Paid over if the act passes, returned if it fails">{formatDollars(escrow)} in escrow</span>}
         {track.staked && <span className="tag" data-tip={`${staked?.tip ?? (isJapan(game.scenarioId) ? 'The army is behind it' : 'Bismarck has staked himself on it')}. Your moves count for half, and the same move made again for half of that.`}>{staked?.tag ?? (isJapan(game.scenarioId) ? 'The army\'s own' : 'Bismarck\'s own')}</span>}
         {track.amended && <span className="tag" data-tip={track.staked ? 'Your attorney\'s amendments are in it, so if it passes, every road is paid 3% more' : 'Your attorney\'s amendments are in it, so if it passes, a bad law lapses in two years'}>amended</span>}
+        {count && <span className="tag" data-tip={stageTip(game, body, track, want, count.stage, !!onChairman)}>{STAGE_TITLE[count.stage]}</span>}
         <span className="quiet small">{track.monthsLeft} mo.</span>
       </div>
       <div className="bill-meter" role="meter" data-tip-at="below" data-tip={`${odds}.${who ? ` ${who}.` : ''}`} aria-label={`Votes for ${title}, ${odds.toLowerCase()}`} aria-valuemin={-1} aria-valuemax={1} aria-valuenow={Math.round(track.support * 100) / 100}>
@@ -119,6 +127,7 @@ export function BillCard({ game, body, title, blurb, ifPassed, lobby, track, wan
         <div className="track"><span className={track.support >= 0 ? 'for' : 'against'} style={track.support >= 0 ? { left: '50%', width: `${pct - 50}%` } : { left: `${pct}%`, width: `${50 - pct}%` }} /></div>
         <span className="for">For</span>
       </div>
+      {count && <BillCountRow count={count} />}
       <div className="bill-side segmented" role="radiogroup" data-tip-at="below" aria-label={`Your side on ${title}`}>
         <button role="radio" aria-checked={side === 1} className={side === 1 ? 'active' : ''} onClick={() => setSide(1)}>For</button>
         <button role="radio" aria-checked={side === -1} className={side === -1 ? 'active' : ''} onClick={() => setSide(-1)}>Against</button>
@@ -136,6 +145,7 @@ export function BillCard({ game, body, title, blurb, ifPassed, lobby, track, wan
             </button>
           );
         })}
+        {count && onChairman && <ChairmanMove game={game} body={body} side={side} want={want} onSee={() => onChairman(side)} />}
         {extra}
       </div>
     </li>
@@ -154,7 +164,7 @@ export function FederalBills({ game, act, extra }: { game: RailGameState; act: (
         {bills.map((b) => {
           const spec = BILLS[b.id];
           return (
-            <BillCard key={b.id} game={game} body={CONGRESS} title={spec.title} blurb={spec.blurb} ifPassed={spec.ifPassed} lobby={spec.lobby} track={b} want={spec.good ? 1 : -1}
+            <BillCard key={b.id} game={game} body={CONGRESS} title={spec.title} blurb={spec.blurb} ifPassed={spec.ifPassed} lobby={spec.lobby} track={b} want={spec.good ? 1 : -1} session={SESSION_MONTHS}
               problem={(m) => federalProblem(game, b.id, m)} onMove={(m, side) => act({ type: 'federal', bill: b.id, move: m, side })} extra={extra?.(b.id)} />
           );
         })}
@@ -177,7 +187,8 @@ export function StateBillCard({ game, act, body, extra }: { game: RailGameState;
   const spec = STATE_BILLS[b.id];
   return (
     <BillCard game={game} body={body} title={billTitle(b)} blurb={b.repeal ? 'A repeal.' : spec.blurb} ifPassed={billEffect(b)} lobby={b.repeal ? [] : spec.lobby} track={b} want={wantOf(b)} mine={b.mine} by={b.repeal ? undefined : b.aim?.byName} escrow={b.merger?.escrow}
-      problem={(m) => stateMoveProblem(game, body, m)} onMove={(m, side) => act({ type: 'stateBill', body, move: m, side })} extra={extra} />
+      problem={(m) => stateMoveProblem(game, body, m)} onMove={(m, side) => act({ type: 'stateBill', body, move: m, side })} extra={extra}
+      session={STATE_SESSION_MONTHS} onChairman={b.merger ? undefined : (side) => act({ type: 'seeChairman', body, side })} />
   );
 }
 

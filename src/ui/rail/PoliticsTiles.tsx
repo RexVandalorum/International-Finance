@@ -1,5 +1,5 @@
 import { inNation } from '../../sim/rail/era';
-import { BILLS, federalProblem, MOVE_ORDER, type FederalMove } from '../../sim/rail/federal';
+import { BILLS, federalProblem, MOVE_ORDER, SESSION_MONTHS, type FederalMove } from '../../sim/rail/federal';
 import { FAVOURS, iousIn } from '../../sim/rail/favours';
 import { houseWords, stateMoveProblem } from '../../sim/rail/stateBills';
 import { arrestChance, CONTEMPT_FINE, judgmentDue, payProblem, quashCost, quashProblem, saleableAssets, suitWinChance } from '../../sim/rail/legal';
@@ -59,7 +59,7 @@ function billTile(network: Network, game: RailGameState, act: (a: RailAction) =>
       const spec = BILLS[d.bill];
       return b ? (
         <ul className="plain bills federal debate-bill">
-          <BillCard game={game} body={CONGRESS} title={spec.title} blurb={spec.blurb} ifPassed={spec.ifPassed} lobby={spec.lobby} track={b} want={spec.good ? 1 : -1}
+          <BillCard game={game} body={CONGRESS} title={spec.title} blurb={spec.blurb} ifPassed={spec.ifPassed} lobby={spec.lobby} track={b} want={spec.good ? 1 : -1} session={SESSION_MONTHS}
             problem={(m) => federalProblem(game, b.id, m)} onMove={(m, side) => act({ type: 'federal', bill: b.id, move: m, side })} />
         </ul>
       ) : null;

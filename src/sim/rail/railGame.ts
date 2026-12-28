@@ -1638,6 +1638,8 @@ export type RailAction =
   | { type: 'federal'; bill: BillId; move: FederalMove; side: 1 | -1 }
   /** Work the railroad bill before a state house. */
   | { type: 'stateBill'; body: string; move: FederalMove; side: 1 | -1 }
+  /** See the railroad committee's chairman about the bill before his house: report it favorably, or keep it in committee. */
+  | { type: 'seeChairman'; body: string; side: 1 | -1 }
   /** Have a friendly member bring in a bill, or a repeal. */
   | { type: 'introduceBill'; body: string; bill: StateBillId; repeal?: StateLawId; railroad?: string }
   /** Lease another road's line to one you run, at its board's asking rental. */
