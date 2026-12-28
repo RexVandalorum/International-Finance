@@ -1,6 +1,6 @@
 import type { Baron, City, Railroad, RailScenario } from '../types';
 import { CENSUS } from '../growthData';
-import { between, GATEWAY_TOWNS } from './gatewayTowns';
+import { between, GATEWAY_CUT, GATEWAY_FOLDED, GATEWAY_TOWNS } from './gatewayTowns';
 import { indiana1840 } from './indiana1840';
 import { edgeLinesOf, edgeTownsOf } from './edgeTowns';
 
@@ -34,7 +34,7 @@ const TRAFFIC = 0.3;
 const RAILROAD_TOWNS = [
   'union-city', 'kokomo', 'valparaiso', 'elkhart', 'warsaw', 'plymouth', 'hillsdale', 'coldwater-mi', 'white-pigeon', 'battle-creek',
   'crestline', 'galion', 'shelby-oh', 'upper-sandusky', 'kenton-oh', 'findlay', 'defiance', 'van-wert', 'sidney-oh',
-  'mattoon', 'olney', 'effingham', 'joliet', 'elgin', 'aurora-il', 'kankakee', 'urbana-il', 'waukegan', 'morris-il', 'mishawaka',
+  'mattoon', 'olney', 'effingham', 'joliet', 'elgin', 'aurora-il', 'kankakee', 'urbana-il', 'waukegan', 'morris-il', 'mishawaka', 'st-joseph-mi',
 ];
 /** Fever towns of the Ohio and the Kentucky bluegrass too far from the Gateway's story to be stations: they stay on the map as villages. */
 const LEFT_OUT = [
@@ -55,7 +55,14 @@ const scaled = (c: City): City => (c.ships ? { ...c, ships: Object.fromEntries(O
 /** What a new road's own way into Chicago costs at the opening: lots along the river, a depot and a bridge over the Chicago River. */
 const CHICAGO_ENTRANCE = 250_000;
 
-const cities: City[] = [...fever, ...GATEWAY_TOWNS.map(scaled)].map((c) => (c.id === 'chicago' ? { ...c, terminal: CHICAGO_ENTRANCE } : c));
+const whole: City[] = [...fever, ...GATEWAY_TOWNS.map(scaled)];
+/** The cut towns as they stood before the cut, for old saves. */
+export const GATEWAY_CUT_CITIES: City[] = whole.filter((c) => GATEWAY_CUT.includes(c.id));
+const folded = (c: City): City => {
+  const joined = GATEWAY_CUT_CITIES.filter((t) => GATEWAY_FOLDED[t.id] === c.id);
+  return joined.length ? { ...c, population: joined.reduce((n, t) => n + t.population, c.population) } : c;
+};
+const cities: City[] = whole.filter((c) => !GATEWAY_CUT.includes(c.id)).map(folded).map((c) => (c.id === 'chicago' ? { ...c, terminal: CHICAGO_ENTRANCE } : c));
 
 const fromFever = (id: string, also: Partial<Baron>): Baron => ({ ...indiana1840.barons.find((b) => b.id === id)!, ...also });
 
@@ -180,7 +187,7 @@ const lines1847: Railroad[] = [
     id: 'michigan-central', name: 'Michigan Central Railroad', short: 'Michigan Central', gauge: 'standard', chartered: 1846, baron: 'forbes',
     control: 'John Murray Forbes and the Boston associates', stock: 2 * M, bonds: 0, insiders: 0.3, condition: 0.5, costFactor: 1.1,
     segments: [
-      { from: 'detroit', to: 'ypsilanti', miles: 30 }, { from: 'ypsilanti', to: 'ann-arbor', miles: 8 }, { from: 'ann-arbor', to: 'jackson-mi', miles: 38 },
+      { from: 'detroit', to: 'ann-arbor', miles: 38 }, { from: 'ann-arbor', to: 'jackson-mi', miles: 38 },
       { from: 'jackson-mi', to: 'marshall-mi', miles: 32 }, { from: 'marshall-mi', to: 'battle-creek', miles: 13 }, { from: 'battle-creek', to: 'kalamazoo', miles: 22 },
     ],
     blurb: 'The State of Michigan\'s Central road from Detroit to Kalamazoo, bought in 1846 for two millions by Boston men who found it worn out, its strap iron loose and its engines held together with wire. They are relaying it with T-rail and mean to reach Lake Michigan.',
@@ -206,7 +213,7 @@ const lines1847: Railroad[] = [
   {
     id: 'mansfield-sandusky', name: 'Mansfield and Sandusky City Railroad', short: 'Mansfield & Sandusky', gauge: 'standard', chartered: 1836,
     control: 'A Mansfield board, which leases the use of the Mad River\'s track out of Sandusky', stock: 0.6 * M, bonds: 0.1 * M, insiders: 0.2, condition: 0.55,
-    segments: [{ from: 'sandusky-oh', to: 'shelby-oh', miles: 46 }, { from: 'shelby-oh', to: 'mansfield', miles: 11 }],
+    segments: [{ from: 'sandusky-oh', to: 'mansfield', miles: 56 }],
     blurb: 'Fifty-six miles from the lake to Mansfield, opened last year. Its friends at Mount Vernon and Newark mean to carry it on to the Ohio Canal and the National Road.',
   },
   {

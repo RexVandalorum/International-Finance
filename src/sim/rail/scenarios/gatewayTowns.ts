@@ -59,6 +59,8 @@ const ROWS: Row[] = [
   ['flint', 'Flint', 'Michigan', 43.01, -83.69, [0.3, 1.3, 2.9, 5.4], 'A lumbering village on the Flint River, at the edge of the pine.', { industry: 'lumber' }],
   ['lansing', 'Lansing', 'Michigan', 42.73, -84.55, [0.05, 1.2, 3.1, 5.2], 'A clearing in the woods on the Grand River, made the state capital in 1847 because no town could agree on any other.'],
   ['grand-rapids', 'Grand Rapids', 'Michigan', 42.96, -85.67, [0.5, 2.7, 8.1, 16.5], 'Mills and plaster beds at the rapids of the Grand, at the head of steamboats from the lake.', { industry: 'lumber' }],
+  ['grand-haven', 'Grand Haven', 'Michigan', 43.06, -86.23, [0.2, 0.9, 1.6, 3.1], 'A sawmill harbor at the mouth of the Grand, where the river boats from Grand Rapids meet the lake schooners for Chicago and Milwaukee.', { ...LAKE, industry: 'lumber', ships: { merchandise: 10, passengers: 10 } }],
+  ['muskegon', 'Muskegon', 'Michigan', 43.23, -86.25, [0.05, 0.4, 1.5, 6], 'A handful of sawmills on Muskegon Lake, behind a sandbar, at the edge of the greatest stand of white pine in Michigan.', { ...LAKE, industry: 'lumber' }],
   // Illinois.
   ['springfield', 'Springfield', 'Illinois', 39.8, -89.65, [2.6, 4.5, 9.3, 17.4], 'The new state capital on the Sangamon prairie, where a lawyer named Lincoln has just gone to Congress.', { ships: { grain: 40, livestock: 15, passengers: 20 } }],
   ['jacksonville-il', 'Jacksonville', 'Illinois', 39.73, -90.23, [1.9, 2.7, 5.5, 9.2], 'The Morgan County seat, a Yankee college town on the prairie.'],
@@ -141,3 +143,16 @@ export const GATEWAY_TOWNS: City[] = ROWS.map(([id, name, state, lat, lon, censu
 
 /** Their census, in thousands, for 1840, 1850, 1860 and 1870. */
 export const GATEWAY_CENSUS: Record<string, number[]> = Object.fromEntries(ROWS.map((r) => [r[0], r[5]]));
+
+/**
+ * Towns cut from the Gateway map on 2026-12-28 because they crowded a bigger
+ * neighbour a few miles off. Old saves that still name one get it back as a
+ * town of their own (feverCutTowns.ts).
+ */
+export const GATEWAY_CUT = [
+  'perrysburg', 'galion', 'shelby-oh', 'upper-sandusky', 'canton', 'troy-oh', 'bellaire',
+  'mishawaka', 'goshen', 'wabash', 'delphi', 'anderson', 'noblesville', 'greenfield', 'brookville',
+  'ypsilanti', 'tecumseh-mi', 'kenosha', 'beloit', 'fort-madison',
+];
+/** Cut towns whose people are counted with the neighbour they joined. */
+export const GATEWAY_FOLDED: Record<string, string> = { galion: 'crestline' };

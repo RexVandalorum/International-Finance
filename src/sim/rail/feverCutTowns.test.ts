@@ -23,3 +23,25 @@ describe('towns cut from the Railroad Fever map', () => {
     expect(g.promoted ?? []).toEqual([]);
   });
 });
+
+describe('towns cut from the Gateway map', () => {
+  it('are gone from a new game, with Galion counted at Crestline', () => {
+    const { network } = worldOf(newRailGame('gateway-1847', 7));
+    for (const id of ['perrysburg', 'galion', 'shelby-oh', 'mishawaka', 'ypsilanti', 'canton']) expect(network.cities.has(id)).toBe(false);
+    expect(network.cities.get('crestline')!.population).toBeGreaterThanOrEqual(800);
+    expect(network.cities.get('fremont-oh')!.port).toBeUndefined();
+    for (const id of ['grand-haven', 'muskegon', 'st-joseph-mi']) expect(network.cities.get(id)?.port).toBe('lake');
+  });
+
+  it('come back for a game saved with track to one of them', () => {
+    const g = newRailGame('gateway-1847', 7);
+    const road = worldOf(g).network.scenario.railroads[0]!;
+    g.built = [...(g.built ?? []), { railroad: road.id, from: 'toledo', to: 'perrysburg', miles: 8 }];
+    const loaded = parseSave(stringifySave(g));
+    expect(loaded.promoted?.map((p) => p.id)).toContain('perrysburg');
+    expect(worldOf(loaded).network.cities.get('perrysburg')?.name).toBe('Perrysburg');
+    let next = loaded;
+    for (let i = 0; i < 2; i++) next = endTurn(next);
+    expect(next.year * 12 + next.month).toBeGreaterThan(loaded.year * 12 + loaded.month);
+  });
+});

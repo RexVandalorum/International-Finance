@@ -1,5 +1,6 @@
 import type { PromotedTown } from './promotion';
 import type { RailGameState } from './railGame';
+import { GATEWAY_CUT_CITIES } from './scenarios/gateway1847';
 
 /**
  * The 43 small towns cut from Railroad Fever's map on 2026-12-22, as they
@@ -54,14 +55,24 @@ const CUT: Omit<PromotedTown, 'year'>[] = [
   { id: 'zionsville', name: 'Zionsville', state: 'Indiana', at: [-86.262, 39.951], population: 50, trade: 'farming' },
 ];
 
-const FEVER = 'indiana-1840';
+/** The 20 towns cut from the Gateway to Chicago's map on 2026-12-28, as they stood in 1847. */
+const GATEWAY_CUT_TOWNS: Omit<PromotedTown, 'year'>[] = GATEWAY_CUT_CITIES.map((c) => ({
+  id: c.id, name: c.name, state: c.state, at: [c.lon, c.lat], population: c.population, trade: 'farming', ...(c.hilly ? { hilly: true } : {}),
+}));
 
-/** Give an older Railroad Fever game back the cut towns it still names. Returns the state, changed in place. */
+/** Each scenario's cut towns, and the year a returned town is reckoned to have been one. */
+const CUTS: Record<string, { towns: Omit<PromotedTown, 'year'>[]; year: number }> = {
+  'indiana-1840': { towns: CUT, year: 1840 },
+  'gateway-1847': { towns: GATEWAY_CUT_TOWNS, year: 1847 },
+};
+
+/** Give an older game back the cut towns it still names. Returns the state, changed in place. */
 export function withCutTowns(state: RailGameState): RailGameState {
-  if (state.scenarioId !== FEVER) return state;
+  const cut = Object.hasOwn(CUTS, state.scenarioId) ? CUTS[state.scenarioId] : undefined;
+  if (!cut) return state;
   const have = new Set((state.promoted ?? []).map((p) => p.id));
   const text = JSON.stringify(state);
-  const named = CUT.filter((t) => !have.has(t.id) && new RegExp(`(^|[^a-z0-9-])${t.id}([^a-z0-9-]|$)`).test(text));
-  if (named.length) state.promoted = [...(state.promoted ?? []), ...named.map((t) => ({ ...t, year: 1840 }))];
+  const named = cut.towns.filter((t) => !have.has(t.id) && new RegExp(`(^|[^a-z0-9-])${t.id}([^a-z0-9-]|$)`).test(text));
+  if (named.length) state.promoted = [...(state.promoted ?? []), ...named.map((t) => ({ ...t, year: cut.year }))];
   return state;
 }
