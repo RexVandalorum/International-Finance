@@ -185,7 +185,7 @@ import { keepCarriage, type CarriageBook } from './carriage';
 import { DIVIDENDS, noteIncome, roadsPaid, type Yearbook } from './yearbook';
 import { roadWage, type TaxRoll, type WageBook } from './wageBook';
 import { usualCoupon } from './creditRule';
-import { GOODS, hasRegionMarkets, inCotton, interestLevel, keepLate, lanePulls, readyMarkets, regionOf, type RegionMarkets } from './regionMarkets';
+import { GOODS, hasRegionMarkets, inCotton, interestLevel, keepLate, keepRailed, lanePulls, readyMarkets, regionOf, type RegionMarkets } from './regionMarkets';
 import { HIRED_BOATS, segmentKeys, trackLimits, type BulkInput, type BulkTally } from './bulkFreight';
 import { initGrowth, sizesTraffic, startingSizes, tradeMix, trafficGrowth, type CityGrowthState } from './growth';
 import { publicFinds, type Find } from './resources';
@@ -2272,6 +2272,7 @@ export function operate(state: RailGameState, rng: Rng, usual = false): void {
   if (markets && traffic.bulk) for (const good of GOODS) {
     // The markets settle later in the month, and find what the roads could not move still waiting.
     keepLate(state, markets.goods[good], good, traffic.bulk.lanes[good] ?? {}, input.bulk?.lanes?.[good] ?? {});
+    keepRailed(markets.goods[good], traffic.bulk.lanes[good] ?? {});
     markets.goods[good].waiting = Object.fromEntries(Object.entries(traffic.bulk.lanes[good] ?? {}).filter(([, [want, left]]) => left > 0.001 * want).map(([k, [want, left]]) => [k, Math.round((left / want) * 10000) / 10000]));
   }
   const level = difficultyOf(state).revenue * revenueTrait(state);

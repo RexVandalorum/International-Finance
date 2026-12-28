@@ -6,7 +6,7 @@ import type { Network } from './network';
 import { monthlyBill, roadDelays, startYearOf, worldOf, type RailGameState, type RailNews } from './railGame';
 import { marketMapOf, type Course, type MarketMap } from './scenarios/marketRegions';
 import { pointMiles } from './towns';
-import { BASE_RATE, SEASON, candidateRoutes, draw, routeCost, type Rates } from './traffic';
+import { BASE_RATE, NORTH_COAL_SEASON, SEASON, candidateRoutes, draw, routeCost, type Rates } from './traffic';
 import type { City, Freight, Route } from './types';
 import { coalStrikes, cutAt, floodsNow, listed, regionCrops } from './marketShocks';
 import { onRecord, openShare, usualOpen } from './winter';
@@ -83,6 +83,12 @@ export interface GoodsBook {
   late?: Record<string, number>;
   /** Each region's usual price in each month of the year, January first, against the ordinary price. */
   norm?: Record<string, number[]>;
+  /** Thousands of tons the merchants sent between regions this month that the railroads' share of each lane comes to. */
+  byRail?: number;
+  /** Thousands of tons the railroads did carry between regions this month. With byRail it shows whether the freight and price books stay in step (booksInStep). */
+  railed?: number;
+  /** Coal only: the year of burning its usual year was learned on, where it is not the northern one. */
+  season?: number[];
 }
 
 export interface RegionMarkets {
@@ -670,13 +676,16 @@ function settle(state: RailGameState, network: Network, plan: RegionPlan, good: 
     rows[i]!.held = tons((rows[i]!.held ?? 0) + back);
   }
   book.trades = [];
+  let byRail = 0;
   for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
     const q = shipped[i]![j]!;
     if (!(q > 0)) continue;
     rows[i]!.outward = tons(rows[i]!.outward + q);
     rows[j]!.inward = tons(rows[j]!.inward + q);
     book.trades.push([plan.ids[i]!, plan.ids[j]!, q]);
+    byRail += q * ways.rail[i]![j]!;
   }
+  if (!calm) book.byRail = tons(byRail);
 
   rows.forEach((r, i) => {
     const id = plan.ids[i]!;
@@ -821,6 +830,8 @@ export function openMarkets(state: RailGameState): RegionMarkets | undefined {
 }
 
 
+const sameYear = (a: number[], b: number[]) => a.length === b.length && a.every((x, i) => x === b[i]);
+
 /** The usual year of a book that has none: an ordinary one, run on a copy of it. */
 function learnUsual(state: RailGameState, network: Network, plan: RegionPlan, map: MarketMap, good: Good, book: GoodsBook): void {
   const y = yearly(state, network, plan, map, good);
@@ -838,6 +849,7 @@ function learnUsual(state: RailGameState, network: Network, plan: RegionPlan, ma
     settle(then, network, plan, good, trial, y, carriage(then, network, plan, map, good, rates, usualOpen(state.scenarioId, then.month)), true);
     for (const id of plan.ids) norm[id]![then.month - 1] = round(trial.rows[id]!.price / ref, 4);
   }
+  if (!book.norm && good === 'coal' && !sameYear(SEASON.coal, NORTH_COAL_SEASON)) book.season = [...SEASON.coal];
   book.norm ??= norm;
   if (book.usual) return;
   book.usual = usual;
@@ -887,6 +899,63 @@ export function keepLate(state: RailGameState, book: GoodsBook, good: Good, lane
   else delete book.late;
 }
 
+/** Note the tons the railroads carried between regions this month, from what was wanted on each lane and what was left. Mutates the book. */
+export function keepRailed(book: GoodsBook, lanes: Record<string, [wanted: number, left: number]>): void {
+  let carried = 0;
+  for (const [k, [want, left]] of Object.entries(lanes)) {
+    const [a, b] = k.split('>');
+    if (a !== b) carried += Math.max(0, want - left);
+  }
+  book.railed = tons(carried / 1000);
+}
+
+/** How the freight books and the price books stand against each other in the month just closed, for each good. */
+export interface BooksStep {
+  good: Good;
+  /** Thousands of tons the regional ledger sent by rail between regions. */
+  ledger: number;
+  /** Thousands of tons the railroads carried between regions. */
+  rail: number;
+}
+
+/**
+ * The two books are kept apart on purpose: the railroads' traffic is sized by
+ * the towns and only pulled by the markets (lanePulls), and the merchants'
+ * ledger prices what they ship. Over a year the two should move together.
+ * This gives the month's tons of each for a check to compare (see booksDrift).
+ */
+export function booksInStep(markets: RegionMarkets): BooksStep[] {
+  return GOODS.flatMap((good) => {
+    const b = markets.goods[good];
+    return b.byRail === undefined || b.railed === undefined ? [] : [{ good, ledger: b.byRail, rail: b.railed }];
+  });
+}
+
+/** The least tons a year, in thousands, a good must move on both books before their drift is judged. */
+export const DRIFT_FLOOR = 50;
+
+/**
+ * Where the books have drifted apart: for each good, the railroads' tons against
+ * the ledger's in each whole year of months given, and how far the latest year
+ * has moved from the first. A drift of 1 is none; 2 means the rail tons have
+ * doubled or halved against the ledger's.
+ */
+export function booksDrift(months: BooksStep[][]): { good: Good; ratios: number[]; drift: number }[] {
+  const years = Math.floor(months.length / 12);
+  return GOODS.flatMap((good) => {
+    const ratios: number[] = [];
+    for (let y = 0; y < years; y++) {
+      let ledger = 0;
+      let rail = 0;
+      for (const m of months.slice(y * 12, y * 12 + 12)) for (const s of m) if (s.good === good) { ledger += s.ledger; rail += s.rail; }
+      if (ledger >= DRIFT_FLOOR && rail >= DRIFT_FLOOR) ratios.push(rail / ledger);
+    }
+    if (!ratios.length) return [];
+    const last = ratios[ratios.length - 1]!;
+    return [{ good, ratios, drift: Math.max(last / ratios[0]!, ratios[0]! / last) }];
+  });
+}
+
 /** The market a commodity on the Exchange follows, if it follows one. */
 export function followedMarket(state: Pick<RailGameState, 'scenarioId'>, commodity: string): { good: Good; at: string } | undefined {
   const links = marketMapOf(state.scenarioId)?.exchange;
@@ -934,6 +1003,13 @@ export function readyMarkets(state: RailGameState, network: Network = worldOf(st
     // A save made before works sold at these prices kept its grain and coal at a lower level. Those two open afresh.
     const { grain, coal } = openMarkets(state)!.goods;
     Object.assign(m.goods, { grain, coal });
+  }
+  // A save from before each map burned coal by its own winter learned its usual year on the northern one, and learns it again.
+  const coal = m.goods.coal;
+  if (!sameYear(coal.season ?? NORTH_COAL_SEASON, SEASON.coal)) {
+    delete coal.norm;
+    delete coal.usual;
+    delete coal.season;
   }
   for (const good of GOODS) if (!m.goods[good].norm || !m.goods[good].usual) learnUsual(state, network, planOf(network, map), map, good, m.goods[good]);
   return m;
