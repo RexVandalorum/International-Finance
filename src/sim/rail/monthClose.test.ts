@@ -6,6 +6,8 @@ import { buildReport, reportNewsPeriods } from './report';
 import { command, nextDay } from './scheduler';
 import { makeSave, parseSave, readSave, stringifySave } from './saveGame';
 import { worthSnap } from './worthBook';
+import { MONTH_STAGES } from './month';
+import { absorb } from './merger';
 
 const fresh = () => newRailGame('trunk-lines-1865', 271);
 const road = 'hudson-river';
@@ -103,5 +105,22 @@ describe('Step 3H monthly close and report consumers', () => {
     const snap = worthSnap(g);
     expect(Object.values(snap.parts).reduce((s, x) => s + x, 0)).toBeCloseTo(railNetWorth(g), 6);
     expect(snap.parts.shares).toBeLessThan(g.holdings[road]! * g.companies[road]!.price);
+  });
+  it('reconciles a road that absorbed another earlier in the closing month', () => {
+    // A state bill (stateBills runs before operate) can merge roads on the last day, moving the target's posted local cash to the buyer.
+    const last = until(fresh(), daysIn(1865, 1));
+    const [buyer, target] = ['ny-central', 'hudson-river'];
+    expect(last.operatingAccrual!.roads[target]!.posted).not.toBe(0);
+    const stage = MONTH_STAGES.find(s => s.name === 'stateBills')!;
+    const run = stage.run;
+    stage.run = (m) => { run(m); if (m.next.companies[target]) absorb(m.next, buyer, target, { cash: 0, bonds: 0, stock: 1 }, m.news); };
+    try {
+      const next = nextDay(last);
+      expect(next.companies[target]).toBeUndefined();
+      const row = next.monthClose!.roads[buyer]!;
+      expect(row.operatingNet).toBe(row.localPosted + row.settlement);
+      // The buyer's close carries the target's posted days too (plus the closing day's).
+      expect(row.localPosted).toBeGreaterThan(last.operatingAccrual!.roads[buyer]!.posted + last.operatingAccrual!.roads[target]!.posted);
+    } finally { stage.run = run; }
   });
 });
