@@ -124,7 +124,7 @@ function crossingOfOld(state: RailGameState, seg: Segment, river: string): Bridg
 export function crossingAt(state: RailGameState, railroad: string, seg: Segment, river: string): Crossing {
   const mine = (from: string, to: string) => state.crossings?.find((x) => x.river === river && samePair(x, from, to) && heir(state, x.railroad) === railroad);
   // A bridge recorded on an old stretch before it was broken at a station is the piece's that crosses the river.
-  const kept = mine(seg.from, seg.to) ?? (seg.whole ? mine(seg.whole[0], seg.whole[1]) : undefined);
+  const kept = mine(seg.from, seg.to) ?? (seg.whole ?? []).reduceRight<Crossing | undefined>((found, [a, b]) => found ?? mine(a, b), undefined);
   return kept ?? { railroad, from: seg.from, to: seg.to, river, type: crossingOfOld(state, seg, river) };
 }
 

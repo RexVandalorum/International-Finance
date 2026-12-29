@@ -1,5 +1,5 @@
 import { RIVERS } from './rivers';
-import { TOWNS, type Town } from './towns';
+import { pointMiles, TOWNS, townByName, type Town } from './towns';
 import type { City, RailScenario, Segment } from './types';
 
 // The roads already running when a game opens were built through the villages
@@ -258,7 +258,7 @@ export function withThroughStations<T extends Pick<RailScenario, 'id' | 'railroa
           const last = i === marks.length - 1;
           const miles = last ? Math.max(1, left) : Math.max(1, Math.round(seg.miles * (marks[i]!.at - marks[i - 1]!.at)));
           left -= miles;
-          out.push({ ...seg, from: marks[i - 1]!.id, to: marks[i]!.id, miles, whole: [seg.from, seg.to] });
+          out.push({ ...seg, from: marks[i - 1]!.id, to: marks[i]!.id, miles, whole: [...(seg.whole ?? []), [seg.from, seg.to]] });
         }
         return out;
       }) };
@@ -280,4 +280,67 @@ export function withVillageStops<T extends Pick<RailScenario, 'railroads'>>(scen
       }) };
     }),
   };
+}
+
+/** A village grown into a town in this game: a new station, with the id it goes by. */
+export interface RisenPlace {
+  id: string;
+  name: string;
+  at: Pt;
+}
+
+/** Where a stop of a stretch lies: its bend in the line if it has one, or the village of that name nearest the line. */
+function stopSpot(name: string, via: Pt[], ends: [Pt, Pt]): Pt | undefined {
+  const t = townByName(name, ends);
+  if (!t) return undefined;
+  return via.find((p) => Math.abs(p[0] - t.at[0]) < 0.02 && Math.abs(p[1] - t.at[1]) < 0.02) ?? t.at;
+}
+
+/** Whether a stretch stops at the place where this village stood, and not at a namesake elsewhere. */
+function stopsAtRisen(seg: Segment, r: RisenPlace, ends: [Pt, Pt]): boolean {
+  if (!seg.stops?.includes(r.name)) return false;
+  if ((seg.via ?? []).some((p) => Math.abs(p[0] - r.at[0]) < 0.02 && Math.abs(p[1] - r.at[1]) < 0.02)) return true;
+  const spot = stopSpot(r.name, seg.via ?? [], ends);
+  return !!spot && pointMiles(spot, r.at) < 2;
+}
+
+/**
+ * The map's own roads, broken at the villages on them that have grown into towns in this game, as
+ * promotion.ts breaks lines built in the game: the town is a station now, with a division either
+ * side. The pieces remember the stretches they came from, so work done and bridges recorded on the
+ * old stretch carry over. The same array when nothing is broken.
+ */
+export function splitAtRisen(segments: Segment[], risen: readonly RisenPlace[], at: (id: string) => Pt | undefined): Segment[] {
+  if (!risen.length) return segments;
+  let changed = false;
+  const out: Segment[] = [];
+  const work = [...segments];
+  while (work.length) {
+    const seg = work.shift()!;
+    const a = seg.junction?.at ?? at(seg.from), b = at(seg.to);
+    const r = a && b && !seg.junction ? risen.find((x) => x.id !== seg.from && x.id !== seg.to && stopsAtRisen(seg, x, [a, b])) : undefined;
+    if (!r || !a || !b) { out.push(seg); continue; }
+    changed = true;
+    const via = seg.via ?? [];
+    const line: Pt[] = [a, ...via, b];
+    const m = flat((a[1] + b[1]) / 2);
+    const cut = along(r.at, line, m).at;
+    const share = Math.min(0.95, Math.max(0.05, cut));
+    // Bends and stops fall to the side of the new station they lie on; the town's own bend goes.
+    const near = (p: Pt) => Math.abs(p[0] - r.at[0]) < 0.02 && Math.abs(p[1] - r.at[1]) < 0.02;
+    const viaAt = via.map((p) => ({ p, at: along(p, line, m).at })).filter(({ p }) => !near(p));
+    const stopsAt = (seg.stops ?? []).filter((n) => n !== r.name).map((n) => ({ n, at: along(stopSpot(n, via, [a, b]) ?? a, line, m).at }));
+    const miles1 = Math.max(1, Math.round(seg.miles * share));
+    const hamlets1 = Math.round((seg.hamlets ?? 0) * share);
+    const whole: [string, string][] = [...(seg.whole ?? []), [seg.from, seg.to]];
+    const piece = (from: string, to: string, miles: number, side: (x: number) => boolean, hamlets: number): Segment => {
+      const { via: _v, stops: _s, hamlets: _h, ...rest } = seg;
+      const v = viaAt.filter((x) => side(x.at)).map((x) => x.p);
+      const st = stopsAt.filter((x) => side(x.at)).map((x) => x.n);
+      return { ...rest, from, to, miles, whole, ...(v.length ? { via: v } : {}), ...(st.length ? { stops: st } : {}), ...(hamlets ? { hamlets } : {}) };
+    };
+    // Each half may pass another village that has risen.
+    work.unshift(piece(seg.from, r.id, miles1, (x) => x < cut, hamlets1), piece(r.id, seg.to, Math.max(1, seg.miles - miles1), (x) => x >= cut, (seg.hamlets ?? 0) - hamlets1));
+  }
+  return changed ? out : segments;
 }

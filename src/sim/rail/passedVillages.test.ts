@@ -3,7 +3,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { enterScenario, getRailScenario, newRailGame, WRITTEN_SCENARIOS, worldOf } from './railGame';
 import { VILLAGE_STOPS } from './scenarios/villageStops';
 import { deriveVillageStops, type ScenarioStops } from './villageStops';
-import { townByName, townsLocal } from './towns';
+import { GROWTH, TOWNS, townByName, townsLocal } from './towns';
+import { villagePeople } from './promotion';
 
 // The old roads of every map stop at the villages they run by. The table in
 // scenarios/villageStops.ts is worked out from the map; when towns, villages,
@@ -107,5 +108,32 @@ describe('old roads run through the stations on their way', () => {
     const old = { ...game, cut: { cpa: ['cleveland~erie'] } } as typeof game;
     const rr = worldOf(old).network.railroads.get('cpa');
     expect(rr?.segments ?? []).toHaveLength(0);
+  });
+});
+
+describe('villages on the old roads grow as on new ones', () => {
+  it('a village the Detroit and Milwaukee stops at counts as served from the first day', () => {
+    const g = newRailGame('trunk-lines-1865', 1);
+    const owosso = TOWNS.find((t) => t.name === 'Owosso')!;
+    const now = { ...g, year: 1875, month: 1 };
+    const served = villagePeople(now, owosso, 1865, worldOf(g).network);
+    // Without a railroad it would grow at half its pace.
+    const unserved = owosso.population * (1 + GROWTH[owosso.character] / 2) ** 10;
+    expect(served).toBeGreaterThan(unserved * 1.2);
+  });
+
+  it('a village grown into a town breaks the old road there, and the road stops at the new station', () => {
+    const g = newRailGame('trunk-lines-1865', 1);
+    const owosso = TOWNS.find((t) => t.name === 'Owosso')!;
+    const before = worldOf(g).network.railroads.get('detroit-milwaukee')!.segments;
+    const miles = before.reduce((s, x) => s + x.miles, 0);
+    const grown = { ...g, upgrades: [{ railroad: 'detroit-milwaukee', from: 'detroit', to: 'grand-rapids', double: true, opened: 1866 }], promoted: [{ id: 'v-owosso', name: 'Owosso', at: owosso.at, population: 3_500, state: 'Michigan', trade: owosso.trade, year: 1872 }] } as typeof g;
+    const after = worldOf(grown).network.railroads.get('detroit-milwaukee')!.segments;
+    expect(after.map((s) => [s.from, s.to])).toEqual([['detroit', 'v-owosso'], ['v-owosso', 'grand-rapids']]);
+    expect(after[0]!.stops).toEqual(['Pontiac']);
+    expect(after[1]!.stops).toEqual(['Ionia']);
+    expect(after.reduce((s, x) => s + x.miles, 0)).toBe(miles);
+    // A second track laid before the town rose is on both halves.
+    expect(after.every((s) => s.double)).toBe(true);
   });
 });
