@@ -17,6 +17,7 @@ import { repayFromSale } from './margin';
 import { saleLots, sellLot } from './personal';
 import { coin, cur } from './money';
 import { agesOn, die, heirOf } from './succession';
+import { anger } from './backlash';
 
 // When a scheme is revealed, the law follows. Shareholders sue for what they
 // lost; a prosecutor swears out a warrant in any state where you broke the
@@ -68,6 +69,8 @@ export interface LegalState {
 }
 
 export const SUIT_MONTHS = 6;
+/** What a scheme come to light adds to the anger of its state, for its weight. */
+export const SCANDAL_HEAT = 0.5;
 export const WARRANT_MONTHS = 24;
 /** The three kinds of bodyguard, cheapest first. */
 export type GuardTier = 'watchmen' | 'agency' | 'pinkerton';
@@ -214,9 +217,11 @@ export function offence(
   state: RailGameState,
   rng: Rng,
   news: RailNews[],
-  o: { states: string[]; severity: number; cause: string; suit?: { railroad: string; damages: number } },
+  o: { states: string[]; severity: number; cause: string; /** The house it was done in, where that is not a state. */ body?: string; suit?: { railroad: string; damages: number } },
 ): void {
   const l = legal(state);
+  // The people of the place are told of it too.
+  for (const st of new Set([...o.states, ...(o.body ? [o.body] : [])])) anger(state, st, o.severity * SCANDAL_HEAT);
   if (o.suit && o.suit.damages > 0 && !rng.chance(suitChance(state, o.suit.railroad, o.suit.damages))) {
     const short = worldOf(state).network.railroads.get(o.suit.railroad)?.short ?? o.suit.railroad;
     const trifle = o.suit.damages < suitThreshold(state, o.suit.railroad);

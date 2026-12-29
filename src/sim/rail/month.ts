@@ -133,6 +133,7 @@ import { nationOf } from './era';
 import { shockNews } from './marketShocks';
 import { YEARLY_RATE_DRIFT, YEARLY_COST_DRIFT, RATE_SQUEEZE, worldOf, getRailScenario, type RailNews, type NewsFrom, sentBy, stampDays, type RailGameState, bondsMonth, railNetWorth, fillPrice, roadDelays, operate, closeHalf, movePrices, moveConditions, rivalDoubling, plantNews, buildLines, accrueConstructionDay, checkSolvency, advance, roadNames, seasonNews } from './railGame';
 import { memoryMonth } from './politicalMemory';
+import { backlashMonth } from './backlash';
 
 /** What a stage of the month works on. */
 export interface MonthWork {
@@ -201,6 +202,7 @@ export const MONTH_STAGES: readonly MonthStage[] = [
   { name: 'accidents', run: ({ next, rng, news }) => accidents(next, rng, news) },
   { name: 'opinion', run: ({ next, news }) => opinionMonth(next, news), book: 'Other business' },
   { name: 'lobbyist', run: from('lobby', ({ next, rng, news }) => lobbyistMonth(next, rng, news)), book: 'Lobbying and bribes' },
+  { name: 'backlash', run: ({ next, news }) => backlashMonth(next, news), book: 'Lobbying and bribes' },
   { name: 'agents', run: ({ next, news }) => agentsMonth(next, news), book: 'Your press men and detectives' },
   { name: 'gains', run: ({ next }) => gainsMonth(next) },
   { name: 'judges', run: ({ next }) => judgesMonth(next), book: 'Lawyers, judges and claims' },

@@ -9,6 +9,7 @@ import { priced } from './prices';
 import { noteIncome } from './yearbook';
 import { isBritain, onEra, refill, inNation } from './era';
 import { CHARITIES, TRIPS, inYear, LEGACY_VARIANT, PAINTINGS, PRICE_SCALE, VARIANTS, type Painting, type Variant, type VariantKind } from './spendingCatalog';
+import { coolAll } from './backlash';
 export { CHARITIES, TRIPS, PAINTINGS, type Charity, type Trip, type Painting, type Variant, type VariantKind } from './spendingCatalog';
 
 // Your private life. A house in the right city, a cottage at Newport, a
@@ -438,6 +439,7 @@ export function giveCharity(state: RailGameState, id = 'hospital'): void {
   p.charityYear = state.year;
   p.standing = Math.min(100, p.standing + c.standing);
   state.notoriety = Math.max(0, state.notoriety - c.absolves);
+  coolAll(state, c.absolves / 200);
   state.news.push({ kind: 'personal', text: `You give ${c.name.replace(/^(A|An) /, (a) => a.toLowerCase())}. ${c.absolves >= 10 ? 'The papers that called you a robber print your portrait.' : 'The clergy speak well of you.'}` });
 }
 

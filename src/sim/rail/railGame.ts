@@ -47,6 +47,7 @@ import type { ChanceHistory } from './randomHistory';
 import type { House } from './parties';
 import type { HouseMembers } from './members';
 import { noteCharterVote, type PolRecord } from './politicians';
+import type { Backlash, Calm } from './backlash';
 import { arrivalPlan, INTERVAL_MAX, INTERVAL_MIN, madeBarons, madeRoads, MAX_RIVALS, MAX_ROADS, sandboxLuck, shuffled } from './sandboxSetup';
 import { backersCapital, backgroundOf, tradeEdge, type Backers } from './backgrounds';
 import { grainTrade, type Cycle } from './cycle';
@@ -1250,6 +1251,8 @@ export interface RailGameState {
   members?: Record<string, HouseMembers>;
   /** What each man in office has done: his votes, and the money he took (politicians.ts). */
   politicians?: Record<string, PolRecord>;
+  /** How angry each state you have troubled is with you, and what has come of it (backlash.ts). */
+  backlash?: Record<string, Backlash>;
   /** In a sandbox of chance history, how far each house has drifted from the record. */
   partyDrift?: Record<string, number>;
   /** The duty on railroad iron. */
@@ -1678,6 +1681,8 @@ export type RailAction =
   | { type: 'seeChairman'; body: string; side: 1 | -1 }
   /** Work on one politician: pay him, promise him something, or do as you promised. */
   | { type: 'seeMan'; body: string; id: string; move: 'pay' | 'promise' | 'keep' }
+  /** Cool a state's anger: a gift to it, or a word in its papers. */
+  | { type: 'calm'; body: string; move: Calm }
   /** Have a friendly member bring in a bill, or a repeal. */
   | { type: 'introduceBill'; body: string; bill: StateBillId; repeal?: StateLawId; railroad?: string }
   /** Lease another road's line to one you run, at its board's asking rental. */

@@ -301,6 +301,7 @@ const stateShape = shape({
     face: optional(count), faceKey: optional(str), asked: optional(integer),
     deeds: optional(array(shape({ at: integer, kind: oneOf('favor', 'backed', 'paid', 'kept', 'refused', 'broken', 'exposed', 'dirt', 'insulted') }))),
     promise: optional(shape({ what: oneOf('depot', 'nephew', 'passes', 'tip', 'shares'), due: integer })) }))),
+  backlash: optional(record(shape({ heat: nonneg, spent: nonneg, drive: optional(count), probe: optional(count), rest: optional(count), by: optional(str), stirred: optional(integer), works: optional(integer), papers: optional(integer) }))),
   members: optional(record(shape({ at: num, sig: str, next: count, list: array(shape({ id: str, name: str, party: str, bloc: oneOf('farm', 'works', 'labor', 'trade', 'money', 'reform', 'rail'), role: oneOf('leader', 'minority', 'member'), home: str, since: integer, temper: oneOf('venal', 'ambitious', 'principled'), own: num })) }))),
   ...opts('cut charters stayOut', record(strings)),
   merged: optional(record(str)), gauges: optional(record(oneOf('standard', 'broad', 'provincial', 'mixed'))), renamed: optional(record(shape({ name: str, short: str }))),

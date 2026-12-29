@@ -20,6 +20,7 @@ import { offence, warrantIn } from './legal';
 import { leaveFor, wantedLine } from './wantedLines';
 import { noteMoney, polKey } from './politicians';
 import { charterPull, noteDeed } from './politicalMemory';
+import { markup, noteSpend } from './backlash';
 
 // Charters by state. A railroad chartered in a state may build anywhere in
 // it; crossing into a new state takes that state's charter. A charter takes
@@ -143,8 +144,8 @@ export function officialById(state: RailGameState, id: string): Official | undef
   return o ? officialNow(o, state) : undefined;
 }
 
-export function officialPrice(state: Pick<RailGameState, 'priceDrift'>, o: Official): number {
-  return priced(state, Math.round(((LEGISLATURES[o.state]?.price ?? 50_000) * OFFICE_PRICE[o.office]) / 1000) * 1000);
+export function officialPrice(state: Pick<RailGameState, 'priceDrift' | 'backlash'>, o: Official): number {
+  return priced(state, Math.round(((LEGISLATURES[o.state]?.price ?? 50_000) * OFFICE_PRICE[o.office] * markup(state, o.state)) / 1000) * 1000);
 }
 
 /** The capital has no legislature of its own: Congress governs it, and a road needs no state charter to enter. */
@@ -274,7 +275,7 @@ export const EXPOSED_NOTORIETY = 10;
 /** Cajoling promises a depot or a spur in the official's district: it adds this share to the cost of the line. */
 export const CAJOLE_COST = 0.03;
 
-export function moveCost(state: Pick<RailGameState, 'priceDrift'>, o: Official, move: OfficialMove): number {
+export function moveCost(state: Pick<RailGameState, 'priceDrift' | 'backlash'>, o: Official, move: OfficialMove): number {
   if (move === 'bribe') return officialPrice(state, o);
   if (move === 'lobby') return Math.round((officialPrice(state, o) * 0.25) / 1000) * 1000;
   return 0;
@@ -296,7 +297,9 @@ export function workOfficial(state: RailGameState, projectId: string, officialId
   const p = state.projects.find((x) => x.id === projectId)!;
   const o = officialById(state, officialId)!;
   const who = `${OFFICE_TITLE[o.office]} ${o.name}`;
-  state.cash -= moveCost(state, o, move);
+  const paid = moveCost(state, o, move);
+  state.cash -= paid;
+  noteSpend(state, o.state, paid);
   (p.worked ??= []).push(o.id);
   const effect = MOVE_EFFECT[move][o.temper];
   p.support = (p.support ?? 0) + effect;
@@ -305,7 +308,7 @@ export function workOfficial(state: RailGameState, projectId: string, officialId
     noteDeed(state, polKey(o.id, o.name), 'favor');
   }
   if (move === 'bribe') {
-    noteMoney(state, polKey(o.id, o.name), { what: 'For a charter', amount: moveCost(state, o, move), by: PLAYER, ...(effect < 0 ? { refused: true } : {}) });
+    noteMoney(state, polKey(o.id, o.name), { what: 'For a charter', amount: paid, by: PLAYER, ...(effect < 0 ? { refused: true } : {}) });
     noteDeed(state, polKey(o.id, o.name), effect < 0 ? 'insulted' : 'paid');
     if (effect < 0) {
       state.notoriety = Math.min(100, state.notoriety + EXPOSED_NOTORIETY);

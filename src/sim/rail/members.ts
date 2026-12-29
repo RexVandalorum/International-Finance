@@ -7,6 +7,8 @@ import { officerName } from './officerNames';
 import { opinionIn } from './opinion';
 import { mapStates } from './politics';
 import { chooseSpeaker, seatFriends } from './politicalMemory';
+import { driveOn, DRIVE_RETIRE } from './backlash';
+import { ownerOf, polKey } from './politicians';
 
 // The named members of a house (roadmap step 7.1). A house of a hundred men
 // is counted by party and bloc; the dozen who matter have names: the Speaker
@@ -137,6 +139,13 @@ function newMember(state: RailGameState, body: string, party: string, n: number,
   };
 }
 
+/** Odds a man goes home at an election: longer odds for one in your pay when a reform drive is on. */
+function retires(state: RailGameState, body: string, m: Member): number {
+  if (!driveOn(state, body)) return RETIRE;
+  const p = { id: m.id, key: polKey(m.id, m.name), kind: 'member', name: m.name, title: '', temper: m.temper } as const;
+  return ownerOf(state, body, p)?.who === 'you' ? DRIVE_RETIRE : RETIRE;
+}
+
 /**
  * Seat or refit a house's named members to its seats. At an election some go
  * home and the parties that lost seats lose men; the newcomers are drawn from
@@ -160,7 +169,7 @@ export function fitMembers(state: RailGameState, body: string): void {
   let next = was?.next ?? 0;
   for (const [party, n] of Object.entries(slots)) {
     const sitting = (was?.list ?? [])
-      .filter((m) => m.party === party && !(election && hash(m.id, state.year, 'home') < RETIRE))
+      .filter((m) => m.party === party && !(election && hash(m.id, state.year, 'home') < retires(state, body, m)))
       .sort((a, b) => a.since - b.since)
       .slice(0, n);
     keep.push(...sitting);

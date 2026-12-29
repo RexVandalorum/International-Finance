@@ -16,6 +16,7 @@ import { INCORPORATION_BONUS, roadRateLaw } from './stateBills';
 import { OPINION_WEIGHT, opinionIn } from './opinion';
 import { houseOf, PARTIES, partyTilt, ranked, REFORM_BLOC, REFORMERS, reformShare } from './parties';
 import { noteHouseBought } from './politicians';
+import { heatIn, HEAT_ON_MOOD, markup, noteSpend } from './backlash';
 
 // The state legislatures and Congress. Each has a price and a mood toward
 // the railroads. Mood sets the odds of a charter, whether the towns vote aid
@@ -225,13 +226,20 @@ export function aidFor(state: RailGameState, from: string, to: string, miles: nu
   return Math.round((best * miles) / 1000) * 1000;
 }
 
+/** What it costs to own a house for the session, just now. */
+export function sessionPrice(state: RailGameState, name: string): number {
+  const price = LEGISLATURES[name]?.price ?? 0;
+  const k = markup(state, name);
+  return priced(state, k > 1 ? Math.round((price * k) / 500) * 500 : price);
+}
+
 export function politicsProblem(state: RailGameState, kind: 'buy', name: string): string | null {
   const info = LEGISLATURES[name];
   const l = state.legislatures?.[name];
   if (!info || !l || kind !== 'buy') return 'Unknown legislature.';
   if (l.bought > 0) return 'You already own this session.';
   if (state.legal?.warrants.some((w) => w.state === name)) return `There is a warrant for your arrest in ${name}.`;
-  if (state.cash < priced(state, info.price)) return 'You do not have the cash.';
+  if (state.cash < sessionPrice(state, name)) return 'You do not have the cash.';
   return null;
 }
 
@@ -249,6 +257,8 @@ export function politicsMonth(state: RailGameState, news: RailNews[]): void {
     target += opinionIn(state, name) * OPINION_WEIGHT;
     // The parties in the house: Whigs and Republicans lean the roads' way, Grangers and Populists against.
     target += partyTilt(state, name);
+    // And they can hear the crowd outside.
+    target -= heatIn(state, name) * HEAT_ON_MOOD;
     // A legislature is kinder to a magnate who lives in the state.
     if (state.personal && worldOf(state).network.cities.get(state.personal.home)?.state === name) target += 0.1;
     l.mood += (target - l.mood) * 0.05;
@@ -290,7 +300,9 @@ export function applyPolitics(next: RailGameState, kind: 'buy', name: string): b
   const info = LEGISLATURES[name]!;
   const l = next.legislatures[name]!;
   {
-    next.cash -= priced(next, info.price);
+    const paid = sessionPrice(next, name);
+    next.cash -= paid;
+    noteSpend(next, name, paid);
     l.bought = SESSION_MONTHS;
     noteHouseBought(next, name, 'With the rest of the session');
     next.notoriety = Math.min(100, next.notoriety + BUY_NOTORIETY);
