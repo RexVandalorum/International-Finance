@@ -7,7 +7,7 @@ import { railwayMania1844 } from './scenarios/railwayMania1844';
 describe('places to build to', () => {
   it('gives the Mania, the Central and Indiana their towns to build to', () => {
     // Each with its edge towns off the map: three for the Mania and the Central, four for Indiana.
-    expect(railwayMania1844.cities.length).toBe(149);
+    expect(railwayMania1844.cities.length).toBe(172);
     // Nineteen of its villages grew into towns in December 2026.
     expect(nyCentral1853.cities.length).toBe(146);
     // Most of the Central's added towns lie beyond New York.

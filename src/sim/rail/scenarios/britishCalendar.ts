@@ -193,6 +193,7 @@ export const BRITISH_OPENINGS: readonly Opening[] = [
   ['york-newcastle-berwick', 'goole', 'doncaster', 17, 1869, 8],
   ['midland', 'hereford', 'brecon', 38, 1869, 10],
   // The seventies and eighties: the long ways round, and into the hills.
+  ['midland', 'chesterfield', 'sheffield', 12, 1870, 2],
   ['south-western', 'southampton', 'bournemouth', 38, 1870, 3],
   ['london-north-western', 'liverpool', 'st-helens', 12, 1871, 12],
   ['great-northern', 'boston-lincs', 'skegness', 24, 1873, 7],

@@ -12,6 +12,12 @@ export const BRITISH_PLACES: { name: string; at: Pt }[] = [
 /** Market towns and villages, shown when zoomed well in. Track is drawn through those on its way. */
 export const BRITISH_VILLAGES: { name: string; at: Pt }[] = [
   // The South and the West
+  { name: 'Harrow', at: [-0.34, 51.58] }, { name: 'Kingston', at: [-0.3, 51.41] }, { name: 'Wantage', at: [-1.43, 51.59] },
+  { name: 'Wallingford', at: [-1.12, 51.6] }, { name: 'Wellington', at: [-3.23, 50.98] }, { name: 'Teignmouth', at: [-3.5, 50.55] },
+  { name: 'Dawlish', at: [-3.47, 50.58] }, { name: 'Weston-super-Mare', at: [-2.98, 51.35] }, { name: 'Ilfracombe', at: [-4.12, 51.21] },
+  { name: 'Haywards Heath', at: [-0.1, 51.0] }, { name: 'Worthing', at: [-0.37, 50.81] }, { name: 'Arundel', at: [-0.55, 50.85] },
+  { name: 'Havant', at: [-0.98, 50.85] }, { name: 'Edenbridge', at: [0.06, 51.2] }, { name: 'Staplehurst', at: [0.55, 51.17] },
+  { name: 'Ringwood', at: [-1.79, 50.85] }, { name: 'Wimborne', at: [-1.98, 50.8] }, { name: 'Romsey', at: [-1.5, 50.99] },
   { name: 'Maidenhead', at: [-0.72, 51.52] }, { name: 'Slough', at: [-0.59, 51.51] }, { name: 'Windsor', at: [-0.6, 51.48] },
   { name: 'Guildford', at: [-0.57, 51.24] }, { name: 'Woking', at: [-0.56, 51.32] }, { name: 'Farnborough', at: [-0.75, 51.29] },
   { name: 'Andover', at: [-1.48, 51.21] }, { name: 'Newbury', at: [-1.32, 51.4] }, { name: 'Didcot', at: [-1.24, 51.61] },
@@ -26,6 +32,13 @@ export const BRITISH_VILLAGES: { name: string; at: Pt }[] = [
   { name: 'Margate', at: [1.39, 51.39] }, { name: 'Ramsgate', at: [1.42, 51.33] }, { name: 'Deal', at: [1.4, 51.22] },
   { name: 'Tunbridge Wells', at: [0.26, 51.13] },
   // The East and the Midlands
+  { name: 'Leighton Buzzard', at: [-0.66, 51.92] }, { name: 'Berkhamsted', at: [-0.56, 51.76] }, { name: 'Romford', at: [0.18, 51.58] },
+  { name: 'Brentwood', at: [0.3, 51.62] }, { name: 'Witham', at: [0.64, 51.8] }, { name: 'Harlow', at: [0.11, 51.77] },
+  { name: 'Saffron Walden', at: [0.24, 52.02] }, { name: 'March', at: [0.09, 52.55] }, { name: 'Wymondham', at: [1.12, 52.57] },
+  { name: 'Attleborough', at: [1.02, 52.52] }, { name: 'Brandon', at: [0.62, 52.45] }, { name: 'Stowmarket', at: [1.0, 52.19] },
+  { name: 'Manningtree', at: [1.06, 51.94] }, { name: 'Downham Market', at: [0.38, 52.6] }, { name: 'Oundle', at: [-0.47, 52.48] },
+  { name: 'Kenilworth', at: [-1.58, 52.35] }, { name: 'Nuneaton', at: [-1.47, 52.52] }, { name: 'Atherstone', at: [-1.55, 52.58] },
+  { name: 'Rugeley', at: [-1.94, 52.76] }, { name: 'Belper', at: [-1.48, 53.02] },
   { name: 'Hertford', at: [-0.08, 51.8] }, { name: 'Watford', at: [-0.4, 51.66] }, { name: 'St. Albans', at: [-0.34, 51.75] },
   { name: 'Luton', at: [-0.42, 51.88] }, { name: 'Bedford', at: [-0.47, 52.13] }, { name: 'Tring', at: [-0.66, 51.79] },
   { name: 'Wolverton', at: [-0.81, 52.06] }, { name: 'Bletchley', at: [-0.73, 51.99] }, { name: 'Ely', at: [0.26, 52.4] },
@@ -44,6 +57,13 @@ export const BRITISH_VILLAGES: { name: string; at: Pt }[] = [
   { name: 'Leominster', at: [-2.74, 52.23] }, { name: 'Monmouth', at: [-2.71, 51.81] }, { name: 'Stroud', at: [-2.22, 51.74] },
   { name: 'Tewkesbury', at: [-2.16, 51.99] }, { name: 'Evesham', at: [-1.95, 52.09] },
   // The North
+  { name: 'Northwich', at: [-2.52, 53.26] }, { name: 'Wilmslow', at: [-2.23, 53.33] }, { name: 'Sandbach', at: [-2.36, 53.14] },
+  { name: 'Chorley', at: [-2.62, 53.65] }, { name: 'Garstang', at: [-2.77, 53.9] }, { name: 'Kirkham', at: [-2.87, 53.78] },
+  { name: 'Widnes', at: [-2.73, 53.36] }, { name: 'Brighouse', at: [-1.78, 53.7] }, { name: 'Castleford', at: [-1.36, 53.72] },
+  { name: 'Howden', at: [-0.87, 53.75] }, { name: 'Haltwhistle', at: [-2.46, 54.97] }, { name: 'Brampton', at: [-2.73, 54.94] },
+  { name: 'Carnforth', at: [-2.77, 54.13] }, { name: 'Shap', at: [-2.68, 54.53] }, { name: 'Wigton', at: [-3.16, 54.82] },
+  { name: 'Bingley', at: [-1.84, 53.85] }, { name: 'Driffield', at: [-0.44, 54.0] }, { name: 'Pickering', at: [-0.78, 54.25] },
+  { name: 'Filey', at: [-0.29, 54.21] }, { name: 'Glossop', at: [-1.95, 53.44] }, { name: 'Penistone', at: [-1.63, 53.53] },
   { name: 'Beverley', at: [-0.43, 53.84] }, { name: 'Bridlington', at: [-0.19, 54.08] }, { name: 'Malton', at: [-0.8, 54.13] },
   { name: 'Whitby', at: [-0.61, 54.49] }, { name: 'Thirsk', at: [-1.34, 54.23] }, { name: 'Northallerton', at: [-1.43, 54.34] },
   { name: 'Ripon', at: [-1.52, 54.14] }, { name: 'Harrogate', at: [-1.54, 53.99] }, { name: 'Tadcaster', at: [-1.26, 53.88] },
@@ -59,6 +79,8 @@ export const BRITISH_VILLAGES: { name: string; at: Pt }[] = [
   { name: 'South Shields', at: [-1.43, 55.0] }, { name: 'Gateshead', at: [-1.6, 54.95] }, { name: 'Morpeth', at: [-1.69, 55.17] },
   { name: 'Alnwick', at: [-1.71, 55.41] },
   // Scotland
+  { name: 'Dalry', at: [-4.72, 55.71] }, { name: 'Troon', at: [-4.66, 55.54] }, { name: 'Port Glasgow', at: [-4.69, 55.93] },
+  { name: 'Coatbridge', at: [-4.03, 55.86] },
   { name: 'Hawick', at: [-2.79, 55.42] }, { name: 'Kelso', at: [-2.43, 55.6] }, { name: 'Galashiels', at: [-2.81, 55.62] },
   { name: 'Peebles', at: [-3.19, 55.65] }, { name: 'Lanark', at: [-3.78, 55.67] }, { name: 'Hamilton', at: [-4.04, 55.78] },
   { name: 'Kilmarnock', at: [-4.5, 55.61] }, { name: 'Irvine', at: [-4.67, 55.61] }, { name: 'Dumbarton', at: [-4.57, 55.94] },
@@ -70,6 +92,7 @@ export const BRITISH_VILLAGES: { name: string; at: Pt }[] = [
   { name: 'Girvan', at: [-4.86, 55.24] }, { name: 'Lockerbie', at: [-3.35, 55.12] }, { name: 'Moffat', at: [-3.44, 55.33] },
   { name: 'Gretna', at: [-3.07, 55.0] },
   // Wales
+  { name: 'Aberdare', at: [-3.45, 51.71] },
   { name: 'Wrexham', at: [-2.99, 53.05] }, { name: 'Llangollen', at: [-3.17, 52.97] }, { name: 'Welshpool', at: [-3.15, 52.66] },
   { name: 'Newtown', at: [-3.32, 52.51] }, { name: 'Aberystwyth', at: [-4.08, 52.41] }, { name: 'Carmarthen', at: [-4.31, 51.86] },
   { name: 'Llanelly', at: [-4.16, 51.68] }, { name: 'Neath', at: [-3.8, 51.66] }, { name: 'Bridgend', at: [-3.58, 51.5] },
