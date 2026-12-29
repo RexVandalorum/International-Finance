@@ -30,6 +30,7 @@ import { baronColor, type Controllers, type Selection } from './selection';
 import { onMapCities } from '../../sim/rail/edgeTowns';
 import { backlashFigures, CalmButtons } from './Backlash';
 import { StateTreasury } from './StateTreasury';
+import { combineFigures, StateCombines } from './Monopolies';
 import { isBroke } from '../../sim/rail/budgets';
 
 interface StateTileProps { label: string; value: ReactNode; sub?: ReactNode | undefined; tone?: 'up' | 'down' | undefined; tip?: string | undefined }
@@ -117,6 +118,7 @@ export function StateDetail({ network, game, name, act, onSelect, controllers }:
     { label: 'Toward Railroads', value: moodWord(mood), tone: mood < -0.2 ? 'down' : undefined, tip: 'How the house leans on railroad bills and charters' },
     ...(game.opinion?.[name] !== undefined ? [{ label: 'The Public', value: opinionWord(game.opinion[name]!), tone: game.opinion[name]! < -0.15 ? 'down' as const : undefined, tip: 'Your rates, wrecks, strikes and name, and the legislature leans its way' }] : []),
     ...backlashFigures(game, name),
+    ...combineFigures(game, name),
     { label: 'Your Influence', value: <span className="influence-row"><span className="influence"><span style={{ width: `${Math.min(100, inf * 50)}%` }} /></span></span>, sub: influenceWord(inf), tip: 'Built by your lobbyist and the favors owed you. It carries your bills and charters' },
     ...(iousIn(game, name) ? [{ label: 'Owed Favors', value: iousIn(game, name), tip: 'Men here who owe you a vote' }] : []),
     ...(isGermany(game.scenarioId) && !(house || name === 'Prussia') ? [] : [{ label: 'Next Election', value: nationOf(game.scenarioId) !== 'us' ? String(next.year) : `Nov. ${next.year}` }]),
@@ -138,6 +140,7 @@ export function StateDetail({ network, game, name, act, onSelect, controllers }:
 
       <StatePopulation game={game} name={name} />
       <StateTreasury game={game} name={name} />
+      <StateCombines game={game} name={name} />
 
       {(housePie || hasBlocs(game, name)) && (
         <div className="state-pies">

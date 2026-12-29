@@ -136,6 +136,7 @@ import { memoryMonth } from './politicalMemory';
 import { backlashMonth } from './backlash';
 import { budgetsMonth } from './budgets';
 import { blocTimesMonth } from './blocTimes';
+import { monopoliesMonth } from './monopolies';
 
 /** What a stage of the month works on. */
 export interface MonthWork {
@@ -352,6 +353,7 @@ export const MONTH_STAGES: readonly MonthStage[] = [
   { name: 'wages', run: ({ next }) => wagesMonth(next) },
   { name: 'taxRolls', run: ({ next }) => taxRollsMonth(next) },
   { name: 'budgets', run: ({ next, news }) => budgetsMonth(next, news) },
+  { name: 'monopolies', run: ({ next, news }) => monopoliesMonth(next, news) },
   { name: 'blocTimes', run: ({ next }) => blocTimesMonth(next) },
   { name: 'lots', run: ({ next, news }) => lotsMonth(next, news), book: 'Town lots' },
   // What you owe the banker and your backers is reckoned once the month's money is in: dividends, coupons, salaries, the shell's profits.

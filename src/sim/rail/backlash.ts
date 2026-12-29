@@ -16,6 +16,7 @@ import { priced } from './prices';
 import { reformBill, theHouse, wantOf } from './stateBills';
 import { noteDeed } from './politicalMemory';
 import { worldOf } from './railGame';
+import { OUTCRY_HEAT, outcryAtYou } from './outcry';
 
 // What it costs to lean on a house (roadmap step 7.4). Money spent on its
 // members makes the next favor dearer and carries less far, and it is
@@ -115,7 +116,7 @@ export function coolAll(state: RailGameState, by: number): void {
   for (const e of Object.values(state.backlash ?? {})) e.heat = clamp(e.heat - by);
 }
 
-export interface HeatWhy { name: number; money: number; public: number; papers: number }
+export interface HeatWhy { name: number; money: number; public: number; papers: number; hold: number }
 
 /** Where anger is heading in a state if nothing new happens, and why. */
 export function heatTarget(state: RailGameState, body: string): { target: number; why: HeatWhy } {
@@ -124,8 +125,9 @@ export function heatTarget(state: RailGameState, body: string): { target: number
     money: Math.min(MONEY_HEAT_MAX, (state.backlash?.[body]?.spent ?? 0) * MONEY_HEAT),
     public: Math.max(0, -opinionIn(state, body)) * 0.6,
     papers: hasGain(state, body, 'press') ? -0.1 : 0,
+    hold: outcryAtYou(state, body) * OUTCRY_HEAT,
   };
-  return { target: clamp(why.name + why.money + why.public + why.papers), why };
+  return { target: clamp(why.name + why.money + why.public + why.papers + why.hold), why };
 }
 
 export function heatWord(heat: number): string {

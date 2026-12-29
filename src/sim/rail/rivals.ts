@@ -19,7 +19,7 @@ import { promised } from './endorsements';
 import { BOARD_SEATS } from './board';
 import { CHARTER_COST, CHARTER_MONTHS, GENERAL, rivalRoute, surveyProblem } from './building';
 import { rivalTerminal } from './terminals';
-import { BOARD, blockHeld, controllerName, CROWN, inTrust, PLAYER, poorResults, PUBLIC_TURNOUT, MANAGEMENT_LOYALTY, POOR_RESULTS_PENALTY, publicShares } from './control';
+import { BOARD, blockHeld, controllerName, CROWN, inTrust, partedFrom, PLAYER, poorResults, PUBLIC_TURNOUT, MANAGEMENT_LOYALTY, POOR_RESULTS_PENALTY, publicShares } from './control';
 import type { Network } from './network';
 import { BOND_COMMISSION, bondOffer, CONSTRUCTION_BOND_SHARE } from './building';
 import { chartersNeeded } from './charters';
@@ -437,7 +437,7 @@ export function raid(state: RailGameState, scenario: RailScenario, rng: Rng, new
       r.months += 1;
       if (account) account.aged = true;
     }
-    if (!c || c.controller === b.id || c.receivership > 0 || r.months > 48 || peaceWith(state, b.id, r.target)) {
+    if (!c || c.controller === b.id || c.receivership > 0 || r.months > 48 || peaceWith(state, b.id, r.target) || partedFrom(state, r.target, b.id)) {
       delete state.raids[b.id];
       continue;
     }
@@ -604,7 +604,7 @@ export function rivalMeetings(state: RailGameState, scenario: RailScenario, news
   for (const [id, c] of Object.entries(state.companies)) {
     if (c.meetingMonth !== state.month || c.controller === PLAYER || c.challenge || c.receivership > 0 || c.lease || inTrust(state, c)) continue;
     const enjoined = c.injunction && c.injunction.months > 0 ? c.injunction.against : null;
-    const [raider, stake] = Object.entries(c.stakes).filter(([k]) => k !== c.controller && k !== BOARD && k !== CROWN && k !== enjoined).sort((a, b) => b[1] - a[1])[0] ?? [];
+    const [raider, stake] = Object.entries(c.stakes).filter(([k]) => k !== c.controller && k !== BOARD && k !== CROWN && k !== enjoined && !partedFrom(state, id, k)).sort((a, b) => b[1] - a[1])[0] ?? [];
     if (!raider || !stake || stake < c.shares * 0.1) continue;
     const loyalty = MANAGEMENT_LOYALTY - (poorResults(c) ? POOR_RESULTS_PENALTY : 0);
     const pub = publicShares(state, id) * PUBLIC_TURNOUT;

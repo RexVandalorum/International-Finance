@@ -9,6 +9,7 @@ import { coin } from './money';
 import { trailing, worldOf, type RailGameState, type RailNews } from './railGame';
 import { roll } from './street';
 import type { Railroad } from './types';
+import { joiningBarred } from './monopolies';
 
 // The barons consolidate. A baron who runs two roads that meet folds the
 // smaller into the larger; one whose road meets a weak independent offers its
@@ -77,7 +78,7 @@ function deals(state: RailGameState): Deal[] {
     const b = state.companies[a.id]!;
     if (!active.has(b.controller)) continue;
     for (const z of roads) {
-      if (z.id === a.id || !gaugesMeet(z.gauge, a.gauge) || !touches(a, z)) continue;
+      if (z.id === a.id || !gaugesMeet(z.gauge, a.gauge) || !touches(a, z) || joiningBarred(state, a.id, z.id)) continue;
       const t = state.companies[z.id]!;
       // Only the larger road buys, and only a road it can digest.
       if (cap(state, a.id) < cap(state, z.id) * 1.3) continue;

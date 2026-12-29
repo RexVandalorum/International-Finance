@@ -22,10 +22,35 @@ import { endLease, leaseProblem, signLease } from '../convicts';
 import { canManage, type RailGameState, type RailAction } from '../railGame';
 import { keepProblem, keepPromise, payMan, payManProblem, promiseMan, promiseProblem } from '../politicalMemory';
 import { calm, calmProblem } from '../backlash';
+import { moveSuit, moveTrust, proposePool, proposePoolProblem, shieldProblem, suitMoveProblem, takeShield, trustProblem } from '../monopolies';
 
 /** The politics actions: the new state, the old one when refused, or null for an action not of this kind. */
 export function politicsStep(state: RailGameState, action: RailAction): RailGameState | null {
   switch (action.type) {
+    case 'worksTrust': {
+      if (!['form', 'join', 'leave'].includes(action.move) || trustProblem(state, action.kind, action.move)) return state;
+      const next = structuredClone(state);
+      moveTrust(next, action.kind, action.move, next.news);
+      return next;
+    }
+    case 'proposePool': {
+      if (proposePoolProblem(state, action.railroad)) return state;
+      const next = structuredClone(state);
+      proposePool(next, action.railroad, next.news);
+      return next;
+    }
+    case 'holdingCharter': {
+      if (shieldProblem(state)) return state;
+      const next = structuredClone(state);
+      takeShield(next, next.news);
+      return next;
+    }
+    case 'trustSuit': {
+      if (!['counsel', 'settle', 'evidence'].includes(action.move) || suitMoveProblem(state, action.suit, action.move)) return state;
+      const next = structuredClone(state);
+      moveSuit(next, action.suit, action.move, next.news);
+      return next;
+    }
     case 'claimRouteBill': {
       if (routeClaimProblem(state, action.bill, action.railroad)) return state;
       const next = structuredClone(state);

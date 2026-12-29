@@ -1113,6 +1113,8 @@ export interface PlanContext {
   water?: number;
   /** Germany's coal and steel syndicates: the price each works of yours gets against the open market, and the tons it may sell this month. */
   cartel?: Map<number, CartelTerms>;
+  /** What the trusts add to the price of a trade's goods, 0.1 for a tenth (monopolies.ts). */
+  lift?: Partial<Record<WorksKind, number>>;
 }
 
 /** The regional goods whose price a works lives by: what it makes, then what it buys. */
@@ -1155,12 +1157,16 @@ export function planContext(state: RailGameState, world: Pick<World, 'network'>)
   if (state.wages) ctx.wage = (city) => wageAt(state, city, world.network);
   const cartel = cartelTerms(state);
   if (cartel) ctx.cartel = cartel;
+  if (state.trusts?.length) ctx.lift = trustLift(state);
   integrate(ctx, worksOf(state));
   return ctx;
 }
 
+/** What the trusts add to each trade's price. */
+const trustLift = (state: Pick<RailGameState, 'trusts'>): Partial<Record<WorksKind, number>> => Object.fromEntries((state.trusts ?? []).map((t) => [t.kind, t.lift]));
+
 /** What sets a works' prices. */
-type PriceContext = Pick<PlanContext, 'economy' | 'costLevel' | 'year' | 'scenarioId' | 'goods' | 'rails'>;
+type PriceContext = Pick<PlanContext, 'economy' | 'costLevel' | 'year' | 'scenarioId' | 'goods' | 'rails' | 'lift'>;
 
 /**
  * The price a ton of a works' product fetches now, in a town where one is
@@ -1170,12 +1176,13 @@ type PriceContext = Pick<PlanContext, 'economy' | 'costLevel' | 'year' | 'scenar
 export function marketPrice(ctx: PriceContext & Pick<PlanContext, 'others'>, kind: WorksKind, scale = 0, city?: string): number {
   const s = WORKS_SPECS[kind];
   const good = GOOD_OF[kind];
-  if (ctx.goods && good && city) return ctx.goods.price(good, city);
+  const lift = 1 + (ctx.lift?.[kind] ?? 0);
+  if (ctx.goods && good && city) return ctx.goods.price(good, city) * lift;
   const glut = Math.max(0, (ctx.others[kind] ?? 0) - scale);
   // Rails follow the iron market, which has the times in it.
   const times = kind === 'rollingmill' && ctx.rails !== undefined ? ctx.rails : Math.max(0.2, 1 + s.swing * (ctx.economy - 1));
   const grain = ctx.goods && city && GRAIN_IN[kind] ? 1 + GRAIN_IN[kind] * (ctx.goods.against('grain', city) - 1) : 1;
-  return s.price * ctx.costLevel * priceFactor(kind, ctx.year, ctx.scenarioId) * times * grain * Math.max(0.7, 1 - GLUT * glut);
+  return s.price * ctx.costLevel * priceFactor(kind, ctx.year, ctx.scenarioId) * times * grain * Math.max(0.7, 1 - GLUT * glut) * lift;
 }
 
 /**
@@ -1192,12 +1199,12 @@ export function contractMarket(ctx: PriceContext & Pick<PlanContext, 'month'>, k
 }
 
 /** What a ton of rails fetches at the mills now. */
-export const railsPrice = (state: RailGameState): number => marketPrice({ economy: state.economy, costLevel: state.costLevel, year: state.year, scenarioId: state.scenarioId, others: {}, rails: railIndex(state) }, 'rollingmill');
+export const railsPrice = (state: RailGameState): number => marketPrice({ economy: state.economy, costLevel: state.costLevel, year: state.year, scenarioId: state.scenarioId, others: {}, rails: railIndex(state), lift: trustLift(state) }, 'rollingmill');
 
 /** What a ton of a works' stuff costs now in the town it is bought in. A mill buys at the pit, the furnace or the farm, for less than the city price. */
-function inputPrice(ctx: Pick<PlanContext, 'economy' | 'costLevel' | 'goods'>, input: InputSpec, city: string): number {
+function inputPrice(ctx: Pick<PlanContext, 'economy' | 'costLevel' | 'goods' | 'lift'>, input: InputSpec, city: string): number {
   const good = INPUT_GOOD[input.label];
-  if (ctx.goods && good) return input.price * ctx.costLevel * ctx.goods.against(good, city);
+  if (ctx.goods && good) return input.price * ctx.costLevel * ctx.goods.against(good, city) * (1 + (ctx.lift?.[good === 'iron' ? 'furnace' : good === 'coal' ? 'colliery' : 'farm'] ?? 0));
   return input.price * ctx.costLevel * Math.max(0.5, 1 + 0.5 * (ctx.economy - 1));
 }
 
