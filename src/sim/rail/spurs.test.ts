@@ -121,7 +121,8 @@ describe('villages that grow', () => {
       }
       return null;
     })()!;
-    g = { ...g, year: 1875, built: [{ railroad: rr.id, from: pair.a, to: pair.b, miles: 80, stops: townsOnRoute(network, pair.a, pair.b, 'villages').map((x) => x.town.name), via: townsOnRoute(network, pair.a, pair.b, 'villages').map((x) => x.town.at), opened: 1854 }] };
+    // Early in the game, before the villages on the old roads have grown enough to take the year's two risings.
+    g = { ...g, year: 1856, built: [{ railroad: rr.id, from: pair.a, to: pair.b, miles: 80, stops: townsOnRoute(network, pair.a, pair.b, 'villages').map((x) => x.town.name), via: townsOnRoute(network, pair.a, pair.b, 'villages').map((x) => x.town.at), opened: 1854 }] };
     // Push it over the line.
     pair.town.population *= 10;
     try {

@@ -107,7 +107,7 @@ const GERMANY: MarketMap = {
   railsHere: 0.6,
   // About 170,000 tons in 1844, most of it still made with charcoal in the Siegerland and the Harz.
   iron: {
-    gleiwitz: 14, konigshutte: 14, beuthen: 6, siegen: 28, hagen: 8, dortmund: 3, oberhausen: 5, duisburg: 2, essen: 2, aachen: 8, koblenz: 14, trier: 7, saarbrucken: 9, kaiserslautern: 6,
+    gleiwitz: 14, kattowitz: 14, beuthen: 6, siegen: 28, hagen: 8, dortmund: 3, duisburg: 7, essen: 2, aachen: 8, koblenz: 14, trier: 7, saarbrucken: 9, kaiserslautern: 6,
     gottingen: 3, nordhausen: 5, hanover: 3, zwickau: 4, chemnitz: 2, regensburg: 6, bayreuth: 4, ulm: 4, giessen: 5, kassel: 3, bremen: 1,
   },
   // The brown coal of the Mark and of Saxony, the pits in the Deister, and the pitch coal, the peat and the wood the South burned.
@@ -116,9 +116,9 @@ const GERMANY: MarketMap = {
   spread: { grain: 0, coal: 0, iron: 0.005 },
   // The Ruhr was out in the summer of 1872, in May 1889 when it spread to every field in the empire, in January 1905 and in March 1912.
   fields: [
-    { id: 'ruhr', name: 'Ruhr', towns: ['dortmund', 'bochum', 'essen', 'gelsenkirchen', 'oberhausen', 'duisburg'], strikes: [[[1872, 6], [1872, 7]], [[1889, 5], [1889, 6]], [[1905, 1], [1905, 2]], [[1912, 3], [1912, 3]]] },
+    { id: 'ruhr', name: 'Ruhr', towns: ['dortmund', 'bochum', 'essen', 'duisburg'], strikes: [[[1872, 6], [1872, 7]], [[1889, 5], [1889, 6]], [[1905, 1], [1905, 2]], [[1912, 3], [1912, 3]]] },
     { id: 'saar', name: 'Saar', towns: ['saarbrucken'], strikes: [[[1889, 5], [1889, 5]], [[1889, 12], [1889, 12]], [[1893, 1], [1893, 1]]] },
-    { id: 'upper-silesia', name: 'Upper Silesia', towns: ['beuthen', 'kattowitz', 'konigshutte', 'gleiwitz'], strikes: [[[1889, 5], [1889, 5]], [[1913, 4], [1913, 5]]] },
+    { id: 'upper-silesia', name: 'Upper Silesia', towns: ['beuthen', 'kattowitz', 'gleiwitz'], strikes: [[[1889, 5], [1889, 5]], [[1913, 4], [1913, 5]]] },
     { id: 'waldenburg', name: 'Waldenburg', towns: ['waldenburg'], strikes: [[[1869, 12], [1870, 1]], [[1889, 5], [1889, 5]]] },
     { id: 'zwickau', name: 'Zwickau', towns: ['zwickau'], strikes: [[[1889, 5], [1889, 5]], [[1900, 1], [1900, 3]]] },
   ],

@@ -223,7 +223,7 @@ export const BARON_HOMES: Record<string, string> = {
   mahone: 'petersburg', guthrie: 'louisville', kimball: 'atlanta', swepson: 'raleigh', littlefield: 'raleigh', stanton: 'chattanooga', sloss: 'nashville',
   huntington: 'richmond-va', 'joe-brown': 'atlanta', plant: 'savannah', 'milton-smith': 'louisville', flagler: 'st-augustine', inman: 'baltimore', morgan: 'baltimore', scott: 'philadelphia',
   hansemann: 'aachen', mevissen: 'cologne', harkort: 'hagen', borsig: 'berlin', krupp: 'essen', bleichroder: 'berlin', strousberg: 'berlin', adolph: 'berlin',
-  kirdorf: 'gelsenkirchen', thyssen: 'duisburg', siemens: 'berlin', gwinner: 'berlin', stinnes: 'essen', furstenberg: 'berlin',
+  kirdorf: 'essen', thyssen: 'duisburg', siemens: 'berlin', gwinner: 'berlin', stinnes: 'essen', furstenberg: 'berlin',
   shibusawa: 'jp-tokyo', iwasaki: 'jp-tokyo', yanosuke: 'jp-tokyo', yasuda: 'jp-tokyo', fujita: 'jp-osaka', matsumoto: 'jp-osaka', amamiya: 'jp-yokohama', imamura: 'jp-tokyo', nakamigawa: 'jp-kobe', nezu: 'jp-tokyo', sengoku: 'jp-moji',
 };
 

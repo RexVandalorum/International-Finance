@@ -70,6 +70,9 @@ const ROWS: Row[] = [
   ['insterburg', 'Insterburg', 'Prussia', 54.63, 21.81, [9, 10, 12, 14, 18, 22, 28, 32], 'Horse country, with the royal stud at Trakehnen close by.', { ships: { livestock: 40 } }],
   ['tilsit', 'Tilsit', 'Prussia', 55.08, 21.89, [12, 14, 16, 20, 21, 25, 35, 39], 'Napoleon and the Czar met on a raft here. Cheese, timber and smuggling.', { ...RIVER }],
   ['eydtkuhnen', 'Eydtkuhnen', 'Prussia', 54.64, 22.7, [0.2, 0.2, 1, 3, 3.2, 3.7, 4, 6], 'The last village in Prussia. The Russian customs house is across the stream.', { ships: { grain: 40 }, draws: { merchandise: 3 } }],
+  ['osterode', 'Osterode', 'Prussia', 53.7, 19.96, [3, 3.5, 4, 5.5, 8, 11, 14, 15], 'A lake town in the Oberland, where the Elbing canal will carry boats over the hills on rails.', { industry: 'lumber' }],
+  ['rastenburg', 'Rastenburg', 'Prussia', 54.08, 21.38, [5, 5.5, 6, 7, 8, 10, 12, 13], 'A market and a garrison at the edge of the Masurian lakes.', { ships: { grain: 30, livestock: 20 } }],
+  ['lyck', 'Lyck', 'Prussia', 53.83, 22.36, [3.5, 4, 5, 7, 9.5, 11, 12, 13], 'The chief town of Masuria, on a lake by the Polish frontier.', { ships: { livestock: 20 } }],
   ['allenstein', 'Allenstein', 'Prussia', 53.78, 20.48, [3, 4, 5, 6, 8, 19, 24, 33], 'Lakes and forests, and a bishop\'s castle.', { industry: 'lumber' }],
   // Silesia.
   ['breslau', 'Breslau', 'Prussia', 51.11, 17.03, [98, 111, 146, 208, 273, 335, 423, 512], 'The second city of Prussia, with the wool fair, the linen trade and the Silesian magnates\' town houses.', { ...RIVER, ships: { merchandise: 240, grain: 90, passengers: 420 }, draws: { coal: 2, grain: 2, livestock: 2 } }],
@@ -84,8 +87,7 @@ const ROWS: Row[] = [
   ['oppeln', 'Oppeln', 'Prussia', 50.67, 17.93, [7, 8, 9, 12, 15, 19, 30, 34], 'Where the Upper Silesian road stands in 1844, with lime and forest beyond.', { ...RIVER }],
   ['gleiwitz', 'Gleiwitz', 'Prussia', 50.29, 18.67, [7, 9, 11, 14, 15, 20, 52, 67], 'The royal iron foundry, where the first coke furnace on the Continent was lit in 1796.', { industry: 'iron', ships: { coal: 200, merchandise: 60 } }],
   ['beuthen', 'Beuthen', 'Prussia', 50.35, 18.92, [5, 7, 10, 16, 23, 37, 51, 68], 'Coal and zinc on the estates of the Henckels and the Schaffgotsches.', COAL(320)],
-  ['konigshutte', 'Königshütte', 'Prussia', 50.29, 18.94, [2, 4, 10, 19, 28, 36, 58, 73], 'The King\'s ironworks, and the pits beside it.', { industry: 'iron', ships: { coal: 280, merchandise: 60 } }],
-  ['kattowitz', 'Kattowitz', 'Prussia', 50.26, 19.02, [0.7, 2, 4, 8, 12, 16, 32, 43], 'A village with a manor, a forge and coal a few feet down, three miles from Russian Poland.', COAL(260)],
+  ['kattowitz', 'Kattowitz', 'Prussia', 50.27, 18.98, [2.7, 6, 14, 27, 40, 52, 90, 116], 'A village with a manor, a forge and coal a few feet down, three miles from Russian Poland. The King\'s ironworks at Königshütte and the pits beside it are just up the road.', { industry: 'coal', ships: { coal: 540, merchandise: 60 } }],
   ['ratibor', 'Ratibor', 'Prussia', 50.09, 18.22, [6, 9, 11, 15, 19, 21, 25, 38], 'The last town on the Oder before Austria. A line from Kosel would meet the Vienna road near here.', { ...RIVER }],
   // Westphalia.
   ['munster', 'Münster', 'Prussia', 51.96, 7.63, [21, 23, 26, 25, 40, 49, 64, 90], 'The bishop\'s city, Catholic, landed and not fond of Berlin.', { ships: { livestock: 40, passengers: 100 } }],
@@ -108,10 +110,8 @@ const ROWS: Row[] = [
   ['elberfeld', 'Elberfeld', 'Prussia', 51.26, 7.15, [70, 84, 105, 146, 190, 242, 299, 339], 'With Barmen, the German Manchester, twelve miles of dye works, chapels and mills in one valley.', { hilly: true, ships: { merchandise: 240, passengers: 300 }, draws: { coal: 4 } }],
   ['krefeld', 'Krefeld', 'Prussia', 51.33, 6.56, [26, 36, 51, 57, 74, 105, 107, 129], 'Silk and velvet, made by Mennonite houses with looms in every cottage.', { ships: { merchandise: 90 } }],
   ['gladbach', 'Gladbach', 'Prussia', 51.19, 6.43, [3, 4, 13, 27, 37, 50, 58, 66], 'A cotton village on the left bank that means to be a city.', { industry: 'mills', ships: { merchandise: 50 } }],
-  ['duisburg', 'Duisburg', 'Prussia', 51.43, 6.76, [7, 9, 14, 31, 41, 59, 93, 229], 'With Ruhrort across the Ruhr\'s mouth, where the coal boats load for Holland and Mainz.', { ...RIVER, ships: { coal: 160, merchandise: 60, passengers: 60 }, draws: { coal: 3 } }],
-  ['oberhausen', 'Oberhausen', 'Prussia', 51.47, 6.85, [0.3, 1, 3, 11, 17, 25, 42, 90], 'A manor house on an empty heath beside the Good Hope ironworks. The surveyors of the Minden road have put a station on it.', { industry: 'iron', ships: { coal: 160, merchandise: 60 } }],
-  ['essen', 'Essen', 'Prussia', 51.46, 7.01, [7, 9, 21, 52, 57, 79, 119, 295], 'An abbey town of seven thousand. Alfred Krupp has a crucible works here with about a hundred men and more debts than orders.', { industry: 'coal', ships: { coal: 300, merchandise: 40, passengers: 60 } }],
-  ['gelsenkirchen', 'Gelsenkirchen', 'Prussia', 51.51, 7.1, [0.8, 0.9, 2, 8, 15, 28, 37, 170], 'A village of farmers on the Emscher. The coal lies deep here, under the marl, and nobody has reached it.', COAL(60)],
+  ['duisburg', 'Duisburg', 'Prussia', 51.43, 6.76, [7.3, 10, 17, 42, 58, 84, 135, 319], 'With Ruhrort across the Ruhr\'s mouth, where the coal boats load for Holland and Mainz, and the Good Hope ironworks out on the heath at Oberhausen.', { ...RIVER, industry: 'iron', ships: { coal: 320, merchandise: 120, passengers: 60 }, draws: { coal: 3 } }],
+  ['essen', 'Essen', 'Prussia', 51.46, 7.01, [7.8, 9.9, 23, 60, 72, 107, 156, 465], 'An abbey town of seven thousand. Alfred Krupp has a crucible works here with about a hundred men and more debts than orders. North of it, at Gelsenkirchen on the Emscher, the coal lies deep under the marl and nobody has reached it.', { industry: 'coal', ships: { coal: 360, merchandise: 40, passengers: 60 } }],
   ['wesel', 'Wesel', 'Prussia', 51.66, 6.62, [11, 13, 13, 19, 20, 21, 23, 24], 'The fortress at the Lippe\'s mouth, last before Holland.', { ...RIVER }],
 
   // Saxony.
@@ -162,6 +162,7 @@ const ROWS: Row[] = [
   // Mecklenburg.
   ['schwerin', 'Schwerin', 'Mecklenburg', 53.63, 11.41, [16, 20, 23, 27, 30, 34, 39, 42], 'The Grand Duke is pulling down his palace on the lake to build a larger one.'],
   ['rostock', 'Rostock', 'Mecklenburg', 54.09, 12.13, [19, 22, 26, 31, 37, 44, 55, 65], 'The largest merchant fleet in the Baltic, and wheat to fill it.', { ...SEA, ships: { grain: 80 } }],
+  ['neubrandenburg', 'Neubrandenburg', 'Mecklenburg', 53.56, 13.26, [6.5, 7, 7.5, 8, 9, 9.8, 11, 12], 'The walled market of Mecklenburg-Strelitz, with its four gates, on the road from Berlin to the Baltic.', { ships: { grain: 30 } }],
   ['wismar', 'Wismar', 'Mecklenburg', 53.89, 11.46, [10, 12, 13, 14, 16, 17, 20, 24], 'A port Sweden pawned to Mecklenburg in 1803 for a hundred years.', SEA],
 
   // The Hesses, Nassau and Frankfurt.
@@ -169,9 +170,8 @@ const ROWS: Row[] = [
   ['marburg', 'Marburg', 'Hesse-Kassel', 50.81, 8.77, [7, 8, 8, 9, 11, 15, 17, 22], 'A university on a hill above the Lahn.', { hilly: true }],
   ['fulda', 'Fulda', 'Hesse-Kassel', 50.55, 9.68, [9, 9, 9, 10, 12, 13, 17, 22], 'St. Boniface\'s abbey, in the poor hills of the Rhön.', { hilly: true }],
   ['hanau', 'Hanau', 'Hesse-Kassel', 50.13, 8.92, [15, 15, 17, 20, 23, 25, 30, 37], 'Goldsmiths, up the Main from Frankfurt.', { ...RIVER }],
-  ['frankfurt', 'Frankfurt', 'Frankfurt', 50.11, 8.68, [56, 60, 76, 91, 137, 180, 289, 415], 'The free city on the Main, where the German Confederation sits and the Rothschilds live. More state bonds are sold here than anywhere on the Continent but Paris.', { ...RIVER, ships: { merchandise: 260, passengers: 480 }, draws: { merchandise: 1, coal: 2, grain: 2 } }],
+  ['frankfurt', 'Frankfurt', 'Frankfurt', 50.11, 8.68, [66, 71, 93, 114, 166, 215, 339, 491], 'The free city on the Main, where the German Confederation sits and the Rothschilds live. More state bonds are sold here than anywhere on the Continent but Paris. Offenbach\'s leather and carriage shops are just up the river.', { ...RIVER, ships: { merchandise: 285, passengers: 480 }, draws: { merchandise: 1, coal: 2, grain: 2 } }],
   ['darmstadt', 'Darmstadt', 'Hesse-Darmstadt', 49.87, 8.65, [25, 29, 29, 39, 48, 56, 72, 87], 'The Grand Duke\'s drill hall and Professor Liebig\'s birthplace.', { ships: { passengers: 140 } }],
-  ['offenbach', 'Offenbach', 'Hesse-Darmstadt', 50.1, 8.77, [10, 11, 17, 23, 29, 35, 50, 76], 'Leather goods and carriages, next door to Frankfurt and outside its customs.', { ...RIVER, industry: 'mills' }],
   ['mainz', 'Mainz', 'Hesse-Darmstadt', 50.0, 8.26, [34, 37, 42, 54, 61, 72, 84, 110], 'The fortress of the Confederation, held by Austrians and Prussians together. Its boatmen fear the railroad.', { ...RIVER, farBank: 'Rhine', ships: { merchandise: 90, grain: 50, passengers: 200 } }],
   ['worms', 'Worms', 'Hesse-Darmstadt', 49.63, 8.36, [8, 9, 11, 15, 19, 25, 41, 47], 'Where Luther stood. Vineyards and leather.', { ...RIVER, farBank: 'Rhine' }],
   ['giessen', 'Giessen', 'Hesse-Darmstadt', 50.58, 8.67, [7, 9, 10, 12, 17, 21, 25, 31], 'Liebig\'s laboratory, where half the chemists of Europe have washed bottles.'],
@@ -224,6 +224,19 @@ const ROWS: Row[] = [
   ['metz', 'Metz', 'France', 49.12, 6.18, [42, 45, 57, 51, 53, 60, 58, 69], 'The great French fortress on the Moselle.', { ...RIVER, ships: { passengers: 130 } }],
 ];
 
+/**
+ * Towns taken off the map on 2026-12-29 and counted with a neighbor: the
+ * Ruhr was too crowded to read, and these four grew into the cities beside
+ * them. Their people are in the neighbor's row above. A game saved before
+ * the change keeps the ones it still uses (feverCutTowns.ts).
+ */
+const CUT_ROWS: Row[] = [
+  ['konigshutte', 'Königshütte', 'Prussia', 50.29, 18.94, [2, 4, 10, 19, 28, 36, 58, 73], 'The King\'s ironworks, and the pits beside it.', { industry: 'iron', ships: { coal: 280, merchandise: 60 } }],
+  ['oberhausen', 'Oberhausen', 'Prussia', 51.47, 6.85, [0.3, 1, 3, 11, 17, 25, 42, 90], 'A manor house on an empty heath beside the Good Hope ironworks. The surveyors of the Minden road have put a station on it.', { industry: 'iron', ships: { coal: 160, merchandise: 60 } }],
+  ['gelsenkirchen', 'Gelsenkirchen', 'Prussia', 51.51, 7.1, [0.8, 0.9, 2, 8, 15, 28, 37, 170], 'A village of farmers on the Emscher. The coal lies deep here, under the marl, and nobody has reached it.', COAL(60)],
+  ['offenbach', 'Offenbach', 'Hesse-Darmstadt', 50.1, 8.77, [10, 11, 17, 23, 29, 35, 50, 76], 'Leather goods and carriages, next door to Frankfurt and outside its customs.', { ...RIVER, industry: 'mills' }],
+];
+
 /** The years the table counts. */
 export const GERMAN_CENSUS_YEARS = [1840, 1850, 1860, 1870, 1880, 1890, 1900, 1910];
 
@@ -240,12 +253,17 @@ function shipsFor(people: number): Partial<Record<Freight, number>> {
 
 const round = (n: number) => (n >= 10_000 ? Math.round(n / 1000) * 1000 : Math.max(100, Math.round(n / 100) * 100));
 
-/** Germany's towns, as cities of the map, with their people in 1844. */
-export const GERMAN_TOWNS: City[] = ROWS.map(([id, name, state, lat, lon, census, note, extra]) => {
+const toCity = ([id, name, state, lat, lon, census, note, extra]: Row): City => {
   const population = round(between(census, GERMAN_CENSUS_YEARS, 1844) * 1000);
   const { ships, ...rest } = extra ?? {};
   return { id, name, state, lat, lon, population, note, ...(population < 5_000 && !extra?.edge ? { town: true } : {}), ...rest, ships: extra?.edge ? { ...(ships ?? {}) } : { ...shipsFor(population), ...(ships ?? {}) } };
-});
+};
+
+/** Germany's towns, as cities of the map, with their people in 1844. */
+export const GERMAN_TOWNS: City[] = ROWS.map(toCity);
+
+/** The towns cut on 2026-12-29, as they stood in 1844, for older saves. */
+export const GERMAN_CUT_CITIES: City[] = CUT_ROWS.map(toCity);
 
 /** Their people, in thousands, for each year of GERMAN_CENSUS_YEARS. */
 export const GERMAN_CENSUS: Record<string, number[]> = Object.fromEntries(ROWS.map((r) => [r[0], r[5]]));

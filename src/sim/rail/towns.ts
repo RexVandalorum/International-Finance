@@ -8,6 +8,7 @@ import { railwayInterest1848 } from './scenarios/railwayInterest1848';
 import { railwayMania1844 } from './scenarios/railwayMania1844';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
 import { NY_CENTRAL_1853, nyCentral1853 } from './scenarios/nyCentral1853';
+import { NYC_VILLAGES } from './scenarios/nyCentralTowns';
 import { BRITISH_PLACES, BRITISH_VILLAGES } from './townsBritain';
 import { WEST_PLACES, WEST_VILLAGES } from './townsWest';
 import { SOUTH_VILLAGES } from './townsSouth';
@@ -724,7 +725,8 @@ function gatewayTowns(): typeof AMERICA {
 let nyc: typeof AMERICA | undefined;
 function nyCentralTowns(): typeof AMERICA {
   const taken = stationAt(nyCentral1853.cities);
-  const villages = AMERICA.villages.filter((v) => !taken(v));
+  // Its own villages too, the depots of its old roads and more of the empty country.
+  const villages = [...AMERICA.villages, ...NYC_VILLAGES].filter((v, i, all) => !taken(v) && all.findIndex((o) => sameSpot(o, v, 0.1)) === i);
   return { places: AMERICA.places.filter((p) => !taken(p)), villages, towns: townsOf(villages, nyCentral1853.cities) };
 }
 let west: typeof AMERICA | undefined;

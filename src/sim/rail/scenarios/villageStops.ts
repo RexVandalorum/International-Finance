@@ -353,30 +353,84 @@ export const VILLAGE_STOPS: Record<string, ScenarioStops> = {
   },
   'ny-central-1853': {
     'utica-schenectady': {
-      'schenectady>utica': { stops: ['Little Falls','Herkimer'], via: [[-74.86,43.04],[-74.99,43.03]] },
+      'amsterdam>utica': { stops: ['Fonda','Palatine Bridge','St. Johnsville','Little Falls','Herkimer'], via: [[-74.37,42.95],[-74.58,42.91],[-74.68,43],[-74.86,43.04],[-74.99,43.03]] },
+    },
+    'syracuse-utica': {
+      'rome>syracuse': { stops: ['Oneida','Canastota','Chittenango'], via: [[-75.65,43.09],[-75.75,43.08],[-75.87,43.05]] },
+    },
+    'rochester-syracuse': {
+      'auburn>geneva': { stops: ['Seneca Falls','Waterloo'], via: [[-76.8,42.91],[-76.86,42.9]] },
+      'canandaigua>rochester': { stops: ['Victor'], via: [[-77.41,42.98]] },
+    },
+    'buffalo-rochester': {
+      'rochester>batavia': { stops: ['Bergen'], via: [[-77.94,43.08]] },
+      'batavia>buffalo': { stops: ['Corfu','Alden','Lancaster'], via: [[-78.4,42.96],[-78.49,42.9],[-78.67,42.9]] },
     },
     'lockport-niagara': {
-      'rochester>lockport': { stops: ['Brockport','Medina'], via: [[-77.94,43.21],[-78.39,43.22]] },
+      'rochester>lockport': { stops: ['Spencerport','Brockport','Holley','Albion','Medina','Middleport'], via: [[-77.8,43.19],[-77.94,43.21],[-78.03,43.23],[-78.19,43.25],[-78.39,43.22],[-78.48,43.21]] },
+    },
+    'hudson-river': {
+      'new-york>peekskill': { stops: ['Yonkers','Tarrytown','Sing Sing'], via: [[-73.9,40.93],[-73.86,41.08],[-73.86,41.16]] },
+      'peekskill>poughkeepsie': { stops: ['Cold Spring'], via: [[-73.95,41.42],[-73.96,41.52]] },
+      'poughkeepsie>hudson': { stops: ['Tivoli'], via: [[-73.93,41.85],[-73.91,42.06]] },
+      'hudson>albany': { stops: ['Stuyvesant','Castleton'], via: [[-73.78,42.39],[-73.75,42.53]] },
+    },
+    'harlem': {
+      'new-york>chatham': { stops: ['White Plains','Mount Kisco','Brewster','Pawling','Dover Plains','Millerton'], via: [[-73.88,40.85],[-73.76,41.03],[-73.71,41.2],[-73.62,41.4],[-73.6,41.56],[-73.58,41.74],[-73.51,41.95]] },
+    },
+    'rensselaer-saratoga': {
+      'troy>saratoga': { stops: ['Mechanicville','Ballston Spa'], via: [[-73.69,42.9],[-73.85,43]] },
+    },
+    'saratoga-schenectady': {
+      'schenectady>saratoga': { stops: ['Ballston Spa'], via: [[-73.85,43]] },
+    },
+    'watertown-rome': {
+      'rome>watertown': { stops: ['Camden','Pulaski','Adams'], via: [[-75.75,43.34],[-76.13,43.57],[-76.02,43.81]] },
     },
     'oswego-syracuse': {
-      'syracuse>oswego': { stops: ['Fulton'], via: [[-76.42,43.32]] },
+      'syracuse>oswego': { stops: ['Baldwinsville','Fulton'], via: [[-76.33,43.16],[-76.42,43.32]] },
+    },
+    'buffalo-niagara': {
+      'buffalo>niagara-falls': { stops: ['Tonawanda'], via: [[-78.88,43.02]] },
+    },
+    'buffalo-state-line': {
+      'buffalo>dunkirk': { stops: ['Angola','Silver Creek'], via: [[-79.03,42.64],[-79.17,42.54]] },
     },
     'erie-northeast': {
-      'dunkirk>erie': { stops: ['Westfield'], via: [[-79.58,42.32]] },
+      'dunkirk>erie': { stops: ['Westfield','North East'], via: [[-79.58,42.32],[-79.83,42.22]] },
     },
     'cpa': {
       'erie>ashtabula': { stops: ['Girard'], via: [[-80.32,42]] },
+      'ashtabula>painesville': { stops: ['Madison'], via: [[-81.05,41.77]] },
+      'painesville>cleveland': { stops: ['Willoughby'], via: [[-81.41,41.64]] },
     },
     'erie': {
-      'newburgh>port-jervis': { stops: ['Goshen'], via: [[-74.32,41.4]] },
-      'port-jervis>binghamton': { stops: ['Susquehanna'], via: [[-75.6,41.94]] },
-      'binghamton>elmira': { stops: ['Owego'], via: [[-76.26,42.1]] },
+      'new-york>newburgh': { stops: ['Suffern','Monroe'], via: [[-74.06,40.93],[-74.15,41.11],[-74.19,41.33]] },
+      'newburgh>port-jervis': { stops: ['Goshen','Otisville'], via: [[-74.32,41.4],[-74.53,41.47]] },
+      'port-jervis>binghamton': { stops: ['Narrowsburg','Callicoon','Hancock','Deposit','Susquehanna','Great Bend'], via: [[-75.06,41.61],[-75.06,41.77],[-75.28,41.95],[-75.43,42.06],[-75.6,41.94],[-75.74,41.97]] },
+      'owego>elmira': { stops: ['Barton','Waverly'], via: [[-76.45,42.03],[-76.53,42.01]] },
+      'corning>hornellsville': { stops: ['Addison'], via: [[-77.23,42.1],[-77.45,42.2]] },
+      'hornellsville>dunkirk': { stops: ['Andover','Wellsville','Cuba','Olean','Salamanca','Cattaraugus'], via: [[-77.8,42.16],[-77.95,42.12],[-78.28,42.22],[-78.43,42.08],[-78.72,42.16],[-78.87,42.33],[-79.18,42.47]] },
+    },
+    'buffalo-nyc': {
+      'hornellsville>attica': { stops: ['Canaseraga','Portageville','Warsaw'], via: [[-77.78,42.46],[-78.04,42.57],[-78.13,42.74]] },
     },
     'western': {
-      'worcester>springfield-ma': { stops: ['Palmer'], via: [[-72.33,42.16]] },
+      'worcester>springfield-ma': { stops: ['Brookfield','Palmer'], via: [[-72.1,42.21],[-72.33,42.16]] },
+      'springfield-ma>pittsfield': { stops: ['Westfield','Chester'], via: [[-72.75,42.12],[-72.98,42.28]] },
+      'pittsfield>chatham': { stops: ['West Stockbridge'], via: [[-73.37,42.33]] },
     },
     'boston-worcester': {
-      'boston>worcester': { stops: ['Framingham'], via: [[-71.42,42.28]] },
+      'boston>worcester': { stops: ['Natick','Framingham','Westborough'], via: [[-71.35,42.28],[-71.42,42.28],[-71.62,42.27]] },
+    },
+    'hartford-new-haven': {
+      'new-haven>meriden': { stops: ['Wallingford'], via: [[-72.82,41.46]] },
+      'hartford>springfield-ma': { stops: ['Windsor Locks'], via: [[-72.63,41.93]] },
+    },
+    'new-haven': {
+      'new-york>stamford': { stops: ['New Rochelle','Port Chester'], via: [[-73.78,40.91],[-73.67,41]] },
+      'stamford>bridgeport': { stops: ['Norwalk'], via: [[-73.41,41.12]] },
+      'bridgeport>new-haven': { stops: ['Milford'], via: [[-73.06,41.22]] },
     },
   },
   'pacific-race-1864': {
