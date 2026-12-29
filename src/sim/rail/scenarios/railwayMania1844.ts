@@ -1,5 +1,6 @@
 import type { Baron, City, Railroad, RailScenario } from '../types';
 import { edgeLinesOf, edgeTownsOf } from './edgeTowns';
+import { BRITISH_MORE_TOWNS, rowTown } from './britishMoreTowns';
 
 // The Railway Mania: Great Britain, 1844 to 1848.
 //
@@ -183,7 +184,9 @@ export const listed: City[] = [
  * a year and paid eight or ten per cent.
  */
 export const TRAFFIC = 0.3;
-const cities: City[] = listed.map((c) => (c.ships ? { ...c, ships: Object.fromEntries(Object.entries(c.ships).map(([k, v]) => [k, Math.round((v ?? 0) * TRAFFIC)])) } : c));
+/** The towns added to the map later (britishMoreTowns.ts), as they were in 1844, three years past the census of 1841. */
+const more: City[] = BRITISH_MORE_TOWNS.map((row) => rowTown(row, ([c41, c51]) => c41 + ((c51 - c41) * 3) / 10));
+const cities: City[] = [...listed, ...more].map((c) => (c.ships ? { ...c, ships: Object.fromEntries(Object.entries(c.ships).map(([k, v]) => [k, Math.round((v ?? 0) * TRAFFIC)])) } : c));
 
 
 const barons: Baron[] = [
