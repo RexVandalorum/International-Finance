@@ -237,11 +237,17 @@ describe('P5C5 approved American campaign-entry portraits', () => {
     for (const [id, scenario] of americanEntries) {
       expect(historicalBaronPainting(id)).toBeUndefined();
       expect(baronSitter(id, scenario)).toBeUndefined();
-      for (const [, other] of americanEntries) if (other !== scenario) expect(historicalBaronPainting(id, other)).toBeUndefined();
+      for (const [, other] of americanEntries) if (other !== scenario) {
+        const variant = (id === 'corning' && other === 'gateway-1847') || (id === 'ogden' && other === 'pacific-race-1864');
+        if (variant) {
+          expect(historicalBaronPainting(id, other)).toBeDefined();
+          expect(historicalBaronPainting(id, other)).not.toBe(historicalBaronPainting(id, scenario));
+        } else expect(historicalBaronPainting(id, other)).toBeUndefined();
+      }
       expect(historicalBaronPainting(id, TRUNK)).toBeUndefined();
     }
-    expect(baronSitter('corning', 'gateway-1847')?.painted).toBeDefined();
-    expect(baronSitter('ogden', 'pacific-race-1864')?.painted).toBeDefined();
+    expect(baronSitter('corning', 'gateway-1847')).toBeUndefined();
+    expect(baronSitter('ogden', 'pacific-race-1864')).toBeUndefined();
     expect(baronSitter('huntington', 'south-1865')?.painted).toBeDefined();
   });
   it('renders each approved portrait for barons and historical players without altering custom portraits', () => {
@@ -475,3 +481,44 @@ describe('P5C11 owner-released historical paintings', () => {
     }
   });
 });
+
+const closingPortraits = {
+  'indiana-1840': ['merrill', 'brough', 'rose'],
+  'gateway-1847': ['merrill', 'brough', 'rose', 'corning'],
+  'pacific-race-1864': ['ames', 'cooke', 'dillon', 'ogden'],
+} as const;
+describe('P5C12 last six identities and two campaign age variants', () => {
+  it('resolves eight distinct new assets over eleven campaign entries', () => {
+    const pairs = Object.entries(closingPortraits).flatMap(([scenario, group]) => group.map(id => [id, scenario] as const));
+    const assets = pairs.map(([id, scenario]) => historicalBaronPainting(id, scenario));
+    expect(pairs).toHaveLength(11);
+    expect(assets.every(Boolean)).toBe(true);
+    expect(new Set(assets).size).toBe(8);
+    expect(historicalBaronPainting('ogden', 'gateway-1847')).toBeDefined();
+    expect(historicalBaronPainting('corning', 'ny-central-1853')).toBeDefined();
+    expect(historicalBaronPainting('ogden', 'gateway-1847')).not.toBe(historicalBaronPainting('ogden', 'pacific-race-1864'));
+    expect(historicalBaronPainting('corning', 'ny-central-1853')).not.toBe(historicalBaronPainting('corning', 'gateway-1847'));
+    for (const [id, scenario] of pairs) {
+      expect(historicalBaronPainting(id)).toBeUndefined();
+      expect(baronSitter(id, scenario)).toBeUndefined();
+      for (const other of [...Object.keys(closingPortraits), 'ny-central-1853', TRUNK, JAPAN, GERMANY, BRITAIN, 'railway-interest-1848', 'south-1865']) {
+        const expected = pairs.some(([key, campaign]) => id === key && other === campaign)
+          || (id === 'ogden' && other === 'gateway-1847') || (id === 'corning' && other === 'ny-central-1853');
+        expect(Boolean(historicalBaronPainting(id, other))).toBe(expected);
+      }
+    }
+    for (const id of ['corning-1847', 'ogden-1864']) for (const scenario of Object.keys(closingPortraits)) {
+      expect(historicalBaronPainting(id, scenario)).toBeUndefined();
+    }
+  });
+  it('renders all eight assets in compact, mounted and historical player views', () => {
+    for (const [scenarioId, group] of Object.entries(closingPortraits)) for (const id of group) {
+      const asset = historicalBaronPainting(id, scenarioId)!;
+      for (const size of [28, 32, 84, 110]) {
+        expect(renderToStaticMarkup(createElement(BaronPortrait, { id, scenarioId, size, label: id }))).toContain(asset);
+      }
+      expect(renderToStaticMarkup(createElement(PlayerPortrait, { scenarioId, me: { baron: id, name: id, portrait: DEFAULT_PORTRAIT }, size: 30 }))).toContain(asset);
+    }
+  });
+});
+
