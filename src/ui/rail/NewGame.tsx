@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   DEFAULT_PORTRAIT, playableBarons,
   type NewGameOptions, type Portrait as P,
 } from '../../sim/rail/player';
-import { routeMiles } from '../../sim/rail/network';
+import { buildNetwork, routeMiles } from '../../sim/rail/network';
 import { enterScenario } from '../../sim/rail/railGame';
 import { isSouth, inNation, nationOf } from '../../sim/rail/era';
 import { DIFFICULTIES, DIFFICULTY_ORDER, type Difficulty } from '../../sim/rail/difficulty';
@@ -22,6 +22,8 @@ import { DEFAULT_P2_PAINTED_PORTRAIT } from '../../sim/rail/portraitDesign';
 import { DEFAULT_CATALOG_FILTERS, filterPortraitCatalog, portraitAgeAt, selectCatalogPortrait, type CatalogFilters } from '../../sim/rail/portraitCatalog';
 import { BaronPortrait } from '../paint/BaronPortrait';
 import { BIOGRAPHIES } from './biographies';
+import { FIGURES } from './history';
+import { HistoryPages } from './History';
 import { preloadPainting } from './RailMap';
 import type { Baron } from '../../sim/rail/types';
 
@@ -31,8 +33,32 @@ const pct = (k: number) => (k === 1 ? 'as standard' : `${k > 1 ? '+' : '−'}${M
 export function TraitChips({ traits }: { traits: TraitId[] }) {
   return (
     <span className="trait-chips">
-      {traits.map((t) => <span key={t} className="trait-chip" title={`${TRAITS[t].good} ${TRAITS[t].bad}`}>{TRAITS[t].label}</span>)}
+      {traits.map((t) => <span key={t} className="trait-chip" tabIndex={0} data-tip={traitTip(t)}>{TRAITS[t].label}</span>)}
     </span>
+  );
+}
+
+/** A trait's full gift and cost, for its tooltip. */
+export const traitTip = (t: TraitId) => `+ ${TRAITS[t].good}\n− ${TRAITS[t].bad}`;
+
+/** A trait as a tile: its name, the gift and the cost in a few words, and the whole of it in the tip. */
+function TraitTileBody({ t }: { t: TraitId }) {
+  return (
+    <>
+      <strong>{TRAITS[t].label}</strong>
+      <span className="up small">+ {TRAITS[t].brief[0]}</span>
+      <span className="down small">− {TRAITS[t].brief[1]}</span>
+    </>
+  );
+}
+
+/** A baron's traits as a row of tiles. */
+export function TraitTiles({ traits }: { traits: TraitId[] }) {
+  if (!traits.length) return null;
+  return (
+    <ul className="plain trait-tiles" aria-label="Traits">
+      {traits.map((t) => <li key={t} className="trait-tile" tabIndex={0} data-tip={traitTip(t)}><TraitTileBody t={t} /></li>)}
+    </ul>
   );
 }
 
@@ -73,11 +99,10 @@ function ShortOfCharter({ cash }: { cash: number }) {
   );
 }
 
-function BaronSheet({ scenario, baron, scale = 1 }: { scenario: RailScenario; baron: Baron; scale?: number }) {
+function BaronSheet({ scenario, baron, scale = 1, onLife }: { scenario: RailScenario; baron: Baron; scale?: number; onLife?: () => void }) {
   const bio = BIOGRAPHIES.find((x) => x.id === baron.id);
-  // A life written for another scenario tells the same story as this one's
-  // blurb from a later year, so only the blurb shows (Guthrie in Fever).
-  const life = bio && (!bio.scenario || bio.scenario === scenario.id || !baron.blurb) ? bio.paragraphs[0] : undefined;
+  // One short paragraph. The whole life is in History, a click on the name away.
+  const life = baron.blurb || bio?.paragraphs[0];
   const roads = scenario.railroads.filter((r) => r.baron === baron.id);
   const miles = roads.reduce((s, r) => s + routeMiles(r), 0);
   return (
@@ -85,9 +110,8 @@ function BaronSheet({ scenario, baron, scale = 1 }: { scenario: RailScenario; ba
       <div className="baron-sheet-head">
         <BaronPortrait scenarioId={scenario.id} id={baron.id} size={110} label={baron.name} />
         <div>
-          <h3>{baron.name}</h3>
+          <h3>{onLife ? <button type="button" className="link baron-life-link" data-tip="Read his life in History" onClick={onLife}>{baron.name}</button> : baron.name}</h3>
           {bio && <p className="quiet">Born {bio.born}.<br />Died {bio.died}.</p>}
-          <TraitChips traits={BARON_TRAITS[baron.id] ?? []} />
           <UpbringingChips upbringing={BARON_UPBRINGING[baron.id]} />
         </div>
       </div>
@@ -96,11 +120,8 @@ function BaronSheet({ scenario, baron, scale = 1 }: { scenario: RailScenario; ba
         <div><dt>Roads</dt><dd>{roads.length ? roads.map((r) => r.short).join(', ') : 'None yet'}</dd></div>
         <div><dt>Track</dt><dd>{miles.toLocaleString('en-US')} miles</dd></div>
       </dl>
-      <ul className="plain baron-traits">
-        {(BARON_TRAITS[baron.id] ?? []).map((t) => <li key={t} className="pro-con"><strong>{TRAITS[t].label}</strong><span className="up">{TRAITS[t].good}</span><span className="down">{TRAITS[t].bad}</span></li>)}
-      </ul>
-      <p>{life ?? baron.blurb}</p>
-      {life && baron.blurb && baron.blurb !== life && <p className="quiet">{baron.blurb}</p>}
+      <TraitTiles traits={BARON_TRAITS[baron.id] ?? []} />
+      {life && <p>{life}</p>}
     </div>
   );
 }
@@ -155,6 +176,10 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
   };
   const toggle = (t: TraitId) => setTraits(traits.includes(t) ? traits.filter((x) => x !== t) : traits.length < MAX_TRAITS ? [...traits, t] : traits);
   const chosen = barons.find((b) => b.id === pick);
+  // A click on the baron's name opens his life in History, over the picker.
+  const [lifeOf, setLifeOf] = useState<string | null>(null);
+  const network = useMemo(() => (lifeOf ? buildNetwork(scenario) : null), [lifeOf, scenario]);
+  const hasLife = (id: string) => BIOGRAPHIES.some((x) => x.id === id) || FIGURES.some((x) => x.id === id);
   return (
     <div className="modal-back" role="presentation">
       <div className={`modal new-game${mode === 'baron' ? ' fit' : ''}`} role="dialog" aria-modal="true" aria-labelledby="new-game-title">
@@ -181,7 +206,7 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
                   </li>
                 ))}
               </ul>
-              {chosen && <BaronSheet scenario={scenario} baron={chosen} scale={scale} />}
+              {chosen && <BaronSheet scenario={scenario} baron={chosen} scale={scale} onLife={hasLife(chosen.id) ? () => setLifeOf(chosen.id) : undefined} />}
             </div>
           </>
         ) : (
@@ -237,10 +262,8 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
                 const pair = PAIRINGS[`${background}|${t}`];
                 return (
                   <li key={t}>
-                    <button type="button" aria-pressed={on} disabled={!on && traits.length >= MAX_TRAITS} className={`background-card trait-card${on ? ' active' : ''}`} onClick={() => toggle(t)}>
-                      <strong>{TRAITS[t].label}</strong>
-                      <span className="up small">{TRAITS[t].good}</span>
-                      <span className="down small">{TRAITS[t].bad}</span>
+                    <button type="button" aria-pressed={on} disabled={!on && traits.length >= MAX_TRAITS} className={`background-card trait-card${on ? ' active' : ''}`} data-tip={traitTip(t)} onClick={() => toggle(t)}>
+                      <TraitTileBody t={t} />
                       {pair && <span className="pair-mark small" data-tip={pairingTip(pair)}>✦ {pair.label}</span>}
                     </button>
                   </li>
@@ -277,6 +300,15 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
           </button>
         </div>
       </div>
+      {lifeOf && network && (
+        <div className="modal-back" role="presentation" onClick={(e) => { if (e.target === e.currentTarget) setLifeOf(null); }}>
+          <div className="modal bio-modal" role="dialog" aria-modal="true" aria-labelledby="life-title">
+            <button className="close" aria-label="Close" onClick={() => setLifeOf(null)}>×</button>
+            <h2 id="life-title">History</h2>
+            <HistoryPages network={network} scenario={scenario} life={lifeOf} />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

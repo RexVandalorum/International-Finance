@@ -16,7 +16,7 @@ import { baronColor } from './selection';
 type Life = Biography & { name: string; role?: string; inGame: boolean };
 
 /** Lives of the barons in the game and of other railroad men, each with a place for a photograph. */
-export function BiographyPages({ network }: { network: Network }) {
+export function BiographyPages({ network, life }: { network: Network; life?: string }) {
   const lives: Life[] = useMemo(() => [
     // A baron's own life, or failing that his life among the others of another age.
     ...network.scenario.barons.flatMap((x) => {
@@ -25,7 +25,7 @@ export function BiographyPages({ network }: { network: Network }) {
     }),
     ...FIGURES.filter((f) => ofScenario(f, network.scenario.id) && !network.scenario.barons.some((x) => x.id === f.id)).map((f) => ({ ...f, inGame: false })),
   ], [network]);
-  const [pick, setPick] = useState(lives[0]?.id ?? '');
+  const [pick, setPick] = useState(lives.find((b) => b.id === life)?.id ?? lives[0]?.id ?? '');
   const bio = lives.find((b) => b.id === pick) ?? lives[0];
   if (!bio) return <p className="quiet">No lives are written for this map yet.</p>;
   const initials = bio.name.split(' ').filter((w) => /^[A-Z]/.test(w)).map((w) => w[0]).join('');
@@ -160,7 +160,8 @@ export function EpisodePages({ episodes }: { episodes: Episode[] }) {
 }
 
 /** The sets of pages, with a switch between them. */
-export function HistoryPages({ network, scenario }: { network: Network; scenario: RailScenario }) {
+/** life opens the Biographies on one man's page. */
+export function HistoryPages({ network, scenario, life }: { network: Network; scenario: RailScenario; life?: string }) {
   const [page, setPage] = useState<'lives' | 'roads' | 'episodes'>('lives');
   const episodes = useMemo(() => EPISODES.filter((e) => ofScenario(e, scenario.id)), [scenario]);
   const tab = (id: typeof page, label: string) => <button role="tab" aria-selected={page === id} className={page === id ? 'active' : ''} onClick={() => setPage(id)}>{label}</button>;
@@ -171,7 +172,7 @@ export function HistoryPages({ network, scenario }: { network: Network; scenario
         {tab('roads', 'Railroads')}
         {episodes.length > 0 && tab('episodes', 'The age')}
       </div>
-      {page === 'lives' ? <BiographyPages network={network} /> : page === 'roads' ? <RailroadPages scenario={scenario} /> : <EpisodePages episodes={episodes} />}
+      {page === 'lives' ? <BiographyPages network={network} life={life} /> : page === 'roads' ? <RailroadPages scenario={scenario} /> : <EpisodePages episodes={episodes} />}
     </div>
   );
 }
