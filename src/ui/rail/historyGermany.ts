@@ -237,8 +237,8 @@ export const GERMAN_FIGURES: Figure[] = [
   },
 ];
 
-const CM_1847 = chain('cologne', 'dusseldorf', 'duisburg', 'oberhausen', 'dortmund', 'hamm', 'bielefeld', 'minden');
-const CM_1862 = [...CM_1847, ...chain('oberhausen', 'wesel'), ...chain('cologne', 'siegen', 'giessen')];
+const CM_1847 = chain('cologne', 'dusseldorf', 'duisburg', 'essen', 'dortmund', 'hamm', 'bielefeld', 'minden');
+const CM_1862 = [...CM_1847, ...chain('duisburg', 'wesel'), ...chain('cologne', 'siegen', 'giessen')];
 const RH_1843 = chain('cologne', 'aachen');
 const RH_1859 = [...RH_1843, ...chain('cologne', 'bonn', 'koblenz', 'mainz')];
 const EAST_1853 = [...chain('kreuz', 'bromberg', 'dirschau', 'danzig'), ...chain('marienburg', 'elbing', 'konigsberg')];

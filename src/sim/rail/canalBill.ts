@@ -27,8 +27,8 @@ const HALF_FROM = no(1904, 1);
 const DIGS = { whole: 7, half: 10 } as const;
 /** The towns it is to pass. */
 export const CANAL_TOWNS: Readonly<Record<Canal['kind'], readonly string[]>> = {
-  whole: ['duisburg', 'gelsenkirchen', 'dortmund', 'munster', 'minden', 'hanover', 'magdeburg', 'berlin'],
-  half: ['duisburg', 'gelsenkirchen', 'dortmund', 'munster', 'minden', 'hanover'],
+  whole: ['duisburg', 'essen', 'dortmund', 'munster', 'minden', 'hanover', 'magdeburg', 'berlin'],
+  half: ['duisburg', 'essen', 'dortmund', 'munster', 'minden', 'hanover'],
 };
 /** What is left of the coal and of the grain on a road that runs beside it, once the boats have learned the way. */
 export const CANAL_LEAVES = { coal: 0.76, grain: 0.82 } as const;

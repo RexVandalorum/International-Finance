@@ -47,7 +47,7 @@ export interface CartelSpec {
 }
 
 /** The coal towns between the Ruhr and the Lippe. */
-export const RUHR: ReadonlySet<string> = new Set(['dortmund', 'bochum', 'essen', 'gelsenkirchen', 'oberhausen', 'duisburg', 'hamm']);
+export const RUHR: ReadonlySet<string> = new Set(['dortmund', 'bochum', 'essen', 'duisburg', 'hamm']);
 
 export const CARTELS: Readonly<Record<CartelId, CartelSpec>> = {
   coal: { name: 'The Coal Syndicate', the: 'the Coal Syndicate', kind: 'colliery', from: [1893, 2], renews: [[1904, 1]], towns: RUHR, where: 'on the Ruhr' },
