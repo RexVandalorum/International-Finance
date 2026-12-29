@@ -1,11 +1,11 @@
-import { Fragment, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { BID_KEEP, bidCost, bidOdds, bidProblem, BOSS_TRAITS, BOSSES, bossPrice, isMine, retainProblem } from '../../sim/rail/bosses';
 import { BLOCS } from '../../sim/rail/blocs';
 import { officialById, officialPrice } from '../../sim/rail/charters';
 import { PLAYER } from '../../sim/rail/control';
 import { DEFAULT_PORTRAIT } from '../../sim/rail/player';
 import { PARTIES } from '../../sim/rail/parties';
-import { bossMen, ownerOf, politicianFaces, politiciansIn, recordOf, standingOf, type Politician, type PolMoney } from '../../sim/rail/politicians';
+import { bossMen, ownerOf, politicianFaces, politiciansIn, recordOf, standingOf, type Politician, type PolMoney, type Standing } from '../../sim/rail/politicians';
 import type { PaintedPortrait } from '../../sim/rail/portraitDesign';
 import { worldOf, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { formatDollars, formatDollarsCompact } from '../format';
@@ -83,7 +83,7 @@ function payer(game: RailGameState, m: PolMoney): string {
 }
 
 /** Everything known of one man. */
-function Dossier({ game, act, body, p, id, face }: { face: PaintedPortrait | undefined; game: RailGameState; act: (a: RailAction) => void; body: string; p: Politician; id: string }) {
+function Dossier({ game, act, body, p, id, face, onState }: { face: PaintedPortrait | undefined; game: RailGameState; act: (a: RailAction) => void; body: string; p: Politician; id: string; onState?: (() => void) | undefined }) {
   const boss = p.kind === 'boss' ? BOSSES[p.id]! : undefined;
   const sold = boss && game.bosses?.sold[p.id];
   const standing = standingOf(game, body, p);
@@ -113,7 +113,7 @@ function Dossier({ game, act, body, p, id, face }: { face: PaintedPortrait | und
         <Face game={game} face={face} p={p} size={92} />
         <div className="pol-sheet-facts">
           <strong className="pol-sheet-name">{p.name}</strong>
-          <span className="quiet small">{p.title}</span>
+          <span className="quiet small">{p.title}{onState && <>, <button type="button" className="link" data-tip="Open its page" onClick={onState}>{body}</button></>}</span>
           {boss && <p className="small">{boss.blurb}</p>}
           {boss && <p className="pol-tags">{boss.traits.map((t) => <span key={t} className={`tag trait ${t}`} data-tip={BOSS_TRAITS[t].tip}>{BOSS_TRAITS[t].label}</span>)}</p>}
           {rows.length > 0 && (
@@ -176,6 +176,27 @@ function Dossier({ game, act, body, p, id, face }: { face: PaintedPortrait | und
   );
 }
 
+/** One man as a portrait tile, which opens on what is known of him. Where men of many states are shown together, the tile names his. */
+export function PolTile({ game, act, body, p, standing: s, face, on, toggle, sheet, onState }: {
+  game: RailGameState; act: (a: RailAction) => void; body: string; p: Politician; standing: Standing; face: PaintedPortrait | undefined;
+  on: boolean; toggle: () => void; sheet: string; onState?: () => void;
+}) {
+  const party = p.party ? PARTIES[p.party] : undefined;
+  return (
+    <>
+      <button className={`pol-tile${on ? ' open' : ''}`} aria-expanded={on} aria-controls={on ? sheet : undefined} onClick={toggle}>
+        <Face game={game} face={face} p={p} size={46} />
+        <span className="pol-tile-text">
+          <strong>{p.name}</strong>
+          <span className="quiet small">{party && <i className="member-party" style={{ background: party.color }} data-tip={party.name} />}{p.bloc && p.title === 'Member' ? BLOCS[p.bloc].one : p.title}{onState && `, ${body}`}</span>
+          <span className={`small pol-standing ${s.tone}`} data-tip={s.tip}>{s.word}</span>
+        </span>
+      </button>
+      {on && <Dossier game={game} act={act} body={body} p={p} id={sheet} face={face} onState={onState} />}
+    </>
+  );
+}
+
 /** The men who run a state as portrait tiles. A tile opens on what is known of the man. */
 export function Politicians({ game, act, body }: { game: RailGameState; act: (a: RailAction) => void; body: string }) {
   const [open, setOpen] = useState<string | null>(null);
@@ -186,24 +207,10 @@ export function Politicians({ game, act, body }: { game: RailGameState; act: (a:
     <>
       <h3 data-tip="The men whose names matter here. Everyone else is counted by party and bloc">Politicians</h3>
       <div className="pol-tiles" role="group" aria-label={`Politicians of ${body}`}>
-        {list.map((p) => {
-          const s = standingOf(game, body, p);
-          const on = open === p.key;
-          const party = p.party ? PARTIES[p.party] : undefined;
-          return (
-            <Fragment key={p.key}>
-              <button className={`pol-tile${on ? ' open' : ''}`} aria-expanded={on} aria-controls={on ? 'pol-sheet' : undefined} onClick={() => setOpen(on ? null : p.key)}>
-                <Face game={game} face={faces[p.key]?.portrait} p={p} size={46} />
-                <span className="pol-tile-text">
-                  <strong>{p.name}</strong>
-                  <span className="quiet small">{party && <i className="member-party" style={{ background: party.color }} data-tip={party.name} />}{p.bloc && p.title === 'Member' ? BLOCS[p.bloc].one : p.title}</span>
-                  <span className={`small pol-standing ${s.tone}`} data-tip={s.tip}>{s.word}</span>
-                </span>
-              </button>
-              {on && <Dossier game={game} act={act} body={body} p={p} id="pol-sheet" face={faces[p.key]?.portrait} />}
-            </Fragment>
-          );
-        })}
+        {list.map((p) => (
+          <PolTile key={p.key} game={game} act={act} body={body} p={p} standing={standingOf(game, body, p)} face={faces[p.key]?.portrait}
+            on={open === p.key} toggle={() => setOpen(open === p.key ? null : p.key)} sheet="pol-sheet" />
+        ))}
       </div>
     </>
   );

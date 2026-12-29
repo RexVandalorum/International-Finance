@@ -32,6 +32,7 @@ export function jumpsFor(drawer: Drawer, scenarioId: string): Jump[] | undefined
   if (drawer === 'politics') return [
     { icon: 'meeting', label: 'Debates', sel: '.debates' },
     { icon: 'law', label: 'The law', sel: '.legal' },
+    { icon: 'tophat', label: 'Politicians', sel: '.politician-finder' },
     { icon: 'lobby', label: 'Lobbying', sel: '.lobbyist' },
     { icon: 'charter', label: inNation(scenarioId, 'Legislatures', 'Parliament', 'Governments', 'Prefectures'), sel: '.legislatures' },
     { icon: 'join', label: 'Pools', sel: '.pools' },
