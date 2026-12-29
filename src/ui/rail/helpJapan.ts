@@ -62,6 +62,11 @@ export const JAPANESE_HELP: Partial<Record<HelpTopic, Partial<HelpEntry>>> = {
     game: 'Measures before the Cabinet, and from 1890 the Diet, that touch the railroads, and licenses before each prefecture. Click a measure to work it. Send in a petition, take up the newspapers, give an evening in Shimbashi, or set your men on it. A license is worked from its own row.',
     history: 'The Railway Council of 1892 was made of officials, soldiers and members of both houses. Every member of the lower house wanted a line for his own valley, and called it drawing water to his own field.',
   },
+  monopolies: {
+    title: 'Monopolies and cartels',
+    game: 'The game counts how much of the freight of a prefecture one man\'s railroads carry, or one pool. One of them alone has combined with nobody, and what the state runs is nobody\'s monopoly. Past half the talk begins, and at 60% people call it a monopoly, sooner where the rates are high and later where they are low. The landlords and the merchants lean against the railroads, and the place grows angrier with you if the hold is yours. No law forbids it, and no court will break it up. You can ask competing railroads into a pool, once a year for each. With 30% of a trade in at least three works you can form a cartel, which raises the price for everyone in the trade by up to a fifth. Members drift away from it, sooner in a bad market.',
+    history: 'The cotton spinners formed an association in 1882, and from 1890 agreed among themselves when to stop their spindles. In 1931 a law let the government hold a whole trade to such an agreement.',
+  },
   bosses: {
     title: 'Friends in office',
     game: 'Men with an uncle in every ministry. Retained, one warms a prefecture toward the railroads and pushes your business along. A fickle man may sell himself to a richer rival, and a careless one may talk.',

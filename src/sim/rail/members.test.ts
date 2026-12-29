@@ -33,15 +33,28 @@ describe('voting blocs', () => {
     expect(blocShares(g, 'New York').money).toBeGreaterThan(blocShares(g, 'Vermont').money);
   });
 
-  it('are piloted in Trunk Line Wars only', () => {
-    expect(hasBlocs(seated())).toBe(true);
-    for (const s of RAIL_SCENARIOS.filter((x) => x.id !== TRUNK)) {
-      setEra(s.id);
+  it('sit on every map, in every house that anyone elected', () => {
+    for (const s of RAIL_SCENARIOS) {
       const g = newRailGame(s.id, 1);
+      setEra(s.id);
+      partiesMonth(g, []);
       membersMonth(g);
-      expect(hasBlocs(g), s.id).toBe(false);
-      expect(g.members, s.id).toBeUndefined();
+      expect(hasBlocs(g), s.id).toBe(true);
+      for (const body of Object.keys(LEGISLATURES)) {
+        const total = Object.values(blocShares(g, body)).reduce((a, b) => a + b, 0);
+        expect(total, `${s.id} ${body}`).toBeCloseTo(1, 6);
+        expect(membersOf(g, body).length, `${s.id} ${body}`).toBe(hasBlocs(g, body) ? NAMED : 0);
+        expect(new Set(membersOf(g, body).map((m) => m.name)).size, `${s.id} ${body}`).toBe(membersOf(g, body).length);
+      }
     }
+    setEra(TRUNK);
+  });
+
+  it('fill the seat of a member who goes up to be governor', () => {
+    const g = seated();
+    g.members!.Ohio!.list.pop();
+    membersMonth(g);
+    expect(membersOf(g, 'Ohio')).toHaveLength(NAMED);
   });
 });
 

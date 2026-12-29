@@ -1,7 +1,7 @@
 import { backlashOf, calmCost, calmProblem, CALMS, heatIn, heatTarget, heatWord, markup, RESTLESS, type Calm } from '../../sim/rail/backlash';
-import { hasBlocs } from '../../sim/rail/blocs';
+import { minds } from '../../sim/rail/blocs';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
-import { CONGRESS, LEGISLATURES } from '../../sim/rail/politics';
+import { CONGRESS } from '../../sim/rail/politics';
 import { formatDollars, formatDollarsCompact } from '../format';
 import { bullets, type ActionTile } from './ActionTiles';
 import { shortName } from './LegislatureMap';
@@ -31,7 +31,7 @@ const trouble = (game: RailGameState, body: string): string | undefined => {
 
 /** How angry a state is with you, and what that and your spending have done to its prices. */
 export function backlashFigures(game: RailGameState, body: string) {
-  if (!hasBlocs(game, body)) return [];
+  if (!minds(game, body)) return [];
   const heat = heatIn(game, body);
   const up = Math.round((markup(game, body) - 1) * 100);
   return [
@@ -48,13 +48,13 @@ export function backlashFigures(game: RailGameState, body: string) {
 
 /** The two ways to cool a state, beyond leaving it alone. */
 export function CalmButtons({ game, act, body }: { game: RailGameState; act: (a: RailAction) => void; body: string }) {
-  if (!hasBlocs(game, body)) return null;
+  if (!minds(game, body)) return null;
   return (Object.keys(CALMS) as Calm[]).filter((m) => !(m === 'works' && body === CONGRESS)).map((m) => {
     const why = calmProblem(game, body, m);
     const cost = calmCost(game, body, m);
     return (
       <button key={m} className="state-action" disabled={!!why} onClick={() => act({ type: 'calm', body, move: m })}
-        data-tip={`${m === 'works' ? `Give the state a school for ${formatDollars(cost)}. It takes a good part of the anger off and the public thinks better of you. Once a year.` : `Have the papers put your side for ${formatDollars(cost)}. It takes a little of the anger off, unless the payment is traced. Once in ${months(CALMS.papers.every)}.`}${why ? ` (${why})` : ''}`}>
+        data-tip={`${m === 'works' ? `Give ${body} a school for ${formatDollars(cost)}. It takes a good part of the anger off and the public thinks better of you. Once a year.` : `Have the papers put your side for ${formatDollars(cost)}. It takes a little of the anger off, unless the payment is traced. Once in ${months(CALMS.papers.every)}.`}${why ? ` (${why})` : ''}`}>
         {CALMS[m].label} {formatDollarsCompact(cost)}
       </button>
     );
@@ -63,12 +63,12 @@ export function CalmButtons({ game, act, body }: { game: RailGameState; act: (a:
 
 /** Each state in a temper, for the Politics drawer. */
 export function backlashTiles(game: RailGameState, act: (a: RailAction) => void): ActionTile[] {
-  return Object.keys(game.backlash ?? {}).filter((b) => LEGISLATURES[b] && hasBlocs(game, b)).filter((b) => heatIn(game, b) >= RESTLESS || trouble(game, b)).sort((a, b) => heatIn(game, b) - heatIn(game, a)).map((body) => {
+  return Object.keys(game.backlash ?? {}).filter((b) => minds(game, b)).filter((b) => heatIn(game, b) >= RESTLESS || trouble(game, b)).sort((a, b) => heatIn(game, b) - heatIn(game, a)).map((body) => {
     const e = backlashOf(game, body)!;
     const at = body === CONGRESS ? CONGRESS : body;
     return {
       id: `backlash:${body}`, kind: 'suit', icon: e.probe ? 'law' : 'newspaper',
-      title: `${e.probe ? 'Inquiry' : e.drive ? 'Reform Drive' : 'Backlash'}, ${body === CONGRESS ? 'Cong.' : shortName(body)}`,
+      title: `${e.probe ? 'Inquiry' : e.drive ? 'Reform Drive' : 'Backlash'}, ${shortName(body)}`,
       sub: `${heatWord(e.heat)}${e.probe ? ` · ${e.probe} mo.` : e.drive ? ` · ${e.drive} mo.` : ''}`,
       tip: bullets(`${at.replace(/^./, (c) => c.toUpperCase())} is ${heatWord(e.heat)}`, ...causes(game, body),
         !!e.probe && `A committee reports in ${months(e.probe)}, and secret payments leak more easily until then`,

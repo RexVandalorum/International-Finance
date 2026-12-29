@@ -1,6 +1,6 @@
 import { priced } from './prices';
 import type { Rng } from '../rng';
-import { eraOf, isGermany, isBritain, nationOf, onEra, refill, isJapan } from './era';
+import { eraOf, isGermany, isBritain, nationOf, onEra, refill, isJapan, isWorldMap } from './era';
 import { canalBeaten, canalPassed, canalWanted } from './canalBill';
 import { BILL_CHAMBER, CHAMBER_FROM, GERMAN_BILL_DATES, GERMAN_LAW_TITLES, GERMAN_STATE_BILLS, JUNKER_PURCHASE, JUNKER_SWAY, LORDS_AGAINST, LORDS_FOR, LORDS_FROM } from './germanBills';
 import { applyBillMove, billMoveProblem, SUNSET_MONTHS, type BillTrack, type FederalMove } from './federal';
@@ -15,7 +15,7 @@ import { opinionIn } from './opinion';
 import { governs } from './office';
 import { saleBeaten, salePassed } from './theSale';
 import { agendaOn, control, divided, houseOf } from './parties';
-import { hasBlocs } from './blocs';
+import { hasBlocs, minds } from './blocs';
 import { billStage, buriedInCommittee, chairmanOf, chairmanProblem, seeChairman, tallyWords } from './billCount';
 import { noteGovernor, noteRivalPay, noteRollCall } from './politicians';
 import { governorFeels, membersPush } from './politicalMemory';
@@ -143,9 +143,16 @@ const COMMON_LAWS: Record<StateLawId, string> = {
 /** What a repeal bill is called, for the laws you can repeal. */
 export const LAW_TITLES: Record<StateLawId, string> = { ...COMMON_LAWS };
 
+/** On the maps of the wider world it is a public prosecutor who sues. */
+const WORLD_STATE_BILLS: Record<StateBillId, StateBillSpec> = {
+  ...COMMON_BILLS,
+  rivalRoads: { ...COMMON_BILLS.rivalRoads, ifPassed: COMMON_BILLS.rivalRoads.ifPassed.replace('attorney general', 'public prosecutor') },
+  antiTrust: { ...COMMON_BILLS.antiTrust, ifPassed: COMMON_BILLS.antiTrust.ifPassed.replace('attorney general', 'public prosecutor') },
+};
+
 onEra((id) => {
   const de = isGermany(id);
-  refill(STATE_BILLS, de ? { ...COMMON_BILLS, ...GERMAN_STATE_BILLS } : COMMON_BILLS);
+  refill(STATE_BILLS, de ? { ...COMMON_BILLS, ...GERMAN_STATE_BILLS } : isWorldMap(id) ? WORLD_STATE_BILLS : COMMON_BILLS);
   refill(LAW_TITLES, de ? { ...COMMON_LAWS, ...GERMAN_LAW_TITLES } : COMMON_LAWS);
 });
 
@@ -291,7 +298,7 @@ export function billApplies(state: RailGameState, st: string, id: StateBillId): 
     case 'aidAct': return (state.aidActs?.[st] ?? 0) <= 0 && !isBroke(state, st);
     case 'rightOfWay': return !hasGain(state, st, 'rightOfWay');
     case 'rivalRoads':
-    case 'antiTrust': return hasBlocs(state, st) && !hasLaw(state, st, id) && !hasLaw(state, st, 'antiTrust') && (outcryIn(state, st)?.heat ?? 0) >= NAMED;
+    case 'antiTrust': return minds(state, st) && !hasLaw(state, st, id) && !hasLaw(state, st, 'antiTrust') && (outcryIn(state, st)?.heat ?? 0) >= NAMED;
     case 'roadTax':
     case 'roadRates':
     case 'purchase':

@@ -5,7 +5,7 @@ import type { Temper } from './charters';
 import type { FavourKind } from './favours';
 import type { HouseMembers, Member } from './members';
 import type { House } from './parties';
-import { hasBlocs } from './blocs';
+import { hasBlocs, houseHere, minds } from './blocs';
 import { rivalsIn } from './bosses';
 import { officialById, officialPrice, officialsOf } from './charters';
 import { PLAYER } from './control';
@@ -14,7 +14,7 @@ import { FAVOURS, favourCost, favourRoad } from './favours';
 import { BILLS } from './federal';
 import { offence } from './legal';
 import { playerStates } from './lobbying';
-import { memberLean, membersOf, partyNow } from './members';
+import { memberLean, membersOf, partyNow, ROLE_TITLE } from './members';
 import { coin } from './money';
 import { opinionIn } from './opinion';
 import { control } from './parties';
@@ -24,6 +24,7 @@ import { priced } from './prices';
 import { billTitle, wantOf } from './stateBills';
 import { worldOf } from './railGame';
 import { heatIn, HEAT_ON_NERVE, markup, noteSpend, probeOn, PROBE_LEAK } from './backlash';
+import { familyName, nationOf } from './era';
 
 // What the politicians remember (roadmap step 7.3). A man's record says what
 // happened to him; this says what he makes of it. Each thing you did for him
@@ -108,11 +109,11 @@ export const PULL_ON_VOTE = 0.7;
 export const HOUSE_PUSH = 0.04;
 
 /** The Speaker, the chairman and the floor leaders count for two: they bring their friends. */
-const weightOf = (p: Pick<Politician, 'title' | 'kind'>) => (p.kind === 'member' && p.title !== 'Member' ? 2 : 1);
+const weightOf = (p: Pick<Politician, 'title' | 'kind'>) => (p.kind === 'member' && p.title !== ROLE_TITLE.member ? 2 : 1);
 
 /** The pull of all the named men of a house together, from what you or your rivals did to them, -1 to 1. */
 export function housePull(state: RailGameState, body: string, side: 1 | -1, dir: 1 | -1): number {
-  if (!hasBlocs(state, body) || !state.politicians) return 0;
+  if (!minds(state, body) || !state.politicians) return 0;
   const men = legislators(state, body);
   const total = men.reduce((a, p) => a + weightOf(p), 0);
   return total ? men.reduce((a, p) => a + weightOf(p) * pullOn(state, body, p, side, dir, true), 0) / total : 0;
@@ -133,7 +134,7 @@ export function charterPull(state: RailGameState, states: readonly string[]): nu
 
 /** What a governor you pay is taken to have been asked, and how far his memory of you moves him to sign, -1 to 1. */
 export function governorFeels(state: RailGameState, body: string, side: 1 | -1): { asked?: 1 | -1; sign: number } {
-  if (!hasBlocs(state, body)) return { sign: 0 };
+  if (!minds(state, body)) return { sign: 0 };
   const g = politiciansIn(state, body).find((p) => p.kind === 'governor');
   if (!g) return { sign: 0 };
   const owner = ownerOf(state, body, g);
@@ -142,10 +143,10 @@ export function governorFeels(state: RailGameState, body: string, side: 1 | -1):
 
 // Working on one man.
 
-/** Named men the moves can reach: the members of a house with blocs, and its governor. */
+/** Named men the moves can reach: the members of a house, its governor, and the officials under him. */
 export function reachable(state: RailGameState, body: string, id: string): Politician | undefined {
-  if (!hasBlocs(state, body)) return undefined;
-  return politiciansIn(state, body).find((p) => p.id === id && (p.kind === 'member' || p.kind === 'governor'));
+  if (!minds(state, body)) return undefined;
+  return politiciansIn(state, body).find((p) => p.id === id && (p.kind === 'member' || p.kind === 'governor' || p.kind === 'official'));
 }
 
 /** Share of the house's price a member takes, and a floor leader. The officials have prices of their own. */
@@ -156,7 +157,7 @@ export const OUTBID = 2;
 export function manPrice(state: RailGameState, body: string, p: Politician): number {
   const o = officialById(state, p.id);
   const base = o ? officialPrice(state, o)
-    : priced(state, (LEGISLATURES[body]?.price ?? 50_000) * (p.title === 'Member' ? MEMBER_PRICE.member : MEMBER_PRICE.leader) * markup(state, body));
+    : priced(state, (LEGISLATURES[body]?.price ?? 50_000) * (p.title === ROLE_TITLE.member ? MEMBER_PRICE.member : MEMBER_PRICE.leader) * markup(state, body));
   const owner = ownerOf(state, body, p);
   const m = (p.temper === 'ambitious' ? 1.25 : 1) * (owner?.who === 'rival' ? OUTBID : 1) * (1 - regard(state, p) * 0.4);
   return Math.max(500, Math.round((base * m) / 500) * 500);
@@ -205,8 +206,14 @@ function bringOver(state: RailGameState, body: string, p: Politician): string {
   return ` He will vote ${side === 1 ? 'for' : 'against'} ${open.title.charAt(0).toLowerCase()}${open.title.slice(1)}.`;
 }
 
-const ofHouse = (body: string) => (body === CONGRESS ? CONGRESS : `the ${body} legislature`);
-const office = (body: string, p: Politician) => (p.kind === 'governor' ? `Governor ${p.name} of ${body}` : `${p.name} of ${ofHouse(body)}`);
+/** A man and where he sits, for the papers. */
+function office(state: RailGameState, body: string, p: Politician): string {
+  const nation = nationOf(state.scenarioId);
+  if (p.kind === 'governor' && nation !== 'gb' && nation !== 'de') return `Governor ${p.name} of ${body}`;
+  if (p.kind === 'governor' && nation === 'gb') return `${p.name} of the Board of Trade`;
+  if (p.kind === 'member') return `${p.name} of ${houseHere(state, body)}`;
+  return `${p.name} in ${body}`;
+}
 
 /** Pay one man to be yours. Mutates the state; the caller checks payManProblem. */
 export function payMan(state: RailGameState, body: string, id: string, rng: Rng, news: RailNews[]): void {
@@ -214,7 +221,7 @@ export function payMan(state: RailGameState, body: string, id: string, rng: Rng,
   const r = recordFor(state, p.key);
   r.asked = monthOf(state);
   if (!rng.chance(payManOdds(state, body, p))) {
-    news.push({ kind: 'politics', text: `${office(body, p)} thanks you for calling and leaves your envelope on the table.` });
+    news.push({ kind: 'politics', text: `${office(state, body, p)} thanks you for calling and leaves your envelope on the table.` });
     return;
   }
   const cost = manPrice(state, body, p);
@@ -223,7 +230,7 @@ export function payMan(state: RailGameState, body: string, id: string, rng: Rng,
   state.notoriety = Math.min(100, state.notoriety + PAY_NOTORIETY);
   noteMoney(state, p.key, { what: 'To be your man', amount: cost, by: PLAYER, secret: true });
   noteDeed(state, p.key, 'paid');
-  news.push({ kind: 'politics', text: `${office(body, p)} takes ${coin(cost)} from you.${bringOver(state, body, p)}` });
+  news.push({ kind: 'politics', text: `${office(state, body, p)} takes ${coin(cost)} from you.${bringOver(state, body, p)}` });
 }
 
 /** Months a man waits for what you promised him. */
@@ -256,7 +263,7 @@ export function promiseMan(state: RailGameState, body: string, id: string, news:
   const p = reachable(state, body, id)!;
   const what = wouldLike(state, p);
   recordFor(state, p.key).promise = { what, due: monthOf(state) + PROMISE_MONTHS };
-  news.push({ kind: 'politics', text: `You give ${office(body, p)} your word on ${FAVOURS[what].label.replace(/^A/, 'a')}. He expects it within the year.${bringOver(state, body, p)}` });
+  news.push({ kind: 'politics', text: `You give ${office(state, body, p)} your word on ${FAVOURS[what].label.replace(/^A/, 'a')}. He expects it within the year.${bringOver(state, body, p)}` });
 }
 
 export function keepProblem(state: RailGameState, body: string, id: string): string | null {
@@ -283,7 +290,7 @@ export function keepPromise(state: RailGameState, body: string, id: string, news
   delete r.promise;
   noteMoney(state, p.key, { what: FAVOURS[what].label, amount: cost, by: PLAYER });
   noteDeed(state, p.key, 'kept');
-  news.push({ kind: 'politics', text: `${office(body, p)} has ${what === 'depot' ? `his depot${p.home ? ` at ${p.home}` : ''}` : 'his nephew at a desk in your offices'}. He tells the other members you are a man of your word.` });
+  news.push({ kind: 'politics', text: `${office(state, body, p)} has ${what === 'depot' ? `his depot${p.home ? ` at ${p.home}` : ''}` : 'his nephew at a desk in your offices'}. He tells the others you are a man of your word.` });
 }
 
 /** Odds a month that money paid to one man comes out, before the difficulty. An ambitious man has more enemies looking. */
@@ -298,7 +305,7 @@ export function memoryMonth(state: RailGameState, news: RailNews[]): void {
   if (!hasBlocs(state) || !state.legislatures) return;
   const now = monthOf(state);
   const rng = new Rng(((state.seed ?? 0) ^ (now * 2246822519)) >>> 0);
-  const houses = Object.keys(LEGISLATURES).filter((body) => hasBlocs(state, body));
+  const houses = Object.keys(LEGISLATURES).filter((body) => minds(state, body));
   const waiting = Object.values(state.politicians ?? {}).some((r) => r.promise || r.money?.some((m) => m.secret && !m.out));
   if (waiting) for (const body of houses) for (const p of politiciansIn(state, body)) {
     const r = state.politicians?.[p.key];
@@ -309,7 +316,7 @@ export function memoryMonth(state: RailGameState, news: RailNews[]): void {
       noteDeed(state, p.key, 'broken');
       const l = state.legislatures[body];
       if (l) l.mood = Math.max(-1, l.mood - BROKEN_MOOD);
-      news.push({ kind: 'politics', text: `${office(body, p)} never got ${what === 'depot' ? 'his depot' : 'the place for his nephew'}. He tells the other members what your word is worth.` });
+      news.push({ kind: 'politics', text: `${office(state, body, p)} never got ${what === 'depot' ? 'his depot' : 'the place for his nephew'}. He tells the others what your word is worth.` });
     }
     for (const m of r.money ?? []) {
       if (!m.secret || m.out || now - m.at > LEAK_MONTHS || now === m.at || !p.temper || !rng.chance(legalChance(state, LEAK[p.temper] * (probeOn(state, body) ? PROBE_LEAK : 1)))) continue;
@@ -318,7 +325,7 @@ export function memoryMonth(state: RailGameState, news: RailNews[]): void {
       state.notoriety = Math.min(100, state.notoriety + 6);
       const l = state.legislatures[body];
       if (l) l.mood = Math.max(-1, l.mood - 0.05);
-      news.push({ pop: 'bribery', kind: 'scandal', text: `The papers have it that ${office(body, p)} took ${coin(m.amount)} from you. He says he was deceived, and votes against you from now on.` });
+      news.push({ pop: 'bribery', kind: 'scandal', text: `The papers have it that ${office(state, body, p)} took ${coin(m.amount)} from you. He says he was deceived, and votes against you from now on.` });
       offence(state, rng, news, { states: body === CONGRESS ? [] : [body], body, severity: 0.25, cause: body === CONGRESS ? `bribing ${CONGRESS}` : 'corrupting the legislature' });
     }
   }
@@ -336,7 +343,7 @@ export function memoryMonth(state: RailGameState, news: RailNews[]): void {
     if (!baron) continue;
     state.baronCash[baron]! -= cost;
     noteMoney(state, man.key, { what: 'To be his man', amount: cost, by: baron });
-    news.push({ kind: 'politics', text: `The word in the lobbies is that ${office(body, man)} is ${worldOf(state).scenario.barons.find((b) => b.id === baron)?.name ?? 'a rival'}'s man now.` });
+    news.push({ kind: 'politics', text: `The word in the lobbies is that ${office(state, body, man)} is ${worldOf(state).scenario.barons.find((b) => b.id === baron)?.name ?? 'a rival'}'s man now.` });
   }
 }
 
@@ -374,7 +381,7 @@ export const RISES = 0.4;
 /** The member who goes up to be governor, if one does. He leaves the house. Mutates the state. */
 export function memberForGovernor(state: RailGameState, body: string, office: string, party: string | undefined, temper: Temper, roll: number): Member | undefined {
   const h = state.members?.[body];
-  if (!h || !hasBlocs(state, body) || !party || roll >= RISES) return undefined;
+  if (!h || !hasBlocs(state, body) || ['de', 'jp'].includes(nationOf(state.scenarioId)) || !party || roll >= RISES) return undefined;
   const man = h.list.filter((m) => m.party === party && m.temper === temper).sort((a, b) => Number(b.role !== 'member') - Number(a.role !== 'member') || a.since - b.since || a.id.localeCompare(b.id))[0];
   if (!man) return undefined;
   h.list = h.list.filter((m) => m !== man);
@@ -389,7 +396,7 @@ export function memberForGovernor(state: RailGameState, body: string, office: st
 export function seatFriends(state: RailGameState, body: string, fresh: readonly Member[]): void {
   const f = state.favours;
   if (!f) return;
-  const last = (n: string) => n.split(' ').at(-1)!;
+  const last = familyName;
   const open = [...fresh];
   for (const i of f.ious) {
     if (i.body !== body || i.memberId || !i.seat) continue;

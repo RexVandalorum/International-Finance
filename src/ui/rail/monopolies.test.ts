@@ -17,9 +17,15 @@ describe('monopolies on the state page and in the drawer', () => {
     expect(html).toContain('Monopoly, Pa');
   });
 
-  it('are absent on a map without blocs', () => {
-    const g = newRailGame('ny-central-1853', 5);
-    expect(combineFigures(g, 'New York')).toEqual([]);
-    expect(renderToStaticMarkup(createElement(MonopoliesPanel, { game: g, act: () => {} }))).toBe('');
+  it('go by the names and laws of each country', () => {
+    const page = (id: string) => renderToStaticMarkup(createElement(MonopoliesPanel, { game: { ...newRailGame(id, 5), poolAsked: {} }, act: () => {} }));
+    // No house charters a holding company before the war, and none at all abroad.
+    for (const id of ['ny-central-1853', 'railway-interest-1848', 'germany-1844', 'japan-1881']) expect(page(id), id).not.toContain('Holding Company');
+    const g = newRailGame('railway-interest-1848', 5);
+    g.outcries = { England: { who: 'huish', share: 0.8, heat: 0.5, named: true } };
+    expect(combineFigures(g, 'England')).toHaveLength(1);
+    const html = renderToStaticMarkup(createElement(MonopoliesPanel, { game: g, act: () => {} }));
+    expect(html).toContain('Monopolies and Combines');
+    expect(html).not.toContain('attorney');
   });
 });

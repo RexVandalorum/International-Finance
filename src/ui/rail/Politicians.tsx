@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { BID_KEEP, bidCost, bidOdds, bidProblem, BOSS_TRAITS, BOSSES, bossPrice, isMine, retainProblem } from '../../sim/rail/bosses';
-import { BLOCS } from '../../sim/rail/blocs';
+import { BLOCS, blocTip } from '../../sim/rail/blocs';
+import { ROLE_TITLE } from '../../sim/rail/members';
 import { officialById, officialPrice } from '../../sim/rail/charters';
 import { PLAYER } from '../../sim/rail/control';
 import { DEFAULT_PORTRAIT } from '../../sim/rail/player';
@@ -56,7 +57,7 @@ function ManActions({ game, act, body, p }: { game: RailGameState; act: (a: Rail
   const pay = payManProblem(game, body, p.id);
   const price = manPrice(game, body, p);
   const bill = openBill(game, body);
-  const now = p.kind === 'member' && bill ? ` He comes over on the bill now before the house, about +${Math.round(ONE_VOTE * 100 * (p.title === 'Member' ? 1 : 2))} to your side.` : '';
+  const now = p.kind === 'member' && bill ? ` He comes over on the bill now before the house, about +${Math.round(ONE_VOTE * 100 * (p.title === ROLE_TITLE.member ? 1 : 2))} to your side.` : '';
   const odds = Math.round(payManOdds(game, body, p) * 100);
   const like = promise?.what ?? wouldLike(game, p);
   const cost = favourCost(game, body, like);
@@ -98,7 +99,7 @@ function Dossier({ game, act, body, p, id, face, onState }: { face: PaintedPortr
     ...(boss ? [{ label: 'His price', value: `${formatDollars(bossPrice(game, p.id))} a month` }]
       : official && p.temper !== 'principled' ? [{ label: 'His price', value: `about ${formatDollarsCompact(officialPrice(game, official))}`, tip: 'What he takes to see a charter through. You can offer it while one of yours is before the legislature' }] : []),
     ...(p.party && PARTIES[p.party] ? [{ label: 'Party', value: PARTIES[p.party]!.name }] : []),
-    ...(p.bloc ? [{ label: 'Votes with', value: BLOCS[p.bloc].plural, tip: BLOCS[p.bloc].tip }] : []),
+    ...(p.bloc ? [{ label: 'Votes with', value: BLOCS[p.bloc].plural, tip: blocTip(game, p.bloc) }] : []),
     ...(p.temper ? [{ label: 'Nature', value: cap(p.temper), tip: TEMPER_TIP[p.temper] }] : []),
     ...(p.home ? [{ label: 'Sits for', value: p.home }] : []),
     ...(p.since ? [{ label: boss ? 'In charge since' : 'Seated', value: p.since }] : []),
@@ -188,7 +189,7 @@ export function PolTile({ game, act, body, p, standing: s, face, on, toggle, she
         <Face game={game} face={face} p={p} size={46} />
         <span className="pol-tile-text">
           <strong>{p.name}</strong>
-          <span className="quiet small">{party && <i className="member-party" style={{ background: party.color }} data-tip={party.name} />}{p.bloc && p.title === 'Member' ? BLOCS[p.bloc].one : p.title}{onState && `, ${body}`}</span>
+          <span className="quiet small">{party && <i className="member-party" style={{ background: party.color }} data-tip={party.name} />}{p.bloc && p.title === ROLE_TITLE.member ? BLOCS[p.bloc].one : p.title}{onState && `, ${body}`}</span>
           <span className={`small pol-standing ${s.tone}`} data-tip={s.tip}>{s.word}</span>
         </span>
       </button>

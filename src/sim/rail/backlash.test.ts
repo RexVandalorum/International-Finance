@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../rng';
 import {
-  anger, backlashMonth, calm, calmCost, calmProblem, CALMS, COST_RISE_MAX, driveOn, heatIn, heatTarget, markup, noteSpend, probeOn, PROBE_MONTHS, SPEND_KEEP,
+  backlashMonth, calm, calmCost, calmProblem, CALMS, COST_RISE_MAX, driveOn, heatIn, heatTarget, markup, noteSpend, probeOn, PROBE_MONTHS, SPEND_KEEP,
 } from './backlash';
 import { officialPrice, officialsOf } from './charters';
 import { PLAYER } from './control';
@@ -58,7 +58,7 @@ describe('what it costs to lean on a house', () => {
     expect(g.backlash!.Ohio!.spent).toBeCloseTo(SPEND_KEEP ** 12);
   });
 
-  it('counts every way of paying, and nothing on the maps without blocs', () => {
+  it('counts every way of paying', () => {
     const g = fresh();
     const man = politiciansIn(g, 'Ohio').find((p) => p.kind === 'member' && p.temper === 'venal')
       ?? politiciansIn(g, 'Ohio').find((p) => p.kind === 'member' && p.temper === 'ambitious')!;
@@ -68,11 +68,6 @@ describe('what it costs to lean on a house', () => {
     expect(paid.backlash!.Ohio!.spent).toBeCloseTo(cost / price);
     const bought = railStep(g, { type: 'buyLegislature', legislature: 'Ohio' });
     expect(bought.backlash!.Ohio!.spent).toBeCloseTo(1);
-    const other = newRailGame('ny-central-1853', 5);
-    noteSpend(other, 'Ohio', 1e6);
-    anger(other, 'Ohio', 1);
-    backlashMonth(other, []);
-    expect(other.backlash).toBeUndefined();
   });
 });
 
@@ -157,7 +152,7 @@ describe('a state that has had enough of you', () => {
       g.seed = seed;
       const cash = Object.values(g.baronCash).reduce((a, b) => a + b, 0);
       const news = months(g, 24, (s) => { (s.backlash ??= {}).Ohio ??= { heat: 0.3, spent: 0 }; s.backlash.Ohio!.heat = 0.3; });
-      hit = news.find((n) => n.text.includes('Anti-Monopoly League'));
+      hit = news.find((n) => n.text.includes('opens its rooms'));
       if (hit) {
         expect(g.backlash!.Ohio!.by).toBeTruthy();
         expect(Object.values(g.baronCash).reduce((a, b) => a + b, 0)).toBeLessThan(cash);

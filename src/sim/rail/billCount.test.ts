@@ -62,10 +62,12 @@ describe('the count', () => {
     }
   });
 
-  it('is only for the houses with blocs', () => {
+  it('is for any house with elected members, and no other', () => {
     const g = seated('indiana-1840');
-    expect(billCount(g, 'Indiana', withBill(g, 'Indiana'), -1, STATE_SESSION_MONTHS)).toBeNull();
-    expect(stateChairmanProblem(g, 'Indiana')).not.toBeNull();
+    expect(billCount(g, 'Indiana', withBill(g, 'Indiana'), -1, STATE_SESSION_MONTHS)!.of).toBe(150);
+    const d = seated('germany-1844');
+    expect(billCount(d, 'Baden', withBill(d, 'Baden'), -1, STATE_SESSION_MONTHS)).toBeNull();
+    expect(stateChairmanProblem(d, 'Baden')).not.toBeNull();
     setEra(TRUNK);
   });
 });

@@ -50,6 +50,11 @@ export const BRITISH_HELP: Partial<Record<HelpTopic, Partial<HelpEntry>>> = {
     game: 'Bills now before Parliament that touch the railways, and the private bills for new lines. Click a public bill to work it. Give evidence, take up the railway papers, give dinners, put a member on retainer, or set your agents on it (your journalist, counsel, inquiry agent and men each have a move). The vote comes on its day, and the law that passes changes the game for every company.',
     history: 'Private bills were heard by committees of members who sat like judges, heard counsel and examined engineers. In 1846 so many came that the House had to sit in a dozen committees at once.',
   },
+  monopolies: {
+    title: 'Monopolies and combines',
+    game: 'The game counts how much of the freight of England, Wales or Scotland one man\'s lines carry, or one pool. One of them alone has combined with nobody, and what the state runs is nobody\'s monopoly. Past half the talk begins, and at 60% people call it a monopoly, sooner where the rates are high and later where they are low. The landed interest and the traders lean against the lines, and the place grows angrier with you if the hold is yours. Nobody can sue over it. From 1853 Parliament will not join two lines that compete while the outcry is loud, so lower your rates and wait. You can ask competing lines into a pool, once a year for each. With 30% of a trade in at least three works you can form a combine, which raises the price for everyone in the trade by up to a fifth. Members drift away from it, sooner in a bad market.',
+    history: 'In 1872 a joint committee of both Houses found that competition between railways had mostly given way to combination. The next year another threw out the bill to join the London and North Western to the Lancashire and Yorkshire. The Salt Union of 1888 took in most of the salt works of Cheshire.',
+  },
   bosses: {
     title: 'Election agents',
     game: 'The party election agents know the price of every freeman in every borough. Retained, one warms Parliament toward the railways, pushes its bills your way and helps your candidates. A fickle man may sell himself to a richer rival, and a careless one may be exposed before an election committee, with your name in his books.',

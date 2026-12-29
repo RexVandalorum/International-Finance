@@ -252,7 +252,7 @@ export function swayFrom(state: RailGameState, body: string, b: BillTrack, move:
   }
   if (A_BLOC.includes(move)) {
     const bloc = [...count.blocs].filter((x) => x.open > 0).sort((x, y) => y.open - x.open)[0];
-    return bloc ? { text: `The ${BLOCS[bloc.bloc].plural.toLowerCase()}' members are listening.` } : none;
+    return bloc ? { text: `The ${BLOCS[bloc.bloc].plural.toLowerCase().replace(/s?$/, (s) => (s ? 's\'' : '\'s'))} members are listening.` } : none;
   }
   return none;
 }

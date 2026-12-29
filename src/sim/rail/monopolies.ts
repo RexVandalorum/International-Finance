@@ -4,7 +4,7 @@ import type { WorksKind } from './industry';
 import type { IndustryCo } from './worksCompany';
 import { attorneyDefence } from './agents';
 import { hasBlocs } from './blocs';
-import { BOARD, PLAYER } from './control';
+import { BOARD, CROWN, PLAYER } from './control';
 import { counselFactor } from './executives';
 import { capacityOf, WORKS_KINDS, WORKS_SPECS } from './industry';
 import { influence } from './lobbying';
@@ -14,7 +14,8 @@ import { competitors, lawfulStandard, poolOf, relativeRate, type Pool } from './
 import { bringCombineBill, hasLaw, milesInState, theHouse } from './stateBills';
 import { asWorks, companiesOf, otherCosOf, worksIn } from './worksCompany';
 import { trailing, worldOf } from './railGame';
-import { NAMED, outcryAgainst, type Outcry } from './outcry';
+import { NAMED, outcryAgainst, outcryIn, type Outcry } from './outcry';
+import { isGermany, isWorldMap, nationOf } from './era';
 
 // Monopolies and trusts (roadmap step 7.6). The game counts how much of a
 // state's railroad traffic one man's roads, or one pool, carry between them,
@@ -28,7 +29,12 @@ import { NAMED, outcryAgainst, type Outcry } from './outcry';
 // companies of a trade into a trust that holds up its price, and put your
 // roads into a holding company, which the states find hard to reach.
 //
-// Rolls its own dice, and does nothing where there are no blocs.
+// Only America has the laws. In Britain the outcry stops Parliament joining
+// two lines that compete, as it stopped the London and North Western and the
+// Lancashire and Yorkshire in 1873. In Germany and Japan it only sours the
+// houses, for their courts held an agreement to be an agreement.
+//
+// Rolls its own dice.
 
 /** The part of a state's traffic, or of a trade, that people call a monopoly. */
 export const MONOPOLY = 0.6;
@@ -57,8 +63,19 @@ export const TRUST_LEAD = 0.3;
 /** The least works there must be in a trade for anyone to combine them. */
 const TRADE_FEWEST = 3;
 /** Nobody has ever combined the farmers. */
-const trades = (): WorksKind[] => WORKS_KINDS.filter((k) => k !== 'farm');
-const COMBINE_FROM = 1872;
+const trades = (state: Pick<RailGameState, 'scenarioId'>): WorksKind[] => WORKS_KINDS.filter((k) => combines(state, k));
+/** Germany's coal and steel have syndicates of their own (syndicate.ts). */
+const combines = (state: Pick<RailGameState, 'scenarioId'>, k: WorksKind) => k !== 'farm' && !(isGermany(state.scenarioId) && (k === 'colliery' || k === 'rollingmill'));
+/** When the works of a country began to combine: after the salt works did in England, the tariff in Germany, and the spinners in Japan. */
+const COMBINE_FROM = { us: 1872, gb: 1888, de: 1879, jp: 1890 } as const;
+/** What such a combination is called there. */
+export const trustWord = (state: Pick<RailGameState, 'scenarioId'>): string => ({ us: 'Trust', gb: 'Combine', de: 'Cartel', jp: 'Cartel' })[nationOf(state.scenarioId)];
+/** Whether a combination can be taken to court. */
+export const hasTrustLaw = (state: Pick<RailGameState, 'scenarioId'>): boolean => nationOf(state.scenarioId) === 'us';
+/** The federal act and its courts, which the maps of the wider world have not. */
+const hasSherman = (state: Pick<RailGameState, 'scenarioId'>): boolean => hasTrustLaw(state) && !isWorldMap(state.scenarioId);
+/** Who sues for a state. */
+export const prosecutor = (state: Pick<RailGameState, 'scenarioId'>): string => (isWorldMap(state.scenarioId) ? 'public prosecutor' : 'attorney general');
 
 const monthNo = (state: Pick<RailGameState, 'year' | 'month'>) => state.year * 12 + state.month - 1;
 const clamp = (x: number, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, x));
@@ -139,9 +156,9 @@ export function traffic(state: RailGameState): Traffic {
   return out;
 }
 
-/** The largest combination in a state: one man's two roads or more, or a pool. One road alone has combined with nobody. */
+/** The largest combination in a state: one man's two roads or more, or a pool. One road alone has combined with nobody, and what a government runs is nobody's monopoly. */
 export function combinationIn(state: RailGameState, body: string, all?: Traffic): Holder | undefined {
-  return holdersIn(state, body, all).find((h) => h.roads.length > 1);
+  return holdersIn(state, body, all).find((h) => h.roads.length > 1 && h.who !== CROWN);
 }
 
 /** What a combination charges against the ordinary tariff, 1 for the same. */
@@ -165,9 +182,14 @@ export function outcryWord(heat: number): string {
   return heat >= 0.1 ? 'low' : 'slight';
 }
 
+/** A pool or a holding company is not a man. */
+const him = (state: RailGameState, who: string, he: 'he' | 'him'): string => (who.startsWith('pool') || firm(state, who) ? 'it' : he);
+const firm = (state: RailGameState, who: string): boolean => !!worldOf(state).scenario.barons.find((b) => b.id === who)?.firm;
+
 /** Whose combination it is, in words. */
 export function combinerName(state: RailGameState, who: string): string {
   if (who === PLAYER) return 'you';
+  if (who === CROWN) return 'the state';
   if (who.startsWith('pool')) return 'the pool';
   if (who.startsWith('board:')) return `the ${worldOf(state).network.railroads.get(who.slice(6))?.short ?? 'road'}`;
   if (who.startsWith('co:')) return companyNamed(state, Number(who.slice(3)))?.name.replace(/^The /, 'the ') ?? 'the company';
@@ -208,7 +230,7 @@ export const liftAt = (share: number): number => TRUST_LIFT * clamp((share - TRU
 /** The trades you have works in, where there are enough works to combine, or a trust. */
 export function tradesFor(state: RailGameState): WorksKind[] {
   if (!hasBlocs(state)) return [];
-  return trades().filter((k) => trustIn(state, k) || (tradeOf(state, k).works >= TRADE_FEWEST && tradeOf(state, k).cos.some((x) => x.who === PLAYER)));
+  return trades(state).filter((k) => trustIn(state, k) || (tradeOf(state, k).works >= TRADE_FEWEST && tradeOf(state, k).cos.some((x) => x.who === PLAYER)));
 }
 
 /** Whether another company would follow a leader into a trust. A baron with his own plans may not. */
@@ -223,15 +245,15 @@ export const trustCost = (state: Pick<RailGameState, 'priceDrift'>): number => p
 export type TrustMove = 'form' | 'join' | 'leave';
 
 export function trustProblem(state: RailGameState, kind: WorksKind, move: TrustMove): string | null {
-  if (!hasBlocs(state) || !WORKS_SPECS[kind] || kind === 'farm') return 'Not here.';
+  if (!hasBlocs(state) || !WORKS_SPECS[kind] || !combines(state, kind)) return 'Not here.';
   if (state.finished) return 'The game is over.';
   const t = trustIn(state, kind);
   const trade = tradeOf(state, kind);
   const mine = trade.cos.filter((x) => x.who === PLAYER);
   if (!mine.length) return 'You have no works in the trade.';
   if (move === 'leave') return t && mine.some((x) => t.cos.includes(x.co.id)) ? null : 'You are not in it.';
-  if (move === 'join') return !t ? 'There is no trust in the trade.' : mine.every((x) => t.cos.includes(x.co.id)) ? 'You are in it.' : null;
-  if (t) return 'The trade has a trust already.';
+  if (move === 'join') return !t ? `There is no ${trustWord(state).toLowerCase()} in the trade.` : mine.every((x) => t.cos.includes(x.co.id)) ? 'You are in it.' : null;
+  if (t) return `The trade has a ${trustWord(state).toLowerCase()} already.`;
   if (trade.works < TRADE_FEWEST) return 'There are too few works to combine.';
   const lead = mine.reduce((a, x) => a + x.share, 0);
   if (lead < TRUST_LEAD) return `Nobody will follow you until you turn out ${Math.round(TRUST_LEAD * 100)}% of the trade.`;
@@ -243,7 +265,7 @@ export function trustProblem(state: RailGameState, kind: WorksKind, move: TrustM
 function openTrust(state: RailGameState, kind: WorksKind, by: string, cos: number[]): WorksTrust {
   const id = state.nextId++;
   const share = tradeOf(state, kind).cos.filter((x) => cos.includes(x.co.id)).reduce((a, x) => a + x.share, 0);
-  const t: WorksTrust = { id, kind, name: `${WORKS_SPECS[kind].label.replace(/\b[a-z]/g, (c) => c.toUpperCase())} Trust`, by, cos, since: monthNo(state), share, lift: liftAt(share), heat: 0 };
+  const t: WorksTrust = { id, kind, name: `${WORKS_SPECS[kind].label.replace(/\b[a-z]/g, (c) => c.toUpperCase())} ${trustWord(state)}`, by, cos, since: monthNo(state), share, lift: liftAt(share), heat: 0 };
   (state.trusts ??= []).push(t);
   return t;
 }
@@ -259,7 +281,7 @@ export function moveTrust(state: RailGameState, kind: WorksKind, move: TrustMove
     const others = trade.cos.filter((x) => follows(state, kind, x, lead));
     const t = openTrust(state, kind, PLAYER, [...ids, ...others.map((x) => x.co.id)]);
     state.notoriety = Math.min(100, state.notoriety + 3);
-    news.push({ kind: 'report', tab: 'industry', text: `You form the ${t.name}. ${others.length ? `${cap(listed(others.map((x) => x.co.name.replace(/^The /, 'the '))))} put${others.length === 1 ? 's' : ''} ${others.length === 1 ? 'its' : 'their'} shares in the hands of your trustees` : 'Only your own companies are in it'}, and between them they turn out ${pct(t.share)} of the trade.${t.lift >= 0.005 ? ` Prices go up ${pct(t.lift)}.` : ''}` });
+    news.push({ kind: 'report', tab: 'industry', text: `You form the ${t.name}. ${others.length ? `${cap(listed(others.map((x) => x.co.name.replace(/^The /, 'the '))))} put${others.length === 1 ? 's' : ''} ${others.length === 1 ? 'its' : 'their'} ${trustWord(state) === 'Cartel' ? 'name to your price list' : 'shares in the hands of your trustees'}` : 'Only your own companies are in it'}, and between them they turn out ${pct(t.share)} of the trade.${t.lift >= 0.005 ? ` Prices go up ${pct(t.lift)}.` : ''}` });
     return;
   }
   const t = trustIn(state, kind)!;
@@ -344,8 +366,12 @@ export function proposePool(state: RailGameState, road: string, news: RailNews[]
 
 export const shieldCost = (state: Pick<RailGameState, 'priceDrift'>): number => priced(state, 60_000);
 export const shielded = (state: Pick<RailGameState, 'shields'>, who: string): boolean => state.shields?.[who] !== undefined;
-/** The house that charters holding companies: Pennsylvania by special act, and New Jersey for anyone from 1888. */
-export const shieldState = (state: Pick<RailGameState, 'year'>): string => (state.year >= 1888 ? 'New Jersey' : 'Pennsylvania');
+/** The house that charters holding companies: Pennsylvania by special act after the war, where it is on the map, and New Jersey for anyone from 1888. */
+export function shieldState(state: Pick<RailGameState, 'year' | 'scenarioId'>): string | undefined {
+  if (!hasSherman(state)) return undefined;
+  if (state.year >= 1888) return 'New Jersey';
+  return state.year >= 1865 && LEGISLATURES.Pennsylvania ? 'Pennsylvania' : undefined;
+}
 
 export function shieldProblem(state: RailGameState): string | null {
   if (!hasBlocs(state)) return 'Not here.';
@@ -353,6 +379,7 @@ export function shieldProblem(state: RailGameState): string | null {
   if (shielded(state, PLAYER)) return 'You have one.';
   if (Object.values(state.companies).filter((c) => c.controller === PLAYER).length < 2) return 'You need two roads to put in it.';
   const st = shieldState(state);
+  if (!st) return 'No house charters such a company yet.';
   if (state.year < 1888 && effectiveMood(state, st) < 0.1 && influence(state, st) < 0.4) return `You need more friends in ${theHouse(st)}.`;
   if (state.cash < shieldCost(state)) return 'You do not have the cash.';
   return null;
@@ -362,17 +389,26 @@ export function shieldProblem(state: RailGameState): string | null {
 export function takeShield(state: RailGameState, news: RailNews[]): void {
   state.cash -= shieldCost(state);
   (state.shields ??= {})[PLAYER] = monthNo(state);
-  news.push({ kind: 'politics', text: `${cap(theHouse(shieldState(state)))} charters a company for you that may hold the shares of any other. It builds nothing and runs no trains. Your roads go into it, and an attorney general in another state must sue a company he cannot find.` });
+  news.push({ kind: 'politics', text: `${cap(theHouse(shieldState(state)!))} charters a company for you that may hold the shares of any other. It builds nothing and runs no trains. Your roads go into it, and an attorney general in another state must sue a company he cannot find.` });
 }
 
 // ---- The law ------------------------------------------------------------------
 
+/** From Mr. Cardwell's committee of 1853, Parliament looked hard at an amalgamation. */
+const AMALGAMATION_FROM = 1853;
+const compete = (state: RailGameState, a: string, b: string) => competitors(state, a).some((k) => k.id === b) || competitors(state, b).some((k) => k.id === a);
+
 /** Joining two roads that run against each other, where a state forbids it. Null when nothing stops it. */
 export function joiningBarred(state: RailGameState, a: string, b: string): string | null {
+  if (nationOf(state.scenarioId) === 'gb') {
+    if (state.year < AMALGAMATION_FROM) return null;
+    const at = roadStates(state, a).find((s) => (outcryIn(state, s)?.heat ?? 0) >= NAMED && milesInState(state, b, s) > 0);
+    return at && compete(state, a, b) ? `Parliament will not join lines that compete while there is an outcry in ${at}.` : null;
+  }
   if (!state.stateLaws || !hasBlocs(state)) return null;
   const st = roadStates(state, a).find((s) => LEGISLATURES[s] && (hasLaw(state, s, 'rivalRoads') || hasLaw(state, s, 'antiTrust')) && milesInState(state, b, s) > 0);
   if (!st) return null;
-  return competitors(state, a).some((k) => k.id === b) || competitors(state, b).some((k) => k.id === a) ? `${st} forbids joining roads that compete.` : null;
+  return compete(state, a, b) ? `${st} forbids joining roads that compete.` : null;
 }
 
 /** How ready the federal courts are to act on the Sherman Act, by what is before them: odds a month of a suit, and the lean of the bench. */
@@ -436,7 +472,7 @@ export function moveSuit(state: RailGameState, id: number, move: SuitMove, news:
     news.push({ kind: 'politics', text: `The best counsel in the country appears for you in ${courtOf(s.body)}, and asks for time.` });
   } else if (move === 'evidence') {
     s.evidence = true;
-    news.push({ kind: 'politics', text: `The attorney general receives a box of contracts and letters about ${ofWhom(state, s)}, with no name on it.` });
+    news.push({ kind: 'politics', text: `The ${prosecutor(state)} receives a box of contracts and letters about ${ofWhom(state, s)}, with no name on it.` });
   } else {
     dropSuits(state, (x) => x === s);
     breakUp(state, s, news, true);
@@ -511,8 +547,8 @@ function breakUp(state: RailGameState, s: TrustSuit, news: RailNews[], settled =
   news.push({
     ...(you ? { pop: 'verdict' as const } : {}), kind: 'control', railroad: road,
     text: settled
-      ? `You settle with the attorney general of ${s.body === CONGRESS ? 'the United States' : s.body}. The ${roadName(state, road)} goes back to its own board, and you stay out of its chair for ${years} years. Your shares are still yours.`
-      : `${court} finds that ${you ? 'you hold' : `${combinerName(state, s.who)} holds`} roads that ought to compete, and orders ${you ? 'you' : 'him'} out of the ${roadName(state, road)}. Its own board takes the chair, and ${you ? 'you' : 'he'} may not have it back for ${years} years.${you ? ' Your shares are still yours.' : ''}`,
+      ? `You settle with the ${prosecutor(state)} of ${s.body === CONGRESS ? 'the United States' : s.body}. The ${roadName(state, road)} goes back to its own board, and you stay out of its chair for ${years} years. Your shares are still yours.`
+      : `${court} finds that ${you ? 'you hold' : `${combinerName(state, s.who)} holds`} roads that ought to compete, and orders ${you ? 'you' : him(state, s.who, 'him')} out of the ${roadName(state, road)}. Its own board takes the chair, and ${you ? 'you' : him(state, s.who, 'he')} may not have it back for ${years} years.${you ? ' Your shares are still yours.' : ''}`,
   });
 }
 
@@ -522,7 +558,7 @@ function sue(state: RailGameState, body: string, who: string, what: TrustSuit['w
   const mine = yours(state, s);
   news.push({
     ...(mine ? { pop: 'inquiry' as const, reasons: [what === 'trade' ? 'One price for the whole trade' : 'Most of the traffic in one hand', what === 'roads' ? 'A road you may be made to give up' : 'An agreement the law forbids'] } : {}), kind: 'politics',
-    text: `The attorney general of ${body === CONGRESS ? 'the United States sues' : `${body} sues`} to break up ${ofWhom(state, s)}. The court will hear it in ${SUIT_MONTHS} months.`,
+    text: `The ${prosecutor(state)} of ${body === CONGRESS ? 'the United States sues' : `${body} sues`} to break up ${ofWhom(state, s)}. The court will hear it in ${SUIT_MONTHS} months.`,
   });
 }
 
@@ -548,7 +584,7 @@ export function monopoliesMonth(state: RailGameState, news: RailNews[]): void {
     const gone = s.what === 'pool' ? !state.pools.some((p) => p.id === s.target) : s.what === 'trade' ? !state.trusts?.some((t) => String(t.id) === s.target) : !roadAtStake(state, s);
     if (gone) {
       dropSuits(state, (x) => x === s);
-      news.push({ kind: 'politics', text: `The attorney general drops his suit in ${courtOf(s.body)}${s.what === 'roads' ? ` against ${combinerName(state, s.who)}` : ''}. There is no longer anything to break up.` });
+      news.push({ kind: 'politics', text: `The ${prosecutor(state)} drops his suit in ${courtOf(s.body)}${s.what === 'roads' ? ` against ${combinerName(state, s.who)}` : ''}. There is no longer anything to break up.` });
       continue;
     }
     s.left -= 1;
@@ -595,18 +631,21 @@ export function monopoliesMonth(state: RailGameState, news: RailNews[]): void {
     if (!o.named) {
       o.named = true;
       const mine = outcryAgainst(state, body, PLAYER) > 0;
-      news.push({ kind: 'politics', text: `The ${body} papers call it a monopoly. ${cap(who)} carr${o.who === PLAYER ? 'y' : 'ies'} ${pct(o.share)} of the freight in the state${mine ? ', and every shipper with a grievance has your name' : ', and the shippers want to know who will stand up to him'.replace('him', o.who.startsWith('pool') ? 'it' : 'him')}.` });
+      news.push({ kind: 'politics', text: `The ${body} papers call it a monopoly. ${cap(who)} carr${o.who === PLAYER ? 'y' : 'ies'} ${pct(o.share)} of the freight there${mine ? ', and every shipper with a grievance has your name' : ', and the shippers want to know who will stand up to him'.replace('him', him(state, o.who, 'him'))}.` });
     }
+    if (!hasTrustLaw(state)) continue;
     const law = lawFor(state);
     const covered = hasLaw(state, body, 'antiTrust') || (hasLaw(state, body, 'rivalRoads') && !o.who.startsWith('pool'));
     if (!covered) {
-      if (rng.chance(o.heat * LAW_ODDS)) bringCombineBill(state, body, law, news);
+      // The older law does not reach a pool, and is not passed twice.
+      if (!hasLaw(state, body, law) && rng.chance(o.heat * LAW_ODDS)) bringCombineBill(state, body, law, news);
       continue;
     }
     if (state.trustSuits?.some((s) => s.body === body) || !rng.chance(suitOddsMonthly(state, body, o))) continue;
     const pool = o.who.startsWith('pool');
     sue(state, body, o.who, pool ? 'pool' : 'roads', o.heat * 0.6 - effectiveMood(state, body) * 0.3, pool ? o.who : undefined, news);
   }
+  for (const body of Object.keys(state.outcries ?? {})) if (!LEGISLATURES[body]) delete state.outcries![body];
   if (state.outcries && !Object.keys(state.outcries).length) delete state.outcries;
 
   trustsMonth(state, rng, now, news);
@@ -614,7 +653,7 @@ export function monopoliesMonth(state: RailGameState, news: RailNews[]): void {
 
   // A baron with a law at his heels looks for a charter to hide behind.
   for (const [body, o] of Object.entries(state.outcries ?? {})) {
-    if (o.who === PLAYER || o.who.startsWith('pool') || shielded(state, o.who) || !hasLaw(state, body, 'rivalRoads') || (state.baronCash[o.who] ?? 0) < shieldCost(state) * 4 || !rng.chance(1 / 30)) continue;
+    if (o.who === PLAYER || o.who.startsWith('pool') || shielded(state, o.who) || firm(state, o.who) || !shieldState(state) || !hasLaw(state, body, 'rivalRoads') || (state.baronCash[o.who] ?? 0) < shieldCost(state) * 4 || !rng.chance(1 / 30)) continue;
     state.baronCash[o.who]! -= shieldCost(state);
     (state.shields ??= {})[o.who] = now;
     news.push({ kind: 'politics', text: `${combinerName(state, o.who)} puts his roads into a holding company chartered in ${shieldState(state)}. The attorney general of ${body} will find it harder to sue him.` });
@@ -628,7 +667,7 @@ function trustsMonth(state: RailGameState, rng: Rng, now: number, news: RailNews
     t.heat = Math.round((t.heat + (outcryAt(t.share, 1 + t.lift) * (t.rest ? 0.3 : 1) - t.heat) * OUTCRY_PACE) * 10000) / 10000;
     if (t.heat >= NAMED && !t.named) {
       t.named = true;
-      news.push({ kind: 'politics', text: `The papers have a new word for the ${t.name}, with a drawing of an octopus. It turns out ${pct(t.share)} of the trade, and prices are up ${pct(t.lift)}.` });
+      news.push({ kind: 'politics', text: `${nationOf(state.scenarioId) === 'us' ? `The papers have a new word for the ${t.name}, with a drawing of an octopus.` : `The papers ask who gave the ${t.name} leave to set a price.`} It turns out ${pct(t.share)} of the trade, and prices are up ${pct(t.lift)}.` });
     }
     // Agreements wear thin, and thinnest in hard times.
     const other = t.cos.map((id) => companyNamed(state, id)).filter((c): c is IndustryCo => !!c && runs(state, c) !== PLAYER && runs(state, c) !== t.by);
@@ -638,14 +677,15 @@ function trustsMonth(state: RailGameState, rng: Rng, now: number, news: RailNews
       news.push({ kind: 'report', tab: 'industry', text: `${cap(c.name)} leaves the ${t.name} and cuts its price.` });
       if (!settleTrust(state, t, news)) continue;
     }
+    if (!hasTrustLaw(state)) continue;
     // A state with a trust law sues where the trust has its works.
     const at = t.named && !t.rest && !state.trustSuits?.some((s) => s.target === String(t.id)) ? homeOf(state, t) : undefined;
     if (at && hasLaw(state, at, 'antiTrust') && rng.chance(0.04 * t.heat)) sue(state, at, t.by, 'trade', t.heat * 0.5 - effectiveMood(state, at) * 0.3, String(t.id), news);
     else if (at && state.year >= TRUST_LAW_FROM && !hasLaw(state, at, 'antiTrust') && rng.chance(t.heat * LAW_ODDS)) bringCombineBill(state, at, 'antiTrust', news);
   }
   // Other men combine too.
-  if (state.year < COMBINE_FROM || !rng.chance(1 / 36)) return;
-  const open = trades().filter((k) => !trustIn(state, k));
+  if (state.year < COMBINE_FROM[nationOf(state.scenarioId)] || !rng.chance(1 / 36)) return;
+  const open = trades(state).filter((k) => !trustIn(state, k));
   const k = open[Math.floor(rng.next() * open.length)];
   if (!k) return;
   const trade = tradeOf(state, k);
@@ -673,7 +713,7 @@ function homeOf(state: RailGameState, t: WorksTrust): string | undefined {
 
 /** The attorney general of the United States, who has an act and little idea what to do with it. */
 function shermanMonth(state: RailGameState, rng: Rng, news: RailNews[]): void {
-  if (monthNo(state) < SHERMAN || state.trustSuits?.some((s) => s.body === CONGRESS)) return;
+  if (!hasSherman(state) || monthNo(state) < SHERMAN || state.trustSuits?.some((s) => s.body === CONGRESS)) return;
   const trust = [...(state.trusts ?? [])].filter((t) => t.named && !t.rest).sort((a, b) => b.heat - a.heat)[0];
   const [, o] = Object.entries(state.outcries ?? {}).filter(([, x]) => x.named && !x.rest).sort((a, b) => b[1].heat - a[1].heat)[0] ?? [];
   const pool = o?.who.startsWith('pool') ?? false;
