@@ -2,7 +2,7 @@ import { Rng } from '../rng';
 import type { RailGameState, RailNews } from './railGame';
 import { hasBlocs } from './blocs';
 import { calendarNow, historyOn, monthAt } from './datedHistory';
-import { isIndiana } from './era';
+import { isIndiana, isWorldMap, nationOf } from './era';
 import { playerStates } from './lobbying';
 import { coin } from './money';
 import { aidActPays, aidActPerMile, CONGRESS, LEGISLATURES, stateOf } from './politics';
@@ -47,12 +47,37 @@ export interface StateBudget {
   last?: BudgetYear;
 }
 
-/** What the states owed when the war ended, in thousands of dollars. New York, Massachusetts, New Jersey and Virginia follow the record, and the others are set near what the census of 1870 found. */
-const DEBTS: Record<string, number> = {
-  'New York': 51_000, Pennsylvania: 37_500, Maryland: 13_000, 'New Jersey': 3_000, Delaware: 1_000, 'West Virginia': 0,
-  Ohio: 13_500, Indiana: 7_000, Michigan: 4_000, Illinois: 9_000, Missouri: 23_000, Massachusetts: 25_000, Connecticut: 9_000,
-  'Rhode Island': 3_500, 'New Hampshire': 3_500, Maine: 6_000, Vermont: 1_500, Virginia: 42_000, Kentucky: 5_000, Wisconsin: 2_500,
+/** The years the states' debts are set down for below. */
+const DEBT_YEARS = [1841, 1853, 1865] as const;
+/**
+ * What the states owed in those years, in thousands of dollars, and between
+ * them as the years between. Most of 1841 follows the record, as do New York,
+ * Massachusetts, New Jersey and Virginia in 1865. The rest are estimates, those
+ * of 1865 set near what the census of 1870 found. A territory may not borrow,
+ * and Canada's debts are the Crown's.
+ */
+const DEBTS: Record<string, readonly [number, number, number]> = {
+  'New York': [21_800, 24_000, 51_000], Pennsylvania: [33_300, 41_000, 37_500], Maryland: [15_200, 15_000, 13_000], 'New Jersey': [0, 100, 3_000], Delaware: [0, 0, 1_000], 'West Virginia': [0, 0, 0],
+  Ohio: [10_900, 17_000, 13_500], Indiana: [12_750, 7_000, 7_000], Michigan: [5_600, 2_500, 4_000], Illinois: [13_500, 17_000, 9_000], Missouri: [840, 3_000, 23_000], Massachusetts: [5_400, 6_500, 25_000], Connecticut: [0, 0, 9_000],
+  'Rhode Island': [0, 400, 3_500], 'New Hampshire': [0, 100, 3_500], Maine: [1_730, 500, 6_000], Vermont: [0, 0, 1_500], Virginia: [4_040, 12_000, 42_000], Kentucky: [3_090, 5_500, 5_000], Wisconsin: [0, 100, 2_500],
+  Iowa: [0, 80, 600], Minnesota: [0, 0, 400], Kansas: [0, 0, 600], Nebraska: [0, 0, 100], California: [0, 2_500, 5_000], Oregon: [0, 0, 200], Nevada: [0, 0, 400],
+  Tennessee: [3_400, 5_000, 25_000], 'North Carolina': [0, 2_500, 16_000], 'South Carolina': [3_700, 2_000, 5_500], Georgia: [1_300, 2_600, 5_500], Florida: [4_000, 0, 600], Alabama: [15_400, 4_500, 6_300], Mississippi: [7_000, 0, 1_000],
+  Louisiana: [24_000, 11_500, 11_000], Arkansas: [2_700, 1_500, 3_400], Texas: [0, 1_000, 300],
 };
+/** On the maps of the wider world, what each government owes against a year's spending: an estimate, more for a sovereign country than for a province. */
+const WORLD_DEBTS: Record<string, number> = { 'world-europe': 4, 'world-south-america': 3 };
+
+/** What a state owes when its books are opened, in dollars. Undefined where it keeps none. */
+export function openingDebt(state: RailGameState, st: string): number | undefined {
+  if (st === CONGRESS || !LEGISLATURES[st]) return undefined;
+  if (isWorldMap(state.scenarioId)) return Math.round(spendingIn(state, st) * (WORLD_DEBTS[state.scenarioId] ?? 1));
+  const d = DEBTS[st];
+  if (!d) return undefined;
+  const y = state.year;
+  const k = y >= DEBT_YEARS[1] ? 1 : 0;
+  const t = clamp((y - DEBT_YEARS[k]!) / (DEBT_YEARS[k + 1]! - DEBT_YEARS[k]!));
+  return Math.round((d[k]! + (d[k + 1]! - d[k]!) * t) * 1000);
+}
 /** What a state spends on each of its people in a year, at ordinary prices. */
 export const SPEND_HEAD = 1.2;
 /** Share of its debt a state means to pay off each year. */
@@ -119,10 +144,11 @@ function openBudgets(state: RailGameState): void {
   const roll = state.taxRolls!.at(-1)!.states;
   state.budgets = {};
   // Virginia had paid next to nothing on her debt since 1861, and did not settle it until 1871.
-  if (calendarNow(state) < monthAt(1871, 7)) (state.broke ??= {}).Virginia = monthNo(state) + monthAt(1871, 7) - calendarNow(state);
-  for (const [st, k] of Object.entries(DEBTS)) {
-    if (!LEGISLATURES[st] || !roll[st]) continue;
-    const debt = k * 1000;
+  const now = calendarNow(state);
+  if (LEGISLATURES.Virginia && now >= monthAt(1861, 7) && now < monthAt(1871, 7)) (state.broke ??= {}).Virginia = monthNo(state) + monthAt(1871, 7) - now;
+  for (const st of Object.keys(LEGISLATURES)) {
+    const debt = openingDebt(state, st);
+    if (debt === undefined || !roll[st]) continue;
     const spend = spendingIn(state, st);
     const interest = isBroke(state, st) ? 0 : debt * DEBT_RATE;
     const taxes = spend + interest + (interest ? debt * SINKING : 0);
@@ -205,7 +231,8 @@ export function budgetsMonth(state: RailGameState, news: RailNews[]): void {
     news.push({ kind: 'politics', text: `${st} settles with its bondholders and pays interest again. ${b ? `They give up a third of what they were owed and take ${SETTLED_RATE * 100}%.` : 'Its credit is poor, but it has some.'}` });
   }
   if (state.broke && !Object.keys(state.broke).length) delete state.broke;
-  if (!hasBlocs(state) || !state.taxRolls?.length) return;
+  // The crowns of Europe and Japan sent their provinces no such bills, and paid what they owed.
+  if (!hasBlocs(state) || nationOf(state.scenarioId) !== 'us' || !state.taxRolls?.length) return;
   if (!state.budgets) openBudgets(state);
   const mine = state.month === 12 ? playerStates(state) : new Set<string>();
   const rng = new Rng(((state.seed ?? 0) ^ Math.imul(now, 2246822519)) >>> 0);

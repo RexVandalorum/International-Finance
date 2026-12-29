@@ -2,7 +2,7 @@ import { Rng } from '../rng';
 import type { RailGameState, RailNews } from './railGame';
 import type { PolMoney, Politician } from './politicians';
 import { pressTerms } from './agents';
-import { hasBlocs } from './blocs';
+import { hasBlocs, houseHere, minds } from './blocs';
 import { rivalsIn } from './bosses';
 import { PLAYER } from './control';
 import { difficultyOf } from './difficulty';
@@ -13,13 +13,15 @@ import { opinionIn } from './opinion';
 import { politiciansIn, recordOf } from './politicians';
 import { CONGRESS, LEGISLATURES } from './politics';
 import { priced } from './prices';
-import { reformBill, theHouse, wantOf } from './stateBills';
+import { reformBill, wantOf } from './stateBills';
 import { noteDeed } from './politicalMemory';
 import { worldOf } from './railGame';
 import { OUTCRY_HEAT, outcryAtYou } from './outcry';
+import { inNation, isWorldMap } from './era';
+import { capitalOf, leagueIn } from './politicsAbroad';
 
 // What it costs to lean on a house (roadmap step 7.4). Money spent on its
-// members makes the next favor dearer and carries less far, and it is
+// members makes the next favor cost more and carries less far, and it is
 // noticed. Notoriety, bought votes that came out, high rates and wrecks do
 // the rest: the anger in a state builds, and past a point it takes a shape,
 // a reform drive, an investigating committee or a story in the papers. A
@@ -100,13 +102,13 @@ const entry = (state: RailGameState, body: string): Backlash => ((state.backlash
 
 /** Money has gone to a house or its members. Mutates the state. */
 export function noteSpend(state: RailGameState, body: string, dollars: number, weight = 1): void {
-  if (dollars <= 0 || !hasBlocs(state, body)) return;
+  if (dollars <= 0 || !minds(state, body)) return;
   entry(state, body).spent += (dollars / Math.max(1, priced(state, LEGISLATURES[body]!.price))) * weight;
 }
 
 /** Something has happened that angers a state, at once. Mutates the state. */
 export function anger(state: RailGameState, body: string, by: number): void {
-  if (by <= 0 || !hasBlocs(state, body)) return;
+  if (by <= 0 || !minds(state, body)) return;
   const e = entry(state, body);
   e.heat = clamp(e.heat + by);
 }
@@ -139,7 +141,9 @@ export function heatWord(heat: number): string {
 }
 
 const baronName = (state: RailGameState, id: string) => worldOf(state).scenario.barons.find((b) => b.id === id)?.name ?? 'A rival';
-const where = (body: string) => (body === CONGRESS ? 'Washington' : body);
+const where = (state: RailGameState, body: string) => (body === CONGRESS ? capitalOf(state.scenarioId) : body);
+/** "the Ohio papers", or those of the capital. */
+const papersOf = (state: RailGameState, body: string) => (body === CONGRESS && where(state, body).startsWith('the ') ? 'capital\'s' : where(state, body));
 
 type Secret = { p: Politician; m: PolMoney };
 
@@ -164,7 +168,8 @@ const famous = (state: RailGameState, by: number) => { state.notoriety = Math.ma
 function trouble(state: RailGameState, body: string, e: Backlash, rng: Rng, news: RailNews[]): void {
   const secret = secretsIn(state, body);
   const kinds = [
-    ['drive', body === CONGRESS ? 0 : 1],
+    // Nobody canvasses for a reform where nobody votes.
+    ['drive', body === CONGRESS || !hasBlocs(state, body) ? 0 : 1],
     ['probe', secret.length || e.spent > 0.2 ? 1 : 0.3],
     ['story', e.spent > 0.2 ? 0.8 : 0],
   ] as const;
@@ -173,20 +178,20 @@ function trouble(state: RailGameState, body: string, e: Backlash, rng: Rng, news
   e.rest = REST_MONTHS;
   if (kind === 'drive') {
     e.drive = DRIVE_MONTHS;
-    news.push({ kind: 'politics', text: `A reform drive is on in ${body}. There are meetings in the courthouses and pledges against railroad money, and your name is in every speech.` });
+    news.push({ kind: 'politics', text: `A reform drive is on in ${body}. There are meetings in the ${inNation(state.scenarioId, isWorldMap(state.scenarioId) ? 'squares' : 'courthouses', 'town halls', 'beer halls', 'theaters')} and pledges against railroad money, and your name is in every speech.` });
     reformBill(state, body, rng, news);
   } else if (kind === 'probe') {
     e.probe = PROBE_MONTHS;
     news.push({
       pop: 'inquiry', kind: 'scandal',
       reasons: [...(e.spent > 0.2 ? [`${coin(Math.round((e.spent * priced(state, LEGISLATURES[body]!.price)) / 1000) * 1000)} spent on the house of late`] : []), ...(secret.length ? ['Members who live beyond their pay'] : []), ...(state.notoriety >= 30 ? ['Your name in the papers'] : []), ...(opinionIn(state, body) < -0.15 ? ['Your rates and your wrecks'] : []), 'The temper of the voters'],
-      text: `${(body === CONGRESS ? CONGRESS : theHouse(body)).replace(/^./, (c) => c.toUpperCase())} names a committee to look into your influence there. It reports in ${PROBE_MONTHS} months, and until then nobody's secrets are safe.`,
+      text: `${houseHere(state, body).replace(/^./, (c) => c.toUpperCase())} names a ${hasBlocs(state, body) ? 'committee' : 'commission'} to look into your influence there. It reports in ${PROBE_MONTHS} months, and until then nobody's secrets are safe.`,
     });
   } else {
     famous(state, 5);
     if (state.opinion?.[body] !== undefined) state.opinion[body] = Math.max(-1, state.opinion[body]! - 0.1);
     if (state.lobbyInfluence?.[body]) state.lobbyInfluence[body]! *= 0.7;
-    news.push({ pop: 'exposed', kind: 'scandal', text: `The ${where(body)} papers print a table of what you have spent on the members, dinner by dinner. Some of your friends there stop answering letters.` });
+    news.push({ pop: 'exposed', kind: 'scandal', text: `The ${papersOf(state, body)} papers print a table of what you have spent on the members, dinner by dinner. Some of your friends there stop answering letters.` });
   }
 }
 
@@ -197,15 +202,15 @@ function report(state: RailGameState, body: string, e: Backlash, rng: Rng, news:
   const s = secret[Math.floor(rng.next() * secret.length)];
   if (s) {
     famous(state, 8);
-    news.push({ pop: 'bribery', kind: 'scandal', text: `The committee in ${where(body)} reports. It has found ${coin(s.m.amount)} of yours in ${s.p.name}'s accounts, and prints the whole of it.` });
+    news.push({ pop: 'bribery', kind: 'scandal', text: `The committee in ${where(state, body)} reports. It has found ${coin(s.m.amount)} of yours in ${s.p.name}'s accounts, and prints the whole of it.` });
     expose(state, body, s, rng, news, 0.35);
   } else if (e.spent > 0.4) {
     famous(state, 3);
-    news.push({ kind: 'scandal', text: `The committee in ${where(body)} reports. It finds a great many hotel bills paid on your account and nobody who will say what for.` });
+    news.push({ kind: 'scandal', text: `The committee in ${where(state, body)} reports. It finds a great many hotel bills paid on your account and nobody who will say what for.` });
   } else {
     famous(state, -2);
     e.heat = clamp(e.heat - 0.2);
-    news.push({ kind: 'politics', text: `The committee in ${where(body)} reports. It has found nothing against you, and says so in one page.` });
+    news.push({ kind: 'politics', text: `The committee in ${where(state, body)} reports. It has found nothing against you, and says so in one page.` });
   }
 }
 
@@ -219,7 +224,7 @@ function stir(state: RailGameState, body: string, e: Backlash, news: RailNews[])
   e.heat = clamp(e.heat + STIR_HEAT);
   e.by = baron;
   e.stirred = monthNo(state);
-  news.push({ kind: 'politics', text: `An Anti-Monopoly League opens its rooms in ${where(body)} and talks of nobody but you. The word is that ${baronName(state, baron)} pays the rent.` });
+  news.push({ kind: 'politics', text: `${leagueIn(state.scenarioId, state.year)} opens its rooms in ${where(state, body)} and talks of nobody but you. The word is that ${baronName(state, baron)} pays the rent.` });
 }
 
 /** Anger builds or cools in every state you have troubled, and what is under way there runs on. Rolls its own dice. Mutates the state. */
@@ -282,7 +287,7 @@ export function calmCost(state: RailGameState, body: string, move: Calm): number
 }
 
 export function calmProblem(state: RailGameState, body: string, move: Calm): string | null {
-  if (!hasBlocs(state, body) || !CALMS[move]) return 'Not here.';
+  if (!minds(state, body) || !CALMS[move]) return 'Not here.';
   if (state.finished) return 'The game is over.';
   if (move === 'works' && body === CONGRESS) return 'Choose a state.';
   if (move === 'papers' && !pressTerms(state)) return 'Hire a newspaper man first.';
@@ -302,12 +307,12 @@ export function calm(state: RailGameState, body: string, move: Calm, rng: Rng, n
   if (move === 'papers' && rng.chance(Math.min(0.95, PAPERS_TRACED * (pressTerms(state)?.exposure ?? 1)))) {
     e.heat = clamp(e.heat + 0.08);
     famous(state, 3);
-    news.push({ pop: 'exposed', kind: 'scandal', text: `A rival paper in ${where(body)} prints the receipts for the kind words about you. They do more harm than the unkind ones.` });
+    news.push({ pop: 'exposed', kind: 'scandal', text: `A rival paper in ${where(state, body)} prints the receipts for the kind words about you. They do more harm than the unkind ones.` });
     return;
   }
   e.heat = clamp(e.heat - CALMS[move].cool);
   if (move === 'works' && state.opinion?.[body] !== undefined) state.opinion[body] = Math.min(1, state.opinion[body]! + WORKS_OPINION);
   news.push({ kind: move === 'works' ? 'personal' : 'politics', text: move === 'works'
-    ? `You give ${body} a normal school, with your name over the door in small letters. Men who cursed you in the spring shake your hand at the opening.`
-    : `The ${where(body)} papers find room for your side of things, with the wages you pay, the towns you built and the widows who hold your bonds.` });
+    ? `You give ${body} a ${inNation(state.scenarioId, isWorldMap(state.scenarioId) ? 'school of engineering' : 'normal school', 'mechanics\' institute', 'trade school', 'middle school')}, with your name over the door in small letters. Men who cursed you in the spring shake your hand at the opening.`
+    : `The ${papersOf(state, body)} papers find room for your side of things, with the wages you pay, the towns you built and the widows who hold your bonds.` });
 }

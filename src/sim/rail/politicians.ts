@@ -16,6 +16,7 @@ import { pickCatalogFace, type CatalogAge } from './portraitCatalog';
 import type { PaintedPortrait } from './portraitDesign';
 import { officialFaces } from './worldMaps/officials';
 import { noteDeed, pullOn, PULL_ON_VOTE, regard, STRONG, type Deed, type PolPromise } from './politicalMemory';
+import { officeSits } from './politicsAbroad';
 
 // The men who run a state, one by one: its governor, its Speaker and railroad
 // committee chairman, the members who matter, its bosses, and anyone there who
@@ -108,13 +109,16 @@ function hash(...parts: (string | number)[]): number {
 /** The men of a house who vote: its named members, or its Speaker and chairman where no others are named. */
 export function legislators(state: RailGameState, body: string): Politician[] {
   if (hasBlocs(state, body)) return membersOf(state, body).map((m) => ({
-    id: m.id, key: polKey(m.id, m.name), kind: 'member', name: m.name, title: m.role === 'member' ? 'Member' : ROLE_TITLE[m.role],
+    id: m.id, key: polKey(m.id, m.name), kind: 'member', name: m.name, title: ROLE_TITLE[m.role],
     temper: m.temper, party: m.party, bloc: m.bloc, ...(m.home !== body ? { home: m.home } : {}), ...(m.since ? { since: m.since } : {}),
   }));
-  return officialsOf(body, state).filter((o) => o.office !== 'governor').map((o) => ({
-    id: o.id, key: polKey(o.id, o.name), kind: 'official', name: o.name, title: OFFICE_TITLE[o.office], temper: o.temper, ...(o.party ? { party: o.party } : {}),
-  }));
+  return officesIn(state, body, () => true);
 }
+
+/** Those who hold a post under a governor or a minister. */
+const officesIn = (state: RailGameState, body: string, which: (office: string) => boolean): Politician[] => officialsOf(body, state).filter((o) => o.office !== 'governor' && which(o.office)).map((o) => ({
+  id: o.id, key: polKey(o.id, o.name), kind: 'official', name: o.name, title: OFFICE_TITLE[o.office], temper: o.temper, ...(o.party ? { party: o.party } : {}),
+}));
 
 /** The governor, unless you hold the office yourself. */
 function governorIn(state: RailGameState, body: string): Politician | undefined {
@@ -135,7 +139,9 @@ export function bossTitle(id: string): string {
 export function politiciansIn(state: RailGameState, body: string): Politician[] {
   if (!LEGISLATURES[body]) return [];
   const gov = governorIn(state, body);
-  const men = legislators(state, body);
+  const house = legislators(state, body);
+  // Officials who count in a state and have no seat in its house come before the members.
+  const men = hasBlocs(state, body) ? [...officesIn(state, body, (o) => !officeSits(state.scenarioId, o)), ...house] : house;
   const bosses = bossesNow(state).filter((id) => BOSSES[id]!.body === body).map((id): Politician => ({
     id, key: polKey(id, BOSSES[id]!.name), kind: 'boss', name: BOSSES[id]!.name, title: bossTitle(id), since: BOSSES[id]!.from,
   }));

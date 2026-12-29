@@ -48,7 +48,6 @@ describe('the state books', () => {
     }
     expect(isBroke(g, 'Virginia')).toBe(true);
     expect(g.budgets!.Congress).toBeUndefined();
-    expect(newRailGame('ny-central-1853', 5).budgets).toBeUndefined();
   });
 
   it('pay the debt down in good years, and run short when money is tight', () => {

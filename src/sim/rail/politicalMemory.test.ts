@@ -92,8 +92,7 @@ describe('what a politician remembers', () => {
     const honest = withTemper(g, 'principled');
     expect(payManProblem(g, 'Ohio', honest)).toMatch(/not for sale/);
     expect(promiseProblem(g, 'Ohio', honest)).toBeNull();
-    // The pilot is one map: nobody elsewhere can be reached yet.
-    expect(payManProblem(newRailGame('indiana-1840', 5), 'Ohio', 'ohio-speaker')).not.toBeNull();
+    expect(payManProblem(g, 'Ohio', 'nobody')).not.toBeNull();
   });
 
   it('keeps a promise at a cost, or breaks it when the year is up', () => {

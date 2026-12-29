@@ -1,8 +1,11 @@
 import { worldOf, type RailGameState } from './railGame';
 import { CONGRESS, LEGISLATURES } from './politics';
 import { peopleIn, STATE_FACTS } from './states';
-import { reformShare } from './parties';
+import { houseOf, reformShare } from './parties';
 import { mapStates } from './politics';
+import { isWorldMap, nationOf, onEra, refill } from './era';
+import { blocsFor, houseIn, isElected, laborSeats, leanAbroad } from './politicsAbroad';
+import { HOUSE, railwayMembers } from './railwayMembers';
 
 // The voting blocs of a house (roadmap step 7.1). Parties say how a member
 // was elected; the bloc says whom he answers to between elections: the
@@ -10,7 +13,8 @@ import { mapStates } from './politics';
 // the merchants and shippers, the bankers, the reformers or the railroads
 // themselves. A state's blocs come out of the state, its farms and towns, its
 // works, its track and its banks, so Ohio and Massachusetts differ. How
-// they feel about the times is in blocTimes.ts.
+// they feel about the times is in blocTimes.ts, and what they are called in
+// other countries in politicsAbroad.ts.
 
 export type BlocId = 'farm' | 'works' | 'labor' | 'trade' | 'money' | 'reform' | 'rail';
 
@@ -38,12 +42,35 @@ export const BLOCS: Record<BlocId, BlocSpec> = {
 
 export const BLOC_ORDER = Object.keys(BLOCS) as BlocId[];
 
-/** The houses that have blocs and named members: the pilot of step 7 runs in Trunk Line Wars. */
-export const BLOC_SCENARIOS = new Set(['trunk-lines-1865']);
+const AMERICAN = { ...BLOCS };
+onEra((id) => refill(BLOCS, blocsFor(id, AMERICAN)));
 
-export function hasBlocs(state: Pick<RailGameState, 'scenarioId' | 'legislatures'>, body?: string): boolean {
-  if (!BLOC_SCENARIOS.has(state.scenarioId) || !state.legislatures) return false;
-  return body === undefined || !!LEGISLATURES[body];
+/** What a bloc wants in this game's year. Before the war nobody had heard of the eight-hour day, or of a commission. */
+export function blocTip(state: Pick<RailGameState, 'scenarioId' | 'year'>, bloc: BlocId): string {
+  if (nationOf(state.scenarioId) === 'us' && !isWorldMap(state.scenarioId) && state.year < 1865) {
+    if (bloc === 'labor') return 'Want the ten-hour day, safe cars and their pay in money';
+    if (bloc === 'reform') return 'Want one law for every company, no state debt for railroads and no bought votes';
+  }
+  return BLOCS[bloc].tip;
+}
+
+/** Whether a body remembers you and has a temper of its own: every one there is. */
+export function minds(state: Pick<RailGameState, 'legislatures'>, body: string): boolean {
+  return !!state.legislatures && !!LEGISLATURES[body];
+}
+
+/** Who sits in a body, as the papers write of them: its house, or its government where nobody was elected. */
+export function houseHere(state: RailGameState, body: string): string {
+  if (body === CONGRESS) return CONGRESS;
+  return hasBlocs(state, body) ? houseIn(state.scenarioId, body) : (LEGISLATURES[body]?.name ?? body).replace(/^The /, 'the ');
+}
+
+/** Whether a game has politics of this kind, or whether a body has elected members, with blocs among them. */
+export function hasBlocs(state: RailGameState, body?: string): boolean {
+  if (body === undefined) return !!state.legislatures;
+  if (!minds(state, body)) return false;
+  const h = houseOf(state, body);
+  return !h || isElected(h.seats);
 }
 
 /** Town people of a state on the map, and its works capital and track miles. */
@@ -109,9 +136,38 @@ export function blocShares(state: RailGameState, body: string): Record<BlocId, n
     rail: Math.min(0.15, (m.miles / (m.people / 1000)) * 0.03),
     reform: 0.03 + reform * 0.8 + (m.granger ? 0.08 : 0),
   };
+  abroad(state, body, raw);
   if (sent) for (const b of BLOC_ORDER) raw[b] *= sent[b] ?? 1;
   const total = Object.values(raw).reduce((a, b) => a + b, 0);
   return Object.fromEntries(BLOC_ORDER.map((b) => [b, raw[b] / total])) as Record<BlocId, number>;
+}
+
+/** What else decides who sits outside America: who has the vote, and what it is worth. Mutates the shares. */
+function abroad(state: RailGameState, body: string, raw: Record<BlocId, number>): void {
+  const nation = nationOf(state.scenarioId);
+  if (nation === 'us') return;
+  const { year } = state;
+  const labor = laborSeats(houseOf(state, body)?.seats ?? {});
+  if (nation === 'gb') {
+    // Land gave way slowly to money and trade as the vote was widened in 1867 and 1884.
+    raw.farm *= year < 1868 ? 1.15 : year < 1885 ? 1 : 0.7;
+    raw.labor = raw.labor * (year < 1868 ? 0.15 : year < 1885 ? 0.5 : 1) + labor;
+    raw.reform = year < 1885 ? 0.07 : 0.1;
+    raw.rail = railwayMembers(state) / HOUSE;
+  } else if (nation === 'de') {
+    raw.farm *= 1.1;
+    raw.labor = raw.labor * 0.3 + labor;
+    raw.reform = 0.05;
+    raw.rail += 0.03;
+  } else {
+    // Votes went with the land tax until every man had one, first used in 1928.
+    raw.farm *= year < 1928 ? 1.1 : 1;
+    raw.labor = raw.labor * (year < 1928 ? 0.05 : 0.5) + labor;
+    raw.reform = 0.05;
+    const seats = houseOf(state, body)?.seats ?? {};
+    const of = Object.values(seats).reduce((a, n) => a + n, 0) || 1;
+    raw.rail = Math.min(0.25, raw.rail + 0.04 + (((seats.jSE ?? 0) + (seats.jSH ?? 0)) / of) * 0.25);
+  }
 }
 
 /** Blocs largest first. */
@@ -120,7 +176,9 @@ export function rankedBlocs(shares: Record<BlocId, number>): [BlocId, number][] 
 }
 
 /** How a party's men lean among the blocs: a Republican is likelier a manufacturer, a Greenbacker a farmer. */
-export function partyAffinity(party: string, bloc: BlocId): number {
+export function partyAffinity(party: string, bloc: BlocId, scenarioId = 'trunk-lines-1865'): number {
+  const there = leanAbroad(scenarioId, party, bloc);
+  if (there !== undefined) return there;
   const reformist = ['G', 'AX', 'P', 'PG', 'SO', 'FL', 'WP', 'PR', 'LB', 'LR', 'RA'].includes(party);
   if (reformist) return { farm: 1.6, reform: 2.5, labor: 1.4, trade: 0.8, works: 0.4, money: 0.2, rail: 0.1 }[bloc];
   if (['R', 'W', 'NR', 'U', 'Opp'].includes(party)) return { farm: 0.9, reform: 0.6, labor: 0.7, trade: 1.1, works: 1.5, money: 1.4, rail: 1.4 }[bloc];

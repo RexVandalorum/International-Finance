@@ -1,9 +1,10 @@
-import { hasBlocs } from '../../sim/rail/blocs';
+import { hasBlocs, minds } from '../../sim/rail/blocs';
+import { nationOf } from '../../sim/rail/era';
 import { companiesOf } from '../../sim/rail/worksCompany';
 import { WORKS_SPECS, type WorksKind } from '../../sim/rail/industry';
 import {
-  chargeOf, combinationIn, combinerName, holdersIn, MONOPOLY, outcryWord, proposePoolProblem, PARTED_MONTHS, roadAtStake, shareWord, shieldCost, shielded, shieldProblem, shieldState,
-  suitMoveCost, suitMoveProblem, suitOdds, suitTitle, tradeOf, tradesFor, trustCost, trustIn, trustProblem, yours, type Holder, type SuitMove, type TrustMove, type TrustSuit,
+  chargeOf, combinationIn, combinerName, hasTrustLaw, holdersIn, MONOPOLY, outcryWord, proposePoolProblem, prosecutor, PARTED_MONTHS, roadAtStake, shareWord, shieldCost, shielded, shieldProblem, shieldState,
+  suitMoveCost, suitMoveProblem, suitOdds, suitTitle, tradeOf, tradesFor, trustCost, trustIn, trustProblem, trustWord, yours, type Holder, type SuitMove, type TrustMove, type TrustSuit,
 } from '../../sim/rail/monopolies';
 import { NAMED, outcryAtYou, outcryIn } from '../../sim/rail/outcry';
 import { BOARD, controlledBy, PLAYER } from '../../sim/rail/control';
@@ -31,20 +32,20 @@ function holderName(game: RailGameState, h: Holder): string {
 
 /** How much of the state's freight one hand carries, on its page. */
 export function combineFigures(game: RailGameState, body: string) {
-  if (!hasBlocs(game, body) || body === CONGRESS) return [];
+  if (!minds(game, body) || body === CONGRESS) return [];
   const h = combinationIn(game, body);
   const o = outcryIn(game, body);
   const heat = o?.heat ?? 0;
   return [{
     label: 'Freight in One Hand', value: h ? pct(h.share) : 'none', sub: h ? holderName(game, h) : undefined, tone: h && h.share >= MONOPOLY ? 'down' as const : undefined,
-    tip: bullets(h ? `${holderName(game, h)} ${h.who === PLAYER ? 'carry' : 'carries'} this much of the state's railroad freight, on ${names(h.roads.map((r) => `the ${short(game, r)}`))}` : 'Nobody here runs two roads, and there is no pool',
-      `At ${pct(MONOPOLY)} people call it a monopoly, sooner where the rates are high`, `The outcry is ${outcryWord(heat)}`, heat >= NAMED && 'A law against it may be brought in, and suits follow the law'),
+    tip: bullets(h ? `${holderName(game, h)} ${h.who === PLAYER ? 'carry' : 'carries'} this much of the railroad freight there, on ${names(h.roads.map((r) => `the ${short(game, r)}`))}` : 'Nobody here runs two roads, and there is no pool',
+      `At ${pct(MONOPOLY)} people call it a monopoly, sooner where the rates are high`, `The outcry is ${outcryWord(heat)}`, heat >= NAMED && (hasTrustLaw(game) ? 'A law against it may be brought in, and suits follow the law' : nationOf(game.scenarioId) === 'gb' ? 'Parliament will not join lines that compete here until it dies down' : 'It sours the merchants and the farmers against the railroads')),
   }];
 }
 
 /** Who carries a state's freight, opened from its page. */
 export function StateCombines({ game, name }: { game: RailGameState; name: string }) {
-  if (!hasBlocs(game, name) || name === CONGRESS) return null;
+  if (!minds(game, name) || name === CONGRESS) return null;
   const all = holdersIn(game, name);
   if (!all.length) return null;
   const top = combinationIn(game, name);
@@ -67,7 +68,7 @@ export function StateCombines({ game, name }: { game: RailGameState; name: strin
             ))}
           </tbody>
         </table>
-        <p className="small quiet">{suits.length ? 'The attorney general has a suit in the courts.' : `The outcry is ${outcryWord(heat)}.`} <Help topic="monopolies" /></p>
+        <p className="small quiet">{suits.length ? `The ${prosecutor(game)} has a suit in the courts.` : `The outcry is ${outcryWord(heat)}.`} <Help topic="monopolies" /></p>
       </div>
     </details>
   );
@@ -85,15 +86,15 @@ function suitTile(game: RailGameState, act: Act, s: TrustSuit): ActionTile {
   const road = s.what === 'roads' ? roadAtStake(game, s) : undefined;
   const moves = (mine ? ['counsel', 'settle'] : ['evidence']) as SuitMove[];
   const title = suitTitle(game, s);
-  const lose = road ? `${s.who === PLAYER ? 'You lose' : 'He loses'} the chair of the ${short(game, road)} for ${PARTED_MONTHS / 12} years` : s.what === 'pool' ? 'The pool is dissolved' : 'The trust is dissolved';
+  const lose = road ? `${s.who === PLAYER ? 'You lose' : 'He loses'} the chair of the ${short(game, road)} for ${PARTED_MONTHS / 12} years` : s.what === 'pool' ? 'The pool is dissolved' : `The ${trustWord(game).toLowerCase()} is dissolved`;
   return {
-    id: `trust-suit:${s.id}`, kind: 'suit', icon: 'law', title: `${s.body === CONGRESS ? 'U.S.' : shortName(s.body)} v. ${s.who === PLAYER ? 'You' : s.what === 'roads' ? combinerName(game, s.who).split(' ').at(-1) : s.what === 'pool' ? 'the Pool' : 'the Trust'}`,
+    id: `trust-suit:${s.id}`, kind: 'suit', icon: 'law', title: `${s.body === CONGRESS ? 'U.S.' : shortName(s.body)} v. ${s.who === PLAYER ? 'You' : s.what === 'roads' ? combinerName(game, s.who).split(' ').at(-1) : s.what === 'pool' ? 'the Pool' : `the ${trustWord(game)}`}`,
     sub: `${pct(odds)} to be broken up · ${s.left} mo.`,
-    tip: bullets(`The attorney general of ${s.body === CONGRESS ? 'the United States' : s.body} sues to break up ${title}`, `If he wins, ${lose.replace(/^./, (c) => c.toLowerCase())}`, mine ? 'A friendly judge, good counsel and an attorney of your own all help you in court' : 'Papers from you would strengthen his case', 'Click to act'),
+    tip: bullets(`The ${prosecutor(game)} of ${s.body === CONGRESS ? 'the United States' : s.body} sues to break up ${title}`, `If he wins, ${lose.replace(/^./, (c) => c.toLowerCase())}`, mine ? 'A friendly judge, good counsel and an attorney of your own all help you in court' : 'Papers from you would strengthen his case', 'Click to act'),
     flag: mine ? 'Against you' : null,
     body: (
       <div className="law-case">
-        <p className="small">The attorney general of {s.body === CONGRESS ? 'the United States' : s.body} sues to break up {title}. The court rules in {months(s.left)}. If he wins, {lose.replace(/^./, (c) => c.toLowerCase())}.</p>
+        <p className="small">The {prosecutor(game)} of {s.body === CONGRESS ? 'the United States' : s.body} sues to break up {title}. The court rules in {months(s.left)}. If he wins, {lose.replace(/^./, (c) => c.toLowerCase())}.</p>
         <div className="state-actions">
           {moves.filter((m) => !(m === 'settle' && s.what !== 'roads')).map((m) => {
             const why = suitMoveProblem(game, s.id, m);
@@ -111,7 +112,7 @@ function suitTile(game: RailGameState, act: Act, s: TrustSuit): ActionTile {
   };
 }
 
-const TRUST_MOVES: Record<TrustMove, string> = { form: 'Form a Trust', join: 'Join', leave: 'Leave' };
+const trustMove = (game: RailGameState, m: TrustMove) => (m === 'form' ? `Form a ${trustWord(game)}` : m === 'join' ? 'Join' : 'Leave');
 
 function tradeTile(game: RailGameState, act: Act, kind: WorksKind): ActionTile {
   const t = trustIn(game, kind);
@@ -122,18 +123,18 @@ function tradeTile(game: RailGameState, act: Act, kind: WorksKind): ActionTile {
   return {
     id: `trade:${kind}`, icon: 'works', title: t ? t.name : WORKS_SPECS[kind].label, done: inIt,
     sub: t ? `${pct(t.share)} of the trade · prices +${pct(t.lift)}` : `You ${pct(mine)} of the trade`,
-    tip: bullets(`${trade.works} works in the trade, ${pct(mine)} of it yours`, t ? `Led by ${combinerName(game, t.by)}` : 'No trust in the trade', t ? `The outcry is ${outcryWord(t.heat)}` : 'A trust holds up the price for everyone in the trade, and the more of the trade is in it the higher', 'Click to act'),
+    tip: bullets(`${trade.works} works in the trade, ${pct(mine)} of it yours`, t ? `Led by ${combinerName(game, t.by)}` : `No ${trustWord(game).toLowerCase()} in the trade`, t ? `The outcry is ${outcryWord(t.heat)}` : `A ${trustWord(game).toLowerCase()} holds up the price for everyone in the trade, and the more of the trade is in it the higher`, 'Click to act'),
     flag: t && t.heat >= NAMED ? 'The papers are after it' : null,
     body: (
       <div className="law-case">
         <table className="kv report-sheet small">
-          <tbody>{trade.cos.slice(0, 8).map((x) => <tr key={x.co.id} className={x.who === PLAYER ? 'you' : ''}><th scope="row">{x.co.name}{t?.cos.includes(x.co.id) ? <span className="quiet"> in the trust</span> : null}</th><td className="num">{pct(x.share)}</td></tr>)}</tbody>
+          <tbody>{trade.cos.slice(0, 8).map((x) => <tr key={x.co.id} className={x.who === PLAYER ? 'you' : ''}><th scope="row">{x.co.name}{t?.cos.includes(x.co.id) ? <span className="quiet"> in the {trustWord(game).toLowerCase()}</span> : null}</th><td className="num">{pct(x.share)}</td></tr>)}</tbody>
         </table>
         {mine > 0 && (
           <div className="state-actions">
             {moves.map((m) => {
               const why = trustProblem(game, kind, m);
-              return <button key={m} className="state-action" disabled={!!why} data-tip={`${m === 'form' ? 'Ask the other companies to put their shares with your trustees. Some will not' : m === 'join' ? 'Your companies go in, and the price goes up with them' : 'Your companies come out, and the price comes down with them'}${why ? ` (${why})` : ''}`} onClick={() => act({ type: 'worksTrust', kind, move: m })}>{TRUST_MOVES[m]}{m === 'form' ? ` ${formatDollarsCompact(trustCost(game))}` : ''}</button>;
+              return <button key={m} className="state-action" disabled={!!why} data-tip={`${m === 'form' ? (trustWord(game) === 'Cartel' ? 'Ask the other companies to sign to one price. Some will not' : 'Ask the other companies to put their shares with your trustees. Some will not') : m === 'join' ? 'Your companies go in, and the price goes up with them' : 'Your companies come out, and the price comes down with them'}${why ? ` (${why})` : ''}`} onClick={() => act({ type: 'worksTrust', kind, move: m })}>{trustMove(game, m)}{m === 'form' ? ` ${formatDollarsCompact(trustCost(game))}` : ''}</button>;
             })}
           </div>
         )}
@@ -150,22 +151,24 @@ function outcryTiles(game: RailGameState): ActionTile[] {
     return {
       id: `outcry:${body}`, kind: mine ? 'suit' : undefined, icon: 'newspaper' as const, title: `Monopoly, ${shortName(body)}`,
       sub: `${o.who === PLAYER ? 'You' : o.who.startsWith('pool') ? 'The pool' : combinerName(game, o.who).split(' ').at(-1)} ${pct(o.share)} · ${outcryWord(o.heat)}`,
-      tip: bullets(`${cap(combinerName(game, o.who))} ${o.who === PLAYER ? 'carry' : 'carries'} ${pct(o.share)} of the freight in ${body}`, `The outcry is ${outcryWord(o.heat)}`, mine ? 'Lower rates, or giving up a road there, quiets it' : 'You may bring in a law against it from the state\'s page', 'Click for the roads'),
+      tip: bullets(`${cap(combinerName(game, o.who))} ${o.who === PLAYER ? 'carry' : 'carries'} ${pct(o.share)} of the freight in ${body}`, `The outcry is ${outcryWord(o.heat)}`, mine ? 'Lower rates, or giving up a road there, quiets it' : hasTrustLaw(game) && 'You may bring in a law against it from the state\'s page', 'Click for the roads'),
       flag: mine && o.named ? 'The papers have named you' : null,
       body: <p className="small">{h ? names(h.roads.map((r) => `the ${short(game, r)}`)).replace(/^t/, 'T') : 'Nobody now'}{h ? `, at ${pct(chargeOf(game, h))} of the ordinary tariff.` : '.'}</p>,
     };
   }).map(({ kind, ...t }) => (kind ? { ...t, kind } : t));
 }
 
-function shieldTile(game: RailGameState, act: Act): ActionTile {
+function shieldTile(game: RailGameState, act: Act): ActionTile | null {
   const has = shielded(game, PLAYER);
+  const st = shieldState(game);
+  if (!has && !st) return null;
   const why = shieldProblem(game);
   return {
     id: 'holding-charter', icon: 'charter', title: 'Holding Company', done: has, off: !has && !!why, sub: has ? 'Holds your roads' : formatDollarsCompact(shieldCost(game)),
-    tip: bullets(`A company chartered in ${shieldState(game)} to hold the shares of your roads`, 'State attorneys general sue it with much less success', 'From about 1902 the federal courts look for one', has ? null : 'Click to act'),
+    tip: bullets(`A company chartered ${st ? `in ${st} ` : ''}to hold the shares of your roads`, 'State attorneys general sue it with much less success', 'From about 1902 the federal courts look for one', has ? null : 'Click to act'),
     body: has ? <p className="small">Your roads sit in it.</p> : (
       <div className="law-case"><div className="state-actions">
-        <button className="state-action" disabled={!!why} data-tip={why ?? 'It runs no trains and answers no letters'} onClick={() => act({ type: 'holdingCharter' })}>Charter One in {shieldState(game)} {formatDollars(shieldCost(game))}</button>
+        <button className="state-action" disabled={!!why} data-tip={why ?? 'It runs no trains and answers no letters'} onClick={() => act({ type: 'holdingCharter' })}>Charter One in {st} {formatDollars(shieldCost(game))}</button>
       </div></div>
     ),
   };
@@ -198,17 +201,20 @@ function poolTile(game: RailGameState, act: Act): ActionTile | null {
 export function MonopoliesPanel({ game, act }: { game: RailGameState; act: Act }) {
   if (!hasBlocs(game)) return null;
   const pool = poolTile(game, act);
+  const shield = shieldTile(game, act);
+  const words = `Monopolies and ${trustWord(game)}s`;
   const tiles: ActionTile[] = [
     ...(game.trustSuits ?? []).map((s) => suitTile(game, act, s)).sort((a, b) => Number(!!b.flag) - Number(!!a.flag)),
     ...outcryTiles(game),
     ...tradesFor(game).map((k) => tradeTile(game, act, k)),
     ...(pool ? [pool] : []),
-    shieldTile(game, act),
+    ...(shield ? [shield] : []),
   ];
+  if (!tiles.length) return null;
   return (
     <section className="panel politics-tiles">
-      <h2>Monopolies and Trusts<Help topic="monopolies" /></h2>
-      <ActionTiles tiles={tiles} label="Monopolies and trusts" className="politics-row" menu />
+      <h2>{words}<Help topic="monopolies" /></h2>
+      <ActionTiles tiles={tiles} label={words} className="politics-row" menu />
     </section>
   );
 }

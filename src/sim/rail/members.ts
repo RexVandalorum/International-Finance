@@ -10,6 +10,8 @@ import { chooseSpeaker, seatFriends } from './politicalMemory';
 import { driveOn, DRIVE_RETIRE } from './backlash';
 import { ownerOf, polKey } from './politicians';
 import { blocRail, blocsVote } from './blocTimes';
+import { eraOf, familyName, onEra, refill } from './era';
+import { joinedIn, officeSits, roleTitles } from './politicsAbroad';
 
 // The named members of a house (roadmap step 7.1). A house of a hundred men
 // is counted by party and bloc; the dozen who matter have names: the Speaker
@@ -61,7 +63,8 @@ export const JOINED: Record<string, string> = { U: 'R', Opp: 'R', W: 'R', NR: 'W
 /** The party a man sits for in a house now: his own, or the one it went into. */
 export function partyNow(house: Pick<House, 'seats'>, party: string): string {
   let p = party;
-  for (let i = 0; i < 4 && !house.seats[p] && JOINED[p]; i++) p = JOINED[p]!;
+  const joined = joinedIn(eraOf(), JOINED);
+  for (let i = 0; i < 4 && !house.seats[p] && joined[p]; i++) p = joined[p]!;
   return house.seats[p] ? p : party;
 }
 
@@ -72,6 +75,12 @@ export const ROLE_TITLE: Record<MemberRole, string> = {
   minority: 'Minority leader',
   member: 'Member',
 };
+
+const AMERICAN_ROLES = { ...ROLE_TITLE };
+onEra((id) => refill(ROLE_TITLE, roleTitles(id, AMERICAN_ROLES)));
+
+/** The officials of a state who sit in its house. */
+const sitting = (state: RailGameState, body: string) => (body === CONGRESS ? [] : officialsOf(body, state).filter((o) => officeSits(state.scenarioId, o.office)));
 
 function hash(...parts: (string | number)[]): number {
   let x = 2166136261;
@@ -112,7 +121,7 @@ function homesOf(state: RailGameState, body: string): string[] {
 
 function pickBloc(state: RailGameState, body: string, party: string, roll: number): BlocId {
   const shares = blocShares(state, body);
-  const w = BLOC_ORDER.map((b) => shares[b] * partyAffinity(party, b));
+  const w = BLOC_ORDER.map((b) => shares[b] * partyAffinity(party, b, state.scenarioId));
   const total = w.reduce((a, b) => a + b, 0) || 1;
   let acc = 0;
   for (let i = 0; i < w.length; i++) {
@@ -125,7 +134,7 @@ function pickBloc(state: RailGameState, body: string, party: string, roll: numbe
 function newMember(state: RailGameState, body: string, party: string, n: number, taken: Set<string>, homes: string[]): Member {
   const key = `member|${state.seed}|${body}|${n}`;
   // No two named men of a house share a surname, so the papers can tell them apart.
-  const last = (n: string) => n.split(' ').at(-1)!;
+  const last = familyName;
   let name = officerName(state.scenarioId, key, 0, state.year);
   for (let i = 1; taken.has(last(name)) && i < 12; i++) name = officerName(state.scenarioId, key, i, state.year);
   taken.add(last(name));
@@ -158,25 +167,26 @@ export function fitMembers(state: RailGameState, body: string): void {
   const all = (state.members ??= {});
   const was = all[body];
   const sig = sigOf(house);
-  if (was && was.sig === sig && was.at === house.at) return;
+  // A man who has gone up to be governor leaves a seat to fill.
+  if (was && was.sig === sig && was.at === house.at && was.list.length >= NAMED - sitting(state, body).length) return;
   const election = !!was && was.at !== house.at;
   if (election) blocsVote(state, body);
   // A party that has gone takes nobody home with it: its men sit for the party it went into.
   if (was && election) for (const m of was.list) m.party = partyNow(house, m.party);
   // A house that has changed hands takes a new Speaker from its majority.
-  if (was && election && body !== CONGRESS) chooseSpeaker(state, body, was, house);
-  const officers = body === CONGRESS ? 0 : officialsOf(body, state).filter((o) => o.office !== 'governor').length;
+  if (was && election && body !== CONGRESS && officeSits(state.scenarioId, 'speaker')) chooseSpeaker(state, body, was, house);
+  const officers = sitting(state, body).length;
   const slots = apportion(house.seats, Math.max(0, NAMED - officers));
   const keep: Member[] = [];
   let next = was?.next ?? 0;
   for (const [party, n] of Object.entries(slots)) {
-    const sitting = (was?.list ?? [])
+    const stay = (was?.list ?? [])
       .filter((m) => m.party === party && !(election && hash(m.id, state.year, 'home') < retires(state, body, m)))
       .sort((a, b) => a.since - b.since)
       .slice(0, n);
-    keep.push(...sitting);
+    keep.push(...stay);
   }
-  const taken = new Set([...keep.map((m) => m.name), ...officialsOf(body, state).map((o) => o.name)].map((n) => n.split(' ').at(-1)!));
+  const taken = new Set([...keep.map((m) => m.name), ...officialsOf(body, state).map((o) => o.name)].map(familyName));
   const homes = homesOf(state, body);
   const fresh: Member[] = [];
   for (const [party, n] of Object.entries(slots)) {
@@ -202,7 +212,9 @@ export function fitMembers(state: RailGameState, body: string): void {
 /** The month's fitting: every house with blocs, after the parties have seated it. Mutates the state. */
 export function membersMonth(state: RailGameState): void {
   if (!hasBlocs(state)) return;
-  for (const body of Object.keys(LEGISLATURES)) fitMembers(state, body);
+  // A government that has been swept from the map takes its house with it, and one that sends its house home has none.
+  for (const body of Object.keys(state.members ?? {})) if (!hasBlocs(state, body)) delete state.members![body];
+  for (const body of Object.keys(LEGISLATURES)) if (hasBlocs(state, body)) fitMembers(state, body);
 }
 
 /** A house's named members now: the Speaker and the chairman from the officials, then the rest. */
@@ -210,7 +222,7 @@ export function membersOf(state: RailGameState, body: string): Member[] {
   if (!hasBlocs(state, body)) return [];
   const house = houseOf(state, body);
   const lead = house ? control(house).party : 'D';
-  const officers: Member[] = body === CONGRESS ? [] : officialsOf(body, state)
+  const officers: Member[] = sitting(state, body)
     .filter((o): o is typeof o & { office: Exclude<Office, 'governor'> } => o.office !== 'governor')
     .map((o) => ({
       id: o.id, name: o.name, party: o.party ?? lead, role: o.office, home: body, since: 0, temper: o.temper, own: 0,

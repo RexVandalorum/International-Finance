@@ -95,13 +95,6 @@ describe('how much one man holds', () => {
     for (const b of ['farm', 'trade'] as const) expect(feelCauses(g, 'Pennsylvania')[b].some(([w, by]) => w === 'One hand carries the freight' && by < 0)).toBe(true);
   });
 
-  it('does nothing on a map without blocs', () => {
-    const g = newRailGame('ny-central-1853', 5);
-    const was = JSON.stringify(g);
-    monopoliesMonth(g, []);
-    expect(JSON.stringify(g)).toBe(was);
-    expect(tradesFor(g)).toEqual([]);
-  });
 });
 
 describe('the laws', () => {

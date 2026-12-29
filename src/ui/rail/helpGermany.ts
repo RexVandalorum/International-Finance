@@ -44,6 +44,11 @@ export const GERMAN_HELP: Partial<Record<HelpTopic, Partial<HelpEntry>>> = {
     game: 'Measures before the Customs Union, and from 1866 the Reichstag, that touch the railroads, bills before the Prussian chamber, and concessions before each government. Click a measure to work it. Give evidence, take up the newspapers, give dinners, or set your men on it. A concession is worked from its own row.',
     history: 'The Customs Union met once a year in a different capital, and any one of its members could stop anything. It lowered the duty on iron, raised it, and lowered it again, and never once discussed a railroad.',
   },
+  monopolies: {
+    title: 'Monopolies and cartels',
+    game: 'The game counts how much of the freight of a German state one man\'s railroads carry, or one pool. One of them alone has combined with nobody, and what the state runs is nobody\'s monopoly. Past half the talk begins, and at 60% people call it a monopoly, sooner where the rates are high and later where they are low. The landowners and the merchants lean against the railroads, and the place grows angrier with you if the hold is yours. No law forbids it, and no court will break it up. You can ask competing railroads into a pool, once a year for each. With 30% of a trade in at least three works you can form a cartel, which raises the price for everyone in the trade by up to a fifth. Members drift away from it, sooner in a bad market. The coal of the Ruhr and the steel mills have syndicates of their own.',
+    history: 'In 1897 the Imperial Court at Leipzig held that a cartel was a contract like any other, and that a member who broke it could be made to pay.',
+  },
   bosses: {
     title: 'Friends at court',
     game: 'Men with an uncle in every ministry. Retained, one warms a government toward the railroads and pushes your business along. A fickle man may sell himself to a richer rival, and a careless one may talk.',

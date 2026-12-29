@@ -12,7 +12,8 @@ describe('backlash on the state page and in the drawer', () => {
     expect(backlashTiles(g, () => {}).map((t) => t.id)).toEqual(['backlash:Ohio', 'backlash:Indiana']);
   });
 
-  it('says nothing on a map without blocs', () => {
-    expect(backlashFigures(newRailGame('ny-central-1853', 5), 'New York')).toEqual([]);
+  it('is there on every map, governments included', () => {
+    expect(backlashFigures(newRailGame('ny-central-1853', 5), 'New York')).toHaveLength(2);
+    expect(backlashFigures(newRailGame('germany-1844', 5), 'Baden')).toHaveLength(2);
   });
 });
