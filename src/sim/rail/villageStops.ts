@@ -67,6 +67,15 @@ const NOT_ON_LINE: Record<string, Record<string, string[]>> = {
 
 /** Villages the real road ran through that lie too far from its drawn line to be found. By map, then road. */
 const ALSO_ON_LINE: Record<string, Record<string, string[]>> = {
+  // Depots within a few miles of a city that the old roads stopped at all the same.
+  'ny-central-1853': {
+    'hudson-river': ['Cold Spring'],
+    'rensselaer-saratoga': ['Ballston Spa'],
+    'saratoga-schenectady': ['Ballston Spa'],
+    'hartford-new-haven': ['Wallingford'],
+    'rochester-syracuse': ['Waterloo'],
+    'new-haven': ['Port Chester', 'Milford'],
+  },
   'trunk-lines-1865': {
     'ny-central': ['Oneida', 'Canastota'],
     'grand-trunk': ['Prescott'],

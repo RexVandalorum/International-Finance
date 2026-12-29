@@ -156,7 +156,7 @@ export const NYC_VILLAGES: { name: string; at: [number, number] }[] = [
   { name: 'Castleton', at: [-73.75, 42.53] },
   // The Mohawk valley and the roads west.
   { name: 'Fonda', at: [-74.37, 42.95] }, { name: 'Palatine Bridge', at: [-74.58, 42.91] }, { name: 'St. Johnsville', at: [-74.68, 43.0] },
-  { name: 'Chittenango', at: [-75.87, 43.05] }, { name: 'Seneca Falls', at: [-76.8, 42.91] }, { name: 'Victor', at: [-77.41, 42.98] },
+  { name: 'Chittenango', at: [-75.87, 43.05] }, { name: 'Seneca Falls', at: [-76.8, 42.91] }, { name: 'Waterloo', at: [-76.86, 42.9] }, { name: 'Victor', at: [-77.41, 42.98] },
   { name: 'Bergen', at: [-77.94, 43.08] }, { name: 'Corfu', at: [-78.4, 42.96] }, { name: 'Alden', at: [-78.49, 42.9] },
   { name: 'Lancaster', at: [-78.67, 42.9] }, { name: 'Spencerport', at: [-77.8, 43.19] }, { name: 'Holley', at: [-78.03, 43.23] },
   { name: 'Middleport', at: [-78.48, 43.21] }, { name: 'Tonawanda', at: [-78.88, 43.02] },
@@ -169,7 +169,7 @@ export const NYC_VILLAGES: { name: string; at: [number, number] }[] = [
   // New England.
   { name: 'Westborough', at: [-71.62, 42.27] }, { name: 'Natick', at: [-71.35, 42.28] }, { name: 'Brookfield', at: [-72.1, 42.21] },
   { name: 'Westfield', at: [-72.75, 42.12] }, { name: 'Chester', at: [-72.98, 42.28] }, { name: 'West Stockbridge', at: [-73.37, 42.33] },
-  { name: 'Windsor Locks', at: [-72.63, 41.93] }, { name: 'New Rochelle', at: [-73.78, 40.91] }, { name: 'Port Chester', at: [-73.67, 41.0] },
+  { name: 'Windsor Locks', at: [-72.63, 41.93] }, { name: 'Wallingford', at: [-72.82, 41.46] }, { name: 'New Rochelle', at: [-73.78, 40.91] }, { name: 'Port Chester', at: [-73.67, 41.0] },
   { name: 'Norwalk', at: [-73.41, 41.12] }, { name: 'Milford', at: [-73.06, 41.22] },
   // Country no road reaches yet.
   { name: 'Haverstraw', at: [-73.97, 41.2] }, { name: 'Warwick', at: [-74.36, 41.26] }, { name: 'Ellenville', at: [-74.39, 41.72] },

@@ -230,7 +230,7 @@ export const VILLAGE_STOPS: Record<string, ScenarioStops> = {
       'rome>syracuse': { stops: ['Oneida','Canastota','Chittenango'], via: [[-75.65,43.09],[-75.75,43.08],[-75.87,43.05]] },
     },
     'rochester-syracuse': {
-      'auburn>geneva': { stops: ['Seneca Falls'], via: [[-76.8,42.91]] },
+      'auburn>geneva': { stops: ['Seneca Falls','Waterloo'], via: [[-76.8,42.91],[-76.86,42.9]] },
       'canandaigua>rochester': { stops: ['Victor'], via: [[-77.41,42.98]] },
     },
     'buffalo-rochester': {
@@ -242,6 +242,7 @@ export const VILLAGE_STOPS: Record<string, ScenarioStops> = {
     },
     'hudson-river': {
       'new-york>peekskill': { stops: ['Yonkers','Tarrytown','Sing Sing'], via: [[-73.9,40.93],[-73.86,41.08],[-73.86,41.16]] },
+      'peekskill>poughkeepsie': { stops: ['Cold Spring'], via: [[-73.95,41.42],[-73.96,41.52]] },
       'poughkeepsie>hudson': { stops: ['Tivoli'], via: [[-73.93,41.85],[-73.91,42.06]] },
       'hudson>albany': { stops: ['Stuyvesant','Castleton'], via: [[-73.78,42.39],[-73.75,42.53]] },
     },
@@ -249,7 +250,10 @@ export const VILLAGE_STOPS: Record<string, ScenarioStops> = {
       'new-york>chatham': { stops: ['White Plains','Mount Kisco','Brewster','Pawling','Dover Plains','Millerton'], via: [[-73.88,40.85],[-73.76,41.03],[-73.71,41.2],[-73.62,41.4],[-73.6,41.56],[-73.58,41.74],[-73.51,41.95]] },
     },
     'rensselaer-saratoga': {
-      'troy>saratoga': { stops: ['Mechanicville'], via: [[-73.69,42.9],[-73.85,43]] },
+      'troy>saratoga': { stops: ['Mechanicville','Ballston Spa'], via: [[-73.69,42.9],[-73.85,43]] },
+    },
+    'saratoga-schenectady': {
+      'schenectady>saratoga': { stops: ['Ballston Spa'], via: [[-73.85,43]] },
     },
     'watertown-rome': {
       'rome>watertown': { stops: ['Camden','Pulaski','Adams'], via: [[-75.75,43.34],[-76.13,43.57],[-76.02,43.81]] },
@@ -291,11 +295,13 @@ export const VILLAGE_STOPS: Record<string, ScenarioStops> = {
       'boston>worcester': { stops: ['Natick','Framingham','Westborough'], via: [[-71.35,42.28],[-71.42,42.28],[-71.62,42.27]] },
     },
     'hartford-new-haven': {
+      'new-haven>meriden': { stops: ['Wallingford'], via: [[-72.82,41.46]] },
       'hartford>springfield-ma': { stops: ['Windsor Locks'], via: [[-72.63,41.93]] },
     },
     'new-haven': {
-      'new-york>stamford': { stops: ['New Rochelle'], via: [[-73.78,40.91]] },
+      'new-york>stamford': { stops: ['New Rochelle','Port Chester'], via: [[-73.78,40.91],[-73.67,41]] },
       'stamford>bridgeport': { stops: ['Norwalk'], via: [[-73.41,41.12]] },
+      'bridgeport>new-haven': { stops: ['Milford'], via: [[-73.06,41.22]] },
     },
   },
   'pacific-race-1864': {
