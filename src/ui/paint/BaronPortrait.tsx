@@ -11,6 +11,17 @@ const TRUNK_LINE_PORTRAITS = new Set(['vanderbilt', 'richmond', 'drew', 'thomson
 const JAPAN_PORTRAITS = new Set(['shibusawa', 'iwasaki', 'yasuda', 'fujita', 'matsumoto']);
 const GERMANY_PORTRAITS = new Set(['borsig', 'hansemann', 'harkort', 'mevissen']);
 const BRITAIN_PORTRAITS = new Set(['hudson', 'glyn', 'pease', 'peto', 'moss']);
+// P5C7 owner-approved dedicated paintings, including expressly speculative stand-ins.
+// The provenance document identifies the stand-ins; source-conditional candidates remain excluded.
+const BATCH_ONE_PORTRAITS = new Map<string, ReadonlySet<string>>([
+  ['indiana-1840', new Set(['fowler', 'hartpence', 'lanier', 'litchfield', 'brooks', 'smith'])],
+  ['gateway-1847', new Set(['lanier', 'litchfield', 'brooks', 'smith'])],
+  ['ny-central-1853', new Set(['sage', 'schuyler'])],
+  ['pacific-race-1864', new Set(['hallett', 'mitchell', 'perry', 'pomeroy', 'tracy'])],
+  ['south-1865', new Set(['flagler', 'inman', 'kimball', 'milton-smith', 'morgan', 'stanton', 'swepson'])],
+  ['railway-mania-1844', new Set(['denison'])],
+  ['railway-interest-1848', new Set(['yerkes', 'denison', 'brassey'])],
+]);
 const CAMPAIGN_PORTRAITS = new Map<string, ReadonlySet<string>>([
   ['trunk-lines-1865', TRUNK_LINE_PORTRAITS],
   ['japan-1881', JAPAN_PORTRAITS],
@@ -22,7 +33,7 @@ const CAMPAIGN_PORTRAITS = new Map<string, ReadonlySet<string>>([
   ['south-1865', new Set(['mahone', 'guthrie'])],
 ]);
 export function historicalBaronPainting(id: string, scenarioId?: string) {
-  if (!scenarioId || !CAMPAIGN_PORTRAITS.get(scenarioId)?.has(id)) return undefined;
+  if (!scenarioId || !(CAMPAIGN_PORTRAITS.get(scenarioId)?.has(id) || BATCH_ONE_PORTRAITS.get(scenarioId)?.has(id))) return undefined;
   return paintings[`../../assets/portraits/historical-painted/${id}.webp`];
 }
 

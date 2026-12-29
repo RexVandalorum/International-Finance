@@ -155,7 +155,7 @@ describe('P5C4 approved British Railway Mania paintings', () => {
     for (const id of [...britainIds, 'chaplin', 'russell']) {
       expect(historicalBaronPainting(id, 'railway-interest-1848')).toBeUndefined();
     }
-    for (const id of ['chaplin', 'russell', 'denison', 'forbes', 'unlisted']) expect(historicalBaronPainting(id, BRITAIN)).toBeUndefined();
+    for (const id of ['chaplin', 'russell', 'forbes', 'unlisted']) expect(historicalBaronPainting(id, BRITAIN)).toBeUndefined();
   });
   it('renders each British painting at all established sizes and as a historical player', () => {
     for (const id of britainIds) {
@@ -169,7 +169,7 @@ describe('P5C4 approved British Railway Mania paintings', () => {
     }
   });
   it('preserves current fallback markup for unapproved figures and custom photos', () => {
-    for (const [id, label] of [['chaplin', 'William Chaplin'], ['russell', 'Charles Russell'], ['denison', 'Edmund Denison']] as const) {
+    for (const [id, label] of [['chaplin', 'William Chaplin'], ['russell', 'Charles Russell']] as const) {
       const props = { id, label, size: 32 };
       expect(renderToStaticMarkup(createElement(BaronPortrait, { ...props, scenarioId: BRITAIN })))
         .toBe(renderToStaticMarkup(createElement(BaronPortrait, props)));
@@ -234,6 +234,81 @@ describe('P5C6 additional approved American paintings', () => {
         expect(html).toContain(`alt="${id}"`);
       }
       expect(renderToStaticMarkup(createElement(PlayerPortrait, { scenarioId, me: { baron: id, name: id, portrait: DEFAULT_PORTRAIT }, size: 30 }))).toContain(historicalBaronPainting(id, scenarioId)!);
+    }
+  });
+});
+
+const batchOneEntries = {
+  "indiana-1840": [
+    "fowler",
+    "hartpence",
+    "lanier",
+    "litchfield",
+    "brooks",
+    "smith"
+  ],
+  "gateway-1847": [
+    "lanier",
+    "litchfield",
+    "brooks",
+    "smith"
+  ],
+  "ny-central-1853": [
+    "sage",
+    "schuyler"
+  ],
+  "pacific-race-1864": [
+    "hallett",
+    "mitchell",
+    "perry",
+    "pomeroy",
+    "tracy"
+  ],
+  "south-1865": [
+    "flagler",
+    "inman",
+    "kimball",
+    "milton-smith",
+    "morgan",
+    "stanton",
+    "swepson"
+  ],
+  "railway-mania-1844": [
+    "denison"
+  ],
+  "railway-interest-1848": [
+    "yerkes",
+    "denison",
+    "brassey"
+  ]
+} as const;
+const heldBatchOne = ['fletcher','ramsdell','holliday','joe-brown','littlefield','plant','sloss'];
+describe('P5C7 owner-approved dedicated portraits and stand-ins', () => {
+  it('resolves 23 distinct dedicated assets only in the approved campaign entries', () => {
+    const pairs = Object.entries(batchOneEntries).flatMap(([scenario, group]) => group.map(id => [id, scenario] as const));
+    const assets = pairs.map(([id, scenario]) => historicalBaronPainting(id, scenario));
+    expect(assets.every(Boolean)).toBe(true);
+    expect(new Set(assets).size).toBe(23);
+    const scenarios = Object.keys(batchOneEntries);
+    for (const [id, scenario] of pairs) {
+      expect(historicalBaronPainting(id)).toBeUndefined();
+      expect(baronSitter(id, scenario)).toBeUndefined();
+      expect(historicalBaronPainting(id, JAPAN)).toBeUndefined();
+      expect(historicalBaronPainting(id, TRUNK)).toBeUndefined();
+      for (const other of scenarios) {
+        const approved = pairs.some(([key, entry]) => key === id && entry === other);
+        expect(Boolean(historicalBaronPainting(id, other))).toBe(approved);
+      }
+    }
+    for (const id of heldBatchOne) for (const scenario of scenarios) expect(historicalBaronPainting(id, scenario)).toBeUndefined();
+  });
+  it('renders the approved paintings and preserves custom portraits', () => {
+    for (const [scenarioId, group] of Object.entries(batchOneEntries)) for (const id of group) {
+      const asset = historicalBaronPainting(id, scenarioId)!;
+      for (const size of [28, 32, 84, 110]) {
+        expect(renderToStaticMarkup(createElement(BaronPortrait, { id, scenarioId, size, label: id }))).toContain(asset);
+      }
+      expect(renderToStaticMarkup(createElement(PlayerPortrait, { scenarioId, me: { baron: id, name: id, portrait: DEFAULT_PORTRAIT }, size: 30 }))).toContain(asset);
     }
   });
 });
