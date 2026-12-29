@@ -31,21 +31,41 @@ const NOT_ON_LINE: Record<string, Record<string, string[]>> = {
   'railway-mania-1844': {
     // Weedon, not Daventry, four miles off.
     'london-birmingham': ['Daventry'],
-    // The North Midland passed Barnsley by at Cudworth.
-    midland: ['Barnsley'],
-    // Church Fenton; Tadcaster waited for a branch.
-    'york-north-midland': ['Tadcaster'],
-    // By Ashchurch; Evesham had no railway until 1852.
-    'birmingham-gloucester': ['Evesham'],
+    // By Euxton; Chorley is on the Bolton and Preston, which names its own stop.
+    'north-union': ['Chorley'],
+    // Dudley waited for its own lines; Nantwich was on the Shrewsbury line of 1858, not the Chester one.
+    'grand-junction': ['Dudley', 'Nantwich'],
+    // The North Midland passed Barnsley by at Cudworth, and the Birmingham and Derby left Lichfield to the Trent Valley.
+    midland: ['Barnsley', 'Lichfield'],
+    // Church Fenton; Tadcaster waited for a branch, and Pontefract for the Goole line of 1848.
+    'york-north-midland': ['Tadcaster', 'Pontefract'],
+    // By Ashchurch; Evesham had no railway until 1852 and Tewkesbury only a branch.
+    'birmingham-gloucester': ['Evesham', 'Tewkesbury'],
+    // Abingdon had its branch in 1856.
+    'great-western': ['Abingdon'],
+    // Aberdare had a branch from 1846.
+    'taff-vale': ['Aberdare'],
+    // The Edinburgh and Glasgow kept north of the Monkland pits.
+    'edinburgh-glasgow': ['Coatbridge'],
   },
   'railway-interest-1848': {
-    'london-north-western': ['Daventry'],
-    midland: ['Evesham'],
-    'york-north-midland': ['Tadcaster'],
+    'london-north-western': ['Daventry', 'Dudley', 'Nantwich', 'Chorley', 'Kettering'],
+    midland: ['Evesham', 'Tewkesbury', 'Lichfield'],
+    'york-north-midland': ['Tadcaster', 'Pontefract'],
+    'great-western': ['Abingdon'],
+    'taff-vale': ['Aberdare'],
+    'edinburgh-glasgow': ['Coatbridge'],
+    // Lanark and Hamilton had branches; the main line kept to the high ground.
+    caledonian: ['Lanark', 'Hamilton'],
+    // Dalkeith and Haddington were reached by branches.
+    'north-british': ['Dalkeith', 'Haddington'],
   },
   'ny-central-1853': {
     // Peekskill is the Hudson River road's; the Harlem runs up the valley inland.
-    harlem: ['Peekskill'],
+    // The Harlem runs inland by White Plains. Yonkers is the Hudson River road's and New Rochelle the New Haven's.
+    harlem: ['Peekskill', 'New Rochelle', 'Yonkers'],
+    // The Western comes down to Greenbush by Schodack; Castleton is the Hudson River road's.
+    western: ['Castleton'],
   },
   'pacific-race-1864': {
     // The Rock Island ran by Joliet and the Burlington by Aurora and Mendota.
@@ -64,10 +84,66 @@ const NOT_ON_LINE: Record<string, Record<string, string[]>> = {
 
 /** Villages the real road ran through that lie too far from its drawn line to be found. By map, then road. */
 const ALSO_ON_LINE: Record<string, Record<string, string[]>> = {
+  // Depots within a few miles of a city that the old roads stopped at all the same.
+  'ny-central-1853': {
+    'hudson-river': ['Cold Spring'],
+    'rensselaer-saratoga': ['Ballston Spa'],
+    'saratoga-schenectady': ['Ballston Spa'],
+    'hartford-new-haven': ['Wallingford'],
+    'rochester-syracuse': ['Waterloo'],
+    'new-haven': ['Port Chester', 'Milford'],
+  },
   'trunk-lines-1865': {
     'ny-central': ['Oneida', 'Canastota'],
     'grand-trunk': ['Prescott'],
     'kentucky-central': ['Paris'],
+  },
+  // British towns sit so close together that most of the villages a line ran through are near some station.
+  'railway-mania-1844': {
+    'london-birmingham': ['Harrow', 'Berkhamsted', 'Tring', 'Leighton Buzzard'],
+    'preston-wyre': ['Kirkham'],
+    'manchester-birmingham': ['Wilmslow', 'Sandbach'],
+    midland: ['Belper'],
+    'york-north-midland': ['Castleford'],
+    'manchester-leeds': ['Brighouse'],
+    'bristol-exeter': ['Wellington'],
+    'south-eastern': ['Staplehurst'],
+    'glasgow-greenock': ['Port Glasgow'],
+    // Up the Lickey incline.
+    'birmingham-gloucester': ['Bromsgrove'],
+    // By Slough and Maidenhead bridge, and along the Vale of the White Horse by Didcot and Wantage Road.
+    'great-western': ['Slough', 'Maidenhead', 'Didcot', 'Wantage'],
+    'south-western': ['Kingston', 'Woking', 'Farnborough'],
+    'eastern-counties': ['Romford', 'Brentwood', 'Harlow'],
+    'edinburgh-glasgow': ['Linlithgow'],
+    // Down the Garnock valley to the coast at Irvine and Troon.
+    'glasgow-ayr': ['Dalry', 'Irvine', 'Troon'],
+  },
+  'railway-interest-1848': {
+    // The Trent Valley line, Rugby to Stafford without Birmingham.
+    'london-north-western': ['Harrow', 'Berkhamsted', 'Leighton Buzzard', 'Nuneaton', 'Atherstone', 'Tamworth', 'Lichfield', 'Rugeley', 'Wilmslow', 'Sandbach', 'Kenilworth'],
+    'lancaster-carlisle': ['Carnforth', 'Shap'],
+    'lancashire-yorkshire': ['Chorley', 'Brighouse'],
+    'preston-wyre': ['Kirkham'],
+    midland: ['Belper', 'Bingley', 'Bromsgrove'],
+    'york-north-midland': ['Castleford', 'Driffield', 'Filey'],
+    'eastern-counties': ['Romford', 'Brentwood', 'Harlow', 'Saffron Walden', 'March'],
+    'south-eastern': ['Staplehurst'],
+    'london-brighton': ['Havant'],
+    // By Wymondham and Thetford.
+    norfolk: ['Wymondham', 'Attleborough', 'Thetford', 'Brandon'],
+    'eastern-union': ['Manningtree', 'Stowmarket'],
+    'south-western': ['Kingston', 'Woking', 'Farnborough', 'Romsey', 'Ringwood', 'Wimborne'],
+    'bristol-exeter': ['Wellington'],
+    'great-western': ['Slough', 'Didcot', 'Wantage'],
+    // Along the sea wall.
+    'south-devon': ['Dawlish'],
+    // Annandale and Beattock summit.
+    caledonian: ['Lockerbie', 'Port Glasgow'],
+    'edinburgh-glasgow': ['Linlithgow'],
+    'glasgow-ayr': ['Dalry', 'Irvine', 'Troon'],
+    // Along the coast by Dunbar.
+    'north-british': ['Dunbar'],
   },
 };
 
@@ -232,6 +308,25 @@ const THROUGH_STATIONS: Record<string, Record<string, Record<string, string[]>>>
   },
   'indiana-1840': {
     'erie-kalamazoo': { 'toledo>adrian': ['blissfield'] },
+  },
+  'railway-mania-1844': {
+    'london-birmingham': { 'london>rugby': ['watford'] },
+    'grand-junction': { 'birmingham>wolverhampton': ['walsall'], 'crewe>newton': ['warrington'] },
+    midland: { 'derby>leicester': ['loughborough'], 'derby>birmingham': ['burton'], 'sheffield>normanton': ['rotherham'] },
+    'manchester-leeds': { 'halifax>wakefield': ['dewsbury'] },
+    'bristol-exeter': { 'bristol>taunton': ['bridgwater'] },
+    'london-brighton': { 'london>redhill': ['croydon'] },
+  },
+  'railway-interest-1848': {
+    'london-north-western': { 'london>wolverton': ['watford'], 'birmingham>wolverhampton': ['walsall'], 'northampton>peterborough': ['wellingborough'] },
+    midland: { 'derby>leicester': ['loughborough'], 'sheffield>normanton': ['rotherham'], 'bradford>skipton': ['keighley'] },
+    'lancaster-carlisle': { 'kendal>carlisle': ['penrith'] },
+    'lancashire-yorkshire': { 'halifax>wakefield': ['dewsbury'], 'huddersfield>wakefield': ['dewsbury'] },
+    'york-north-midland': { 'hull>bridlington': ['beverley'] },
+    'great-western': { 'london>reading': ['maidenhead'], 'swindon>gloucester': ['stroud'] },
+    'bristol-exeter': { 'bristol>taunton': ['bridgwater'] },
+    'london-brighton': { 'london>redhill': ['croydon'] },
+    'whitehaven-junction': { 'whitehaven>maryport': ['workington'] },
   },
 };
 

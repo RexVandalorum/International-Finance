@@ -493,7 +493,15 @@ const H: Record<string, RoadHistory> = {
     milestones: [
       [1834, 'Formed from the Wigan Branch and the Preston and Wigan, the first amalgamation of railways sanctioned by Parliament.'],
       [1838, 'Opens to Preston.'],
+      [1844, 'Takes in the Bolton and Preston, which reaches it at Euxton by way of Chorley.'],
       [1846, 'Bought jointly by the Grand Junction and the Manchester and Bolton, later the North Western and the Lancashire and Yorkshire.'],
+    ],
+  },
+  'manchester-bolton': {
+    milestones: [
+      [1831, 'The Manchester, Bolton and Bury Canal company gets its Act to build a railway beside its canal.'],
+      [1838, 'Opens from Salford to Bolton in May.'],
+      [1846, 'Joins the Manchester and Leeds, soon the Lancashire and Yorkshire.'],
     ],
   },
   'lancaster-preston': {

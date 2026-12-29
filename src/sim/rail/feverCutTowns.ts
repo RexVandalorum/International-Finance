@@ -1,6 +1,7 @@
 import type { PromotedTown } from './promotion';
 import type { RailGameState } from './railGame';
 import { GATEWAY_CUT_CITIES } from './scenarios/gateway1847';
+import { GERMAN_CUT_CITIES } from './scenarios/germanTowns';
 
 /**
  * The 43 small towns cut from Railroad Fever's map on 2026-12-22, as they
@@ -60,10 +61,32 @@ const GATEWAY_CUT_TOWNS: Omit<PromotedTown, 'year'>[] = GATEWAY_CUT_CITIES.map((
   id: c.id, name: c.name, state: c.state, at: [c.lon, c.lat], population: c.population, trade: 'farming', ...(c.hilly ? { hilly: true } : {}),
 }));
 
+/** The four towns folded into their neighbors on Germany's map on 2026-12-29, as they stood in 1844. */
+const GERMAN_CUT_TOWNS: Omit<PromotedTown, 'year'>[] = GERMAN_CUT_CITIES.map((c) => ({
+  id: c.id, name: c.name, state: c.state, at: [c.lon, c.lat], population: c.population, trade: c.industry === 'coal' || c.industry === 'iron' ? 'mining' : 'farming',
+}));
+
+/**
+ * The history lines of Germany that were redrawn round the folded towns, by
+ * their old keys. A game that saw an old line open has seen the new one too,
+ * so the calendar does not lay it a second time.
+ */
+const GERMAN_REDRAWN: Record<string, string> = {
+  'cologne-minden|duisburg|oberhausen': 'cologne-minden|duisburg|essen',
+  'cologne-minden|oberhausen|gelsenkirchen': 'cologne-minden|duisburg|essen',
+  'cologne-minden|gelsenkirchen|dortmund': 'cologne-minden|essen|dortmund',
+  'cologne-minden|oberhausen|wesel': 'cologne-minden|duisburg|wesel',
+  'cologne-minden|gelsenkirchen|munster': 'cologne-minden|essen|munster',
+  'dutch-rhenish|amsterdam|oberhausen': 'dutch-rhenish|amsterdam|duisburg',
+  'upper-silesian|gleiwitz|konigshutte': 'upper-silesian|gleiwitz|kattowitz',
+  'upper-silesian|konigshutte|kattowitz': 'upper-silesian|gleiwitz|kattowitz',
+};
+
 /** Each scenario's cut towns, and the year a returned town is reckoned to have been one. */
 const CUTS: Record<string, { towns: Omit<PromotedTown, 'year'>[]; year: number }> = {
   'indiana-1840': { towns: CUT, year: 1840 },
   'gateway-1847': { towns: GATEWAY_CUT_TOWNS, year: 1847 },
+  'germany-1844': { towns: GERMAN_CUT_TOWNS, year: 1844 },
 };
 
 /** Give an older game back the cut towns it still names. Returns the state, changed in place. */
@@ -74,6 +97,11 @@ export function withCutTowns(state: RailGameState): RailGameState {
   const text = JSON.stringify(state);
   const named = cut.towns.filter((t) => !have.has(t.id) && new RegExp(`(^|[^a-z0-9-])${t.id}([^a-z0-9-]|$)`).test(text));
   if (named.length) state.promoted = [...(state.promoted ?? []), ...named.map((t) => ({ ...t, year: cut.year }))];
+  const opened = state.scenarioId === 'germany-1844' ? state.germany?.opened : undefined;
+  if (opened) for (const key of [...opened]) {
+    const now = GERMAN_REDRAWN[key];
+    if (now && !opened.includes(now)) opened.push(now);
+  }
   return state;
 }
 

@@ -171,83 +171,266 @@ export const VILLAGE_STOPS: Record<string, ScenarioStops> = {
   },
   'railway-mania-1844': {
     'london-birmingham': {
-      'london>rugby': { stops: ['Bletchley','Wolverton'], via: [[-0.73,51.99],[-0.81,52.06]] },
+      'london>watford': { stops: ['Harrow'], via: [[-0.34,51.58]] },
+      'watford>rugby': { stops: ['Berkhamsted','Tring','Leighton Buzzard','Bletchley','Wolverton'], via: [[-0.56,51.76],[-0.66,51.79],[-0.66,51.92],[-0.73,51.99],[-0.81,52.06]] },
+    },
+    'grand-junction': {
+      'crewe>warrington': { stops: ['Northwich'], via: [[-2.52,53.26]] },
+    },
+    'lancaster-preston': {
+      'preston>lancaster': { stops: ['Garstang'], via: [[-2.77,53.9]] },
+    },
+    'preston-wyre': {
+      'preston>fleetwood': { stops: ['Kirkham'], via: [[-2.87,53.78]] },
+    },
+    'manchester-birmingham': {
+      'stockport>crewe': { stops: ['Wilmslow','Sandbach'], via: [[-2.23,53.33],[-2.36,53.14]] },
     },
     'midland': {
-      'derby>leicester': { stops: ['Loughborough'], via: [[-1.2,52.77]] },
-      'derby>birmingham': { stops: ['Burton','Tamworth'], via: [[-1.64,52.8],[-1.69,52.63]] },
+      'derby>chesterfield': { stops: ['Belper'], via: [[-1.48,53.02]] },
+      'burton>birmingham': { stops: ['Tamworth'], via: [[-1.69,52.63]] },
+    },
+    'york-north-midland': {
+      'york>normanton': { stops: ['Castleford'], via: [[-1.36,53.72]] },
+    },
+    'hull-selby': {
+      'selby>hull': { stops: ['Howden'], via: [[-0.87,53.75]] },
     },
     'great-north-england': {
       'york>darlington': { stops: ['Thirsk','Northallerton'], via: [[-1.34,54.23],[-1.43,54.34]] },
     },
+    'newcastle-carlisle': {
+      'hexham>carlisle': { stops: ['Haltwhistle','Brampton'], via: [[-2.46,54.97],[-2.73,54.94]] },
+    },
+    'manchester-leeds': {
+      'halifax>dewsbury': { stops: ['Brighouse'], via: [[-1.78,53.7]] },
+    },
     'great-western': {
+      'london>reading': { stops: ['Slough','Maidenhead'], via: [[-0.59,51.51],[-0.72,51.52]] },
+      'reading>swindon': { stops: ['Wantage'], via: [[-1.43,51.59]] },
       'swindon>bath': { stops: ['Chippenham'], via: [[-2.12,51.46]] },
+      'reading>oxford': { stops: ['Wallingford','Didcot'], via: [[-1.12,51.6],[-1.24,51.61]] },
     },
     'bristol-exeter': {
-      'bristol>taunton': { stops: ['Bridgwater'], via: [[-3,51.13]] },
+      'taunton>exeter': { stops: ['Wellington'], via: [[-3.23,50.98]] },
+    },
+    'birmingham-gloucester': {
+      'birmingham>cheltenham': { stops: ['Bromsgrove'], via: [[-2.06,52.33]] },
+    },
+    'south-western': {
+      'london>basingstoke': { stops: ['Kingston','Woking','Farnborough'], via: [[-0.3,51.41],[-0.56,51.32],[-0.75,51.29]] },
     },
     'london-brighton': {
-      'london>redhill': { stops: ['Croydon'], via: [[-0.1,51.37]] },
+      'redhill>brighton': { stops: ['Haywards Heath'], via: [[-0.1,51]] },
+    },
+    'south-eastern': {
+      'redhill>tonbridge': { stops: ['Edenbridge'], via: [[0.06,51.2]] },
+      'tonbridge>ashford': { stops: ['Staplehurst'], via: [[0.55,51.17]] },
+    },
+    'eastern-counties': {
+      'london>chelmsford': { stops: ['Romford','Brentwood'], via: [[0.18,51.58],[0.3,51.62]] },
+      'chelmsford>colchester': { stops: ['Witham'], via: [[0.64,51.8]] },
+      'london>stortford': { stops: ['Harlow'], via: [[0.11,51.77]] },
     },
     'taff-vale': {
       'merthyr>cardiff': { stops: ['Pontypridd'], via: [[-3.34,51.6]] },
     },
+    'edinburgh-glasgow': {
+      'edinburgh>falkirk': { stops: ['Linlithgow'], via: [[-3.6,55.98]] },
+    },
+    'glasgow-ayr': {
+      'paisley>ayr': { stops: ['Dalry','Irvine','Troon'], via: [[-4.72,55.71],[-4.67,55.61],[-4.66,55.54]] },
+    },
+    'glasgow-greenock': {
+      'paisley>greenock': { stops: ['Port Glasgow'], via: [[-4.69,55.93]] },
+    },
   },
   'railway-interest-1848': {
     'london-north-western': {
-      'rugby>stafford': { stops: ['Tamworth','Lichfield'], via: [[-1.69,52.63],[-1.83,52.68]] },
-      'northampton>peterborough': { stops: ['Wellingborough'], via: [[-0.69,52.3]] },
+      'london>watford': { stops: ['Harrow'], via: [[-0.34,51.58]] },
+      'watford>wolverton': { stops: ['Berkhamsted','Leighton Buzzard'], via: [[-0.56,51.76],[-0.66,51.92]] },
+      'rugby>stafford': { stops: ['Nuneaton','Atherstone','Tamworth','Lichfield','Rugeley'], via: [[-1.47,52.52],[-1.55,52.58],[-1.69,52.63],[-1.83,52.68],[-1.94,52.76]] },
+      'crewe>warrington': { stops: ['Northwich'], via: [[-2.52,53.26]] },
+      'stockport>crewe': { stops: ['Wilmslow','Sandbach'], via: [[-2.23,53.33],[-2.36,53.14]] },
+      'wellingborough>peterborough': { stops: ['Oundle'], via: [[-0.47,52.48]] },
+      'coventry>leamington': { stops: ['Kenilworth'], via: [[-1.58,52.35]] },
+    },
+    'lancaster-carlisle': {
+      'preston>lancaster': { stops: ['Garstang'], via: [[-2.77,53.9]] },
+      'lancaster>kendal': { stops: ['Carnforth'], via: [[-2.77,54.13]] },
+      'kendal>penrith': { stops: ['Shap'], via: [[-2.68,54.53]] },
+    },
+    'lancashire-yorkshire': {
+      'halifax>dewsbury': { stops: ['Brighouse'], via: [[-1.78,53.7]] },
+      'bolton>preston': { stops: ['Chorley'], via: [[-2.62,53.65]] },
+    },
+    'preston-wyre': {
+      'preston>blackpool': { stops: ['Kirkham'], via: [[-2.87,53.78]] },
+    },
+    'maryport-carlisle': {
+      'maryport>carlisle': { stops: ['Wigton'], via: [[-3.16,54.82]] },
     },
     'midland': {
-      'derby>leicester': { stops: ['Loughborough'], via: [[-1.2,52.77]] },
+      'derby>chesterfield': { stops: ['Belper'], via: [[-1.48,53.02]] },
       'burton>birmingham': { stops: ['Tamworth'], via: [[-1.69,52.63]] },
+      'bradford>keighley': { stops: ['Bingley'], via: [[-1.84,53.85]] },
+      'birmingham>cheltenham': { stops: ['Bromsgrove'], via: [[-2.06,52.33]] },
     },
     'york-newcastle-berwick': {
       'york>darlington': { stops: ['Thirsk','Northallerton'], via: [[-1.34,54.23],[-1.43,54.34]] },
       'newcastle>berwick': { stops: ['Morpeth'], via: [[-1.69,55.17]] },
     },
     'york-north-midland': {
+      'york>normanton': { stops: ['Castleford'], via: [[-1.36,53.72]] },
       'york>scarborough': { stops: ['Malton'], via: [[-0.8,54.13]] },
+      'york>whitby': { stops: ['Pickering'], via: [[-0.78,54.25]] },
+      'beverley>bridlington': { stops: ['Driffield'], via: [[-0.44,54]] },
+      'bridlington>scarborough': { stops: ['Filey'], via: [[-0.29,54.21]] },
+    },
+    'newcastle-carlisle': {
+      'hexham>carlisle': { stops: ['Haltwhistle','Brampton'], via: [[-2.46,54.97],[-2.73,54.94]] },
+    },
+    'manchester-sheffield': {
+      'manchester>sheffield': { stops: ['Glossop'], via: [[-1.95,53.44]] },
+    },
+    'eastern-counties': {
+      'london>chelmsford': { stops: ['Romford','Brentwood'], via: [[0.18,51.58],[0.3,51.62]] },
+      'chelmsford>colchester': { stops: ['Witham'], via: [[0.64,51.8]] },
+      'london>stortford': { stops: ['Harlow'], via: [[0.11,51.77]] },
+      'stortford>cambridge': { stops: ['Saffron Walden'], via: [[0.24,52.02]] },
+      'ely>peterborough': { stops: ['March'], via: [[0.09,52.55]] },
+    },
+    'norfolk': {
+      'norwich>ely': { stops: ['Wymondham','Attleborough','Thetford','Brandon'], via: [[1.12,52.57],[1.02,52.52],[0.75,52.41],[0.62,52.45]] },
+    },
+    'eastern-union': {
+      'colchester>ipswich': { stops: ['Manningtree'], via: [[1.06,51.94]] },
+      'ipswich>bury-st-edmunds': { stops: ['Stowmarket'], via: [[1,52.19]] },
+    },
+    'east-anglian': {
+      'kings-lynn>ely': { stops: ['Downham Market'], via: [[0.38,52.6]] },
+    },
+    'south-eastern': {
+      'redhill>tonbridge': { stops: ['Edenbridge'], via: [[0.06,51.2]] },
+      'tonbridge>ashford': { stops: ['Staplehurst'], via: [[0.55,51.17]] },
     },
     'london-brighton': {
-      'london>redhill': { stops: ['Croydon'], via: [[-0.1,51.37]] },
+      'redhill>brighton': { stops: ['Haywards Heath'], via: [[-0.1,51]] },
+      'brighton>chichester': { stops: ['Worthing','Arundel'], via: [[-0.37,50.81],[-0.55,50.85]] },
+      'chichester>portsmouth': { stops: ['Havant'], via: [[-0.98,50.85]] },
+    },
+    'south-western': {
+      'london>basingstoke': { stops: ['Farnborough'], via: [[-0.75,51.29]] },
+      'southampton>salisbury': { stops: ['Romsey'], via: [[-1.5,50.99]] },
+      'southampton>poole': { stops: ['Ringwood','Wimborne'], via: [[-1.79,50.85],[-1.98,50.8]] },
+      'london>guildford': { stops: ['Kingston','Woking'], via: [[-0.3,51.41],[-0.56,51.32]] },
     },
     'great-western': {
+      'london>maidenhead': { stops: ['Slough'], via: [[-0.59,51.51]] },
+      'reading>swindon': { stops: ['Wantage'], via: [[-1.43,51.59]] },
       'swindon>bath': { stops: ['Chippenham'], via: [[-2.12,51.46]] },
+      'reading>oxford': { stops: ['Wallingford','Didcot'], via: [[-1.12,51.6],[-1.24,51.61]] },
     },
     'bristol-exeter': {
-      'bristol>taunton': { stops: ['Bridgwater'], via: [[-3,51.13]] },
+      'taunton>exeter': { stops: ['Wellington'], via: [[-3.23,50.98]] },
+    },
+    'south-devon': {
+      'exeter>newton-abbot': { stops: ['Dawlish'], via: [[-3.47,50.58]] },
     },
     'caledonian': {
-      'carlisle>carstairs': { stops: ['Gretna','Moffat'], via: [[-3.07,55],[-3.44,55.33]] },
+      'carlisle>carstairs': { stops: ['Gretna','Lockerbie','Moffat'], via: [[-3.07,55],[-3.35,55.12],[-3.44,55.33]] },
+      'paisley>greenock': { stops: ['Port Glasgow'], via: [[-4.69,55.93]] },
+    },
+    'glasgow-ayr': {
+      'paisley>ayr': { stops: ['Dalry','Irvine','Troon'], via: [[-4.72,55.71],[-4.67,55.61],[-4.66,55.54]] },
+    },
+    'edinburgh-glasgow': {
+      'edinburgh>falkirk': { stops: ['Linlithgow'], via: [[-3.6,55.98]] },
+    },
+    'north-british': {
+      'edinburgh>berwick': { stops: ['Dunbar'], via: [[-2.52,56]] },
     },
   },
   'ny-central-1853': {
     'utica-schenectady': {
-      'schenectady>utica': { stops: ['Little Falls','Herkimer'], via: [[-74.86,43.04],[-74.99,43.03]] },
+      'amsterdam>utica': { stops: ['Fonda','Palatine Bridge','St. Johnsville','Little Falls','Herkimer'], via: [[-74.37,42.95],[-74.58,42.91],[-74.68,43],[-74.86,43.04],[-74.99,43.03]] },
+    },
+    'syracuse-utica': {
+      'rome>syracuse': { stops: ['Oneida','Canastota','Chittenango'], via: [[-75.65,43.09],[-75.75,43.08],[-75.87,43.05]] },
+    },
+    'rochester-syracuse': {
+      'auburn>geneva': { stops: ['Seneca Falls','Waterloo'], via: [[-76.8,42.91],[-76.86,42.9]] },
+      'canandaigua>rochester': { stops: ['Victor'], via: [[-77.41,42.98]] },
+    },
+    'buffalo-rochester': {
+      'rochester>batavia': { stops: ['Bergen'], via: [[-77.94,43.08]] },
+      'batavia>buffalo': { stops: ['Corfu','Alden','Lancaster'], via: [[-78.4,42.96],[-78.49,42.9],[-78.67,42.9]] },
     },
     'lockport-niagara': {
-      'rochester>lockport': { stops: ['Brockport','Medina'], via: [[-77.94,43.21],[-78.39,43.22]] },
+      'rochester>lockport': { stops: ['Spencerport','Brockport','Holley','Albion','Medina','Middleport'], via: [[-77.8,43.19],[-77.94,43.21],[-78.03,43.23],[-78.19,43.25],[-78.39,43.22],[-78.48,43.21]] },
+    },
+    'hudson-river': {
+      'new-york>peekskill': { stops: ['Yonkers','Tarrytown','Sing Sing'], via: [[-73.9,40.93],[-73.86,41.08],[-73.86,41.16]] },
+      'peekskill>poughkeepsie': { stops: ['Cold Spring'], via: [[-73.95,41.42],[-73.96,41.52]] },
+      'poughkeepsie>hudson': { stops: ['Tivoli'], via: [[-73.93,41.85],[-73.91,42.06]] },
+      'hudson>albany': { stops: ['Stuyvesant','Castleton'], via: [[-73.78,42.39],[-73.75,42.53]] },
+    },
+    'harlem': {
+      'new-york>chatham': { stops: ['White Plains','Mount Kisco','Brewster','Pawling','Dover Plains','Millerton'], via: [[-73.88,40.85],[-73.76,41.03],[-73.71,41.2],[-73.62,41.4],[-73.6,41.56],[-73.58,41.74],[-73.51,41.95]] },
+    },
+    'rensselaer-saratoga': {
+      'troy>saratoga': { stops: ['Mechanicville','Ballston Spa'], via: [[-73.69,42.9],[-73.85,43]] },
+    },
+    'saratoga-schenectady': {
+      'schenectady>saratoga': { stops: ['Ballston Spa'], via: [[-73.85,43]] },
+    },
+    'watertown-rome': {
+      'rome>watertown': { stops: ['Camden','Pulaski','Adams'], via: [[-75.75,43.34],[-76.13,43.57],[-76.02,43.81]] },
     },
     'oswego-syracuse': {
-      'syracuse>oswego': { stops: ['Fulton'], via: [[-76.42,43.32]] },
+      'syracuse>oswego': { stops: ['Baldwinsville','Fulton'], via: [[-76.33,43.16],[-76.42,43.32]] },
+    },
+    'buffalo-niagara': {
+      'buffalo>niagara-falls': { stops: ['Tonawanda'], via: [[-78.88,43.02]] },
+    },
+    'buffalo-state-line': {
+      'buffalo>dunkirk': { stops: ['Angola','Silver Creek'], via: [[-79.03,42.64],[-79.17,42.54]] },
     },
     'erie-northeast': {
-      'dunkirk>erie': { stops: ['Westfield'], via: [[-79.58,42.32]] },
+      'dunkirk>erie': { stops: ['Westfield','North East'], via: [[-79.58,42.32],[-79.83,42.22]] },
     },
     'cpa': {
       'erie>ashtabula': { stops: ['Girard'], via: [[-80.32,42]] },
+      'ashtabula>painesville': { stops: ['Madison'], via: [[-81.05,41.77]] },
+      'painesville>cleveland': { stops: ['Willoughby'], via: [[-81.41,41.64]] },
     },
     'erie': {
-      'newburgh>port-jervis': { stops: ['Goshen'], via: [[-74.32,41.4]] },
-      'port-jervis>binghamton': { stops: ['Susquehanna'], via: [[-75.6,41.94]] },
-      'binghamton>elmira': { stops: ['Owego'], via: [[-76.26,42.1]] },
+      'new-york>newburgh': { stops: ['Suffern','Monroe'], via: [[-74.06,40.93],[-74.15,41.11],[-74.19,41.33]] },
+      'newburgh>port-jervis': { stops: ['Goshen','Otisville'], via: [[-74.32,41.4],[-74.53,41.47]] },
+      'port-jervis>binghamton': { stops: ['Narrowsburg','Callicoon','Hancock','Deposit','Susquehanna','Great Bend'], via: [[-75.06,41.61],[-75.06,41.77],[-75.28,41.95],[-75.43,42.06],[-75.6,41.94],[-75.74,41.97]] },
+      'owego>elmira': { stops: ['Barton','Waverly'], via: [[-76.45,42.03],[-76.53,42.01]] },
+      'corning>hornellsville': { stops: ['Addison'], via: [[-77.23,42.1],[-77.45,42.2]] },
+      'hornellsville>dunkirk': { stops: ['Andover','Wellsville','Cuba','Olean','Salamanca','Cattaraugus'], via: [[-77.8,42.16],[-77.95,42.12],[-78.28,42.22],[-78.43,42.08],[-78.72,42.16],[-78.87,42.33],[-79.18,42.47]] },
+    },
+    'buffalo-nyc': {
+      'hornellsville>attica': { stops: ['Canaseraga','Portageville','Warsaw'], via: [[-77.78,42.46],[-78.04,42.57],[-78.13,42.74]] },
     },
     'western': {
-      'worcester>springfield-ma': { stops: ['Palmer'], via: [[-72.33,42.16]] },
+      'worcester>springfield-ma': { stops: ['Brookfield','Palmer'], via: [[-72.1,42.21],[-72.33,42.16]] },
+      'springfield-ma>pittsfield': { stops: ['Westfield','Chester'], via: [[-72.75,42.12],[-72.98,42.28]] },
+      'pittsfield>chatham': { stops: ['West Stockbridge'], via: [[-73.37,42.33]] },
     },
     'boston-worcester': {
-      'boston>worcester': { stops: ['Framingham'], via: [[-71.42,42.28]] },
+      'boston>worcester': { stops: ['Natick','Framingham','Westborough'], via: [[-71.35,42.28],[-71.42,42.28],[-71.62,42.27]] },
+    },
+    'hartford-new-haven': {
+      'new-haven>meriden': { stops: ['Wallingford'], via: [[-72.82,41.46]] },
+      'hartford>springfield-ma': { stops: ['Windsor Locks'], via: [[-72.63,41.93]] },
+    },
+    'new-haven': {
+      'new-york>stamford': { stops: ['New Rochelle','Port Chester'], via: [[-73.78,40.91],[-73.67,41]] },
+      'stamford>bridgeport': { stops: ['Norwalk'], via: [[-73.41,41.12]] },
+      'bridgeport>new-haven': { stops: ['Milford'], via: [[-73.06,41.22]] },
     },
   },
   'pacific-race-1864': {

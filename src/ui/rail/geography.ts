@@ -482,6 +482,9 @@ const WEST: typeof AMERICA = {
   minor: WEST_MINOR_RIVERS, lines: WEST_STATE_LINES, names: WEST_STATE_NAMES, labels: WEST_LABELS, riverLabels: WEST_RIVER_LABELS, terrain: WEST_TERRAIN_LABELS, quiet: [],
 };
 /** Room past the outermost towns, as a share of the map's span, so a town at the edge shows whole with its name. */
+/** How much larger than the usual map the map in hand is drawn (WorldGeography.scale). */
+export const MAP_SCALE = { value: 1 };
+
 const EDGE_ROOM = { x: 0.045, y: 0.035 };
 
 /**
@@ -510,6 +513,7 @@ onEra((id) => {
   const g = world ?? (isInterest(id) ? INTEREST_MAP : isBritain(id) ? BRITAIN : isGermany(id) ? GERMAN_MAP : isPacific(id) ? WEST : isSouth(id) ? SOUTH : isIndiana(id) ? INDIANA_MAP : isGateway(id) ? GATEWAY_MAP : AMERICA);
   // A scenario on part of the American map draws only its own corner of it.
   refill(BOUNDS, roomy(RAIL_SCENARIOS.find((s) => s.id === id)?.bounds ?? g.bounds, id));
+  MAP_SCALE.value = world?.scale ?? 1;
   refill(LAKES, g.lakes);
   refill(SEAS, g.seas);
   refill(MOUNTAINS, g.mountains);

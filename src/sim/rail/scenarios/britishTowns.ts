@@ -1,7 +1,8 @@
-import type { City, Freight } from '../types';
+import type { City } from '../types';
 import { between } from './gatewayTowns';
 import { MANIA_CENSUS } from './britishCensus';
 import { TRAFFIC, listed } from './railwayMania1844';
+import { BRITISH_MORE_TOWNS, COAL, INTEREST_MORE_TOWNS, SEA, atFirst, rowTown, roundPeople, type Extra, type Row } from './britishMoreTowns';
 
 // The towns of the Railway Interest: Great Britain from 1848 to 1914. They are
 // the Mania's towns, grown to the size they were in 1848, and the ones the
@@ -14,10 +15,6 @@ import { TRAFFIC, listed } from './railwayMania1844';
 // tables do.
 
 export const BRITISH_CENSUS_YEARS = [1841, 1851, 1861, 1871, 1881, 1891, 1901, 1911];
-
-type Extra = Partial<Pick<City, 'port' | 'water' | 'hilly' | 'farBank' | 'ships' | 'draws' | 'industry'>>;
-type Census = [number, number, number, number, number, number, number, number];
-type Row = [id: string, name: string, state: string, lat: number, lon: number, census: Census, note: string, extra?: Extra];
 
 /** The counts of 1881 to 1911 for the towns the Mania has already, whose earlier ones are in its own table (growthData.ts). */
 const LATER: Record<string, [number, number, number, number]> = {
@@ -136,34 +133,23 @@ const BUSIER: Record<string, Extra> = {
   middlesbrough: { industry: 'iron', ships: { coal: 80, merchandise: 60, passengers: 50 } },
 };
 
-const SEA: Extra = { port: 'sea' };
-const COAL = (n: number): Extra => ({ industry: 'coal', ships: { coal: n } });
-
-const ROWS: Row[] = [
+const OWN_ROWS: Row[] = [
   // The North West.
-  ['warrington', 'Warrington', 'England', 53.39, -2.59, [18.9, 22.9, 26.4, 32.1, 41.5, 52.7, 64, 72], 'Wire, files and soap at the first bridge over the Mersey, where the line from Crewe comes up to the Liverpool and Manchester.', { water: 'canal', ships: { merchandise: 70 } }],
   ['st-helens', 'St. Helens', 'England', 53.45, -2.73, [11.8, 15, 20.2, 45.1, 57.4, 71.3, 84.4, 96.6], 'Plate glass, copper smoke and coal, with a canal and a little railway of its own down to Widnes.', { ...COAL(260), water: 'canal' }],
-  ['bolton', 'Bolton', 'England', 53.58, -2.43, [51, 61, 70.4, 82.9, 105, 135, 168, 181], 'Fine spinning. Crompton\'s mule was made here and its inventor died poor.', { ships: { merchandise: 180, passengers: 200 } }],
   ['bury', 'Bury', 'England', 53.59, -2.3, [20.7, 25.5, 30.4, 38.6, 52.2, 57.2, 58, 58.6], 'Calico, woolens and the birthplace of Sir Robert Peel. The East Lancashire\'s shops are here.', { ships: { merchandise: 80 } }],
-  ['oldham', 'Oldham', 'England', 53.54, -2.11, [42.6, 52.8, 72.3, 82.6, 111, 131, 137, 147.5], 'Hats, and coarse cotton by the thousand bales. It will have more spindles than any town in the world.', { hilly: true, ships: { merchandise: 160, passengers: 180 } }],
-  ['blackburn', 'Blackburn', 'England', 53.75, -2.48, [36.6, 46.5, 63.1, 76.3, 104, 120, 127.6, 133], 'Weavers of cotton for India, by the mile.', { water: 'canal', ships: { merchandise: 140, passengers: 160 } }],
   ['burnley', 'Burnley', 'England', 53.79, -2.24, [14.2, 20.8, 28.7, 40.9, 58.8, 87, 97, 106.3], 'A mill town under Pendle, with its coal beneath it. It will weave more cotton than any place on earth.', { hilly: true, water: 'canal', industry: 'coal', ships: { coal: 120, merchandise: 60 } }],
   ['blackpool', 'Blackpool', 'England', 53.82, -3.05, [1.3, 2.2, 3.5, 6.1, 14.2, 23.8, 47.3, 60.7], 'Seven miles of sand and a few lodging houses, with a new branch railway. The mill hands of Lancashire have begun to find it.', { ...SEA, ships: { passengers: 90 } }],
   ['southport', 'Southport', 'England', 53.65, -3.0, [3.4, 4.8, 10.1, 18.1, 32.2, 41.4, 48.1, 51.6], 'Sands, sandhills and genteel terraces. Liverpool merchants would live here if they could get to their offices.', { ...SEA, ships: { passengers: 90 } }],
-  ['macclesfield', 'Macclesfield', 'England', 53.26, -2.13, [32.6, 39, 36.1, 35.4, 37.5, 36, 34.6, 34.8], 'Silk, thrown and woven under the edge of the Peak.', { hilly: true, water: 'canal', ships: { merchandise: 60 } }],
   ['buxton', 'Buxton', 'England', 53.26, -1.91, [1.6, 1.7, 2.1, 3.7, 6, 7.4, 10.2, 10], 'The Duke of Devonshire\'s spa, a thousand feet up in the Peak. Any straight line from Derby to Manchester must climb past it.', { hilly: true, ships: { merchandise: 40, passengers: 50 } }],
   ['barrow', 'Barrow-in-Furness', 'England', 54.11, -3.23, [0.2, 0.45, 3.1, 18.9, 47, 52, 57.6, 63.8], 'A few fishermen\'s cottages and a jetty for shipping iron ore. Mr. Schneider has been digging in the hills behind it.', { ...SEA, industry: 'iron', ships: { merchandise: 60, passengers: 20 }, draws: { coal: 1.5 } }],
-  ['whitehaven', 'Whitehaven', 'England', 54.55, -3.59, [16, 18.9, 18.8, 18.5, 19.3, 19.4, 19.3, 19], 'Lord Lonsdale\'s town, with pits that run out under the sea.', { ...SEA, ...COAL(220) }],
   ['maryport', 'Maryport', 'England', 54.71, -3.5, [5.3, 5.7, 6, 7.4, 8.1, 8.8, 10.5, 11.4], 'A small coal port on the Solway, with a railway to Carlisle that George Stephenson laid out and pays better than most.', { ...SEA, ...COAL(140) }],
   // Yorkshire and the North East.
-  ['barnsley', 'Barnsley', 'England', 53.55, -1.48, [12.3, 13.4, 17.9, 23, 29.8, 35.4, 41.1, 50.6], 'Linen on top and the best steam coal in Yorkshire underneath.', { ...COAL(260), water: 'canal' }],
   ['skipton', 'Skipton', 'England', 53.96, -2.02, [4.8, 5, 4.5, 6.1, 9.1, 10.4, 12, 13], 'The castle, sheep and the gate of the Dales. North of here there is nothing but fell all the way to Carlisle.', { hilly: true, water: 'canal', ships: { livestock: 50 } }],
   ['harrogate', 'Harrogate', 'England', 53.99, -1.54, [3.4, 3.7, 4.7, 6.8, 9.5, 13.9, 28.4, 33.7], 'Sulphur water at so much a glass, for people who can afford to be ill.', { ships: { passengers: 90 } }],
   ['hartlepool', 'Hartlepool', 'England', 54.69, -1.21, [5.2, 9.5, 26, 35.6, 46.9, 64.9, 86.3, 84.9], 'The old port on its headland, and Mr. Ward Jackson\'s new docks at the West end of the bay.', { ...SEA, ships: { coal: 120, merchandise: 60 }, draws: { coal: 2 } }],
   ['goole', 'Goole', 'England', 53.7, -0.88, [2.9, 4.7, 5.9, 7.7, 10.4, 15.4, 16.6, 20.3], 'The canal company\'s port on the Ouse, fifty miles from the sea. The Lancashire and Yorkshire is coming for it.', { port: 'river', water: 'canal', ships: { merchandise: 90 }, draws: { coal: 1 } }],
   ['bridlington', 'Bridlington', 'England', 54.08, -0.19, [5.2, 5.8, 5.8, 6.6, 8.1, 9, 12.5, 14.3], 'An old quay and a new one, with bathing machines between.', { ...SEA, ships: { passengers: 50 } }],
   // The Midlands and the East.
-  ['burton', 'Burton-on-Trent', 'England', 52.8, -1.64, [7, 8, 13.7, 20.4, 39.3, 46, 50.4, 48.3], 'Bass, Allsopp and the hard water that makes pale ale. The breweries send it to India, and would send it to London if it did not go round by the canal.', { water: 'canal', ships: { merchandise: 160, passengers: 50 } }],
   ['wolverton', 'Wolverton', 'England', 52.06, -0.81, [1.3, 2.1, 2.4, 3, 3.6, 4.1, 5.3, 7.4], 'The North Western\'s carriage shops and refreshment rooms, half way to Birmingham, with the junction at Bletchley close by.', { ships: { passengers: 40 } }],
   ['hitchin', 'Hitchin', 'England', 51.95, -0.28, [6.1, 7.1, 7.7, 8.9, 9, 8.9, 10.1, 11.9], 'Lavender water and a corn market, where the Great Northern\'s line to York leaves the Chilterns.'],
   ['skegness', 'Skegness', 'England', 53.14, 0.34, [0.3, 0.4, 0.3, 0.35, 1.3, 1.5, 2.1, 3.8], 'A few farmers\' lodgings behind the sandhills. The Earl of Scarbrough owns all of it.', { ...SEA, ships: { passengers: 40 } }],
@@ -208,34 +194,7 @@ const ROWS: Row[] = [
   ['oban', 'Oban', 'Scotland', 56.41, -5.47, [1.6, 1.7, 1.9, 2.4, 4, 4.9, 5.4, 5.6], 'The steamers for Mull, Staffa and Iona all call here, and since the Queen came so do the English.', { ...SEA, hilly: true, ships: { livestock: 40, passengers: 40 } }],
 ];
 
-/** How much a town of the new list ships by its size, before the scenario scales it, beside what is said of it. */
-function shipsFor(people: number): Partial<Record<Freight, number>> {
-  const five = (n: number) => 5 * Math.round(n / 5);
-  return {
-    grain: Math.max(5, Math.min(30, five(people / 600))),
-    livestock: Math.max(5, Math.min(25, five(people / 800))),
-    merchandise: Math.max(5, Math.min(120, five(people / 400))),
-    passengers: Math.max(5, Math.min(160, five(people / 180))),
-  };
-}
-
-/** The most a town of this many people sends off, before the scenario scales it. */
-const MOST: Partial<Record<Freight, (people: number) => number>> = {
-  grain: () => 60, livestock: () => 60, coal: () => 5000, merchandise: (p) => p / 250, passengers: (p) => p / 120,
-};
-
-/**
- * A town's trade grows with its people, and some of these grew a hundredfold. What such a place sends off in 1848
- * is held down to what will be right for it in 1911, or the Rhondda would bury the country in coal.
- */
-function atFirst(ships: Partial<Record<Freight, number>>, people: number, census: readonly number[]): Partial<Record<Freight, number>> {
-  const last = census.at(-1)! * 1000;
-  const grows = last / people;
-  if (grows < 5) return ships;
-  return Object.fromEntries(Object.entries(ships).map(([f, v]) => [f, Math.min(v ?? 0, (MOST[f as Freight]?.(last) ?? 200) / grows)]));
-}
-
-const round = (n: number) => (n >= 10_000 ? Math.round(n / 1000) * 1000 : Math.max(100, Math.round(n / 100) * 100));
+const ROWS: Row[] = [...OWN_ROWS, ...BRITISH_MORE_TOWNS, ...INTEREST_MORE_TOWNS];
 
 /** Every town's people, in thousands, at the eight counts. */
 export const BRITISH_CENSUS: Record<string, number[]> = {
@@ -245,16 +204,12 @@ export const BRITISH_CENSUS: Record<string, number[]> = {
 
 /** Every town of the scenario as it was in this year. */
 export function britishTowns(year: number): City[] {
-  const size = (row: number[]) => round(between(row, BRITISH_CENSUS_YEARS, year) * 1000);
+  const size = (row: number[]) => roundPeople(between(row, BRITISH_CENSUS_YEARS, year) * 1000);
   const old = listed.map((c): City => {
     const more = BUSIER[c.id];
     const population = size(BRITISH_CENSUS[c.id]!);
     return { ...c, ...more, population, note: NOTES[c.id] ?? c.note, ships: atFirst({ ...c.ships, ...more?.ships }, population, BRITISH_CENSUS[c.id]!) };
   });
-  const fresh = ROWS.map(([id, name, state, lat, lon, census, note, extra]): City => {
-    const population = size(census);
-    const { ships, ...rest } = extra ?? {};
-    return { id, name, state, lat, lon, population, note, town: true, ...rest, ships: atFirst({ ...shipsFor(population), ...ships }, population, census) };
-  });
+  const fresh = ROWS.map((row) => rowTown(row, (census) => between(census, BRITISH_CENSUS_YEARS, year)));
   return [...old, ...fresh].map((c) => ({ ...c, ships: Object.fromEntries(Object.entries(c.ships ?? {}).map(([k, v]) => [k, Math.max(0.05, Math.round((v ?? 0) * TRAFFIC * 20) / 20)])) }));
 }

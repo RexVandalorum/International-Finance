@@ -1,3 +1,5 @@
+import { BRITISH_MORE_TOWNS } from './britishMoreTowns';
+
 // The towns of the Railway Mania at the British censuses of 1841, 1851, 1861
 // and 1871, in thousands. Where a city swallowed its neighbors the figures
 // follow the place the map means. The Railway Interest carries them on to 1911
@@ -150,4 +152,6 @@ export const MANIA_CENSUS: Record<string, number[]> = {
   llanelly: [9, 10.5, 11.4, 14.6],
   kilmarnock: [19, 21, 23, 23],
   kelso: [5, 5.2, 5.2, 5],
+  // The towns added since (britishMoreTowns.ts), from their own counts.
+  ...Object.fromEntries(BRITISH_MORE_TOWNS.map((row) => [row[0], row[5].slice(0, 4)])),
 };

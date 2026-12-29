@@ -167,3 +167,12 @@ describe('M1 cartographic track ink', () => {
     }
   });
 });
+
+describe('a map drawn larger', () => {
+  it('thickens its track zoomed out as far as it is drawn larger, and no further', () => {
+    expect(trackInk(1950, 1280, 1.5)).toBe(1.5);
+    expect(trackInk(1300, 1280, 1.5)).toBeCloseTo(1.25 * 1300 / 1280);
+    expect(trackInk(200, 1280, 1.5)).toBeCloseTo(1.25 * 200 / 1280);
+    expect(trackInk(1950, 1280)).toBe(1);
+  });
+});

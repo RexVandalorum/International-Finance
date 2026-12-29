@@ -1,5 +1,6 @@
 import type { Baron, City, Railroad, RailScenario } from '../types';
 import { edgeLinesOf, edgeTownsOf } from './edgeTowns';
+import { BRITISH_MORE_TOWNS, rowTown } from './britishMoreTowns';
 
 // The Railway Mania: Great Britain, 1844 to 1848.
 //
@@ -183,7 +184,9 @@ export const listed: City[] = [
  * a year and paid eight or ten per cent.
  */
 export const TRAFFIC = 0.3;
-const cities: City[] = listed.map((c) => (c.ships ? { ...c, ships: Object.fromEntries(Object.entries(c.ships).map(([k, v]) => [k, Math.round((v ?? 0) * TRAFFIC)])) } : c));
+/** The towns added to the map later (britishMoreTowns.ts), as they were in 1844, three years past the census of 1841. */
+const more: City[] = BRITISH_MORE_TOWNS.map((row) => rowTown(row, ([c41, c51]) => c41 + ((c51 - c41) * 3) / 10));
+const cities: City[] = [...listed, ...more].map((c) => (c.ships ? { ...c, ships: Object.fromEntries(Object.entries(c.ships).map(([k, v]) => [k, Math.round((v ?? 0) * TRAFFIC)])) } : c));
 
 
 const barons: Baron[] = [
@@ -304,8 +307,16 @@ const lines1844: Railroad[] = [
     segments: [
       { from: 'newton', to: 'wigan', miles: 7, double: true },
       { from: 'wigan', to: 'preston', miles: 15, double: true },
+      // The Bolton and Preston, joined to it this year, comes in at Euxton.
+      { from: 'bolton', to: 'preston', miles: 20, stops: ['Chorley'], via: [[-2.62, 53.65]] },
     ],
     blurb: 'Carries the coal of Wigan and the traffic for the North beyond Preston. The Grand Junction and the Liverpool and Manchester each want to lease it.',
+  },
+  {
+    id: 'manchester-bolton', name: 'Manchester and Bolton Railway', short: 'Manchester & Bolton', gauge: 'standard', chartered: 1831,
+    control: 'The canal company it was made from, the Manchester, Bolton and Bury', stock: 0.6 * M, bonds: 0.2 * M, insiders: 0.12, condition: 0.7,
+    segments: [{ from: 'manchester', to: 'bolton', miles: 10, double: true }],
+    blurb: 'A canal company that built a railway along its own towpath to save itself. Ten miles of spinning towns, and every bale for Bolton goes over it.',
   },
   {
     id: 'lancaster-preston', name: 'Lancaster and Preston Junction Railway', short: 'Lancaster & Preston', gauge: 'standard', chartered: 1837,
@@ -340,7 +351,8 @@ const lines1844: Railroad[] = [
     control: 'George Hudson, chairman of the three companies it was made from', baron: 'hudson', stock: 5.2 * M, bonds: 2.0 * M, insiders: 0.14, condition: 0.75, localFactor: 1.2,
     segments: [
       { from: 'derby', to: 'chesterfield', miles: 24, double: true },
-      { from: 'chesterfield', to: 'sheffield', miles: 15, double: true },
+      // The North Midland kept to the Rother valley and left Sheffield to the old Sheffield and Rotherham line.
+      { from: 'chesterfield', to: 'rotherham', miles: 13, double: true, whole: [['chesterfield', 'sheffield']] },
       { from: 'sheffield', to: 'normanton', miles: 25, double: true },
       { from: 'normanton', to: 'leeds', miles: 10, double: true },
       { from: 'derby', to: 'nottingham', miles: 16, double: true },
