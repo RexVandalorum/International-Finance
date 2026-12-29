@@ -15,6 +15,7 @@ import { trunkLines1865 } from './scenarios/trunkLines1865';
 import { INCORPORATION_BONUS, roadRateLaw } from './stateBills';
 import { OPINION_WEIGHT, opinionIn } from './opinion';
 import { houseOf, PARTIES, partyTilt, ranked, REFORM_BLOC, REFORMERS, reformShare } from './parties';
+import { noteHouseBought } from './politicians';
 
 // The state legislatures and Congress. Each has a price and a mood toward
 // the railroads. Mood sets the odds of a charter, whether the towns vote aid
@@ -291,6 +292,7 @@ export function applyPolitics(next: RailGameState, kind: 'buy', name: string): b
   {
     next.cash -= priced(next, info.price);
     l.bought = SESSION_MONTHS;
+    noteHouseBought(next, name, 'With the rest of the session');
     next.notoriety = Math.min(100, next.notoriety + BUY_NOTORIETY);
     if (l.granger) {
       l.granger = false;

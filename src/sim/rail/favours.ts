@@ -7,7 +7,11 @@ import { playerStates } from './lobbying';
 import { officerName } from './officerNames';
 import { CONGRESS, LEGISLATURES } from './politics';
 import { PLAYER } from './control';
+import { hasBlocs } from './blocs';
+import { membersOf } from './members';
+import { noteExposed, noteMoney, polKey } from './politicians';
 import { coin } from './money';
+import { hash } from './executives';
 import type { RailGameState, RailNews } from './railGame';
 
 // Favours. Members ask: a depot at their town, a clerkship for a nephew,
@@ -44,6 +48,8 @@ export interface FavourAsk {
   id: number;
   body: string;
   member: string;
+  /** Which of the house's named members he is, where it has them. */
+  memberId?: string;
   kind: FavourKind;
   /** Months left to answer. */
   months: number;
@@ -52,6 +58,7 @@ export interface FavourAsk {
 export interface Iou {
   body: string;
   member: string;
+  memberId?: string;
   /** Months before he forgets. */
   left: number;
 }
@@ -112,12 +119,15 @@ export function grantFavour(state: RailGameState, id: number, rng: Rng, news: Ra
   if (spec.road) state.companies[payingRoad(state)!]!.treasury -= cost;
   else state.cash -= cost;
   state.notoriety = Math.min(100, state.notoriety + spec.notoriety);
-  f.ious.push({ body: a.body, member: a.member, left: IOU_MONTHS });
+  f.ious.push({ body: a.body, member: a.member, ...(a.memberId ? { memberId: a.memberId } : {}), left: IOU_MONTHS });
+  const key = polKey(a.memberId ?? 'owed', a.member);
+  noteMoney(state, key, { what: spec.label, amount: cost, by: PLAYER });
   // Passes are no favour where the law forbids them.
   const exposure = spec.exposure + (a.kind === 'passes' && state.stateLaws?.[a.body]?.antiPass ? 0.2 : 0);
   if (exposure && rng.chance(legalChance(state, exposure))) {
     state.notoriety = Math.min(100, state.notoriety + 6);
     f.ious = f.ious.filter((i) => !(i.member === a.member && i.body === a.body));
+    noteExposed(state, key);
     const l = state.legislatures?.[a.body];
     if (l) l.mood = Math.max(-1, l.mood - 0.1);
     news.push({ pop: 'bribery', kind: 'scandal', text: `The papers have it. ${a.member} of ${a.body === CONGRESS ? CONGRESS : `the ${a.body} legislature`} took ${spec.label.toLowerCase()} from you. He votes against you now, loudly, to save his seat.` });
@@ -164,8 +174,11 @@ export function favoursMonth(state: RailGameState, rng: Rng, news: RailNews[]): 
     if (f.asks.length >= MAX_ASKS || f.asks.some((a) => a.body === body) || !rng.chance(ASK_CHANCE)) continue;
     const kinds = FAVOUR_ORDER.filter((k) => !(nationOf(state.scenarioId) !== 'us' && k === 'depot' && body === CONGRESS));
     const kind = kinds[Math.floor(rng.next() * kinds.length)]!;
-    const member = officerName(state.scenarioId, `member|${body}|${state.year}|${state.month}`, 0, state.year);
-    f.asks.push({ id: f.next++, body, member, kind, months: ANSWER_MONTHS });
+    // Where the house has named members, one of those who can be had asks.
+    const open = hasBlocs(state, body) ? membersOf(state, body).filter((m) => m.temper !== 'principled' && !f.ious.some((i) => i.memberId === m.id)) : [];
+    const m = open[Math.floor(hash(`ask|${state.seed}|${body}|${state.year}|${state.month}`) * open.length)];
+    const member = m?.name ?? officerName(state.scenarioId, `member|${body}|${state.year}|${state.month}`, 0, state.year);
+    f.asks.push({ id: f.next++, body, member, ...(m ? { memberId: m.id } : {}), kind, months: ANSWER_MONTHS });
     news.push({ kind: 'politics', text: `${member}, ${body === CONGRESS ? inNation(state.scenarioId, 'of the House', 'M.P.', state.germany?.stage ? 'of the Reichstag' : 'a delegate to the customs conference', state.japan?.diet ? 'of the Diet' : 'a councilor of the Cabinet') : inNation(state.scenarioId, `of the ${body} legislature`, `of the ${body} legislature`, `of the chamber in ${/ states$/.test(body) ? 'the ' : ''}${body}`, `of the ${body} assembly`)}, writes to ask a favor (${FAVOURS[kind].label.toLowerCase()}).${FAVOURS[kind].cost ? ` It would cost ${coin(favourCost(state, body, kind))}.` : ''}` });
   }
 }

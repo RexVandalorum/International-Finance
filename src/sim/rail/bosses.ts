@@ -7,6 +7,8 @@ import { CONGRESS, LEGISLATURES } from './politics';
 import { wantOf } from './stateBills';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 import { coin } from './money';
+import { PLAYER } from './control';
+import { noteMoney, polKey } from './politicians';
 import { BOSS_ORDER, BOSSES, isMine, type BossSpec, type BossTrait } from './bossData';
 
 export * from './bossData';
@@ -106,7 +108,10 @@ export function bossesMonth(state: RailGameState, rng: Rng, news: RailNews[]): v
     if (sold.retained) {
       const price = bossPrice(state, id);
       if ((state.baronCash[sold.baron] ?? 0) < price) sold.months = 0;
-      else state.baronCash[sold.baron]! -= price;
+      else {
+        state.baronCash[sold.baron]! -= price;
+        noteMoney(state, polKey(id, BOSSES[id]!.name), { what: 'Retainer', amount: price, by: sold.baron }, true);
+      }
     }
     if (sold.months <= 0) delete s.sold[id];
   }
@@ -144,11 +149,13 @@ export function bossesMonth(state: RailGameState, rng: Rng, news: RailNews[]): v
       continue;
     }
     state.cash -= price;
+    noteMoney(state, polKey(id, b.name), { what: 'Retainer', amount: price, by: PLAYER }, true);
     // A fickle man listens to a better offer.
     const rival = scenario.barons.filter((x) => !x.firm && (state.baronCash[x.id] ?? 0) > price * 24).sort((a, c) => (state.baronCash[c.id] ?? 0) - (state.baronCash[a.id] ?? 0))[0];
     if (rival && rng.chance(DEFECT_CHANCE * (has(b, 'loyal') ? 0.3 : has(b, 'fickle') ? 2 : 1))) {
       delete s.mine[id];
       s.sold[id] = { baron: rival.id, months: SOLD_MONTHS, defected: true };
+      noteMoney(state, polKey(id, b.name), { what: 'To leave you', amount: 0, by: rival.id });
       news.push({ pop: 'defected', boss: id, kind: 'politics', text: `${b.name} has taken ${rival.name}'s money. ${b.machine[0]!.toUpperCase()}${b.machine.slice(1)} works against you now.` });
       continue;
     }
@@ -245,12 +252,14 @@ export function bidForBoss(state: RailGameState, id: string, tier: BidTier, rng:
     state.cash -= cost;
     delete s.sold[id];
     s.mine[id] = { since: state.year };
+    noteMoney(state, polKey(id, b.name), { what: 'To come back to you', amount: cost, by: PLAYER });
     news.push({ kind: 'politics', text: `${b.name} takes your ${coin(cost)} and leaves ${rival} in the lurch. ${b.machine[0]!.toUpperCase()}${b.machine.slice(1)} is yours again.` });
     return true;
   }
   const kept = Math.round(cost * BID_KEEP);
   state.cash -= kept;
   sold.tried = true;
+  noteMoney(state, polKey(id, b.name), { what: 'Kept from your bid', amount: kept, by: PLAYER });
   news.push({ kind: 'politics', text: `${b.name} keeps ${coin(kept)} for his trouble and stays with ${rival}.` });
   return false;
 }

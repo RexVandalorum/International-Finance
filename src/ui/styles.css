@@ -3105,3 +3105,31 @@ button.office-bar-row:hover { background: var(--paper-row); }
 .state-list { margin: 4px 0; }
 .state-list .state-roads, .state-list .state-towns { margin: 4px 0 2px; }
 .state-towns { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 1px 10px; font-size: 0.85rem; }
+
+/* The men who run a state: portrait tiles, each opening on a sheet below its row. */
+.pol-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); grid-auto-flow: row dense; gap: 5px; margin: 4px 0 8px; }
+.pol-tile { display: flex; align-items: flex-start; gap: 7px; min-width: 0; margin: 0; padding: 4px; font: inherit; text-align: left; background: var(--paper); color: var(--ink); border: 1px solid var(--rule); border-radius: 2px; cursor: pointer; }
+.pol-tile:hover { background: var(--paper-row); }
+.pol-tile.open { background: var(--paper-row); box-shadow: inset 0 0 0 1px var(--accent); }
+.pol-tile .likeness, .pol-sheet .likeness { flex: none; }
+.pol-tile-text { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.25; }
+.pol-tile-text strong { font-size: 0.86rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pol-tile-text .quiet { font-size: 0.72rem; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.pol-tile-text .member-party { margin-right: 4px; vertical-align: 0; }
+.pol-standing { margin-top: auto; }
+.pol-standing.up, .pol-sheet .up { color: var(--up, #2e6b3a); }
+.pol-standing.down, .pol-sheet .down { color: var(--down, #9b2c2c); }
+.pol-sheet { grid-column: 1 / -1; padding: 8px 10px; background: var(--paper-row); border: 1px solid var(--rule); border-radius: 2px; }
+.pol-sheet-head { display: flex; gap: 12px; align-items: flex-start; }
+.pol-sheet-facts { flex: 1; min-width: 0; }
+.pol-sheet-name { display: block; }
+.pol-sheet-facts p { margin: 4px 0; }
+.pol-tags { display: flex; gap: 4px; flex-wrap: wrap; }
+.pol-tags .tag { font-size: 0.72rem; padding: 0 5px; border: 1px solid var(--rule); border-radius: 2px; }
+.pol-facts th { width: 8.5em; vertical-align: top; }
+.pol-facts td { text-align: left; }
+.pol-sheet h4 { margin: 8px 0 2px; }
+.pol-record li { display: grid; grid-template-columns: 6.2em 1fr auto; gap: 8px; align-items: baseline; padding: 2px 0; border-bottom: 1px dotted var(--rule); font-size: 0.82rem; }
+.pol-record li > :first-child { white-space: pre-line; }
+.pol-record li > :last-child { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (max-width: 520px) { .pol-tiles { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); } .pol-sheet-head { flex-wrap: wrap; } }

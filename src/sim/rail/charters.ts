@@ -18,6 +18,7 @@ import { WEST_OFFICIALS } from './west';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 import { offence, warrantIn } from './legal';
 import { leaveFor, wantedLine } from './wantedLines';
+import { noteMoney, polKey } from './politicians';
 
 // Charters by state. A railroad chartered in a state may build anywhere in
 // it; crossing into a new state takes that state's charter. A charter takes
@@ -300,6 +301,7 @@ export function workOfficial(state: RailGameState, projectId: string, officialId
   p.support = (p.support ?? 0) + effect;
   if (move === 'cajole') p.cost += Math.round((p.cost * CAJOLE_COST) / 1000) * 1000;
   if (move === 'bribe') {
+    noteMoney(state, polKey(o.id, o.name), { what: 'For a charter', amount: moveCost(state, o, move), by: PLAYER, ...(effect < 0 ? { refused: true } : {}) });
     if (effect < 0) {
       state.notoriety = Math.min(100, state.notoriety + EXPOSED_NOTORIETY);
       news.push({ pop: 'bribery', kind: 'scandal', text: `${who} of ${o.state} refuses your envelope and reads the offer into the record. The papers have it by morning.` });
