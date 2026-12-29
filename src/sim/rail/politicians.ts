@@ -282,7 +282,10 @@ export function ownerOf(state: RailGameState, body: string, p: Politician): Owne
   return through(boss, `, through ${BOSSES[boss]!.name}`) ?? { who: 'machine', text: `${BOSSES[boss]!.name}, of ${BOSSES[boss]!.machine}` };
 }
 
-export interface Standing { word: string; tone: 'up' | 'down' | ''; tip: string }
+/** How a man stands with you, in one of a few kinds to search by. */
+export type StandingLevel = 'yours' | 'owes' | 'word' | 'grateful' | 'friendly' | 'open' | 'hostile' | 'rival' | 'grudge';
+
+export interface Standing { word: string; tone: 'up' | 'down' | ''; tip: string; level: StandingLevel }
 
 /** Members of his house who answer to a boss. */
 export function bossMen(state: RailGameState, id: string): string[] {
@@ -291,28 +294,28 @@ export function bossMen(state: RailGameState, id: string): string[] {
 }
 
 const LEAN: Record<LeanWord, Standing> = {
-  friendly: { word: 'Friendly', tone: 'up', tip: 'Leans toward the railroads' },
-  open: { word: 'Undecided', tone: '', tip: 'Could go either way' },
-  hostile: { word: 'Hostile', tone: 'down', tip: 'Leans against the railroads' },
+  friendly: { word: 'Friendly', tone: 'up', tip: 'Leans toward the railroads', level: 'friendly' },
+  open: { word: 'Undecided', tone: '', tip: 'Could go either way', level: 'open' },
+  hostile: { word: 'Hostile', tone: 'down', tip: 'Leans against the railroads', level: 'hostile' },
 };
 
 /** How a man stands with you, in a word or two. */
 export function standingOf(state: RailGameState, body: string, p: Politician): Standing {
-  if (p.kind === 'you') return { word: 'You', tone: 'up', tip: 'You hold the office yourself' };
-  if (p.kind === 'owed' || state.favours?.ious.some((i) => i.body === body && i.memberId === p.id && i.member === p.name)) return { word: 'Owes you', tone: 'up', tip: 'He owes you a favor. Call it in on a bill' };
+  if (p.kind === 'you') return { word: 'You', tone: 'up', tip: 'You hold the office yourself', level: 'yours' };
+  if (p.kind === 'owed' || state.favours?.ious.some((i) => i.body === body && i.memberId === p.id && i.member === p.name)) return { word: 'Owes you', tone: 'up', tip: 'He owes you a favor. Call it in on a bill', level: 'owes' };
   const now = monthOf(state);
   const mine = recordOf(state, p).money?.findLast((m) => m.by === PLAYER && now - m.at <= GRUDGE_MONTHS);
-  if (mine?.refused) return { word: 'Refused you', tone: 'down', tip: 'He turned your money down, and said so' };
-  if (mine?.out) return { word: 'Turned on you', tone: 'down', tip: 'Your dealings with him came out, and he saves himself at your expense' };
+  if (mine?.refused) return { word: 'Refused you', tone: 'down', tip: 'He turned your money down, and said so', level: 'grudge' };
+  if (mine?.out) return { word: 'Turned on you', tone: 'down', tip: 'Your dealings with him came out, and he saves himself at your expense', level: 'grudge' };
   const owner = ownerOf(state, body, p);
-  if (owner?.boss && owner.who === 'you') return { word: `Yours, by ${familyName(BOSSES[owner.boss]!.name)}`, tone: 'up', tip: `He answers to ${BOSSES[owner.boss]!.name}, whom you pay` };
-  if (owner?.who === 'you') return { word: 'In your pay', tone: 'up', tip: 'He is yours for as long as the money lasts' };
-  if (owner?.baron) return { word: `${familyName(owner.baron)}'s man`, tone: 'down', tip: `${owner.baron} pays him` };
-  if (recordOf(state, p).promise) return { word: 'Has your word', tone: 'up', tip: 'He votes with you while he waits for what you promised' };
+  if (owner?.boss && owner.who === 'you') return { word: `Yours, by ${familyName(BOSSES[owner.boss]!.name)}`, tone: 'up', tip: `He answers to ${BOSSES[owner.boss]!.name}, whom you pay`, level: 'yours' };
+  if (owner?.who === 'you') return { word: 'In your pay', tone: 'up', tip: 'He is yours for as long as the money lasts', level: 'yours' };
+  if (owner?.baron) return { word: `${familyName(owner.baron)}'s man`, tone: 'down', tip: `${owner.baron} pays him`, level: 'rival' };
+  if (recordOf(state, p).promise) return { word: 'Has your word', tone: 'up', tip: 'He votes with you while he waits for what you promised', level: 'word' };
   const feels = regard(state, p);
-  if (feels <= -STRONG) return { word: 'Bears a grudge', tone: 'down', tip: 'He remembers what you did, and votes against you' };
-  if (feels >= STRONG) return { word: 'Grateful', tone: 'up', tip: 'He remembers what you did for him, and leans your way' };
-  if (p.kind === 'boss') return { word: 'Open to offers', tone: '', tip: 'Nobody has him on a retainer' };
+  if (feels <= -STRONG) return { word: 'Bears a grudge', tone: 'down', tip: 'He remembers what you did, and votes against you', level: 'grudge' };
+  if (feels >= STRONG) return { word: 'Grateful', tone: 'up', tip: 'He remembers what you did for him, and leans your way', level: 'grateful' };
+  if (p.kind === 'boss') return { word: 'Open to offers', tone: '', tip: 'Nobody has him on a retainer', level: 'open' };
   return LEAN[leanWord(polLean(state, body, p))];
 }
 
