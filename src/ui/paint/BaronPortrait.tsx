@@ -8,17 +8,17 @@ import { nationOf } from '../../sim/rail/era';
 // scenario/identity match; never infer an age from the running simulation year.
 const paintings = import.meta.glob<string>('../../assets/portraits/historical-painted/*.webp', { eager:true, import:'default' });
 const TRUNK_LINE_PORTRAITS = new Set(['vanderbilt', 'richmond', 'drew', 'thomson', 'garrett', 'lockwood', 'forbes', 'gould', 'fisk', 'scott', 'wh-vanderbilt']);
-const JAPAN_PORTRAITS = new Set(['shibusawa', 'iwasaki', 'yasuda', 'fujita', 'matsumoto', 'amamiya', 'ayukawa', 'goto', 'nezu', 'sengoku', 'tsutsumi', 'yanosuke']);
-const GERMANY_PORTRAITS = new Set(['borsig', 'hansemann', 'harkort', 'mevissen', 'adolph', 'gwinner', 'kirdorf', 'krupp', 'siemens', 'strousberg']);
-const BRITAIN_PORTRAITS = new Set(['hudson', 'glyn', 'pease', 'peto', 'moss']);
+const JAPAN_PORTRAITS = new Set(['shibusawa', 'iwasaki', 'yasuda', 'fujita', 'matsumoto', 'amamiya', 'ayukawa', 'goto', 'nezu', 'sengoku', 'tsutsumi', 'yanosuke', 'imamura', 'kobayashi', 'koyata', 'momosuke', 'nakamigawa']);
+const GERMANY_PORTRAITS = new Set(['borsig', 'hansemann', 'harkort', 'mevissen', 'adolph', 'gwinner', 'kirdorf', 'krupp', 'siemens', 'strousberg', 'bleichroder', 'furstenberg', 'stinnes', 'thyssen']);
+const BRITAIN_PORTRAITS = new Set(['hudson', 'glyn', 'pease', 'peto', 'moss', 'chaplin', 'russell']);
 // P5C7 owner-approved dedicated paintings, including expressly speculative stand-ins.
-// The provenance document identifies the stand-ins; source-conditional candidates remain excluded.
+// Provenance documents identify stand-ins and P5C11 records the owner's release of the former source holds.
 const BATCH_ONE_PORTRAITS = new Map<string, ReadonlySet<string>>([
-  ['indiana-1840', new Set(['fowler', 'hartpence', 'lanier', 'litchfield', 'brooks', 'smith'])],
+  ['indiana-1840', new Set(['fowler', 'hartpence', 'lanier', 'litchfield', 'brooks', 'smith', 'fletcher'])],
   ['gateway-1847', new Set(['lanier', 'litchfield', 'brooks', 'smith'])],
-  ['ny-central-1853', new Set(['sage', 'schuyler'])],
-  ['pacific-race-1864', new Set(['hallett', 'mitchell', 'perry', 'pomeroy', 'tracy'])],
-  ['south-1865', new Set(['flagler', 'inman', 'kimball', 'milton-smith', 'morgan', 'stanton', 'swepson'])],
+  ['ny-central-1853', new Set(['sage', 'schuyler', 'ramsdell'])],
+  ['pacific-race-1864', new Set(['hallett', 'mitchell', 'perry', 'pomeroy', 'tracy', 'holliday'])],
+  ['south-1865', new Set(['flagler', 'inman', 'kimball', 'milton-smith', 'morgan', 'stanton', 'swepson', 'joe-brown', 'littlefield', 'plant', 'sloss'])],
   ['railway-mania-1844', new Set(['denison'])],
   ['railway-interest-1848', new Set(['yerkes', 'denison', 'brassey'])],
 ]);
@@ -32,7 +32,7 @@ const CAMPAIGN_PORTRAITS = new Map<string, ReadonlySet<string>>([
   ['pacific-race-1864', new Set(['huntington', 'durant', 'joy', 'blair'])],
   ['south-1865', new Set(['mahone', 'guthrie'])],
   // P5C8 reviewed British Railway Interest paintings (including four speculative stand-ins).
-  ['railway-interest-1848', new Set(["allerton","allport","dutton","ellis","gooch","leeman","mangles","saunders","stirling","thompson","watkin","churchill","speyer"])],
+  ['railway-interest-1848', new Set(["allerton","allport","dutton","ellis","gooch","leeman","mangles","saunders","stirling","thompson","watkin","churchill","speyer","chaplin","russell","baldwin","cawdor","colville","dale","davies","henderson","hodgson","huish","laing","moon","packe","paget","scotter","stalbridge","sutherland","tweeddale","claughton"])],
 ]);
 export function historicalBaronPainting(id: string, scenarioId?: string) {
   // James S. Forbes (British) is a different person from John M. Forbes (American).
