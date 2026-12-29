@@ -2,13 +2,14 @@ import { worldOf, type RailGameState } from './railGame';
 import { CONGRESS, LEGISLATURES } from './politics';
 import { officialsOf, type Office, type Temper } from './charters';
 import { control, houseOf, PARTIES, ranked, type House } from './parties';
-import { BLOC_ORDER, BLOCS, blocShares, hasBlocs, partyAffinity, type BlocId } from './blocs';
+import { BLOC_ORDER, blocShares, hasBlocs, partyAffinity, type BlocId } from './blocs';
 import { officerName } from './officerNames';
 import { opinionIn } from './opinion';
 import { mapStates } from './politics';
 import { chooseSpeaker, seatFriends } from './politicalMemory';
 import { driveOn, DRIVE_RETIRE } from './backlash';
 import { ownerOf, polKey } from './politicians';
+import { blocRail, blocsVote } from './blocTimes';
 
 // The named members of a house (roadmap step 7.1). A house of a hundred men
 // is counted by party and bloc; the dozen who matter have names: the Speaker
@@ -159,6 +160,7 @@ export function fitMembers(state: RailGameState, body: string): void {
   const sig = sigOf(house);
   if (was && was.sig === sig && was.at === house.at) return;
   const election = !!was && was.at !== house.at;
+  if (election) blocsVote(state, body);
   // A party that has gone takes nobody home with it: its men sit for the party it went into.
   if (was && election) for (const m of was.list) m.party = partyNow(house, m.party);
   // A house that has changed hands takes a new Speaker from its majority.
@@ -221,7 +223,7 @@ export function membersOf(state: RailGameState, body: string): Member[] {
 export function memberLean(state: RailGameState, body: string, m: Member): number {
   const party = PARTIES[m.party]?.rail ?? 0;
   const public_ = m.temper === 'ambitious' ? opinionIn(state, body) * 0.3 : 0;
-  return Math.max(-1, Math.min(1, BLOCS[m.bloc].rail * 0.55 + party * 0.35 + m.own + public_));
+  return Math.max(-1, Math.min(1, blocRail(state, body, m.bloc) * 0.55 + party * 0.35 + m.own + public_));
 }
 
 export type LeanWord = 'friendly' | 'open' | 'hostile';

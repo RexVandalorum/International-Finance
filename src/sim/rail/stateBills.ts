@@ -20,6 +20,7 @@ import { billStage, buriedInCommittee, chairmanOf, chairmanProblem, seeChairman,
 import { noteGovernor, noteRivalPay, noteRollCall } from './politicians';
 import { governorFeels, membersPush } from './politicalMemory';
 import { heatIn, markup, noteSpend } from './backlash';
+import { isBroke, noteRailTax, PINCHED, strainIn } from './budgets';
 
 // The state houses' own railroad bills. Each session a legislature where you
 // run track may take one up: some you want (an aid act, a right-of-way act, a
@@ -270,7 +271,7 @@ export function billApplies(state: RailGameState, st: string, id: StateBillId): 
   switch (id) {
     case 'taxToBudget': return isGermany(state.scenarioId) && hasLaw(state, st, 'railTax') && !hasLaw(state, st, id);
     case 'antiPass': return !isGermany(state.scenarioId) && !hasLaw(state, st, id);
-    case 'aidAct': return (state.aidActs?.[st] ?? 0) <= 0;
+    case 'aidAct': return (state.aidActs?.[st] ?? 0) <= 0 && !isBroke(state, st);
     case 'rightOfWay': return !hasGain(state, st, 'rightOfWay');
     case 'roadTax':
     case 'roadRates':
@@ -290,8 +291,15 @@ function watched(state: RailGameState): string[] {
 
 const key = (body: string, id: StateBillId | StateLawId) => `${body}:${id}`;
 
+/** How a state's treasury tells on a money bill: one in want votes no aid, and looks kindly on a tax. */
+function treasuryOn(state: RailGameState, body: string, id: StateBillId): number {
+  if (id !== 'aidAct' && id !== 'railTax') return 0;
+  const want = Math.max(0, strainIn(state, body) - PINCHED);
+  return id === 'aidAct' ? -want * 0.5 : want * 0.2;
+}
+
 function start(state: RailGameState, body: string, id: StateBillId, extra = 0): number {
-  return Math.max(-0.9, Math.min(0.9, STATE_BILLS[id].start + effectiveMood(state, body) * 0.3 * (STATE_BILLS[id].good ? 1 : -1) + agendaOn(state, body, id) * PARTY_START + extra));
+  return Math.max(-0.9, Math.min(0.9, STATE_BILLS[id].start + effectiveMood(state, body) * 0.3 * (STATE_BILLS[id].good ? 1 : -1) + agendaOn(state, body, id) * PARTY_START + extra + treasuryOn(state, body, id)));
 }
 
 /** The bills you could have a friendly member bring in: good ones that would do something, and repeals of laws in force. */
@@ -349,6 +357,14 @@ export function reformBill(state: RailGameState, body: string, rng: Rng, news: R
   if (!id) return;
   sb.open.push({ id, body, support: start(state, body, id, 0.1), monthsLeft: STATE_SESSION_MONTHS });
   news.push({ kind: 'politics', text: `The reformers bring ${STATE_BILLS[id].title.charAt(0).toLowerCase()}${STATE_BILLS[id].title.slice(1)} before ${theHouse(body)}. It comes to a vote in ${STATE_SESSION_MONTHS} months.` });
+}
+
+/** The state treasurer has a tax on railroad earnings brought in, if the house is free to hear one. Returns whether it was. Mutates the state. */
+export function treasurersBill(state: RailGameState, body: string, extra: number): boolean {
+  const sb = stateBills(state);
+  if (!takesBills(state, body) || !billApplies(state, body, 'railTax') || sb.waiting[key(body, 'railTax')] || sb.open.some((b) => b.body === body) || sb.queue?.some((b) => b.body === body)) return false;
+  sb.open.push({ id: 'railTax', body, support: start(state, body, 'railTax', extra), monthsLeft: STATE_SESSION_MONTHS });
+  return true;
 }
 
 /** The railroad bill before a state house, if any: there is never more than one. */
@@ -501,7 +517,10 @@ export function stateBillsMonth(state: RailGameState, rng: Rng, news: RailNews[]
     if ((laws.railTax ?? 0) !== 0 && !isGermany(state.scenarioId)) {
       for (const id of Object.keys(state.companies)) {
         const tax = Math.round(milesInState(state, id, st) * RAIL_TAX_PER_MILE);
-        if (tax > 0) state.companies[id]!.treasury -= tax;
+        if (tax > 0) {
+          state.companies[id]!.treasury -= tax;
+          noteRailTax(state, st, tax);
+        }
       }
     }
     for (const law of Object.keys(laws) as StateLawId[]) {
@@ -517,7 +536,11 @@ export function stateBillsMonth(state: RailGameState, rng: Rng, news: RailNews[]
   }
   // Laws against one road.
   for (const l of state.roadLaws ?? []) {
-    if (l.kind === 'roadTax' && state.companies[l.railroad]) state.companies[l.railroad]!.treasury -= Math.round(milesInState(state, l.railroad, l.body) * RAIL_TAX_PER_MILE * 2);
+    if (l.kind === 'roadTax' && state.companies[l.railroad]) {
+      const tax = Math.round(milesInState(state, l.railroad, l.body) * RAIL_TAX_PER_MILE * 2);
+      state.companies[l.railroad]!.treasury -= tax;
+      noteRailTax(state, l.body, tax);
+    }
     if (l.left > 0) {
       l.left -= 1;
       if (l.left === 0) news.push({ kind: 'politics', text: `${roadLawTitle(l.kind, l.road).replace(/^./, (c) => c.toUpperCase())} in ${l.body} lapses under your attorney's sunset clause.` });
