@@ -608,12 +608,21 @@ describe('P5C13 final campaign-entry portrait coverage', () => {
     const identities = new Set<string>();
     const knownIds = new Set<string>();
     let appearances = 0;
+    const corporateEntries: string[] = [];
     for (const [scenarioId, count] of Object.entries(inventoryCounts)) {
       const campaign = RAIL_SCENARIOS.find(s => s.id === scenarioId);
       expect(campaign, scenarioId).toBeDefined();
-      expect(campaign!.barons, scenarioId).toHaveLength(count);
+      // Holding companies share the Baron engine type, but are not historical human sitters.
+      // Keep them outside the portrait inventory and verify they have no assigned human likeness.
+      const people = campaign!.barons.filter(baron => !baron.firm);
+      const firms = campaign!.barons.filter(baron => baron.firm);
+      expect(people, scenarioId).toHaveLength(count);
+      for (const firm of firms) {
+        corporateEntries.push(`${scenarioId}/${firm.id}`);
+        expect(historicalBaronPainting(firm.id, scenarioId)).toBeUndefined();
+      }
       const assets = new Set<string>();
-      for (const baron of campaign!.barons) {
+      for (const baron of people) {
         knownIds.add(baron.id);
         const asset = historicalBaronPainting(baron.id, scenarioId);
         expect(asset, `${scenarioId}/${baron.id}`).toBeDefined();
@@ -625,11 +634,15 @@ describe('P5C13 final campaign-entry portrait coverage', () => {
       }
       expect(assets.size, scenarioId).toBe(count);
     }
+    expect(corporateEntries.sort()).toEqual([
+      'japan-1881/hozensha', 'japan-1881/toho',
+      'south-1865/richmond-terminal', 'south-1865/security-co',
+    ]);
     expect(appearances).toBe(159);
     expect(identities.size).toBe(124);
     expect(allAssets.size).toBe(133); // 124 identities, two P5C12 variants, seven P5C13 variants.
     for (const scenarioId of Object.keys(inventoryCounts)) {
-      const roster = new Set(RAIL_SCENARIOS.find(s => s.id === scenarioId)!.barons.map(b => b.id));
+      const roster = new Set(RAIL_SCENARIOS.find(s => s.id === scenarioId)!.barons.filter(b => !b.firm).map(b => b.id));
       for (const id of knownIds) {
         expect(Boolean(historicalBaronPainting(id, scenarioId)), `${scenarioId}/${id}`).toBe(roster.has(id));
       }
