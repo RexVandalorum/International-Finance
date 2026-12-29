@@ -14,10 +14,10 @@ const BRITAIN_PORTRAITS = new Set(['hudson', 'glyn', 'pease', 'peto', 'moss', 'c
 // P5C7 owner-approved dedicated paintings, including expressly speculative stand-ins.
 // Provenance documents identify stand-ins and P5C11 records the owner's release of the former source holds.
 const BATCH_ONE_PORTRAITS = new Map<string, ReadonlySet<string>>([
-  ['indiana-1840', new Set(['fowler', 'hartpence', 'lanier', 'litchfield', 'brooks', 'smith', 'fletcher'])],
-  ['gateway-1847', new Set(['lanier', 'litchfield', 'brooks', 'smith'])],
+  ['indiana-1840', new Set(['fowler', 'hartpence', 'lanier', 'litchfield', 'brooks', 'smith', 'fletcher', 'merrill', 'brough', 'rose'])],
+  ['gateway-1847', new Set(['lanier', 'litchfield', 'brooks', 'smith', 'merrill', 'brough', 'rose'])],
   ['ny-central-1853', new Set(['sage', 'schuyler', 'ramsdell'])],
-  ['pacific-race-1864', new Set(['hallett', 'mitchell', 'perry', 'pomeroy', 'tracy', 'holliday'])],
+  ['pacific-race-1864', new Set(['hallett', 'mitchell', 'perry', 'pomeroy', 'tracy', 'holliday', 'ames', 'cooke', 'dillon'])],
   ['south-1865', new Set(['flagler', 'inman', 'kimball', 'milton-smith', 'morgan', 'stanton', 'swepson', 'joe-brown', 'littlefield', 'plant', 'sloss'])],
   ['railway-mania-1844', new Set(['denison'])],
   ['railway-interest-1848', new Set(['yerkes', 'denison', 'brassey'])],
@@ -39,6 +39,13 @@ export function historicalBaronPainting(id: string, scenarioId?: string) {
   // Keep the shared simulation ID for saves and histories; use a separate art key only here.
   if (id === 'forbes' && scenarioId === 'railway-interest-1848') {
     return paintings['../../assets/portraits/historical-painted/forbes-js.webp'];
+  }
+  // P5C12 alternate portraits use the entry year, never the running year.
+  if (id === 'corning' && scenarioId === 'gateway-1847') {
+    return paintings['../../assets/portraits/historical-painted/corning-1847.webp'];
+  }
+  if (id === 'ogden' && scenarioId === 'pacific-race-1864') {
+    return paintings['../../assets/portraits/historical-painted/ogden-1864.webp'];
   }
   if (!scenarioId || !(CAMPAIGN_PORTRAITS.get(scenarioId)?.has(id) || BATCH_ONE_PORTRAITS.get(scenarioId)?.has(id))) return undefined;
   return paintings[`../../assets/portraits/historical-painted/${id}.webp`];
@@ -133,3 +140,4 @@ export function BaronPortrait({ id, scenarioId, size = 110, label, mount = true 
   }
   return <Likeness illustration={ownPainting(id, scenarioId)} p={baronSitter(id, scenarioId) ?? DEFAULT_PORTRAIT} size={size} label={label} mount={mount} />;
 }
+
