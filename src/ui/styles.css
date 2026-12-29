@@ -674,7 +674,6 @@ body.resizing .rail-map { pointer-events: none; }
 .baron-stats > div { border: 1px solid var(--rule); border-radius: 3px; padding: 4px 8px; background: var(--paper-deep); min-width: 0; }
 .baron-stats dt { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-soft); }
 .baron-stats dd { margin: 0; font-weight: bold; overflow-wrap: anywhere; }
-.baron-traits li { margin: 3px 0; }
 @media (max-width: 600px) { .baron-picker { grid-template-columns: 1fr; } .baron-list { max-height: 180px; } .baron-stats { grid-template-columns: 1fr; } }
 .new-game .segmented { margin: 8px 0 4px; }
 
@@ -1631,7 +1630,6 @@ span.warn-line { display: inline-block; }
 .new-game.fit .baron-photo { width: 84px; height: 100px; }
 .new-game.fit .baron-stats { margin: 6px 0; }
 .new-game.fit .baron-stats > div { padding: 2px 8px; }
-.new-game.fit .baron-traits li { margin: 2px 0; }
 .new-game.fit .difficulty { margin-top: 8px; gap: 4px; }
 .new-game.fit .difficulty .segmented { margin: 0; }
 .new-game.fit .modal-actions { margin-top: 8px; }
@@ -2105,7 +2103,7 @@ span.warn-line { display: inline-block; }
 .make-own .background-cards { margin: 2px 0 6px; }
 .make-own .baron-pick { margin: 0 0 4px; }
 .make-own .baron-pick p { margin: 2px 0; }
-.trait-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 6px; margin: 2px 0 6px; }
+.trait-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 2px 0 6px; }
 .trait-cards > li, .background-cards > li { display: flex; min-width: 0; }
 .trait-card { height: 100%; padding: 6px 8px; line-height: 1.25; justify-content: flex-start; }
 .trait-card strong { min-height: 2.5em; line-height: 1.25; }
@@ -2115,8 +2113,6 @@ span.warn-line { display: inline-block; }
 .desk-row > .segmented { justify-self: start; }
 .setup-stack .range-row { width: 100%; }
 .sandbox-setup .range-row strong .link { padding: 0 2px; }
-.trait-card .up::before { content: '+ '; }
-.trait-card .down::before { content: '\2212  '; }
 .trait-card:disabled { opacity: 0.5; cursor: not-allowed; }
 @media (max-width: 640px) { .make-own .own-head { grid-template-columns: 1fr; } .trait-cards { grid-template-columns: repeat(2, 1fr); } }
 
@@ -3134,3 +3130,9 @@ button.office-bar-row:hover { background: var(--paper-row); }
 .pol-record li > :first-child { white-space: pre-line; }
 .pol-record li > :last-child { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 @media (max-width: 520px) { .pol-tiles { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); } .pol-sheet-head { flex-wrap: wrap; } }
+
+/* Traits as tiles: name, gift and cost in a few words, the rest in the tip. */
+.trait-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: 6px; margin: 6px 0; }
+.trait-tile { display: flex; flex-direction: column; gap: 1px; padding: 5px 8px; border: 1px solid var(--rule); border-radius: 4px; background: var(--paper-deep); line-height: 1.25; cursor: help; }
+.trait-tile .up, .trait-tile .down { font-size: 0.74rem; }
+.baron-life-link { font: inherit; font-weight: 700; padding: 0; text-align: left; }
