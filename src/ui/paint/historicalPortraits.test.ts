@@ -75,7 +75,7 @@ describe('P5C8 approved Railway Interest paintings', () => {
 const JAPAN = 'japan-1881';
 const japanIds = ['shibusawa', 'iwasaki', 'yasuda', 'fujita', 'matsumoto'];
 describe('P5C2 approved Meiji Japan paintings', () => {
-  it('resolves exactly the five approved Japanese baron identities in their campaign', () => {
+  it('resolves the five pilot Japanese baron identities in their campaign', () => {
     const assets = japanIds.map(id => historicalBaronPainting(id, JAPAN));
     expect(assets.every(Boolean)).toBe(true);
     expect(new Set(assets).size).toBe(5);
@@ -85,7 +85,7 @@ describe('P5C2 approved Meiji Japan paintings', () => {
         expect(historicalBaronPainting(id, scenario)).toBeUndefined();
       }
     }
-    for (const id of [...ids, 'yanosuke', 'amamiya', 'toho', 'unlisted']) {
+    for (const id of [...ids, 'imamura', 'kobayashi', 'toho', 'unlisted']) {
       expect(historicalBaronPainting(id, JAPAN)).toBeUndefined();
     }
   });
@@ -102,9 +102,10 @@ describe('P5C2 approved Meiji Japan paintings', () => {
     }
   });
   it('preserves stock fallback for other Japanese figures, missing context, and custom portraits', () => {
-    const unapproved = { id: 'yanosuke', size: 32 };
-    expect(renderToStaticMarkup(createElement(BaronPortrait, { ...unapproved, scenarioId: JAPAN })))
-      .toBe(renderToStaticMarkup(createElement(BaronPortrait, unapproved)));
+    const unapproved = { id: 'imamura', size: 32 };
+    expect(historicalBaronPainting(unapproved.id, JAPAN)).toBeUndefined();
+    expect(baronSitter(unapproved.id, JAPAN)?.painted).toBeDefined();
+    expect(renderToStaticMarkup(createElement(BaronPortrait, { ...unapproved, scenarioId: JAPAN }))).toContain('painted-portrait-sitter');
     for (const id of japanIds) {
       const legacy = renderToStaticMarkup(createElement(BaronPortrait, { id, size: 32 }));
       expect(legacy).not.toContain(historicalBaronPainting(id, JAPAN)!);
@@ -128,7 +129,7 @@ describe('P5C3 approved German historical paintings', () => {
         expect(historicalBaronPainting(id, scenario)).toBeUndefined();
       }
     }
-    for (const id of [...ids, ...japanIds, 'krupp', 'bleichroder', 'unlisted']) {
+    for (const id of [...ids, ...japanIds, 'stinnes', 'bleichroder', 'unlisted']) {
       expect(historicalBaronPainting(id, GERMANY)).toBeUndefined();
     }
   });
@@ -145,9 +146,10 @@ describe('P5C3 approved German historical paintings', () => {
     }
   });
   it('preserves legacy faces for unapproved figures and custom players', () => {
-    const unapproved = { id: 'krupp', size: 32 };
-    expect(renderToStaticMarkup(createElement(BaronPortrait, { ...unapproved, scenarioId: GERMANY })))
-      .toBe(renderToStaticMarkup(createElement(BaronPortrait, unapproved)));
+    const unapproved = { id: 'stinnes', size: 32 };
+    expect(historicalBaronPainting(unapproved.id, GERMANY)).toBeUndefined();
+    expect(baronSitter(unapproved.id, GERMANY)?.painted).toBeDefined();
+    expect(renderToStaticMarkup(createElement(BaronPortrait, { ...unapproved, scenarioId: GERMANY }))).toContain('painted-portrait-sitter');
     for (const id of germanyIds) {
       const legacy = renderToStaticMarkup(createElement(BaronPortrait, { id, size: 32 }));
       expect(legacy).not.toContain(historicalBaronPainting(id, GERMANY)!);
@@ -329,6 +331,45 @@ describe('P5C7 owner-approved dedicated portraits and stand-ins', () => {
         expect(renderToStaticMarkup(createElement(BaronPortrait, { id, scenarioId, size, label: id }))).toContain(asset);
       }
       expect(renderToStaticMarkup(createElement(PlayerPortrait, { scenarioId, me: { baron: id, name: id, portrait: DEFAULT_PORTRAIT }, size: 30 }))).toContain(asset);
+    }
+  });
+});
+
+const finalBatch = {
+  'germany-1844': ['adolph', 'gwinner', 'kirdorf', 'krupp', 'siemens', 'strousberg'],
+  'japan-1881': ['amamiya', 'ayukawa', 'goto', 'nezu', 'sengoku', 'tsutsumi', 'yanosuke'],
+  'railway-interest-1848': ['churchill', 'speyer'],
+} as const;
+const finalBatchHeld = {
+  'germany-1844': ['bleichroder', 'furstenberg', 'stinnes', 'thyssen'],
+  'japan-1881': ['imamura', 'kobayashi', 'koyata', 'momosuke', 'nakamigawa'],
+  'railway-interest-1848': ['claughton'],
+} as const;
+describe('P5C10 final approved international portraits', () => {
+  it('resolves exactly the fifteen new assets only for their assigned campaigns', () => {
+    const pairs = Object.entries(finalBatch).flatMap(([scenario, group]) => group.map(id => [id, scenario] as const));
+    const assets = pairs.map(([id, scenario]) => historicalBaronPainting(id, scenario));
+    expect(assets.every(Boolean)).toBe(true);
+    expect(new Set(assets).size).toBe(15);
+    for (const [id, scenario] of pairs) {
+      expect(historicalBaronPainting(id)).toBeUndefined();
+      expect(baronSitter(id, scenario)).toBeUndefined();
+      for (const other of [...Object.keys(finalBatch), TRUNK, BRITAIN, 'gateway-1847']) {
+        expect(Boolean(historicalBaronPainting(id, other))).toBe(other === scenario);
+      }
+    }
+  });
+  it('renders the new likenesses in mounted and compact displays, and preserves held stand-ins', () => {
+    for (const [scenarioId, group] of Object.entries(finalBatch)) for (const id of group) {
+      const asset = historicalBaronPainting(id, scenarioId)!;
+      for (const size of [28, 32, 84, 110]) {
+        expect(renderToStaticMarkup(createElement(BaronPortrait, { id, scenarioId, size, label: id }))).toContain(asset);
+      }
+      expect(renderToStaticMarkup(createElement(PlayerPortrait, { scenarioId, me: { baron: id, name: id, portrait: DEFAULT_PORTRAIT }, size: 30 }))).toContain(asset);
+    }
+    for (const [scenarioId, group] of Object.entries(finalBatchHeld)) for (const id of group) {
+      expect(historicalBaronPainting(id, scenarioId)).toBeUndefined();
+      expect(baronSitter(id, scenarioId)?.painted).toBeDefined();
     }
   });
 });
