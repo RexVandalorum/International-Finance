@@ -45,7 +45,10 @@ const NOT_ON_LINE: Record<string, Record<string, string[]>> = {
   },
   'ny-central-1853': {
     // Peekskill is the Hudson River road's; the Harlem runs up the valley inland.
-    harlem: ['Peekskill'],
+    // The Harlem runs inland by White Plains. Yonkers is the Hudson River road's and New Rochelle the New Haven's.
+    harlem: ['Peekskill', 'New Rochelle', 'Yonkers'],
+    // The Western comes down to Greenbush by Schodack; Castleton is the Hudson River road's.
+    western: ['Castleton'],
   },
   'pacific-race-1864': {
     // The Rock Island ran by Joliet and the Burlington by Aurora and Mendota.
