@@ -17,6 +17,8 @@ import { OPINION_WEIGHT, opinionIn } from './opinion';
 import { houseOf, PARTIES, partyTilt, ranked, REFORM_BLOC, REFORMERS, reformShare } from './parties';
 import { noteHouseBought } from './politicians';
 import { heatIn, HEAT_ON_MOOD, markup, noteSpend } from './backlash';
+import { isBroke, strainOnMood } from './budgets';
+import { feelOnMood } from './blocTimes';
 
 // The state legislatures and Congress. Each has a price and a mood toward
 // the railroads. Mood sets the odds of a charter, whether the towns vote aid
@@ -124,7 +126,7 @@ export const AID_ACT_PER_MILE = 6_000;
 
 /** Whether a state's aid act may still pay out: Indiana's constitution of 1851 forbids the state to lend its credit. */
 export function aidActPays(state: RailGameState, st: string): boolean {
-  if ((state.aidActs?.[st] ?? 0) <= 0) return false;
+  if ((state.aidActs?.[st] ?? 0) <= 0 || isBroke(state, st)) return false;
   return !((isIndiana(state.scenarioId) || isGateway(state.scenarioId)) && st === 'Indiana' && state.year * 12 + state.month >= 1851 * 12 + 11);
 }
 
@@ -216,9 +218,9 @@ export function aidFor(state: RailGameState, from: string, to: string, miles: nu
   if (state.creditCrunch > 0) return 0;
   const best = [stateOf(state, from), stateOf(state, to)]
     .map((s) => {
-      const base = LEGISLATURES[s]?.aid && effectiveMood(state, s) >= 0 ? LEGISLATURES[s]!.aid! : 0;
+      const base = LEGISLATURES[s]?.aid && effectiveMood(state, s) >= 0 && !isBroke(state, s) ? LEGISLATURES[s]!.aid! : 0;
       // Your lobbyist's bond issue: more where the towns vote aid, some where they did not.
-      const towns = mine && hasGain(state, s, 'aidBonds') ? Math.max(base * AID_BOOST, AID_FLOOR) : base;
+      const towns = mine && hasGain(state, s, 'aidBonds') && !isBroke(state, s) ? Math.max(base * AID_BOOST, AID_FLOOR) : base;
       // An aid act pays every road, yours and your rivals', on top of what the towns give.
       return towns + (aidActPays(state, s) ? aidActPerMile(state) : 0);
     })
@@ -259,6 +261,8 @@ export function politicsMonth(state: RailGameState, news: RailNews[]): void {
     target += partyTilt(state, name);
     // And they can hear the crowd outside.
     target -= heatIn(state, name) * HEAT_ON_MOOD;
+    // The blocs feel the times, and a treasury in want makes the house ask what the railroads pay.
+    target += feelOnMood(state, name) - strainOnMood(state, name);
     // A legislature is kinder to a magnate who lives in the state.
     if (state.personal && worldOf(state).network.cities.get(state.personal.home)?.state === name) target += 0.1;
     l.mood += (target - l.mood) * 0.05;

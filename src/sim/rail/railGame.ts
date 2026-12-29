@@ -48,6 +48,8 @@ import type { House } from './parties';
 import type { HouseMembers } from './members';
 import { noteCharterVote, type PolRecord } from './politicians';
 import type { Backlash, Calm } from './backlash';
+import { noteStateAid, type StateBudget } from './budgets';
+import type { BlocFeel } from './blocTimes';
 import { arrivalPlan, INTERVAL_MAX, INTERVAL_MIN, madeBarons, madeRoads, MAX_RIVALS, MAX_ROADS, sandboxLuck, shuffled } from './sandboxSetup';
 import { backersCapital, backgroundOf, tradeEdge, type Backers } from './backgrounds';
 import { grainTrade, type Cycle } from './cycle';
@@ -1454,6 +1456,13 @@ export interface RailGameState {
   gaugeDay?: GaugeDay;
   /** Men who died under leases you have given up. */
   convictDead?: number;
+  /** Each state's own books, where the map has them (budgets.ts). */
+  budgets?: Record<string, StateBudget>;
+  /** States that have stopped paying their bondholders, and the month they pay again. */
+  broke?: Record<string, number>;
+  /** How each house's blocs feel about the times, and what the last election made of it (blocTimes.ts). */
+  blocFeel?: Record<string, BlocFeel>;
+  blocSeats?: Record<string, BlocFeel>;
   /** States that have defaulted on their debts. */
   defaulted?: string[];
   /** Roads you run that you are keeping out of a consolidation to come, by its id. */
@@ -2883,6 +2892,7 @@ function completeNewLine(state: RailGameState, network: Network, p: Project, rng
   const aid = aidFor(state, p.from, p.to, p.miles, mine);
   if (aid > 0) {
     c.treasury += aid;
+    noteStateAid(state, p.from, p.to, p.miles);
     news.push({ kind: 'politics', text: `The towns along the new ${rr.short} line vote ${coin(aid)} in aid bonds, payable to the company.` });
   }
 }

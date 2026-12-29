@@ -29,6 +29,8 @@ import { houseOf, PARTIES } from '../../sim/rail/parties';
 import { baronColor, type Controllers, type Selection } from './selection';
 import { onMapCities } from '../../sim/rail/edgeTowns';
 import { backlashFigures, CalmButtons } from './Backlash';
+import { StateTreasury } from './StateTreasury';
+import { isBroke } from '../../sim/rail/budgets';
 
 interface StateTileProps { label: string; value: ReactNode; sub?: ReactNode | undefined; tone?: 'up' | 'down' | undefined; tip?: string | undefined }
 
@@ -120,7 +122,7 @@ export function StateDetail({ network, game, name, act, onSelect, controllers }:
     ...(isGermany(game.scenarioId) && !(house || name === 'Prussia') ? [] : [{ label: 'Next Election', value: nationOf(game.scenarioId) !== 'us' ? String(next.year) : `Nov. ${next.year}` }]),
     ...(given > 0 ? [{ label: 'Campaign Money', value: formatDollarsCompact(given), sub: `+${Math.round(campaignLift(game, name) * 100)} mood after the vote`, tip: 'What you have given friendly candidates before the next election' }] : []),
     ...(roll ? [{ label: 'Taxable Property', value: formatDollarsCompact(roll.states[name]!), sub: `assessed ${roll.year}`, tip: `What the assessors could find to tax at the end of ${roll.year}, in farms, town property, railroads and works` }] : []),
-    ...(info.aid ? [{ label: 'Town Aid', value: `${formatDollarsCompact(info.aid)}/mi`, sub: mood >= 0 ? 'for new track' : 'withheld', tone: mood >= 0 ? undefined : 'down' as const, tip: mood >= 0 ? 'What the towns here pay toward each mile of new track' : `Withheld while the ${inNation(game.scenarioId, 'legislature', 'legislature', 'government', 'governor')} is against you` }] : []),
+    ...(info.aid ? [{ label: 'Town Aid', value: `${formatDollarsCompact(info.aid)}/mi`, sub: isBroke(game, name) ? 'the state is broke' : mood >= 0 ? 'for new track' : 'withheld', tone: mood >= 0 && !isBroke(game, name) ? undefined : 'down' as const, tip: isBroke(game, name) ? 'None until the state has settled with its bondholders' : mood >= 0 ? 'What the towns here pay toward each mile of new track' : `Withheld while the ${inNation(game.scenarioId, 'legislature', 'legislature', 'government', 'governor')} is against you` }] : []),
   ];
   const races = (game.races ?? []).map((r, i) => [r, i] as const).filter(([r]) => r.body === name);
   const blocked = (why: string | null | undefined) => (why ? ` (${why})` : '');
@@ -135,6 +137,7 @@ export function StateDetail({ network, game, name, act, onSelect, controllers }:
       {suits.length > 0 && <p className="small">{suits.length === 1 ? 'A suit against you is' : `${suits.length} suits against you are`} before the courts here.</p>}
 
       <StatePopulation game={game} name={name} />
+      <StateTreasury game={game} name={name} />
 
       {(housePie || hasBlocs(game, name)) && (
         <div className="state-pies">

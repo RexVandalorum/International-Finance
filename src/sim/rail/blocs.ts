@@ -9,8 +9,8 @@ import { mapStates } from './politics';
 // farmers of his county, the mill owners of his town, the men in the shops,
 // the merchants and shippers, the bankers, the reformers or the railroads
 // themselves. A state's blocs come out of the state, its farms and towns, its
-// works, its track and its banks, so Ohio and Massachusetts differ. For now
-// they are only shown: nothing in the game reads them yet.
+// works, its track and its banks, so Ohio and Massachusetts differ. How
+// they feel about the times is in blocTimes.ts.
 
 export type BlocId = 'farm' | 'works' | 'labor' | 'trade' | 'money' | 'reform' | 'rail';
 
@@ -81,7 +81,7 @@ function makeupOf(state: RailGameState, states: string[]): Makeup {
 }
 
 /** The states a house speaks for: its own, or every state on the map for the national body. */
-function statesOf(state: RailGameState, body: string): string[] {
+export function statesOf(state: RailGameState, body: string): string[] {
   if (body !== CONGRESS) return [body];
   const on = mapStates(state.scenarioId);
   return Object.keys(LEGISLATURES).filter((s) => s !== CONGRESS && STATE_FACTS[s] && (!on || on.has(s)));
@@ -98,6 +98,8 @@ export function blocShares(state: RailGameState, body: string): Record<BlocId, n
   const town = m.towns / m.people;
   const perHead = m.works / m.people / state.costLevel;
   const reform = reformShare(state, body);
+  // The last election sent more men of a bloc that was angry when it voted (blocTimes.ts).
+  const sent = state.blocSeats?.[body];
   const raw: Record<BlocId, number> = {
     farm: (1 - town) * (m.granger ? 1.15 : 1),
     trade: town * 0.45,
@@ -107,6 +109,7 @@ export function blocShares(state: RailGameState, body: string): Record<BlocId, n
     rail: Math.min(0.15, (m.miles / (m.people / 1000)) * 0.03),
     reform: 0.03 + reform * 0.8 + (m.granger ? 0.08 : 0),
   };
+  if (sent) for (const b of BLOC_ORDER) raw[b] *= sent[b] ?? 1;
   const total = Object.values(raw).reduce((a, b) => a + b, 0);
   return Object.fromEntries(BLOC_ORDER.map((b) => [b, raw[b] / total])) as Record<BlocId, number>;
 }

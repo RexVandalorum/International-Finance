@@ -11,6 +11,7 @@ import { CONGRESS, LEGISLATURES } from './politics';
 import { floatingDebt, PAR, receivershipLimit, trailing, worldOf, type RailGameState, type RailNews } from './railGame';
 import { FLOATING_RATE } from './building';
 import type { Rng } from '../rng';
+import { budgetOf, HARD_UP, isBroke, PINCHED, strainIn, treasuryWord } from './budgets';
 
 // Lending as a financier: rival railroads short of money, governments and
 // other companies now and then ask the Street for a loan, at a rate and for so
@@ -108,9 +109,10 @@ export function borrowers(state: RailGameState): Borrower[] {
   });
   const governments: Borrower[] = Object.keys(LEGISLATURES).filter((n) => state.legislatures?.[n] && (n === CONGRESS || !isBritain(state.scenarioId))).map((n) => {
     const federal = n === CONGRESS;
-    const ceiling = (federal ? 0.05 : 0.06) * level + (crunch ? 0.005 : 0);
-    const room = round((federal ? 2_000_000 : priced(state, LEGISLATURES[n]!.price * 6)) - owedBy(state, 'government', n));
-    return { kind: 'government' as const, id: n, name: governmentName(state, n), ceiling, room, risk: federal ? 'As safe as money can be' : 'Safe, unless hard times bring repudiation' };
+    const strain = strainIn(state, n);
+    const ceiling = (federal ? 0.05 : 0.06) * level + (crunch ? 0.005 : 0) + strain * 0.02;
+    const room = isBroke(state, n) ? 0 : round((federal ? 2_000_000 : priced(state, LEGISLATURES[n]!.price * 6)) - owedBy(state, 'government', n));
+    return { kind: 'government' as const, id: n, name: governmentName(state, n), ceiling, room, risk: federal ? 'As safe as money can be' : isBroke(state, n) ? 'It has stopped paying its bondholders' : strain >= HARD_UP ? 'It has run short for years, and may stop paying' : 'Safe, unless hard times bring repudiation' };
   });
   const companies: Borrower[] = instrumentsOf(state).filter((i) => i.kind === 'stock' && listed(state, i) && !defaulted(state, i)).map((i) => ({
     kind: 'company' as const, id: i.id, name: i.name, ceiling: 0.075 * level + (crunch ? 0.01 : 0), room: round(300_000 - owedBy(state, 'company', i.id)),
@@ -194,8 +196,9 @@ export function requestsMonth(state: RailGameState, rng: Rng, news: RailNews[]):
       years = rng.next() < 0.5 ? 2 : 3;
     } else if (b.kind === 'government') {
       const federal = b.id === CONGRESS;
-      chance = (federal ? 0.008 : 0.012) * (crunch ? 3 : 1);
-      why = federal ? 'to refund the war debt' : crunch ? 'to meet the interest on its debt' : isJapan(state.scenarioId) ? 'for its roads, schools and police stations' : 'for its canals, asylums and schools';
+      const short = (budgetOf(state, b.id)?.short ?? 0) > 0;
+      chance = (federal ? 0.008 : 0.012) * (crunch ? 3 : 1) * (short ? 4 : 1);
+      why = federal ? 'to refund the war debt' : crunch || short ? 'to meet the interest on its debt' : isJapan(state.scenarioId) ? 'for its roads, schools and police stations' : 'for its canals, asylums and schools';
       amount = b.room * (0.3 + 0.7 * rng.next());
       years = rng.next() < 0.5 ? 3 : 5;
     } else {
@@ -247,7 +250,7 @@ export function lendingMonth(state: RailGameState, rng: Rng, news: RailNews[]): 
       }
     } else {
       const inst = l.kind === 'company' ? instrument(l.borrower) : undefined;
-      const chance = l.kind === 'government' ? (l.borrower === CONGRESS ? 0 : 0.0005) : 0.002;
+      const chance = l.kind === 'government' ? (l.borrower === CONGRESS ? 0 : isBroke(state, l.borrower) ? 1 : budgetOf(state, l.borrower) ? 0 : 0.0005) : 0.002;
       if ((inst && defaulted(state, inst)) || rng.next() < chance * (crunch ? 4 : 1)) {
         const got = Math.round(l.principal * DEFAULT_SETTLES);
         state.cash += got;
@@ -328,13 +331,18 @@ export function borrowerReport(state: RailGameState, kind: BorrowerKind, id: str
   }
   if (kind === 'government') {
     const l = state.legislatures?.[id];
+    const books = budgetOf(state, id);
     const mood = l ? (l.mood > 0.6 ? 'Well disposed to you' : l.mood > 0.3 ? 'Indifferent to you' : 'Hostile to you') : 'Unknown';
     return {
       title: name,
       lines: [
         ...(id !== CONGRESS ? [{ label: 'The legislature', value: mood }] : []),
         { label: 'Times', value: state.creditCrunch > 0 ? 'Hard, with money tight' : 'Ordinary' },
-        { label: 'Chance of default', value: id === CONGRESS ? 'None' : state.creditCrunch > 0 ? 'About 2 in 100 a year' : 'About 1 in 200 a year', bad: id !== CONGRESS && state.creditCrunch > 0 },
+        ...(books ? [
+          { label: 'The treasury', value: treasuryWord(state, id).replace(/^./, (c) => c.toUpperCase()), bad: strainIn(state, id) >= PINCHED },
+          { label: 'Debt of the state', value: money(books.debt) },
+          { label: 'Years short, one after another', value: String(books.short), bad: books.short > 0 },
+        ] : [{ label: 'Chance of default', value: id === CONGRESS ? 'None' : state.creditCrunch > 0 ? 'About 2 in 100 a year' : 'About 1 in 200 a year', bad: id !== CONGRESS && state.creditCrunch > 0 }]),
         owes,
       ],
       ...(risk ? { note: `${risk}.` } : {}),

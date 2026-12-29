@@ -14,6 +14,7 @@ import { noteExposed, noteMoney, polKey } from './politicians';
 import { memberScore, noteDeed, regard } from './politicalMemory';
 import { pullWord } from './politicians';
 import { heatIn, HEAT_ON_NERVE, noteSpend } from './backlash';
+import { blocRail } from './blocTimes';
 
 // Bills in stages, with a count (roadmap step 7.2). Where a house has blocs
 // and named members, a bill goes first to the railroad committee, then to the
@@ -70,12 +71,12 @@ export function billCount(state: RailGameState, body: string, b: BillTrack, dir:
   if (!house) return null;
   const of = Object.values(house.seats).reduce((a, n) => a + n, 0);
   const shares = blocShares(state, body);
-  const mean = BLOC_ORDER.reduce((a, k) => a + shares[k] * BLOCS[k].rail, 0);
+  const mean = BLOC_ORDER.reduce((a, k) => a + shares[k] * blocRail(state, body, k), 0);
   const p = 0.5 + b.support / 2;
   const u = undecided(b.monthsLeft, session);
   const blocs: BlocCount[] = BLOC_ORDER.map((k) => {
     const seats = Math.round(shares[k] * of);
-    const pb = clamp(p + (BLOCS[k].rail - mean) * dir * 0.3, u / 2, 1 - u / 2);
+    const pb = clamp(p + (blocRail(state, body, k) - mean) * dir * 0.3, u / 2, 1 - u / 2);
     const yes = Math.max(0, Math.round(seats * (pb - u / 2)));
     const no = Math.max(0, Math.min(seats - yes, Math.round(seats * (1 - pb - u / 2))));
     return { bloc: k, seats, yes, no, open: seats - yes - no };
