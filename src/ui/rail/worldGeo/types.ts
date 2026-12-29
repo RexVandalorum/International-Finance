@@ -5,6 +5,12 @@ type Pt = [number, number];
 /** What one of the world maps draws: the same tables as geography.ts, with the banks its river towns stand on. */
 export interface WorldGeography {
   bounds: { west: number; east: number; south: number; north: number };
+  /**
+   * How much larger than the usual map this one is drawn: its land is spread
+   * over this many times the width, so its towns stand further apart, while
+   * names, marks and track keep the size they have on every other map.
+   */
+  scale?: number;
   seas: { name: string; points: Pt[]; holes?: Pt[][]; label?: Pt }[];
   lakes: { name: string; points: Pt[]; label?: Pt }[];
   mountains: { name: string; points: Pt[]; label?: Pt; rotate?: number }[];

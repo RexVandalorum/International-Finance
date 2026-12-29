@@ -17,7 +17,7 @@ import PaintWorker from './mapPaint.worker.ts?worker&inline';
 import { loadMapStyle, useMapStyle, type MapStyle } from '../mapStyle';
 import { RIVER_BANKS } from './riverBanks';
 import { avoidWater, roundRailCorners, type Shore } from './waterways';
-import { BOUNDS, LABELS, LAKES, MINOR_RIVERS, MOUNTAINS, PLACES, PRAIRIE, RIVER_LABELS, BORDER_RIVERS, RIVERS, SEAS, STATE_LINES, STATE_NAMES, STATE_PARTS, QUIET_STATES, TERRAIN_LABELS, VILLAGES, WOODS } from './geography';
+import { BOUNDS, MAP_SCALE, LABELS, LAKES, MINOR_RIVERS, MOUNTAINS, PLACES, PRAIRIE, RIVER_LABELS, BORDER_RIVERS, RIVERS, SEAS, STATE_LINES, STATE_NAMES, STATE_PARTS, QUIET_STATES, TERRAIN_LABELS, VILLAGES, WOODS } from './geography';
 import { baronColor, useBaronColors, type Controllers, type Selection } from './selection';
 import { sameMapPresentation } from './mapPresentation';
 import { trackInk, trackDash, trackPaint } from './mapTrackStyle';
@@ -26,7 +26,10 @@ import { layoutHubApproaches, type HubTrack } from './mapHubs';
 import { FILLED, MARK_COLOR, MARK_GLYPH, marksOf, markTitle, tradeScale } from './cityMarks';
 import { layoutLabels, type FixedText, type LabelInput, type LabelLayout, type MapTown } from './mapLabels';
 
-const WIDTH = 1300;
+/** The usual map's width in map units: zoom, names, marks and track are all sized against it. */
+const BASE_WIDTH = 1300;
+/** This map's width, larger on a map drawn larger (MAP_SCALE). */
+let WIDTH = BASE_WIDTH;
 
 // The projection is set from the bounds of the country on the map, and set
 // again when a game of another scenario comes into hand.
@@ -34,6 +37,7 @@ let X_SCALE = 1;
 let K = 1;
 let HEIGHT = 1;
 function setProjection() {
+  WIDTH = Math.round(BASE_WIDTH * MAP_SCALE.value);
   const midLat = (BOUNDS.north + BOUNDS.south) / 2;
   X_SCALE = Math.cos((midLat * Math.PI) / 180);
   K = WIDTH / ((BOUNDS.east - BOUNDS.west) * X_SCALE);
@@ -350,7 +354,8 @@ export interface RailMapProps {
 
 interface View { x: number; y: number; w: number; h: number }
 let FULL: View = { x: 0, y: 0, w: WIDTH, h: HEIGHT };
-const MIN_ZOOM_W = WIDTH / 6;
+// Zoomed all the way in, a map unit is as large on screen on every map, so a map drawn larger goes deeper.
+const MIN_ZOOM_W = BASE_WIDTH / 6;
 /** Screen width (px) at which town names show at their designed size. */
 const NAME_REF_W = 900;
 /** How far a small map may hold names back; villages must still show at full zoom (2.4 × this ≤ 6). */
@@ -522,11 +527,14 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
   // Towns show at one zoom in, villages further in.
   // A map narrower than NAME_REF_W counts as less zoomed in, so names and
   // marks come in later and then hold the size they have on a full-width map.
-  const zoom = fill ? WIDTH / view.w / Math.min(MAX_SMALL_MAP, Math.max(1, NAME_REF_W / boxW)) : 1;
+  // Zoom counts against the usual map's width, so a map drawn larger opens out
+  // past 1 when the whole of it shows; names and marks then grow in map units
+  // (up to MAP_SCALE) to keep the size they have on screen on any other map.
+  const zoom = (fill ? BASE_WIDTH / view.w / Math.min(MAX_SMALL_MAP, Math.max(1, NAME_REF_W / boxW)) : BASE_WIDTH / WIDTH);
   const shown = places.filter((p) => zoom >= (p.tier === 1 ? 1.35 : 2.4));
   // Marks and names shrink as the map zooms in, a small step at a time, and are
   // laid out afresh at each step (mapLabels.ts), so none lies on another.
-  const ink = labelInkStep(Math.min(1, 1.6 / zoom));
+  const ink = labelInk(zoom);
   const tierShown = shown.length ? Math.max(...shown.map((p) => p.tier)) : 0;
   // Each zoom step's layout is kept, so zooming back out and in again does not redo it.
   const laidOut = useMemo(() => new Map<string, LabelLayout>(), [network, grown, resources]);
@@ -538,7 +546,7 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
     return d ? [x + d[0], y + d[1]] : [x, y];
   };
   // Track uses actual screen magnification, not the name visibility zoom.
-  const railInk = fill ? trackInk(view.w, boxW) : 1;
+  const railInk = fill ? trackInk(view.w, boxW, MAP_SCALE.value) : MAP_SCALE.value;
   const routeKeys = useMemo(() => {
     const keys = new Set<string>();
     for (const leg of route?.legs ?? []) {
@@ -802,7 +810,7 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
             <g
               key={c.id}
               className={`city${selected ? ' selected' : ''}`}
-              transform={ink < 1 ? `translate(${x} ${y}) scale(${ink}) translate(${-x} ${-y})` : undefined}
+              transform={ink !== 1 ? `translate(${x} ${y}) scale(${ink}) translate(${-x} ${-y})` : undefined}
               role="button"
               tabIndex={0}
               aria-label={`${c.name}, ${c.state}`}
@@ -1002,9 +1010,14 @@ interface SmallPlace { name: string; x: number; y: number; tier: 1 | 2 }
 
 const placeKey = (p: SmallPlace) => `${p.name}${p.x}`;
 
+/** The ink names and marks are drawn at, at a zoom: full size zoomed out, shrinking in map units from zoom 1.6 so they keep their size on screen. */
+export function labelInk(zoom: number): number {
+  return labelInkStep(zoom < 1 ? 1 / zoom : Math.min(1, 1.6 / zoom));
+}
+
 /** The ink names and marks are drawn at: the top of the zoom step the map is in. */
 export function labelInkStep(ink: number): number {
-  return Math.min(1, Math.ceil(ink * 20 - 1e-9) / 20);
+  return Math.min(MAP_SCALE.value, Math.ceil(ink * 20 - 1e-9) / 20);
 }
 
 /** A town's dot radius on the map, as it is drawn. */
