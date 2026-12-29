@@ -297,3 +297,41 @@ export function roundRailCorners(points: P[], shores: Shore[], passes = 3, keep:
   }
   return line;
 }
+
+/** One span of a centripetal Catmull-Rom curve from b to c, with a and d as its neighbours,
+ * sampled every few map units. It runs through b and c, never loops, and leaves each point
+ * in the direction the line is heading there, so a stop sits on a bend rather than a corner. */
+function curveSpan(a: P, b: P, c: P, d: P): P[] {
+  const knot = (p: P, q: P) => Math.max(Math.sqrt(dist(p, q)), EPS);
+  const t1 = knot(a, b), t2 = t1 + knot(b, c), t3 = t2 + knot(c, d);
+  const steps = Math.max(2, Math.min(32, Math.ceil(dist(b, c) / 3)));
+  const mix = (p: P, q: P, ta: number, tb: number, t: number): P => lerp(p, q, (t - ta) / (tb - ta));
+  const out: P[] = [];
+  for (let s = 1; s < steps; s++) {
+    const t = t1 + (t2 - t1) * (s / steps);
+    const a1 = mix(a, b, 0, t1, t), a2 = mix(b, c, t1, t2, t), a3 = mix(c, d, t2, t3, t);
+    const b1 = mix(a1, a2, 0, t2, t), b2 = mix(a2, a3, t1, t3, t);
+    out.push(mix(b1, b2, t1, t2, t));
+  }
+  return out;
+}
+
+/** A smooth curve through every point of a line, ends included, with beyond holding the
+ * track past each end where the road runs on. A span whose curve would
+ * cross water where its straight run does not keeps the shore-safe rounded route instead. */
+export function curveRail(points: P[], shores: Shore[], keep: (p: P) => boolean = () => false, beyond: [P?, P?] = []): P[] {
+  if (points.length < 3 && !beyond[0] && !beyond[1]) return shores.length ? roundRailCorners(avoidWater(points, shores), shores, 3, keep) : points;
+  // An end heads for the track the road runs on to beyond its station, or else straight on.
+  const ext = (p: P, q: P): P => [2 * p[0] - q[0], 2 * p[1] - q[1]];
+  const pts = [beyond[0] ?? ext(points[0]!, points[1]!), ...points, beyond[1] ?? ext(points.at(-1)!, points.at(-2)!)];
+  const out: P[] = [points[0]!];
+  for (let i = 1; i < pts.length - 2; i++) {
+    const b = pts[i]!, c = pts[i + 1]!;
+    const span = [b, ...curveSpan(pts[i - 1]!, b, c, pts[i + 2]!), c];
+    if (shores.length && longestWaterRun(span, shores) >= .025) {
+      const safe = roundRailCorners(avoidWater([b, c], shores), shores, 3, keep);
+      out.push(...safe.slice(1));
+    } else out.push(...span.slice(1));
+  }
+  return out;
+}

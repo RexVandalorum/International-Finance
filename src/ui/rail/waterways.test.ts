@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { avoidWater, longestWaterRun, roundRailCorners, type Shore } from './waterways';
+import { avoidWater, curveRail, longestWaterRun, roundRailCorners, type Shore } from './waterways';
 
 type P = [number, number];
 
@@ -92,5 +92,18 @@ describe('track round the water', () => {
     expect(line[0]).toEqual(path[0]);
     expect(line.at(-1)).toEqual(path.at(-1));
     expect(longestWaterRun(line, shores)).toBeLessThan(6);
+  });
+
+  it('curves through a stop instead of turning a corner there', () => {
+    const stop: P = [50, 20];
+    const line = curveRail([[0, 50], stop, [100, 50]], [], (p) => p[0] === 50 && p[1] === 20);
+    expect(line).toContainEqual(stop);
+    const i = line.findIndex((p) => p[0] === 50 && p[1] === 20);
+    const turn = (a: P, b: P, c: P) => {
+      let d = Math.abs(Math.atan2(c[1] - b[1], c[0] - b[0]) - Math.atan2(b[1] - a[1], b[0] - a[0]));
+      return d > Math.PI ? 2 * Math.PI - d : d;
+    };
+    expect(turn(line[i - 1]!, line[i]!, line[i + 1]!)).toBeLessThan(0.2);
+    for (let j = 1; j < line.length - 1; j++) expect(turn(line[j - 1]!, line[j]!, line[j + 1]!)).toBeLessThan(0.35);
   });
 });
