@@ -15,7 +15,7 @@ describe('P5C1 historical paintings', () => {
     expect(historicalBaronPainting('unlisted', TRUNK)).toBeUndefined();
     expect(historicalBaronPainting('gould')).toBeUndefined();
     expect(historicalBaronPainting('thomson', 'gateway-1847')).toBeUndefined();
-    expect(historicalBaronPainting('forbes', 'railway-interest-1848')).toBeUndefined();
+    expect(historicalBaronPainting('forbes', 'railway-interest-1848')).not.toBe(historicalBaronPainting('forbes', TRUNK));
   });
   it('renders the new painting at picker, officer and mounted card sizes', () => {
     for (const size of [28, 30, 32, 50, 84, 110]) {
@@ -28,7 +28,7 @@ describe('P5C1 historical paintings', () => {
     expect(renderToStaticMarkup(createElement(BaronPortrait, { id: 'lockwood', scenarioId: TRUNK }))).toContain(historicalBaronPainting('lockwood', TRUNK)!);
   });
   it('gives a painted stand-in, never an old photograph, outside the painted campaigns and for an ambiguous Forbes', () => {
-    for (const scenarioId of ['railway-interest-1848', undefined]) {
+    for (const scenarioId of ['railway-mania-1844', undefined]) {
       expect(unresolvedBaronIdentity('forbes', scenarioId)).toBe(true);
       const html = renderToStaticMarkup(createElement(BaronPortrait, { id: 'forbes', scenarioId, label: 'James Staats Forbes' }));
       expect(html).not.toContain(historicalBaronPainting('forbes', TRUNK)!);
@@ -66,8 +66,38 @@ describe('P5C8 approved Railway Interest paintings', () => {
       expect(baronSitter(id, campaign)).toBeUndefined();
       expect(renderToStaticMarkup(createElement(BaronPortrait, { id, scenarioId: campaign, size: 32 }))).toContain(historicalBaronPainting(id, campaign)!);
     }
-    for (const id of ['chaplin','russell','cawdor','colville','hodgson','dale','sutherland','stalbridge','huish','baldwin','packe','paget','scotter','tweeddale','davies','laing','henderson','moon','forbes']) {
+    for (const id of ['chaplin','russell','cawdor','colville','hodgson','dale','sutherland','stalbridge','huish','baldwin','packe','paget','scotter','tweeddale','davies','laing','henderson','moon']) {
       expect(historicalBaronPainting(id, campaign)).toBeUndefined();
+    }
+  });
+});
+
+describe('P5C9 distinct Forbes portraits', () => {
+  const british = 'railway-interest-1848';
+  it('distinguishes John M. Forbes and James S. Forbes while retaining the simulation ID', () => {
+    const john = historicalBaronPainting('forbes', TRUNK);
+    const james = historicalBaronPainting('forbes', british);
+    expect(john).toBeDefined();
+    expect(james).toBeDefined();
+    expect(james).not.toBe(john);
+    expect(unresolvedBaronIdentity('forbes', british)).toBe(false);
+    expect(unresolvedBaronIdentity('forbes', TRUNK)).toBe(false);
+    expect(baronSitter('forbes', british)).toBeUndefined();
+    for (const scenario of [undefined, 'railway-mania-1844', 'japan-1881', 'germany-1844', 'gateway-1847', 'indiana-1840', 'pacific-race-1864']) {
+      expect(historicalBaronPainting('forbes', scenario)).toBeUndefined();
+    }
+    // The art alias cannot be used as a simulated baron ID.
+    expect(historicalBaronPainting('forbes-js', british)).toBeUndefined();
+  });
+  it('uses the correct painting on mounted, compact and player portraits', () => {
+    for (const [scenarioId, label] of [[TRUNK, 'John M. Forbes'], [british, 'James S. Forbes']] as const) {
+      const asset = historicalBaronPainting('forbes', scenarioId)!;
+      for (const size of [28, 32, 84, 110]) {
+        const markup = renderToStaticMarkup(createElement(BaronPortrait, { id: 'forbes', scenarioId, size, label }));
+        expect(markup).toContain(asset);
+        expect(markup).toContain(label);
+      }
+      expect(renderToStaticMarkup(createElement(PlayerPortrait, { me: { baron: 'forbes', name: label, portrait: DEFAULT_PORTRAIT }, scenarioId, size: 30 }))).toContain(asset);
     }
   });
 });

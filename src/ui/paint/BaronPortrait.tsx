@@ -35,6 +35,11 @@ const CAMPAIGN_PORTRAITS = new Map<string, ReadonlySet<string>>([
   ['railway-interest-1848', new Set(["allerton","allport","dutton","ellis","gooch","leeman","mangles","saunders","stirling","thompson","watkin"])],
 ]);
 export function historicalBaronPainting(id: string, scenarioId?: string) {
+  // James S. Forbes (British) is a different person from John M. Forbes (American).
+  // Keep the shared simulation ID for saves and histories; use a separate art key only here.
+  if (id === 'forbes' && scenarioId === 'railway-interest-1848') {
+    return paintings['../../assets/portraits/historical-painted/forbes-js.webp'];
+  }
   if (!scenarioId || !(CAMPAIGN_PORTRAITS.get(scenarioId)?.has(id) || BATCH_ONE_PORTRAITS.get(scenarioId)?.has(id))) return undefined;
   return paintings[`../../assets/portraits/historical-painted/${id}.webp`];
 }
@@ -42,7 +47,7 @@ export function historicalBaronPainting(id: string, scenarioId?: string) {
 // The American John Murray Forbes and British James Staats Forbes share a game ID.
 // Never show a likeness for an ambiguous Forbes on the historical display.
 export function unresolvedBaronIdentity(id: string, scenarioId?: string) {
-  return id === 'forbes' && !['trunk-lines-1865', 'gateway-1847', 'indiana-1840', 'pacific-race-1864'].includes(scenarioId ?? '');
+  return id === 'forbes' && !['trunk-lines-1865', 'gateway-1847', 'indiana-1840', 'pacific-race-1864', 'railway-interest-1848'].includes(scenarioId ?? '');
 }
 
 /**
