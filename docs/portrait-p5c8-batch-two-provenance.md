@@ -1,0 +1,37 @@
+# P5C8 — Approved Batch 2 portraits
+
+Eleven owner-approved portraits are installed for Railway Interest only, including four speculative stand-ins (Dutton, Mangles, Saunders, Stirling). Eighteen source-conditional candidates and James Staats Forbes remain excluded; Forbes requires a separate identity-alias change. No third-party scans are shipped. The following records describe all candidates, not just installed assets. All paintings AI-generated and age interpreted.
+
+# Reference provenance
+- Daniel Gooch: Francis Grant, 1872, NPG 5080; Commons PD-Art. https://commons.wikimedia.org/wiki/File:Francis_Grant_(1803-1878)_-_Sir_Daniel_Gooch,_1st_Bt_-_NPG_5080_-_National_Portrait_Gallery.jpg ; campaign age 39, de-aged substantially.
+- Edward Watkin: 1891 portrait, Commons PD-Art. https://commons.wikimedia.org/wiki/File:Portrait_of_Sir_Edward_W._Watkin.jpg ; campaign age 35, major age extrapolation.
+- James Joseph Allport: historical illustration from Joseph Tatlow, Fifty Years of Railway Life in England, Scotland and Ireland, Commons PD-Gutenberg. https://commons.wikimedia.org/wiki/File:James_Joseph_Allport_-_Project_Gutenberg_eText_17293.jpg ; campaign age 47.
+- George Leeman: 1872 Vanity Fair caricature, Commons PD-Art. https://commons.wikimedia.org/wiki/File:George_Leeman_Vanity_Fair_13_July_1872.JPG ; campaign age 40; weak and stylized likeness; age and frontal appearance speculative.
+- Lord Allerton: carbon print published before 1895, Commons public domain. https://commons.wikimedia.org/wiki/File:William_Lawies_Jackson_1st_Baron_Allerton.jpg ; campaign age 55.
+- Viscount Emlyn: Elliott & Fry photo before 1911; Commons UK unknown-author PD tag. https://commons.wikimedia.org/wiki/File:Lord_cawdor.jpg ; campaign age 48. Confirm publication and applicable rights before integration.
+- Lord Colville: Vanity Fair caricature, 26 July 1873 (file date field contains apparent typo, source publication date is 1873). https://commons.wikimedia.org/wiki/File:Lord_Colville_of_Culross_Vanity_Fair_26_July_1873.jpg ; campaign age 56. Weak likeness, not a photographic match.
+- James Staats Forbes: William Orpen, 1900, Commons PD-Art. https://commons.wikimedia.org/wiki/File:James_Staats_Forbes_by_William_Orpen,_1900.jpg ; campaign age 38, major age extrapolation, not John Murray Forbes. Verify campaign-specific ID before integration.
+- Richard Hodgson: Harriet F. S. Mackreth, circa 1840 portrait. https://commons.wikimedia.org/wiki/File:Portrait_of_Richard_Hodgson_(by_Harriet_F._S._Mackreth).jpg ; campaign age 43. Candidate looks somewhat younger; assess age during review.
+- David Dale: Walter William Ouless, 1881. https://commons.wikimedia.org/wiki/File:David_Dale_Ouless_1881.jpg ; campaign age 51. Commons indicates public domain in country of origin but requests a US tag; confirm publication/US rights before integration.
+- 3rd Duke of Sutherland: W. & D. Downey c.1865 carte-de-visite. https://commons.wikimedia.org/wiki/File:George_Sutherland-Leveson-Gower,_3rd_Duke_of_Sutherland.jpg ; campaign age 37. Confirm reproduction rights before integration.
+- Lord Stalbridge: 1850s photogravure (standing man, not seated). https://commons.wikimedia.org/wiki/File:1st_Baron_Stalbridge_and_4th_Baron_Rivers.jpg ; campaign age 54. Major age extrapolation, Commons US PD tag but third-party reproduction rights warning; hold pending clearance.
+- William James Chaplin: NPG D32859, 1850 mezzotint. https://www.npg.org.uk/collections/search/portrait/mw139233/William-James-Chaplin ; age 59 midway between the two playable campaign entries, 57 and 61. Reference reproduction terms are unresolved; hold.
+- Charles Russell: NPG D5851, William Holl Jr after Abraham Wivell, 1847 stipple engraving. https://www.npg.org.uk/collections/search/portrait/mw40265/Charles-Russell ; age 60 midway between the two playable entries, 58 and 62. Reference reproduction terms unresolved; hold.
+- Mark Huish: NPG D8023, 1848 stipple engraving. https://www.npg.org.uk/collections/search/portrait/mw41999/Mark-Huish ; age 40. Reference reproduction terms unresolved; hold.
+- Alfred Baldwin: NPG x8280, 1897 platinum print. https://www.npg.org.uk/collections/search/portrait/mw117785/Alfred-Baldwin ; age 64. Reference reproduction terms unresolved; hold.
+- George Hussey Packe: NPG Ax8668, Maull & Polyblank carte-de-visite. https://www.npg.org.uk/collections/search/portrait/mw133410/George-Hussey-Packe ; age 68. Reference reproduction terms unresolved; hold.
+- Ernest Paget: NPG photograph. https://www.npg.org.uk/collections/search/portrait/mw59217/Sir-George-Ernest-Paget-1st-Bt ; age 49, age extrapolated. Reference reproduction terms unresolved; hold.
+- Charles Scotter: Vanity Fair 4 April 1891, NPG D44536. https://www.npg.org.uk/collections/search/portrait/mw258279/Sir-Charles-Scotter-1st-Bt-Men-of-the-Day-No-504 ; age 57, weak caricature-based likeness. Seek independently cleared copy of the original published print before integration.
+- Marquess of Tweeddale: Carlo Pellegrini, Vanity Fair watercolor published 12 December 1874, NPG 4750. https://www.npg.org.uk/collections/search/portrait/mw06435/William-Montagu-Hay-10th-Marquess-of-Tweeddale ; age 56, caricature-based. Reference reproduction terms unresolved; hold.
+- David Davies of Llandinam: Welsh Portrait Collection, National Library of Wales. https://commons.wikimedia.org/wiki/File:Portrait_of_David_Davies_(4672723).jpg ; age 66. Commons public domain with incomplete US tag; hold pending confirmation.
+- John Ellis: John Lucas portrait, 1858, Commons PD-Art. https://commons.wikimedia.org/wiki/File:John_Ellis_Leicester_Railway.jpg ; age 60, age extrapolated from later portrait.
+- Samuel Laing: NPG x47282, W. & D. Downey photo. https://www.npg.org.uk/collections/search/portrait/mw136193/Samuel-Laing ; age 36; severe de-aging and extrapolation from older profile. Reference reproduction terms unresolved; hold.
+- Alexander Henderson: NPG x89208 bromide print. https://www.npg.org.uk/collections/search/portrait/mw100777/Alexander-Henderson-Faringdon-1st-Baron-Faringdon ; age 44; age extrapolated from older profile. Reference reproduction terms unresolved; hold.
+- Richard Moon: 1887 Crewe Guardian Dedication Day poster, left portrait, historical archival source CALS D 4465/1; shown on page 2 of Cheshire Gardens Trust compilation. https://www.cheshire-gardens-trust.org.uk/research_pdf/597/queens%20park_images260517.pdf#page=2 ; age 44, significant de-aging and low-resolution reference. Verify reuse before integration.
+- Matthew William Thompson: 1860s mayoral photograph, Commons public domain. https://commons.wikimedia.org/wiki/File:Matthew_William_Thompson_-_mayor_of_Bradford_(1a).jpg ; age 60, aged forward from source.
+- Ralph Dutton: no reliable likeness located for the correct 1821–1892 person; speculative stand-in, age 51. Not the 17th-century namesake.
+- Charles Mangles: no reliable likeness located for 1798–1874 railway figure; speculative stand-in, age 60.
+- Frederick Saunders: no reliable likeness located for the game identity; speculative stand-in, age 69.
+- John Stirling of Kippendavie: no reliable likeness located for the correct 19th-century person; speculative stand-in, age 55. Avoid earlier namesakes.
+
+Additional caution: Hodgson's Commons page uses PD-Art for the original, with an auction reproduction; confirm US publication/provenance, and review whether candidate looks age 43. Colville's source explicitly documents 1873 publication and a deceased artist, but weak caricature and incomplete US tag should be checked.

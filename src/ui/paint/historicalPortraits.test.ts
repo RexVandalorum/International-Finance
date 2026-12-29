@@ -52,6 +52,26 @@ describe('P5C1 historical paintings', () => {
   });
 });
 
+describe('P5C8 approved Railway Interest paintings', () => {
+  const campaign = 'railway-interest-1848';
+  const approved = ["allerton","allport","dutton","ellis","gooch","leeman","mangles","saunders","stirling","thompson","watkin"];
+  it('resolves dedicated portraits only in Railway Interest and preserves held identities', () => {
+    const assets = approved.map(id => historicalBaronPainting(id, campaign));
+    expect(assets.every(Boolean)).toBe(true);
+    expect(new Set(assets).size).toBe(approved.length);
+    for (const id of approved) {
+      expect(historicalBaronPainting(id)).toBeUndefined();
+      expect(historicalBaronPainting(id, 'railway-mania-1844')).toBeUndefined();
+      expect(historicalBaronPainting(id, 'japan-1881')).toBeUndefined();
+      expect(baronSitter(id, campaign)).toBeUndefined();
+      expect(renderToStaticMarkup(createElement(BaronPortrait, { id, scenarioId: campaign, size: 32 }))).toContain(historicalBaronPainting(id, campaign)!);
+    }
+    for (const id of ['chaplin','russell','cawdor','colville','hodgson','dale','sutherland','stalbridge','huish','baldwin','packe','paget','scotter','tweeddale','davies','laing','henderson','moon','forbes']) {
+      expect(historicalBaronPainting(id, campaign)).toBeUndefined();
+    }
+  });
+});
+
 const JAPAN = 'japan-1881';
 const japanIds = ['shibusawa', 'iwasaki', 'yasuda', 'fujita', 'matsumoto'];
 describe('P5C2 approved Meiji Japan paintings', () => {
