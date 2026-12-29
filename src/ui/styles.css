@@ -3128,6 +3128,7 @@ button.office-bar-row:hover { background: var(--paper-row); }
 .pol-tags .tag { font-size: 0.72rem; padding: 0 5px; border: 1px solid var(--rule); border-radius: 2px; }
 .pol-facts th { width: 8.5em; vertical-align: top; }
 .pol-facts td { text-align: left; }
+.pol-actions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
 .pol-sheet h4 { margin: 8px 0 2px; }
 .pol-record li { display: grid; grid-template-columns: 6.2em 1fr auto; gap: 8px; align-items: baseline; padding: 2px 0; border-bottom: 1px dotted var(--rule); font-size: 0.82rem; }
 .pol-record li > :first-child { white-space: pre-line; }

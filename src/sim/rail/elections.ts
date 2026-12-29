@@ -15,6 +15,7 @@ import { favours, IOU_MONTHS } from './favours';
 import { coin } from './money';
 import { flipWords, governorParty, nowOf, partyTilt, racePartiesOf, seatFromRecord, shiftSeats, type SeatResult } from './parties';
 import { onMapCities } from './edgeTowns';
+import { memberForGovernor } from './politicalMemory';
 
 // Elections every November. State legislatures and Congress every two years,
 // governors and the President every four. A new legislature starts from the
@@ -291,7 +292,7 @@ function settleRaces(state: RailGameState, rng: Rng): { won: number; backed: num
     if (r.friendParty && r.foeParty) shiftSeats(state, r.body, r.foeParty, r.friendParty, 1);
     if (r.backed) {
       won += 1;
-      favours(state).ious.push({ body: r.body, member: r.friend, left: IOU_MONTHS });
+      favours(state).ious.push({ body: r.body, member: r.friend, seat: true, ...(r.friendParty ? { party: r.friendParty } : {}), left: IOU_MONTHS });
     }
   }
   state.races = [];
@@ -345,7 +346,9 @@ export function electionsMonth(state: RailGameState, rng: Rng, news: RailNews[])
         const roll = rng.next();
         const temper: Temper = backed ? (roll < 0.6 ? 'ambitious' : 'venal') : roll < 0.4 ? 'principled' : roll < 0.75 ? 'ambitious' : 'venal';
         const party = governorParty(state, name, (roll * 7.31) % 1);
-        (state.officeholders ??= {})[o.id] = { name: newName(state, name, rng), temper, ...(party ? { party } : {}) };
+        const stranger = newName(state, name, rng);
+        const risen = memberForGovernor(state, name, o.id, party, temper, (roll * 53.7) % 1);
+        (state.officeholders ??= {})[o.id] = { name: risen?.name ?? stranger, temper, ...(party ? { party } : {}) };
       }
     }
   }

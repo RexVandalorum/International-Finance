@@ -132,6 +132,7 @@ import { yearlyPriceChange } from './prices';
 import { nationOf } from './era';
 import { shockNews } from './marketShocks';
 import { YEARLY_RATE_DRIFT, YEARLY_COST_DRIFT, RATE_SQUEEZE, worldOf, getRailScenario, type RailNews, type NewsFrom, sentBy, stampDays, type RailGameState, bondsMonth, railNetWorth, fillPrice, roadDelays, operate, closeHalf, movePrices, moveConditions, rivalDoubling, plantNews, buildLines, accrueConstructionDay, checkSolvency, advance, roadNames, seasonNews } from './railGame';
+import { memoryMonth } from './politicalMemory';
 
 /** What a stage of the month works on. */
 export interface MonthWork {
@@ -186,7 +187,10 @@ export const MONTH_STAGES: readonly MonthStage[] = [
   { name: 'bosses', run: ({ next, rng, news }) => bossesMonth(next, rng, news) },
   { name: 'favours', run: ({ next, rng, news }) => favoursMonth(next, rng, news) },
   { name: 'elections', run: ({ next, rng, news }) => electionsMonth(next, rng, news) },
-  { name: 'politicians', run: ({ next }) => politiciansMonth(next) },
+  { name: 'politicians', run: ({ next, news }) => {
+    memoryMonth(next, news);
+    politiciansMonth(next);
+  } },
   { name: 'office', run: ({ next, rng, news }) => officeMonth(next, rng, news), book: 'Politics' },
   { name: 'operate', run: ({ next, rng }) => operate(next, rng) },
   { name: 'shippers', run: ({ next, news }) => shippersMonth(next, news) },

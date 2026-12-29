@@ -9,6 +9,8 @@ import { bossMen, ownerOf, politicianFaces, politiciansIn, recordOf, standingOf,
 import type { PaintedPortrait } from '../../sim/rail/portraitDesign';
 import { worldOf, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { formatDollars, formatDollarsCompact } from '../format';
+import { DEEDS, keepProblem, manPrice, ONE_VOTE, openBill, payManOdds, payManProblem, PAY_NOTORIETY, PROMISE_MONTHS, promiseProblem, reachable, wouldLike } from '../../sim/rail/politicalMemory';
+import { FAVOURS, favourCost } from '../../sim/rail/favours';
 import { Likeness } from '../paint/Likeness';
 import { politicianPainting } from '../paint/politicianPaintings';
 
@@ -45,6 +47,37 @@ function BossActions({ game, act, id }: { game: RailGameState; act: (a: RailActi
   return <button className="bill-move" disabled={!!why} data-tip={why ?? 'Warms his house, pushes its bills your way, helps your men in close races'} onClick={() => act({ type: 'boss', id, retain: true })}>Retain</button>;
 }
 
+/** The moves on one man: pay him, give him your word, or keep it. */
+function ManActions({ game, act, body, p }: { game: RailGameState; act: (a: RailAction) => void; body: string; p: Politician }) {
+  if (!reachable(game, body, p.id)) return null;
+  const promise = recordOf(game, p).promise;
+  const see = (move: 'pay' | 'promise' | 'keep') => act({ type: 'seeMan', body, id: p.id, move });
+  const no = (why: string | null) => (why ? ` (${why})` : '');
+  const pay = payManProblem(game, body, p.id);
+  const price = manPrice(game, body, p);
+  const bill = openBill(game, body);
+  const now = p.kind === 'member' && bill ? ` He comes over on the bill now before the house, about +${Math.round(ONE_VOTE * 100 * (p.title === 'Member' ? 1 : 2))} to your side.` : '';
+  const odds = Math.round(payManOdds(game, body, p) * 100);
+  const like = promise?.what ?? wouldLike(game, p);
+  const cost = favourCost(game, body, like);
+  const from = FAVOURS[like].road ? ', from your road' : '';
+  const keep = keepProblem(game, body, p.id);
+  const word = promiseProblem(game, body, p.id);
+  return (
+    <div className="pol-actions" role="group" aria-label={`What you can do with ${p.name}`}>
+      <button className="bill-move danger" disabled={!!pay} onClick={() => see('pay')}
+        data-tip={p.temper === 'principled' ? 'He is not for sale.' : `Pay him ${formatDollars(price)} to be your man for ${p.temper === 'venal' ? 'two years' : 'a year'}. Notoriety +${PAY_NOTORIETY}, and it may come out later.${odds < 100 ? ` ${odds}% chance he takes it. If not he keeps nothing.` : ''}${now}${no(pay)}`}>Pay {formatDollarsCompact(price)}</button>
+      {promise ? (
+        <button className="bill-move" disabled={!!keep} onClick={() => see('keep')}
+          data-tip={`${FAVOURS[like].label}, ${formatDollars(cost)}${from}. He waits until ${when(promise.due)}. Keep your word and he is grateful for years. Break it and he works against you.${no(keep)}`}>Keep Promise</button>
+      ) : (
+        <button className="bill-move" disabled={!!word} onClick={() => see('promise')}
+          data-tip={`Promise him ${FAVOURS[like].label.replace(/^A/, 'a')}. Nothing to pay now, and ${formatDollars(cost)}${from} within ${PROMISE_MONTHS} months. He votes with you while he waits.${now}${no(word)}`}>Promise</button>
+      )}
+    </div>
+  );
+}
+
 function payer(game: RailGameState, m: PolMoney): string {
   return m.by === PLAYER ? 'You' : worldOf(game).scenario.barons.find((b) => b.id === m.by)?.name ?? 'A rival';
 }
@@ -73,6 +106,7 @@ function Dossier({ game, act, body, p, id, face }: { face: PaintedPortrait | und
   ];
   const votes = [...(record.votes ?? [])].reverse();
   const money = [...(record.money ?? [])].reverse();
+  const deeds = [...(record.deeds ?? [])].reverse();
   return (
     <div className="pol-sheet" id={id} role="region" aria-label={p.name}>
       <div className="pol-sheet-head">
@@ -87,9 +121,24 @@ function Dossier({ game, act, body, p, id, face }: { face: PaintedPortrait | und
               {rows.map((r) => <tr key={r.label} data-tip={r.tip}><th scope="row">{r.label}</th><td>{r.value}</td></tr>)}
             </tbody></table>
           )}
+          <ManActions game={game} act={act} body={body} p={p} />
           {boss && <BossActions game={game} act={act} id={p.id} />}
         </div>
       </div>
+      {deeds.length > 0 && (
+        <>
+          <h4 data-tip="Kindness fades in a few years. An injury takes twice as long">What He Remembers</h4>
+          <ul className="plain pol-record">
+            {deeds.map((d, i) => (
+              <li key={i}>
+                <span className="quiet small">{when(d.at)}</span>
+                <span>{DEEDS[d.kind].text}</span>
+                <span className={DEEDS[d.kind].weight > 0 ? 'up' : 'down'}>{DEEDS[d.kind].weight > 0 ? 'For you' : 'Against you'}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       {p.kind !== 'you' && p.kind !== 'owed' && !boss && (
         <>
           <h4>{p.kind === 'governor' ? 'Bills Signed and Vetoed' : 'Voting Record'}</h4>

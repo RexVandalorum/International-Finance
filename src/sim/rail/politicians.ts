@@ -15,6 +15,7 @@ import { effectiveMood, LEGISLATURES } from './politics';
 import { pickCatalogFace, type CatalogAge } from './portraitCatalog';
 import type { PaintedPortrait } from './portraitDesign';
 import { officialFaces } from './worldMaps/officials';
+import { noteDeed, pullOn, PULL_ON_VOTE, regard, STRONG, type Deed, type PolPromise } from './politicalMemory';
 
 // The men who run a state, one by one: its governor, its Speaker and railroad
 // committee chairman, the members who matter, its bosses, and anyone there who
@@ -48,6 +49,8 @@ export interface PolMoney {
   out?: boolean;
   /** He turned it down. */
   refused?: boolean;
+  /** Paid to him alone, and may yet come out (politicalMemory.ts). */
+  secret?: boolean;
 }
 
 export interface PolRecord {
@@ -55,6 +58,14 @@ export interface PolRecord {
   money?: PolMoney[];
   /** Which of the faces that suit him he wears, where another man of his house had the first. */
   face?: number;
+  /** The man he was when his face was chosen, for one who has since gone up to another office. */
+  faceKey?: string;
+  /** What he remembers of you (politicalMemory.ts). */
+  deeds?: Deed[];
+  /** What you have promised him, and by when. */
+  promise?: PolPromise;
+  /** The month you last went to buy him. */
+  asked?: number;
 }
 
 export type PolKind = 'you' | 'governor' | 'official' | 'boss' | 'member' | 'owed';
@@ -128,7 +139,7 @@ export function politiciansIn(state: RailGameState, body: string): Politician[] 
   const bosses = bossesNow(state).filter((id) => BOSSES[id]!.body === body).map((id): Politician => ({
     id, key: polKey(id, BOSSES[id]!.name), kind: 'boss', name: BOSSES[id]!.name, title: bossTitle(id), since: BOSSES[id]!.from,
   }));
-  const seated = new Set(men.map((m) => m.id));
+  const seated = new Set([...men, ...(gov ? [gov] : [])].map((m) => m.id));
   const owed = new Map((state.favours?.ious ?? []).filter((i) => i.body === body && !(i.memberId && seated.has(i.memberId)))
     .map((i): [string, Politician] => [i.member, { id: 'owed', key: polKey('owed', i.member), kind: 'owed', name: i.member, title: 'Member' }]));
   return [...(gov ? [gov] : []), ...men.slice(0, 2), ...bosses, ...men.slice(2), ...owed.values()];
@@ -136,7 +147,7 @@ export function politiciansIn(state: RailGameState, body: string): Politician[] 
 
 export const recordOf = (state: Pick<RailGameState, 'politicians'>, p: Pick<Politician, 'key'>): PolRecord => state.politicians?.[p.key] ?? {};
 
-function recordFor(state: RailGameState, key: string): PolRecord {
+export function recordFor(state: RailGameState, key: string): PolRecord {
   return ((state.politicians ??= {})[key] ??= {});
 }
 
@@ -159,6 +170,7 @@ export function noteMoney(state: RailGameState, key: string, m: Omit<PolMoney, '
 export function noteExposed(state: RailGameState, key: string): void {
   const last = state.politicians?.[key]?.money?.findLast((m) => m.by === PLAYER);
   if (last) last.out = true;
+  noteDeed(state, key, 'exposed');
 }
 
 function noteVote(state: RailGameState, key: string, v: Omit<PolVote, 'at'>): void {
@@ -181,12 +193,12 @@ export function polLean(state: RailGameState, body: string, p: Politician): numb
  * is going, unless somebody has his vote. Written down, never decided here:
  * the bill's support has already settled it. Mutates the state.
  */
-export function noteRollCall(state: RailGameState, body: string, what: string, final: number, dir: 1 | -1, o: { want?: 1 | -1; swayed?: Record<string, 1 | -1>; aye?: readonly string[] } = {}): void {
+export function noteRollCall(state: RailGameState, body: string, what: string, final: number, dir: 1 | -1, o: { want?: 1 | -1; side?: 1 | -1; swayed?: Record<string, 1 | -1>; aye?: readonly string[] } = {}): void {
   for (const p of legislators(state, body)) {
     const s = o.swayed?.[p.id];
     const aye = s ? s === 1 : o.aye?.includes(p.id) ? true
-      : final + 0.6 * polLean(state, body, p) * dir + (hash(p.key, what, monthOf(state)) - 0.5) * 0.1 > 0;
-    const want = s ?? o.want;
+      : final + 0.6 * polLean(state, body, p) * dir + (o.want || o.side ? PULL_ON_VOTE * pullOn(state, body, p, o.side ?? dir, dir) : 0) + (hash(p.key, what, monthOf(state)) - 0.5) * 0.1 > 0;
+    const want = o.side ?? s ?? o.want;
     noteVote(state, p.key, { what, aye, ...(want ? { want } : {}) });
   }
 }
@@ -235,6 +247,8 @@ export interface Owner {
   text: string;
   /** The boss he answers to, where that is how he is owned. */
   boss?: string;
+  /** Paid himself, not through a boss or with the whole session. */
+  paid?: boolean;
   /** The rival's name, for a rival's man. */
   baron?: string;
 }
@@ -248,7 +262,7 @@ export function ownerOf(state: RailGameState, body: string, p: Politician): Owne
     const sold = state.bosses?.sold[boss];
     if (!sold) return null;
     const baron = baronName(state, sold.baron);
-    return { who: 'rival', text: `${baron}${via}`, baron };
+    return { who: 'rival', text: `${baron}${via}`, baron, ...(via ? { boss } : {}) };
   };
   if (p.kind === 'you') return null;
   if (p.kind === 'boss') return through(p.id, '');
@@ -257,9 +271,9 @@ export function ownerOf(state: RailGameState, body: string, p: Politician): Owne
   const now = monthOf(state);
   const last = recordOf(state, p).money?.findLast((m) => m.amount > 0 && !m.refused && !m.out && now - m.at <= BOUGHT_MONTHS[p.temper!]);
   if (last) {
-    if (last.by === PLAYER) return { who: 'you', text: 'You' };
+    if (last.by === PLAYER) return { who: 'you', text: 'You', paid: true };
     const baron = baronName(state, last.by);
-    return { who: 'rival', text: baron, baron };
+    return { who: 'rival', text: baron, baron, paid: true };
   }
   const session = state.legislatures?.[body]?.bought ?? 0;
   if (session > 0 && p.kind !== 'governor') return { who: 'you', text: 'You, with the rest of the session' };
@@ -291,11 +305,26 @@ export function standingOf(state: RailGameState, body: string, p: Politician): S
   if (mine?.refused) return { word: 'Refused you', tone: 'down', tip: 'He turned your money down, and said so' };
   if (mine?.out) return { word: 'Turned on you', tone: 'down', tip: 'Your dealings with him came out, and he saves himself at your expense' };
   const owner = ownerOf(state, body, p);
-  if (owner?.boss) return { word: `Yours, by ${familyName(BOSSES[owner.boss]!.name)}`, tone: 'up', tip: `He answers to ${BOSSES[owner.boss]!.name}, whom you pay` };
+  if (owner?.boss && owner.who === 'you') return { word: `Yours, by ${familyName(BOSSES[owner.boss]!.name)}`, tone: 'up', tip: `He answers to ${BOSSES[owner.boss]!.name}, whom you pay` };
   if (owner?.who === 'you') return { word: 'In your pay', tone: 'up', tip: 'He is yours for as long as the money lasts' };
   if (owner?.baron) return { word: `${familyName(owner.baron)}'s man`, tone: 'down', tip: `${owner.baron} pays him` };
+  if (recordOf(state, p).promise) return { word: 'Has your word', tone: 'up', tip: 'He votes with you while he waits for what you promised' };
+  const feels = regard(state, p);
+  if (feels <= -STRONG) return { word: 'Bears a grudge', tone: 'down', tip: 'He remembers what you did, and votes against you' };
+  if (feels >= STRONG) return { word: 'Grateful', tone: 'up', tip: 'He remembers what you did for him, and leans your way' };
   if (p.kind === 'boss') return { word: 'Open to offers', tone: '', tip: 'Nobody has him on a retainer' };
   return LEAN[leanWord(polLean(state, body, p))];
+}
+
+/** Why a member votes as he does, beyond his own mind, in a word for the count. */
+export function pullWord(state: RailGameState, body: string, m: { id: string; name: string; temper: Temper }): { word: string; way: 1 | -1 } | undefined {
+  const p: Politician = { id: m.id, key: polKey(m.id, m.name), kind: 'member', name: m.name, title: 'Member', temper: m.temper };
+  const owner = ownerOf(state, body, p);
+  if (owner?.who === 'you') return { word: 'yours', way: 1 };
+  if (owner?.who === 'rival') return { word: `${familyName(owner.baron ?? 'A rival')}'s`, way: -1 };
+  if (recordOf(state, p).promise) return { word: 'has your word', way: 1 };
+  const feels = regard(state, p);
+  return feels <= -STRONG ? { word: 'bears a grudge', way: -1 } : feels >= STRONG ? { word: 'grateful', way: 1 } : undefined;
 }
 
 /** What a man answers to, as a member: his bloc. */
@@ -303,13 +332,14 @@ export const blocWord = (p: Politician) => (p.bloc ? BLOCS[p.bloc].one : undefin
 
 const FACES = new Map<string, PaintedPortrait | undefined>();
 
-function faceAt(state: Pick<RailGameState, 'seed' | 'scenarioId'>, body: string, p: Pick<Politician, 'key' | 'name' | 'kind'>, slot: number): PaintedPortrait | undefined {
-  const id = `${state.scenarioId}|${state.seed}|${p.key}|${slot}`;
+function faceAt(state: Pick<RailGameState, 'seed' | 'scenarioId' | 'politicians'>, body: string, p: Pick<Politician, 'key' | 'name' | 'kind'>, slot: number): PaintedPortrait | undefined {
+  const key = recordOf(state, p).faceKey ?? p.key;
+  const id = `${state.scenarioId}|${state.seed}|${key}|${slot}`;
   if (!FACES.has(id)) {
     if (FACES.size > 5000) FACES.clear();
-    const a = hash(p.key, 'age');
+    const a = hash(key, 'age');
     const age: CatalogAge = a < 0.1 ? 'young' : a < 0.6 ? 'mature' : 'senior';
-    FACES.set(id, pickCatalogFace(state.seed, `politician|${p.key}`, 'npc', { gender: 'male', age, ancestries: (p.kind === 'official' || p.kind === 'governor' ? officialFaces(state.scenarioId, body) : undefined) ?? ORIGINS[originOfName(p.name, state.scenarioId)].faces }, slot));
+    FACES.set(id, pickCatalogFace(state.seed, `politician|${key}`, 'npc', { gender: 'male', age, ancestries: (p.kind === 'official' || p.kind === 'governor' ? officialFaces(state.scenarioId, body) : undefined) ?? ORIGINS[originOfName(p.name, state.scenarioId)].faces }, slot));
   }
   return FACES.get(id);
 }

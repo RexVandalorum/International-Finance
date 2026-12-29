@@ -13,6 +13,7 @@ import { noteExposed, noteMoney, polKey } from './politicians';
 import { coin } from './money';
 import { hash } from './executives';
 import type { RailGameState, RailNews } from './railGame';
+import { noteDeed } from './politicalMemory';
 
 // Favours. Members ask: a depot at their town, a clerkship for a nephew,
 // passes for the family, a word before you move your stock, shares at par in
@@ -59,6 +60,9 @@ export interface Iou {
   body: string;
   member: string;
   memberId?: string;
+  /** You won him his seat, and the party he won it for. */
+  seat?: boolean;
+  party?: string;
   /** Months before he forgets. */
   left: number;
 }
@@ -92,7 +96,7 @@ export function favourCost(state: Pick<RailGameState, 'priceDrift'>, body: strin
 }
 
 /** Your road with the most track, to pay for a depot or passes. */
-function payingRoad(state: RailGameState): string | undefined {
+export function favourRoad(state: RailGameState): string | undefined {
   return Object.entries(state.companies).filter(([, c]) => c.controller === PLAYER && c.receivership === 0).sort((a, b) => b[1].treasury - a[1].treasury)[0]?.[0];
 }
 
@@ -102,7 +106,7 @@ export function grantProblem(state: RailGameState, id: number): string | null {
   if (state.finished) return 'The game is over.';
   const cost = favourCost(state, a.body, a.kind);
   if (FAVOURS[a.kind].road) {
-    const road = payingRoad(state);
+    const road = favourRoad(state);
     if (!road) return 'You run no road to do it.';
     if (state.companies[road]!.treasury < cost) return 'Your road cannot spare the money.';
   } else if (state.cash < cost) return 'You do not have the cash.';
@@ -116,12 +120,13 @@ export function grantFavour(state: RailGameState, id: number, rng: Rng, news: Ra
   f.asks = f.asks.filter((x) => x !== a);
   const spec = FAVOURS[a.kind];
   const cost = favourCost(state, a.body, a.kind);
-  if (spec.road) state.companies[payingRoad(state)!]!.treasury -= cost;
+  if (spec.road) state.companies[favourRoad(state)!]!.treasury -= cost;
   else state.cash -= cost;
   state.notoriety = Math.min(100, state.notoriety + spec.notoriety);
   f.ious.push({ body: a.body, member: a.member, ...(a.memberId ? { memberId: a.memberId } : {}), left: IOU_MONTHS });
   const key = polKey(a.memberId ?? 'owed', a.member);
   noteMoney(state, key, { what: spec.label, amount: cost, by: PLAYER });
+  noteDeed(state, key, 'favor');
   // Passes are no favour where the law forbids them.
   const exposure = spec.exposure + (a.kind === 'passes' && state.stateLaws?.[a.body]?.antiPass ? 0.2 : 0);
   if (exposure && rng.chance(legalChance(state, exposure))) {
@@ -141,17 +146,18 @@ export function refuseFavour(state: RailGameState, id: number): void {
   const a = f.asks.find((x) => x.id === id);
   if (!a) return;
   f.asks = f.asks.filter((x) => x !== a);
+  if (a.memberId) noteDeed(state, polKey(a.memberId, a.member), 'refused');
   const l = state.legislatures?.[a.body];
   if (l) l.mood = Math.max(-1, l.mood - REFUSE_MOOD);
 }
 
-/** Call in one debt in a house: the member who owes you longest. Mutates the state; returns false if none. */
-export function callIn(state: RailGameState, body: string): boolean {
+/** Call in one debt in a house: the member who owes you longest. Mutates the state; returns the debt, or undefined if none. */
+export function callIn(state: RailGameState, body: string): Iou | undefined {
   const f = state.favours;
   const i = f?.ious.filter((x) => x.body === body).sort((a, b) => a.left - b.left)[0];
-  if (!f || !i) return false;
+  if (!f || !i) return undefined;
   f.ious = f.ious.filter((x) => x !== i);
-  return true;
+  return i;
 }
 
 /** Members ask, letters lie unanswered, and debts are forgotten. Mutates the state. */
@@ -164,7 +170,8 @@ export function favoursMonth(state: RailGameState, rng: Rng, news: RailNews[]): 
   // After the November elections, half the members who owed you have gone home.
   if (state.month === 12 && state.year % 2 === 0 && f.ious.length) {
     const before = f.ious.length;
-    f.ious = f.ious.filter((_, k) => k % 2 === 0);
+    // A named member keeps his debt while he keeps his seat, and a man you just seated has yet to sit.
+    f.ious = f.ious.filter((i, k) => k % 2 === 0 || (hasBlocs(state, i.body) && (!!i.memberId || !!i.seat)));
     if (f.ious.length < before) news.push({ kind: 'politics', text: `The elections send home ${before - f.ious.length} of the members who owed you favors.` });
   }
   if (f.asks.length >= MAX_ASKS) return;

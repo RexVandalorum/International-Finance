@@ -18,6 +18,7 @@ import { agendaOn, control, divided, houseOf } from './parties';
 import { hasBlocs } from './blocs';
 import { billStage, buriedInCommittee, chairmanOf, chairmanProblem, seeChairman, tallyWords } from './billCount';
 import { noteGovernor, noteRivalPay, noteRollCall } from './politicians';
+import { governorFeels, membersPush } from './politicalMemory';
 
 // The state houses' own railroad bills. Each session a legislature where you
 // run track may take one up: some you want (an aid act, a right-of-way act, a
@@ -567,6 +568,7 @@ export function stateBillsMonth(state: RailGameState, rng: Rng, news: RailNews[]
     // The parties whip their members.
     const party = agendaOn(state, b.body, b.id, !!b.repeal) * PARTY_PUSH;
     b.support = Math.max(-1, Math.min(1, b.support + lobby + (b.repeal || spec.good ? 1 : -1) * mood * 0.01 + retained + party + (rng.next() - 0.5) * 0.04));
+    membersPush(state, b.body, b, wantOf(b));
     const was = billStage(b.monthsLeft, STATE_SESSION_MONTHS);
     b.monthsLeft -= 1;
     // Out of committee, or into the chairman's drawer. Consolidations and the state's own purchases go by their own rules.
@@ -588,7 +590,7 @@ export function stateBillsMonth(state: RailGameState, rng: Rng, news: RailNews[]
     }
     const final = b.support + (rng.next() - 0.5) * 0.1;
     const vote = tallyWords(state, b.body, final);
-    noteRollCall(state, b.body, billTitle(b), final, wantOf(b), { want: wantOf(b), ...(b.swayed ? { swayed: b.swayed } : {}) });
+    noteRollCall(state, b.body, billTitle(b), final, wantOf(b), { want: wantOf(b), ...(b.side ? { side: b.side } : {}), ...(b.swayed ? { swayed: b.swayed } : {}) });
     if (final > 0) {
       if (isGermany(state.scenarioId) && rng.chance(lordsChance(state, b))) {
         if (b.id === 'purchase') {
@@ -776,7 +778,9 @@ export function vetoChance(state: RailGameState, b: StateBill): number {
   const gov = governorOf(state, b.body);
   if (!gov) return 0;
   const forRoads = wantOf(b) === 1;
-  const asked = b.governor;
+  // A governor you pay needs no telling, and one who remembers you leans as he feels.
+  const his = governorFeels(state, b.body, b.side ?? wantOf(b));
+  const asked = b.governor ?? his.asked;
   const public_ = opinionIn(state, b.body);
   let p: number;
   if (gov.temper === 'venal') p = asked ? (asked === -1 ? 0.75 : 0) : forRoads ? 0.05 : 0.1;
@@ -787,7 +791,7 @@ export function vetoChance(state: RailGameState, b: StateBill): number {
   // A governor of the other party stands against what the majority wants.
   const h = houseOf(state, b.body);
   if (h && divided(state, b.body, gov.party) && agendaOn(state, b.body, b.id, !!b.repeal) > 0.05 && !control(h).plurality) p = Math.min(0.95, p + DIVIDED_VETO);
-  return p;
+  return Math.max(0, Math.min(0.95, p - his.sign * 0.3));
 }
 
 /** Your lobbyist's friends in a house lean its bills your way. Mutates the state. */
