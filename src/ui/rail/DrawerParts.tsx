@@ -11,6 +11,7 @@ import { HoldingsPanel } from './HoldingPanel';
 import { AgentsPanel } from './AgentsPanel';
 import { triggerOn, TRIGGERS, type AlertPrefs, type Drawer } from './alerts';
 import { type Selection } from './selection';
+import { MonopoliesPanel } from './Monopolies';
 
 // Small parts of the drawers: the alerts menu and the Politics drawer.
 
@@ -42,6 +43,7 @@ export function PoliticsDrawer({ network, game, act, onSelect, onClaims }: {
       <PoliticsTiles network={network} game={game} act={act} />
       <PoliticianFinder game={game} act={act} onSelect={onSelect} />
       <LobbyPanel network={network} game={game} act={act} onSelect={onSelect} />
+      <MonopoliesPanel game={game} act={act} />
       <TreatiesPanel network={network} game={game} act={act} onSelect={onSelect} />
       <PoolsPanel network={network} game={game} act={act} onSelect={onSelect} />
       <MorganPanel network={network} game={game} act={act} onSelect={onSelect} />

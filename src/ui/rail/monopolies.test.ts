@@ -1,0 +1,25 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { createElement } from 'react';
+import { describe, expect, it } from 'vitest';
+import { newRailGame, railStep } from '../../sim/rail/railGame';
+import { combineFigures, MonopoliesPanel, StateCombines } from './Monopolies';
+
+describe('monopolies on the state page and in the drawer', () => {
+  it('show who carries the freight, and a suit when there is one', () => {
+    const g = railStep(newRailGame('trunk-lines-1865', 5), { type: 'endTurn' });
+    expect(combineFigures(g, 'Pennsylvania')).toHaveLength(1);
+    expect(renderToStaticMarkup(createElement(StateCombines, { game: g, name: 'Pennsylvania' }))).toContain('Who Carries the Freight');
+    g.trustSuits = [{ id: 1, body: 'Pennsylvania', who: 'player', what: 'roads', left: 5, strength: 0.3 }];
+    g.outcries = { Pennsylvania: { who: 'thomson', share: 0.8, heat: 0.5, named: true } };
+    const html = renderToStaticMarkup(createElement(MonopoliesPanel, { game: g, act: () => {} }));
+    expect(html).toContain('v. You');
+    expect(html).toContain('Holding Company');
+    expect(html).toContain('Monopoly, Pa');
+  });
+
+  it('are absent on a map without blocs', () => {
+    const g = newRailGame('ny-central-1853', 5);
+    expect(combineFigures(g, 'New York')).toEqual([]);
+    expect(renderToStaticMarkup(createElement(MonopoliesPanel, { game: g, act: () => {} }))).toBe('');
+  });
+});

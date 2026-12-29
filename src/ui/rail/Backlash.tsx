@@ -16,6 +16,7 @@ function causes(game: RailGameState, body: string): string[] {
     [why.name, 'Your bad name'],
     [why.money, 'The money you spend on the house'],
     [why.public, 'Your rates, wrecks and strikes'],
+    [why.hold, 'Your hold on the freight'],
   ] as const;
   return [
     ...[...by].filter(([n]) => n >= 0.03).sort((a, b) => b[0] - a[0]).map(([, w]) => w),
@@ -66,7 +67,7 @@ export function backlashTiles(game: RailGameState, act: (a: RailAction) => void)
     const e = backlashOf(game, body)!;
     const at = body === CONGRESS ? CONGRESS : body;
     return {
-      id: `backlash:${body}`, kind: 'suit', icon: e.probe ? 'law' : 'press',
+      id: `backlash:${body}`, kind: 'suit', icon: e.probe ? 'law' : 'newspaper',
       title: `${e.probe ? 'Inquiry' : e.drive ? 'Reform Drive' : 'Backlash'}, ${body === CONGRESS ? 'Cong.' : shortName(body)}`,
       sub: `${heatWord(e.heat)}${e.probe ? ` · ${e.probe} mo.` : e.drive ? ` · ${e.drive} mo.` : ''}`,
       tip: bullets(`${at.replace(/^./, (c) => c.toUpperCase())} is ${heatWord(e.heat)}`, ...causes(game, body),

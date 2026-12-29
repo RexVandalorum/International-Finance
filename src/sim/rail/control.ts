@@ -179,6 +179,12 @@ export function inTrust(state: Pick<RailGameState, 'year' | 'month'>, c: Company
   return !!c.crown || !!c.managed || (c.trust !== undefined && state.year * 12 + state.month - 1 < c.trust);
 }
 
+/** Whether a court that broke up a man's roads still keeps him out of this one's chair (monopolies.ts). */
+export function partedFrom(state: Pick<RailGameState, 'year' | 'month' | 'parted'>, road: string, who: string): boolean {
+  const p = state.parted?.[road];
+  return !!p && p.who === who && state.year * 12 + state.month - 1 < p.until;
+}
+
 /** How a meeting held today would go. */
 export function countVotes(state: RailGameState, id: string): VoteCount {
   const c = state.companies[id]!;
@@ -226,7 +232,7 @@ export function countVotes(state: RailGameState, id: string): VoteCount {
 
 export function canStand(state: RailGameState, id: string): boolean {
   const c = state.companies[id];
-  if (!c || c.controller === PLAYER || c.challenge || c.receivership > 0 || state.finished || inTrust(state, c)) return false;
+  if (!c || c.controller === PLAYER || c.challenge || c.receivership > 0 || state.finished || inTrust(state, c) || partedFrom(state, id, PLAYER)) return false;
   return (state.holdings[id] ?? 0) >= c.shares * MIN_STAKE_TO_STAND && state.cash >= priced(state, STAND_COST);
 }
 
@@ -249,7 +255,7 @@ export function canCanvass(state: RailGameState, id: string): boolean {
 
 export function canTakeControl(state: RailGameState, id: string): boolean {
   const c = state.companies[id];
-  return !!c && c.controller !== PLAYER && c.receivership === 0 && !inTrust(state, c) && !state.finished && (state.holdings[id] ?? 0) > c.shares / 2;
+  return !!c && c.controller !== PLAYER && c.receivership === 0 && !inTrust(state, c) && !partedFrom(state, id, PLAYER) && !state.finished && (state.holdings[id] ?? 0) > c.shares / 2;
 }
 
 /** Name of whoever controls a line, for the news. */

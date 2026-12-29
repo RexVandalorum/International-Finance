@@ -49,6 +49,8 @@ import type { HouseMembers } from './members';
 import { noteCharterVote, type PolRecord } from './politicians';
 import type { Backlash, Calm } from './backlash';
 import { noteStateAid, type StateBudget } from './budgets';
+import type { SuitMove, TrustMove, TrustSuit, WorksTrust } from './monopolies';
+import type { Outcry } from './outcry';
 import type { BlocFeel } from './blocTimes';
 import { arrivalPlan, INTERVAL_MAX, INTERVAL_MIN, madeBarons, madeRoads, MAX_RIVALS, MAX_ROADS, sandboxLuck, shuffled } from './sandboxSetup';
 import { backersCapital, backgroundOf, tradeEdge, type Backers } from './backgrounds';
@@ -1458,6 +1460,18 @@ export interface RailGameState {
   convictDead?: number;
   /** Each state's own books, where the map has them (budgets.ts). */
   budgets?: Record<string, StateBudget>;
+  /** The outcry in each state against whoever carries most of its freight (monopolies.ts). */
+  outcries?: Record<string, Outcry>;
+  /** Trusts in the works trades. */
+  trusts?: WorksTrust[];
+  /** Suits to break up a combination. */
+  trustSuits?: TrustSuit[];
+  /** Roads a court has made a man give up, and the month he may have the chair again. */
+  parted?: Record<string, { who: string; until: number }>;
+  /** Men whose roads sit in a holding company, and the month it was chartered. */
+  shields?: Record<string, number>;
+  /** The month you last asked each road's competitors into a pool. */
+  poolAsked?: Record<string, number>;
   /** States that have stopped paying their bondholders, and the month they pay again. */
   broke?: Record<string, number>;
   /** How each house's blocs feel about the times, and what the last election made of it (blocTimes.ts). */
@@ -1692,6 +1706,14 @@ export type RailAction =
   | { type: 'seeMan'; body: string; id: string; move: 'pay' | 'promise' | 'keep' }
   /** Cool a state's anger: a gift to it, or a word in its papers. */
   | { type: 'calm'; body: string; move: Calm }
+  /** Form a trust in a works trade, go into one, or come out of it. */
+  | { type: 'worksTrust'; kind: WorksKind; move: TrustMove }
+  /** Ask the roads that compete with one of yours into a pool. */
+  | { type: 'proposePool'; railroad: string }
+  /** Charter a company to hold the shares of your roads. */
+  | { type: 'holdingCharter' }
+  /** Answer a suit against your combination, or help one against a rival's. */
+  | { type: 'trustSuit'; suit: number; move: SuitMove }
   /** Have a friendly member bring in a bill, or a repeal. */
   | { type: 'introduceBill'; body: string; bill: StateBillId; repeal?: StateLawId; railroad?: string }
   /** Lease another road's line to one you run, at its board's asking rental. */

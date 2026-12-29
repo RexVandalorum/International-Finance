@@ -9,6 +9,7 @@ import { payOut } from './shell';
 import { coin } from './money';
 import { moveStationShares } from './works';
 import type { TechPart } from './technology';
+import { joiningBarred } from './monopolies';
 
 // One of your roads buys another of yours outright. The buyer pays the
 // target's shareholders a premium over the market, in cash from its treasury,
@@ -118,6 +119,8 @@ export function mergerProblem(state: RailGameState, buyer: string, target: strin
   if (!a || !z) return 'No such road.';
   if (!gaugesMeet(a.gauge, z.gauge)) return 'The two roads are of different gauges. Change one of them first.';
   if (state.projects.some((p) => p.railroad === target && p.stage === 'charter')) return "Wait until the target's charters are voted on.";
+  const barred = agreed ? null : joiningBarred(state, buyer, target);
+  if (barred) return barred;
   return mixProblem(state, buyer, target, payment, MERGER_PREMIUM, agreed?.price);
 }
 

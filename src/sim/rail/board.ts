@@ -2,7 +2,7 @@ import { gaugesMeet } from './network';
 import { directorRepaid } from './directorLoans';
 import { askConsent, consentPending } from './stateBills';
 import { retireBonds, bondLedger, RETIRE_PREMIUM } from './banks';
-import { blockHeld, canvassCost, CANVASS_SWING, COMMITTEE_LOOT, controllerName, countVotes, inTrust, LOOT_FADE, lootShare, poorResults, PLAYER, BOARD } from './control';
+import { blockHeld, canvassCost, CANVASS_SWING, COMMITTEE_LOOT, controllerName, countVotes, inTrust, partedFrom, LOOT_FADE, lootShare, poorResults, PLAYER, BOARD } from './control';
 import { barred } from './darkArts';
 import { hash } from './executives';
 import { offence, SUIT_MONTHS, suitVenue, statesOf } from './legal';
@@ -13,6 +13,7 @@ import { splitWords } from './scrip';
 import { closelyHeld, creditDividend, MONTH_NAMES, rescaleHolding, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
 import type { RailScenario } from './types';
 import { coin } from './money';
+import { joiningBarred } from './monopolies';
 
 // The board of directors. Every road's board sits once a year, in the month
 // of its annual meeting. Where you run the road, or hold a twentieth of its
@@ -268,7 +269,7 @@ function standingBarons(state: RailGameState, id: string): string[] {
   const c = state.companies[id]!;
   const { scenario } = worldOf(state);
   return Object.entries(c.stakes)
-    .filter(([who, n]) => who !== BOARD && who !== PLAYER && n >= c.shares * BOARD_STAKE && scenario.barons.some((b) => b.id === who && baronActive(state, b)))
+    .filter(([who, n]) => who !== BOARD && who !== PLAYER && n >= c.shares * BOARD_STAKE && !partedFrom(state, id, who) && scenario.barons.some((b) => b.id === who && baronActive(state, b)))
     .map(([who]) => who);
 }
 
@@ -541,7 +542,7 @@ export function motionProblem(state: RailGameState, id: string, motion: Motion, 
     if (!target) return 'Name the road to offer for.';
     if (!mergeTargets(state, id).includes(target)) return 'The offer must be for a solvent, connecting road of the same gauge.';
     if (consentPending(state, target) || consentPending(state, id)) return 'A consolidation of these roads is already before the legislature.';
-    const pay = mixProblem(state, id, target, mix);
+    const pay = joiningBarred(state, id, target) ?? mixProblem(state, id, target, mix);
     if (pay) return pay;
   } else return 'Unknown motion.';
   return null;

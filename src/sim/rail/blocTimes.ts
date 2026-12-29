@@ -3,6 +3,7 @@ import { standardRate, worldOf } from './railGame';
 import { BLOC_ORDER, BLOCS, blocShares, hasBlocs, statesOf, type BlocId } from './blocs';
 import { isBroke } from './budgets';
 import { ordinaryPrice, regionOf } from './regionMarkets';
+import { outcryIn } from './outcry';
 
 // Votes that follow prosperity (roadmap step 7.5). Each bloc feels the times
 // in its own trade: the farmer when grain is low and freights are high, the
@@ -116,12 +117,14 @@ export function feelCauses(state: RailGameState, body: string, now: Country = co
   const failed = share(now.failed);
   const crunch = state.creditCrunch > 0;
   const broke = states.length === 1 && isBroke(state, states[0]!);
+  // Most of a state's freight in one hand, and people minding it.
+  const held = mean(states.map((s) => outcryIn(state, s)?.heat ?? 0));
   const say = (up: string, down: string, by: number): FeelWhy => [by > 0 ? up : down, cut(by, MOST)];
   const all: Record<BlocId, FeelWhy[]> = {
-    farm: [say('Grain is high', 'Grain is low', grain * 2), say('Freights are low', 'Freights are high', -charged * 2)],
+    farm: [say('Grain is high', 'Grain is low', grain * 2), say('Freights are low', 'Freights are high', -charged * 2), say('', 'One hand carries the freight', -held * 0.5)],
     works: [say('Trade is brisk', 'Trade is slack', slack * 2.5), say('Iron sells well', 'Iron is low', iron * 0.5)],
     labor: [say('Pay is rising', 'Pay is falling', pay * 8), say('There is work', 'Men are out of work', slack * 1.5), say('', 'A strike on the railroads', -struck)],
-    trade: [say('', 'Freight is left on the platforms', -waiting), say('Trade is brisk', 'Trade is slack', slack * 1.5), say('Freights are low', 'Freights are high', -charged)],
+    trade: [say('', 'Freight is left on the platforms', -waiting), say('Trade is brisk', 'Trade is slack', slack * 1.5), say('Freights are low', 'Freights are high', -charged), say('', 'One hand carries the freight', -held * 0.4)],
     money: [say('', 'Money is tight', crunch ? -0.4 : 0), say('', 'Railroads have failed', -failed), say('', 'The state does not pay its bonds', broke ? -0.3 : 0)],
     reform: [],
     rail: [],
