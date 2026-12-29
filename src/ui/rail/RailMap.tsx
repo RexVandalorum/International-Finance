@@ -16,7 +16,7 @@ import { paintMap, type PaintInput, type PaintStyle } from './mapPaint';
 import PaintWorker from './mapPaint.worker.ts?worker&inline';
 import { loadMapStyle, useMapStyle, type MapStyle } from '../mapStyle';
 import { RIVER_BANKS } from './riverBanks';
-import { avoidWater, roundRailCorners, type Shore } from './waterways';
+import { avoidWater, curveRail, type Shore } from './waterways';
 import { BOUNDS, LABELS, LAKES, MINOR_RIVERS, MOUNTAINS, PLACES, PRAIRIE, RIVER_LABELS, BORDER_RIVERS, RIVERS, SEAS, STATE_LINES, STATE_NAMES, STATE_PARTS, QUIET_STATES, TERRAIN_LABELS, VILLAGES, WOODS } from './geography';
 import { baronColor, useBaronColors, type Controllers, type Selection } from './selection';
 import { sameMapPresentation } from './mapPresentation';
@@ -1125,7 +1125,7 @@ export function smoothPath(raw: [number, number][], shores: Shore[] = [], maxTur
 }
 
 /** Smooths a course. Points that keep() holds, a line's stops, are never dropped and the curve keeps to them. */
-function smoothPoints(raw: Point[], shores: Shore[], maxTurn: number, keep: (p: Point) => boolean = () => false): Point[] {
+function smoothPoints(raw: Point[], shores: Shore[], maxTurn: number, keep: (p: Point) => boolean = () => false, beyond: [Point?, Point?] = []): Point[] {
   // Drop any point the line would have to double back or kink to reach:
   // a railroad bends gently, so a town well off the run of the line is passed by.
   const pts = [...raw];
@@ -1146,9 +1146,9 @@ function smoothPoints(raw: Point[], shores: Shore[], maxTurn: number, keep: (p: 
       changed = true;
     }
   }
-  // Round what's left with corner cutting, keeping the ends on their stations,
-  // after bending it round any lake or bay a straight run would cross.
-  return roundRailCorners(avoidWater(pts, shores), shores, 3, keep);
+  // Draw what's left as one smooth curve through its stations, stops and route points,
+  // bending round any lake or bay the curve would otherwise cross.
+  return curveRail(pts, shores, keep, beyond);
 }
 
 /** Holds a line's stops, moved over to its lane, against being smoothed away. */
@@ -1181,9 +1181,11 @@ export function shoreLines(): Shore[] {
   return WATER.shapes.map(w => ({ ring: w.ring, holes: w.holes, waterInside: true }));
 }
 
+type PairLine = { railroad: string; baron?: string; gauge: string; double: boolean; from: string; to: string; via?: [number, number][]; stops?: string[]; junction?: Segment['junction'] };
+
 /** Track between cities, through the villages each line stops at, with lines that share a corridor drawn side by side. */
 function layoutSegments(network: Network): DrawnSegment[] {
-  const byPair = new Map<string, { railroad: string; baron?: string; gauge: string; double: boolean; from: string; to: string; via?: [number, number][]; stops?: string[]; junction?: Segment['junction'] }[]>();
+  const byPair = new Map<string, PairLine[]>();
   for (const r of network.scenario.railroads) {
     for (const s of r.segments) {
       // A line to a place the map no longer has cannot be drawn, and must not stop the rest of the map.
@@ -1223,6 +1225,7 @@ function layoutSegments(network: Network): DrawnSegment[] {
     }
     return proposed;
   });
+  const courses: { s: PairLine; k: string; pts: Point[]; inset: boolean; beyond: boolean; locked: boolean; keep: (p: Point) => boolean; turn: number }[] = [];
   for (const [k, list] of byPair) {
     list.forEach(s => {
       if (s.junction) {
@@ -1241,14 +1244,42 @@ function layoutSegments(network: Network): DrawnSegment[] {
       const { pts: raw, stops } = beyond || inset ? { pts: course, stops: [] } : withStops(course, s.stops, [[start.lon, start.lat], [end.lon, end.lat]]);
       const lane = lanes.get(k)!.get(s.railroad)!;
       const pts = offsetCorridorPath(raw, lane, s.from === k.split('~')[0]);
-      const line = smoothPoints(pts, inset ? [] : shores, raw.length > 2 ? VIA_TURN : MAX_TURN, keeper(stops, lane.offset));
-      hubTracks.push({ key: `${s.railroad}|${k}`, from: s.from, to: s.to, points: line, locked: !!(start.inset || end.inset) });
-      out.push({
-        key: `${s.railroad}|${k}`, railroad: s.railroad, baron: s.baron, gauge: s.gauge, double: s.double,
-        // A route laid down by way of its real towns keeps to them, round a valley's bends as well.
-        d: railPath(line),
-        ...(beyond ? { beyond } : {}),
-      });
+      courses.push({ s, k, pts, inset, beyond, locked: !!(start.inset || end.inset), keep: keeper(stops, lane.offset), turn: raw.length > 2 ? VIA_TURN : MAX_TURN });
+    });
+  }
+  // Where a road runs on through a station, its two lines leave it heading the same way,
+  // so the track curves through the town instead of meeting at an angle.
+  const ends = new Map<string, { pts: Point[]; at: 'from' | 'to' }[]>();
+  for (const c of courses) {
+    if (c.inset || c.beyond) continue;
+    for (const at of ['from', 'to'] as const) {
+      const key = `${c.s.railroad}|${c.s[at]}`;
+      ends.set(key, [...(ends.get(key) ?? []), { pts: c.pts, at }]);
+    }
+  }
+  const onward = (c: (typeof courses)[number], at: 'from' | 'to'): Point | undefined => {
+    const meet = ends.get(`${c.s.railroad}|${c.s[at]}`);
+    if (!meet || meet.length !== 2) return undefined;
+    const other = meet.find((m) => m.pts !== c.pts);
+    if (!other || other.pts.length < 2) return undefined;
+    const here = at === 'from' ? c.pts[0]! : c.pts.at(-1)!;
+    const there = other.at === 'from' ? other.pts[0]! : other.pts.at(-1)!;
+    // Lanes that part at the station, or a sharp reversal, keep their own heading.
+    if (Math.hypot(here[0] - there[0], here[1] - there[1]) > 0.5) return undefined;
+    const next = other.at === 'from' ? other.pts[1]! : other.pts.at(-2)!;
+    const own = at === 'from' ? c.pts[1]! : c.pts.at(-2)!;
+    if (turnAt(own, here, next) > 1.6) return undefined;
+    return next;
+  };
+  for (const c of courses) {
+    const { s, k } = c;
+    const line = smoothPoints(c.pts, c.inset ? [] : shores, c.turn, c.keep, [onward(c, 'from'), onward(c, 'to')]);
+    hubTracks.push({ key: `${s.railroad}|${k}`, from: s.from, to: s.to, points: line, locked: c.locked });
+    out.push({
+      key: `${s.railroad}|${k}`, railroad: s.railroad, baron: s.baron, gauge: s.gauge, double: s.double,
+      // A route laid down by way of its real towns keeps to them, round a valley's bends as well.
+      d: railPath(line),
+      ...(c.beyond ? { beyond: c.beyond } : {}),
     });
   }
   // Draw the hub throat after the ordinary corridor and shore geometry is known.
