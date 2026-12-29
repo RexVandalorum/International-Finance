@@ -20,6 +20,8 @@ const CAMPAIGN_PORTRAITS = new Map<string, ReadonlySet<string>>([
   ['gateway-1847', new Set(['ogden'])],
   ['pacific-race-1864', new Set(['huntington', 'durant', 'joy', 'blair'])],
   ['south-1865', new Set(['mahone', 'guthrie'])],
+  // P5C8 reviewed British Railway Interest paintings (including four speculative stand-ins).
+  ['railway-interest-1848', new Set(["allerton","allport","dutton","ellis","gooch","leeman","mangles","saunders","stirling","thompson","watkin"])],
 ]);
 export function historicalBaronPainting(id: string, scenarioId?: string) {
   if (!scenarioId || !CAMPAIGN_PORTRAITS.get(scenarioId)?.has(id)) return undefined;
