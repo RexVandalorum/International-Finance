@@ -31,13 +31,25 @@ export interface BulkInput {
   limit: Record<string, number>;
   /** Share of what is offered that gets over a stretch whose bridge is down or whose track is under water. */
   broken: Record<string, number>;
+  /** Which of the two it is on each broken stretch, where known. */
+  brokenBy?: Record<string, 'bridge' | 'flood'>;
 }
 
 /** Tons offered to a road, tons it carried, and tons offered to it that it could not take. */
 export type BulkTally = [wanted: number, carried: number, turned: number];
 
+/**
+ * Why a road turned freight away, and what became of it, in tons by cause. Causes are
+ * `full:KEY` (a division with no room, by density key, on this road or one it hands to),
+ * `out:ROAD` (that road's men are out), `bridge:KEY` and `flood:KEY`. What became of it is
+ * `by:ROAD` (carried another way, on that road), `boats` and `waited`.
+ */
+export interface TurnedWhy { why: Record<string, number>; went: Record<string, number> }
+
 export interface BulkMonth {
   roads: Record<string, Partial<Record<Freight, BulkTally>>>;
+  /** For each road and good it turned away, why and where it went. */
+  turned: Record<string, Partial<Record<Freight, TurnedWhy>>>;
   /** Tons wanted between each two regions, and tons left waiting, keyed "from>to". */
   lanes: Partial<Record<Freight, Record<string, [number, number]>>>;
 }
@@ -89,7 +101,7 @@ export function loadBulk<S>(
   working: (road: string) => number, keysOf: (leg: RouteLeg) => string[],
   carry: (lot: BulkLot<S>, route: Route, tons: number) => void,
 ): BulkMonth {
-  const month: BulkMonth = { roads: {}, lanes: {} };
+  const month: BulkMonth = { roads: {}, turned: {}, lanes: {} };
   let paths = pathsOf.get(network);
   if (!paths) pathsOf.set(network, (paths = { keys: [], number: new Map(), routes: new WeakMap() }));
   const { keys, number, routes } = paths;
@@ -109,13 +121,24 @@ export function loadBulk<S>(
   const count = (roads: string[], f: Freight, at: 0 | 1 | 2, tons: number) => { for (const id of roads) ((month.roads[id] ??= {})[f] ??= [0, 0, 0])[at] += tons; };
   const broken = Object.keys(input.broken).length > 0;
   /** How much of what is offered a route can pass, room aside: the worst of its roads' strikes and its lost bridges. */
-  const sound = (route: Route) => {
+  const sound = (route: Route) => soundWhy(route).s;
+  /** The same, with what holds it back. */
+  const soundWhy = (route: Route) => {
     const p = path(route);
     let s = 1;
-    for (const id of p.roads) s = Math.min(s, working(id));
-    if (broken) for (const n of p.track) s = Math.min(s, input.broken[keys[n]!] ?? 1);
-    return s;
+    let cause = '';
+    for (const id of p.roads) { const w = working(id); if (w < s) { s = w; cause = `out:${id}`; } }
+    if (broken) for (const n of p.track) { const b = input.broken[keys[n]!] ?? 1; if (b < s) { s = b; cause = `${input.brokenBy?.[keys[n]!] ?? 'bridge'}:${keys[n]}`; } }
+    return { s, cause };
   };
+  const tally = (road: string, f: Freight, part: 'why' | 'went', key: string, tons: number) => {
+    if (tons <= 0) return;
+    const t = ((month.turned[road] ??= {})[f] ??= { why: {}, went: {} })[part];
+    t[key] = (t[key] ?? 0) + tons;
+  };
+  /** Tons each lot had turned away in the first round, by the roads that turned them. */
+  const turnedBy = lots.map(() => new Map<string, number>());
+  const turnedAll = lots.map(() => 0);
 
   let offers = lots.flatMap((lot, i) => lot.options.map((o) => ({ i, route: o.route, tons: lot.volume * o.share })));
   const left = lots.map(() => 0);
@@ -128,14 +151,28 @@ export function loadBulk<S>(
     for (const o of offers) {
       const lot = lots[o.i]!;
       const p = path(o.route);
-      let pass = round === 0 ? sound(o.route) : 1;
-      for (const n of p.track) if (share[n]! < pass) pass = share[n]!;
+      const held = round === 0 ? soundWhy(o.route) : { s: 1, cause: '' };
+      let pass = held.s;
+      let full = -1;
+      for (const n of p.track) if (share[n]! < pass) { pass = share[n]!; full = n; }
       const go = o.tons * pass;
       if (round === 0) count(p.roads, lot.freight, 0, o.tons);
       if (go > 0) { carry(lot, o.route, go); count(p.roads, lot.freight, 1, go); }
       const over = o.tons - go;
       left[o.i]! += over;
-      if (round === 0 && over > 0) count(p.roads, lot.freight, 2, over);
+      if (round === 0 && over > 0) {
+        count(p.roads, lot.freight, 2, over);
+        const lost = held.cause ? o.tons * (1 - held.s) : 0;
+        for (const id of p.roads) {
+          if (lost > 0) tally(id, lot.freight, 'why', held.cause, lost);
+          if (full >= 0) tally(id, lot.freight, 'why', `full:${keys[full]}`, over - lost);
+          turnedBy[o.i]!.set(id, (turnedBy[o.i]!.get(id) ?? 0) + over);
+        }
+        turnedAll[o.i]! += over;
+      } else if (round > 0 && go > 0 && turnedBy[o.i]!.size) {
+        // Freight that found another way: each road that turned it away hears where it went.
+        for (const [id, t] of turnedBy[o.i]!) tally(id, lot.freight, 'went', `by:${p.roads.find((r) => r !== id) ?? id}`, (go * t) / turnedAll[o.i]!);
+      }
     }
     offers = [];
     if (round < TRIES) lots.forEach((lot, i) => {
@@ -162,5 +199,23 @@ export function loadBulk<S>(
     row[0] += lot.volume;
     row[1] += left[i]! * (1 - lot.boats);
   });
+  lots.forEach((lot, i) => {
+    if (!turnedBy[i]!.size || left[i]! <= 0) return;
+    for (const [id, t] of turnedBy[i]!) {
+      tally(id, lot.freight, 'went', 'boats', (left[i]! * lot.boats * t) / turnedAll[i]!);
+      tally(id, lot.freight, 'went', 'waited', (left[i]! * (1 - lot.boats) * t) / turnedAll[i]!);
+    }
+  });
   return month;
+}
+
+/** The most causes, and places it went, kept for each good. */
+const KEPT = 6;
+
+/** A road's month of turned freight as it is saved: whole tons, the largest few of each, nothing under a ton. */
+export function keptTurned(t: Partial<Record<Freight, TurnedWhy>> | undefined): Partial<Record<Freight, TurnedWhy>> | undefined {
+  if (!t) return undefined;
+  const top = (r: Record<string, number>) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, Math.round(v)] as const).filter(([, v]) => v >= 1).sort((a, b) => b[1] - a[1]).slice(0, KEPT));
+  const out = Object.fromEntries(Object.entries(t).map(([f, w]) => [f, { why: top(w.why), went: top(w.went) }] as const).filter(([, w]) => Object.keys(w.why).length > 0));
+  return Object.keys(out).length ? out : undefined;
 }

@@ -190,7 +190,7 @@ import { DIVIDENDS, noteIncome, roadsPaid, type Yearbook } from './yearbook';
 import { roadWage, type TaxRoll, type WageBook } from './wageBook';
 import { usualCoupon } from './creditRule';
 import { GOODS, hasRegionMarkets, inCotton, interestLevel, keepLate, keepRailed, lanePulls, readyMarkets, regionOf, type RegionMarkets } from './regionMarkets';
-import { HIRED_BOATS, segmentKeys, trackLimits, type BulkInput, type BulkTally } from './bulkFreight';
+import { HIRED_BOATS, keptTurned, segmentKeys, trackLimits, type BulkInput, type BulkTally, type TurnedWhy } from './bulkFreight';
 import { initGrowth, sizesTraffic, startingSizes, tradeMix, trafficGrowth, type CityGrowthState } from './growth';
 import { publicFinds, type Find } from './resources';
 import { rivalShipments, type RivalWorks } from './capitalists';
@@ -673,6 +673,8 @@ export interface CompanyState {
   topFlows: CarriedFlow[];
   /** On maps with regional markets: last month's tons of grain and coal offered to the road, carried by it, and offered that it could not take. */
   bulk?: Partial<Record<Freight, BulkTally>>;
+  /** Last month, for each of those goods it turned away: why, and where it went, in tons by cause (bulkFreight.ts TurnedWhy). */
+  turned?: Partial<Record<Freight, TurnedWhy>>;
   /** On maps with far ends off the edge: what the road earned on traffic to and from them, by the road that carries it over the edge, month by month for the last twelve (oldest first). */
   through?: Record<string, number[]>;
   /** What each road that carries traffic over the edge earned last month on the through traffic this road handed it, by that road. */
@@ -2228,14 +2230,15 @@ function bulkInput(state: RailGameState, { scenario, network }: World, plants: R
   const pulls = lanePulls(state, network, usual);
   const region = (city: string) => regionOf(state, city, network);
   const broken: Record<string, number> = {};
+  const brokenBy: Record<string, 'bridge' | 'flood'> = {};
   if (state.crossings?.some((x) => x.out)) for (const rr of scenario.railroads) for (const x of crossingsOf(state, rr.id, network)) {
     if (!x.out) continue;
-    for (const seg of rr.segments) if (seg.from === x.from && seg.to === x.to) for (const k of segmentKeys(rr.id, seg)) broken[k] = HIRED_BOATS;
+    for (const seg of rr.segments) if (seg.from === x.from && seg.to === x.to) for (const k of segmentKeys(rr.id, seg)) { broken[k] = HIRED_BOATS; brokenBy[k] = 'bridge'; }
   }
   // High water leaves the track along the river passable for part of the month.
   const wet = new Set((usual ? [] : floodsNow(state)).flatMap((r) => r.towns));
   if (wet.size) for (const rr of scenario.railroads) for (const seg of rr.segments) {
-    if (wet.has(seg.from) || wet.has(seg.to)) for (const k of segmentKeys(rr.id, seg)) broken[k] = Math.min(broken[k] ?? 1, FLOOD_PASS);
+    if (wet.has(seg.from) || wet.has(seg.to)) for (const k of segmentKeys(rr.id, seg)) if (FLOOD_PASS < (broken[k] ?? 1)) { broken[k] = FLOOD_PASS; brokenBy[k] = 'flood'; }
   }
   return {
     region,
@@ -2243,6 +2246,7 @@ function bulkInput(state: RailGameState, { scenario, network }: World, plants: R
     pull: (from, to, freight) => (freight === 'grain' && inCotton(state, network.cities.get(from)) ? 1 : pulls[freight]?.[`${region(from)}>${region(to)}`] ?? 1),
     limit: trackLimits(scenario.railroads, (id) => plants[id]?.capacity ?? 1),
     broken,
+    brokenBy,
   };
 }
 
@@ -2335,6 +2339,9 @@ export function operate(state: RailGameState, rng: Rng, usual = false): void {
     }
     if (traffic.bulk) {
       c.bulk = Object.fromEntries(Object.entries(traffic.bulk.roads[id] ?? {}).map(([f, t]) => [f, t.map(Math.round)]));
+      const turned = keptTurned(traffic.bulk.turned?.[id]);
+      if (turned) c.turned = turned;
+      else delete c.turned;
     }
     if (traffic.through) keepThrough(c, traffic.through[id], c.controller === PLAYER ? level : 1);
     if (traffic.handed?.[id]) c.handed = Object.fromEntries(Object.entries(traffic.handed[id]!).map(([k, v]) => [k, Math.round(v * (state.companies[k]?.controller === PLAYER ? level : 1))]));

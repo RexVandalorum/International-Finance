@@ -3,6 +3,7 @@ import { MONTH_NAMES, type RailGameState } from '../../sim/rail/railGame';
 import { coin } from '../../sim/rail/money';
 import { GOODS, hasRegionMarkets, regionOf, type Good } from '../../sim/rail/regionMarkets';
 import { FREIGHT_LABEL } from '../../sim/rail/traffic';
+import { turnedWord } from '../../sim/rail/turnedWord';
 import { priceWhy, type PriceWhy } from '../../sim/rail/whyMarkets';
 import type { DeskNotice } from './deskModel';
 import { goodWord } from './whyView';
@@ -51,10 +52,15 @@ export function marketNotices(game: RailGameState, network: Network, roads: { id
     const best = GOODS.map((g) => ({ g, t: game.companies[r.id]?.bulk?.[g] ?? [0, 0, 0] as const })).filter(({ t }) => t[2] >= TONS && t[2] / t[0] >= TURNED).sort((a, b) => b.t[2] - a.t[2])[0];
     return best ? [{ r, good: best.g as Good, tons: best.t[2], share: best.t[2] / best.t[0] }] : [];
   }).sort((a, b) => b.tons - a.tons).slice(0, ROADS);
-  for (const { r, good, tons, share } of turned) out.push({
+  for (const { r, good, tons, share } of turned) {
+    // The superintendent's first word on it, when the road is yours and has one.
+    const word = game.companies[r.id]?.controller === 'player' ? turnedWord(game, network, r.id, good) : undefined;
+    const said = word?.by && word.main ? ` ${word.self ? 'By your reckoning' : `${word.by} says`} ${word.main}` : '';
+    out.push({
     id: `cars:${r.id}`, priority: 2, context: r.name, title: 'Freight turned away',
-    detail: `Last month it could not take ${Math.round(tons).toLocaleString('en-US')} tons of ${FREIGHT_LABEL[good].toLowerCase()}, ${Math.round(share * 100)}% of what it was offered.`,
+    detail: `Last month it could not take ${Math.round(tons).toLocaleString('en-US')} tons of ${FREIGHT_LABEL[good].toLowerCase()}, ${Math.round(share * 100)}% of what it was offered.${said}`,
     action: 'Review the traffic', target: { road: r.id, tab: 'traffic' },
   });
+  }
   return out;
 }
