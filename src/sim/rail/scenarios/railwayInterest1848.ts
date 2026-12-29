@@ -133,7 +133,7 @@ const NORTH_EAST: Road[] = [
     id: 'midland', name: 'Midland Railway', short: 'Midland', chartered: 1844,
     control: 'George Hudson, chairman', baron: 'hudson', stock: 9.5 * M, bonds: 4 * M, insiders: 0.08, condition: 0.75, localFactor: 1.2,
     segments: legs(
-      ['derby', 'chesterfield', 24, DOUBLE], ['chesterfield', 'sheffield', 15, DOUBLE], ['sheffield', 'normanton', 25, DOUBLE], ['normanton', 'leeds', 10, DOUBLE],
+      ['derby', 'chesterfield', 24, DOUBLE], ['chesterfield', 'rotherham', 13, { ...DOUBLE, whole: [['chesterfield', 'sheffield']] }], ['sheffield', 'normanton', 25, DOUBLE], ['normanton', 'leeds', 10, DOUBLE],
       ['derby', 'nottingham', 16, DOUBLE], ['derby', 'leicester', 29, DOUBLE], ['leicester', 'rugby', 20, DOUBLE], ['derby', 'burton', 11, DOUBLE], ['burton', 'birmingham', 30, DOUBLE],
       ['nottingham', 'newark-notts', 17], ['newark-notts', 'lincoln', 16], ['stamford-lincs', 'peterborough', 12], ['leeds', 'bradford', 14, DOUBLE], ['bradford', 'skipton', 18],
       ['birmingham', 'cheltenham', 45, DOUBLE], ['cheltenham', 'gloucester', 7, DOUBLE],

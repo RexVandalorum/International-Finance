@@ -34,6 +34,16 @@ describe('the old British lines', () => {
     expect(stopsOf('railway-interest-1848', 'north-british')).toEqual(['Dunbar']);
   });
 
+  it('run where they ran', () => {
+    // The North Midland went by Rotherham, not Sheffield, and the Midland's own line to Sheffield came in 1870.
+    for (const id of ['railway-mania-1844', 'railway-interest-1848']) expect(pairs(id, 'midland')).toEqual(expect.arrayContaining(['chesterfield>rotherham', 'sheffield>rotherham', 'rotherham>normanton']));
+    expect(pairs('railway-mania-1844', 'midland')).not.toContain('chesterfield>sheffield');
+    // Bolton had its lines to Manchester and Preston by 1844.
+    expect(pairs('railway-mania-1844', 'manchester-bolton')).toEqual(['manchester>bolton']);
+    expect(pairs('railway-mania-1844', 'north-union')).toContain('bolton>preston');
+    expect(stopsOf('railway-mania-1844', 'north-union')).toEqual(['Chorley']);
+  });
+
   it('pass by the places they never reached', () => {
     expect(stopsOf('railway-interest-1848', 'london-north-western')).not.toContain('Nantwich');
     expect(stopsOf('railway-interest-1848', 'north-british')).not.toContain('Dalkeith');

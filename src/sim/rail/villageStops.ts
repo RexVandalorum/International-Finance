@@ -31,10 +31,10 @@ const NOT_ON_LINE: Record<string, Record<string, string[]>> = {
   'railway-mania-1844': {
     // Weedon, not Daventry, four miles off.
     'london-birmingham': ['Daventry'],
+    // By Euxton; Chorley is on the Bolton and Preston, which names its own stop.
+    'north-union': ['Chorley'],
     // Dudley waited for its own lines; Nantwich was on the Shrewsbury line of 1858, not the Chester one.
     'grand-junction': ['Dudley', 'Nantwich'],
-    // By Euxton; Chorley had the Bolton and Preston.
-    'north-union': ['Chorley'],
     // The North Midland passed Barnsley by at Cudworth, and the Birmingham and Derby left Lichfield to the Trent Valley.
     midland: ['Barnsley', 'Lichfield'],
     // Church Fenton; Tadcaster waited for a branch, and Pontefract for the Goole line of 1848.
