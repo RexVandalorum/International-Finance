@@ -5,9 +5,10 @@
  */
 export const MAX_TRACK_SCREEN_SCALE = 1.25;
 
-export function trackInk(viewWidth: number, screenWidth: number): number {
-  if (!Number.isFinite(viewWidth) || !Number.isFinite(screenWidth) || viewWidth <= 0 || screenWidth <= 0) return 1;
-  return Math.min(1, MAX_TRACK_SCREEN_SCALE * viewWidth / screenWidth);
+export function trackInk(viewWidth: number, screenWidth: number, mapScale = 1): number {
+  if (!Number.isFinite(viewWidth) || !Number.isFinite(screenWidth) || viewWidth <= 0 || screenWidth <= 0) return mapScale;
+  // A map drawn larger (MAP_SCALE) thickens its track as far, so that zoomed out it looks as any other map does.
+  return Math.min(mapScale, MAX_TRACK_SCREEN_SCALE * viewWidth / screenWidth);
 }
 
 /** A line's unscaled traffic width: 100,000 tons is about 9 map units. */

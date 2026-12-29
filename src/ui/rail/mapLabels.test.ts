@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { buildNetwork } from '../../sim/rail/network';
 import { enterScenario, RAIL_SCENARIOS } from '../../sim/rail/railGame';
-import { labelInkStep, mapLabelInput, mapLabels } from './RailMap';
+import { labelInk, mapLabelInput, mapLabels } from './RailMap';
+import { MAP_SCALE } from './geography';
 import { dotBox, fontSize, markBoxes, overlaps, spotsAround, textBoxes, type Box, type LabelInput, type LabelLayout, type MapTown } from './mapLabels';
 
 /** Zooms the map is seen at: whole map, towns' names in, villages' names in, and on to the deepest. */
@@ -49,9 +50,9 @@ function clashes(things: Thing[]): string[] {
 }
 
 /** Whether a town's name has any of its spots round its dot clear of the other dots and the larger towns' names. */
-function roomFor(t: MapTown, dots: Thing[]): boolean {
+function roomFor(t: MapTown, dots: Thing[], ink = 1): boolean {
   const others = dots.filter((d) => d.who !== t.name);
-  return spotsAround(t.r, fontSize(t.style)).some((s) => !textBoxes(t.name, t.style, t.x + s.dx, t.y + s.dy, s.anchor).some((b) => others.some((d) => overlaps(b, d.box))));
+  return spotsAround(t.r, fontSize(t.style)).some((s) => !textBoxes(t.name, t.style, t.x + s.dx * ink, t.y + s.dy * ink, s.anchor, ink).some((b) => others.some((d) => overlaps(b, d.box))));
 }
 
 describe('names and resource marks on the map never lie on one another', () => {
@@ -60,15 +61,16 @@ describe('names and resource marks on the map never lie on one another', () => {
       enterScenario(scenario.id, 0);
       const network = buildNetwork(scenario);
       const found: string[] = [];
-      for (const zoom of ZOOMS) {
-        const ink = labelInkStep(Math.min(1, 1.6 / zoom));
+      // A map drawn larger is seen whole further out than zoom 1.
+      for (const zoom of MAP_SCALE.value > 1 ? [1 / MAP_SCALE.value, ...ZOOMS] : ZOOMS) {
+        const ink = labelInk(zoom);
         const layout = mapLabels(network, { ink, zoom });
         for (const c of clashes(drawn(mapLabelInput(network, { ink, zoom }), layout))) found.push(`zoom ${zoom}: ${c}`);
       }
       // As the towns grow through a game, their dots and names grow with them.
       const grown = Object.fromEntries(scenario.cities.map((c) => [c.id, 3]));
       for (const zoom of [1, 2.4, 6]) {
-        const ink = labelInkStep(Math.min(1, 1.6 / zoom));
+        const ink = labelInk(zoom);
         const layout = mapLabels(network, { ink, zoom, grown });
         for (const c of clashes(drawn(mapLabelInput(network, { ink, zoom, grown }), layout))) found.push(`grown, zoom ${zoom}: ${c}`);
       }
@@ -83,19 +85,20 @@ describe('every town name and mark shows once the map is zoomed in', () => {
       enterScenario(scenario.id, 0);
       const network = buildNetwork(scenario);
       const deepest = ZOOMS.at(-1)!;
-      const input = mapLabelInput(network, { ink: labelInkStep(1.6 / deepest), zoom: deepest });
-      const layout = mapLabels(network, { ink: labelInkStep(1.6 / deepest), zoom: deepest });
+      const input = mapLabelInput(network, { ink: labelInk(deepest), zoom: deepest });
+      const layout = mapLabels(network, { ink: labelInk(deepest), zoom: deepest });
       const missing = input.towns.filter((t) => !layout.towns.get(t.id)?.spot || layout.towns.get(t.id)!.marks.length < t.marks).map((t) => t.name);
       expect(missing).toEqual([]);
       // The whole map: every great city named that has any room for it between the dots.
       // Their marks may wait for a closer look. Not on the sandbox world maps, whose whole map is a continent.
       if (scenario.id.startsWith('world-')) return;
-      const whole = mapLabelInput(network, { ink: 1, zoom: 1 });
-      const first = mapLabels(network, { ink: 1, zoom: 1 });
+      const all = 1 / MAP_SCALE.value;
+      const whole = mapLabelInput(network, { ink: labelInk(all), zoom: all });
+      const first = mapLabels(network, { ink: labelInk(all), zoom: all });
       const unnamed = whole.towns.filter((t) => t.style === 'big' && !first.towns.get(t.id)?.spot).filter((t) => {
         // A larger city may take the only room there is.
         const larger = new Map([...first.towns].filter(([id]) => (whole.towns.find((o) => o.id === id)?.people ?? 0) > t.people).map(([id, l]) => [id, { ...l, marks: [] }]));
-        return roomFor(t, drawn(whole, { ...first, towns: larger, places: new Map(), hidden: new Set(whole.fixed.map((f) => f.key)) }));
+        return roomFor(t, drawn(whole, { ...first, towns: larger, places: new Map(), hidden: new Set(whole.fixed.map((f) => f.key)) }), whole.ink);
       }).map((t) => `${t.name} at the whole map`);
       expect(unnamed).toEqual([]);
     });
