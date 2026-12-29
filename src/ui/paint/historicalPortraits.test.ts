@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { BaronPortrait, baronSitter, historicalBaronPainting, unresolvedBaronIdentity } from './BaronPortrait';
 import { PlayerPortrait } from './PlayerPortrait';
 import { DEFAULT_PORTRAIT } from '../../sim/rail/player';
+import { RAIL_SCENARIOS } from '../../sim/rail/railGame';
 
 const TRUNK = 'trunk-lines-1865';
 const ids = ['vanderbilt','richmond','drew','thomson','garrett','lockwood','forbes','gould','fisk','scott','wh-vanderbilt'];
@@ -14,7 +15,8 @@ describe('P5C1 historical paintings', () => {
     expect(new Set(assets).size).toBe(11);
     expect(historicalBaronPainting('unlisted', TRUNK)).toBeUndefined();
     expect(historicalBaronPainting('gould')).toBeUndefined();
-    expect(historicalBaronPainting('thomson', 'gateway-1847')).toBeUndefined();
+    expect(historicalBaronPainting('thomson', 'gateway-1847')).toBeDefined();
+    expect(historicalBaronPainting('thomson', 'gateway-1847')).not.toBe(historicalBaronPainting('thomson', TRUNK));
     expect(historicalBaronPainting('forbes', 'railway-interest-1848')).not.toBe(historicalBaronPainting('forbes', TRUNK));
   });
   it('renders the new painting at picker, officer and mounted card sizes', () => {
@@ -35,7 +37,7 @@ describe('P5C1 historical paintings', () => {
       expect(html).not.toContain('.jpg');
       expect(html).toContain('painted-portrait-sitter');
     }
-    for (const [id, scenarioId] of [['forbes', 'gateway-1847'], ['vanderbilt', 'ny-central-1853']] as const) {
+    for (const [id, scenarioId] of [['forbes', 'japan-1881'], ['vanderbilt', 'south-1865']] as const) {
       const html = renderToStaticMarkup(createElement(BaronPortrait, { id, scenarioId, label: 'Some Baron' }));
       expect(html).not.toContain(historicalBaronPainting(id, TRUNK)!);
       expect(html).toContain('painted-portrait-sitter');
@@ -81,9 +83,15 @@ describe('P5C9 distinct Forbes portraits', () => {
     expect(unresolvedBaronIdentity('forbes', british)).toBe(false);
     expect(unresolvedBaronIdentity('forbes', TRUNK)).toBe(false);
     expect(baronSitter('forbes', british)).toBeUndefined();
-    for (const scenario of [undefined, 'railway-mania-1844', 'japan-1881', 'germany-1844', 'gateway-1847', 'indiana-1840', 'pacific-race-1864']) {
+    for (const scenario of [undefined, 'railway-mania-1844', 'japan-1881', 'germany-1844']) {
       expect(historicalBaronPainting('forbes', scenario)).toBeUndefined();
     }
+    const younger = historicalBaronPainting('forbes', 'gateway-1847');
+    expect(younger).toBeDefined();
+    expect(younger).not.toBe(john);
+    expect(younger).not.toBe(james);
+    expect(historicalBaronPainting('forbes', 'indiana-1840')).toBe(younger);
+    expect(historicalBaronPainting('forbes', 'pacific-race-1864')).toBe(john);
     // The art alias cannot be used as a simulated baron ID.
     expect(historicalBaronPainting('forbes-js', british)).toBeUndefined();
   });
@@ -203,7 +211,9 @@ describe('P5C4 approved British Railway Mania paintings', () => {
       }
     }
     for (const id of britainIds) {
-      expect(historicalBaronPainting(id, 'railway-interest-1848')).toBeUndefined();
+      if (['hudson', 'pease', 'peto'].includes(id)) {
+        expect(historicalBaronPainting(id, 'railway-interest-1848')).toBe(historicalBaronPainting(id, BRITAIN));
+      } else expect(historicalBaronPainting(id, 'railway-interest-1848')).toBeUndefined();
     }
     for (const id of ['forbes', 'unlisted']) expect(historicalBaronPainting(id, BRITAIN)).toBeUndefined();
   });
@@ -242,13 +252,15 @@ describe('P5C5 approved American campaign-entry portraits', () => {
         if (variant) {
           expect(historicalBaronPainting(id, other)).toBeDefined();
           expect(historicalBaronPainting(id, other)).not.toBe(historicalBaronPainting(id, scenario));
+        } else if (id === 'huntington' && other === 'south-1865') {
+          expect(historicalBaronPainting(id, other)).toBe(historicalBaronPainting(id, scenario));
         } else expect(historicalBaronPainting(id, other)).toBeUndefined();
       }
       expect(historicalBaronPainting(id, TRUNK)).toBeUndefined();
     }
     expect(baronSitter('corning', 'gateway-1847')).toBeUndefined();
     expect(baronSitter('ogden', 'pacific-race-1864')).toBeUndefined();
-    expect(baronSitter('huntington', 'south-1865')?.painted).toBeDefined();
+    expect(baronSitter('huntington', 'south-1865')).toBeUndefined();
   });
   it('renders each approved portrait for barons and historical players without altering custom portraits', () => {
     for (const [id, scenarioId] of americanEntries) {
@@ -275,10 +287,13 @@ describe('P5C6 additional approved American paintings', () => {
     for (const [id, scenario] of nextAmericanEntries) {
       expect(historicalBaronPainting(id)).toBeUndefined();
       expect(historicalBaronPainting(id, TRUNK)).toBeUndefined();
-      expect(historicalBaronPainting(id, 'indiana-1840')).toBeUndefined();
+      if (id === 'guthrie') {
+        expect(historicalBaronPainting(id, 'indiana-1840')).toBeDefined();
+        expect(historicalBaronPainting(id, 'indiana-1840')).not.toBe(historicalBaronPainting(id, scenario));
+      } else expect(historicalBaronPainting(id, 'indiana-1840')).toBeUndefined();
       expect(baronSitter(id, scenario)).toBeUndefined();
     }
-    expect(baronSitter('guthrie', 'indiana-1840')?.painted).toBeDefined();
+    expect(baronSitter('guthrie', 'indiana-1840')).toBeUndefined();
   });
   it('renders the four approved new paintings at historical and player portrait sizes', () => {
     for (const [id, scenarioId] of nextAmericanEntries) {
@@ -522,3 +537,113 @@ describe('P5C12 last six identities and two campaign age variants', () => {
   });
 });
 
+// Independent expectations from the owner-approved P5C13 campaign/age review.
+const secondaryEntries = [
+  ['drew', 'gateway-1847', 'drew-1853', 'trunk-lines-1865'],
+  ['drew', 'ny-central-1853', 'drew-1853', 'trunk-lines-1865'],
+  ['forbes', 'gateway-1847', 'forbes-1847', 'trunk-lines-1865'],
+  ['forbes', 'indiana-1840', 'forbes-1847', 'trunk-lines-1865'],
+  ['forbes', 'pacific-race-1864', 'forbes', 'trunk-lines-1865'],
+  ['garrett', 'gateway-1847', 'garrett-1858', 'trunk-lines-1865'],
+  ['garrett', 'indiana-1840', 'garrett-1858', 'trunk-lines-1865'],
+  ['gould', 'gateway-1847', 'gould', 'trunk-lines-1865'],
+  ['gould', 'ny-central-1853', 'gould', 'trunk-lines-1865'],
+  ['gould', 'pacific-race-1864', 'gould', 'trunk-lines-1865'],
+  ['richmond', 'ny-central-1853', 'richmond-1853', 'trunk-lines-1865'],
+  ['scott', 'south-1865', 'scott', 'trunk-lines-1865'],
+  ['thomson', 'gateway-1847', 'thomson-1850', 'trunk-lines-1865'],
+  ['thomson', 'indiana-1840', 'thomson-1850', 'trunk-lines-1865'],
+  ['thomson', 'south-1865', 'thomson', 'trunk-lines-1865'],
+  ['vanderbilt', 'gateway-1847', 'vanderbilt', 'trunk-lines-1865'],
+  ['vanderbilt', 'indiana-1840', 'vanderbilt', 'trunk-lines-1865'],
+  ['vanderbilt', 'ny-central-1853', 'vanderbilt-1857', 'trunk-lines-1865'],
+  ['guthrie', 'indiana-1840', 'guthrie-1840', 'south-1865'],
+  ['hudson', 'railway-interest-1848', 'hudson', 'railway-mania-1844'],
+  ['huntington', 'south-1865', 'huntington', 'pacific-race-1864'],
+  ['pease', 'railway-interest-1848', 'pease', 'railway-mania-1844'],
+  ['peto', 'railway-interest-1848', 'peto', 'railway-mania-1844'],
+] as const;
+const approvedAssetUrls = import.meta.glob<string>('../../assets/portraits/historical-painted/*.webp', { eager: true, import: 'default' });
+const inventoryCounts = {
+  'trunk-lines-1865': 11,
+  'railway-mania-1844': 8,
+  'railway-interest-1848': 39,
+  'ny-central-1853': 8,
+  'pacific-race-1864': 16,
+  'indiana-1840': 15,
+  'gateway-1847': 15,
+  'south-1865': 16,
+  'germany-1844': 14,
+  'japan-1881': 17,
+} as const;
+
+describe('P5C13 final campaign-entry portrait coverage', () => {
+  it('uses exactly the approved secondary asset for all 23 appearances, preserving the originals', () => {
+    expect(secondaryEntries).toHaveLength(23);
+    const variants = new Set<string>();
+    let reused = 0;
+    for (const [id, scenario, artKey, original] of secondaryEntries) {
+      const expected = approvedAssetUrls[`../../assets/portraits/historical-painted/${artKey}.webp`];
+      expect(expected, artKey).toBeDefined();
+      const current = historicalBaronPainting(id, scenario);
+      const primary = historicalBaronPainting(id, original);
+      expect(primary).toBeDefined();
+      expect(current).toBe(expected);
+      expect(baronSitter(id, scenario)).toBeUndefined();
+      if (id === artKey) {
+        reused++;
+        expect(current).toBe(primary);
+      } else {
+        variants.add(artKey);
+        expect(current).not.toBe(primary);
+        expect(historicalBaronPainting(artKey, scenario)).toBeUndefined();
+      }
+      expect(historicalBaronPainting(id)).toBeUndefined();
+    }
+    expect(reused).toBe(12);
+    expect(variants.size).toBe(7);
+  });
+  it('resolves all 159 named appearances across ten campaigns without duplicate faces or leakage', () => {
+    const allAssets = new Set<string>();
+    const identities = new Set<string>();
+    const knownIds = new Set<string>();
+    let appearances = 0;
+    for (const [scenarioId, count] of Object.entries(inventoryCounts)) {
+      const campaign = RAIL_SCENARIOS.find(s => s.id === scenarioId);
+      expect(campaign, scenarioId).toBeDefined();
+      expect(campaign!.barons, scenarioId).toHaveLength(count);
+      const assets = new Set<string>();
+      for (const baron of campaign!.barons) {
+        knownIds.add(baron.id);
+        const asset = historicalBaronPainting(baron.id, scenarioId);
+        expect(asset, `${scenarioId}/${baron.id}`).toBeDefined();
+        expect(baronSitter(baron.id, scenarioId)).toBeUndefined();
+        assets.add(asset!);
+        allAssets.add(asset!);
+        identities.add(baron.id === 'forbes' && scenarioId === 'railway-interest-1848' ? 'forbes-js' : baron.id);
+        appearances++;
+      }
+      expect(assets.size, scenarioId).toBe(count);
+    }
+    expect(appearances).toBe(159);
+    expect(identities.size).toBe(124);
+    expect(allAssets.size).toBe(133); // 124 identities, two P5C12 variants, seven P5C13 variants.
+    for (const scenarioId of Object.keys(inventoryCounts)) {
+      const roster = new Set(RAIL_SCENARIOS.find(s => s.id === scenarioId)!.barons.map(b => b.id));
+      for (const id of knownIds) {
+        expect(Boolean(historicalBaronPainting(id, scenarioId)), `${scenarioId}/${id}`).toBe(roster.has(id));
+      }
+    }
+  });
+  it('renders the approved age or reused likeness in compact, mounted and player views', () => {
+    for (const [id, scenarioId] of secondaryEntries) {
+      const asset = historicalBaronPainting(id, scenarioId)!;
+      for (const size of [28, 32, 84, 110]) {
+        const html = renderToStaticMarkup(createElement(BaronPortrait, { id, scenarioId, size, mount: size >= 84, label: id }));
+        expect(html).toContain(asset);
+        expect(html).toContain(`alt="${id}"`);
+      }
+      expect(renderToStaticMarkup(createElement(PlayerPortrait, { scenarioId, me: { baron: id, name: id, portrait: DEFAULT_PORTRAIT }, size: 30 }))).toContain(asset);
+    }
+  });
+});
