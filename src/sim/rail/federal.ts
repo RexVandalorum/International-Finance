@@ -20,6 +20,7 @@ import { coin } from './money';
 import { federalDir, swayFrom, tallyWords } from './billCount';
 import { membersOf } from './members';
 import { noteExposed, noteMoney, noteRollCall, polKey } from './politicians';
+import { membersPush, noteDeed } from './politicalMemory';
 
 // Washington. Bills that matter to the railroads come before Congress one
 // after another; each has its friends and its enemies, who push it every
@@ -195,6 +196,8 @@ export interface BillTrack {
   chairAsked?: boolean;
   /** Kept in committee: it dies at the month's end without a vote. */
   buried?: boolean;
+  /** The side you last took on it: +1 for, -1 against. Your men vote with it. */
+  side?: 1 | -1;
 }
 
 export interface Bill extends BillTrack {
@@ -424,11 +427,13 @@ export function applyBillMove(state: RailGameState, body: string, b: BillTrack, 
   const m = MOVES[move];
   state.cash -= moveCost(state, move, body);
   state.notoriety = Math.min(100, state.notoriety + m.notoriety);
+  b.side = side;
   const push = movePush(state, move, body) * stakedPart(b, move);
   if (b.staked) (b.worn ??= []).push(move);
   b.support = Math.max(-1, Math.min(1, b.support + push * side));
   if (m.once && move !== 'testify') (b.used ??= []).push(move);
   const before = news.length;
+  let debtor: string | undefined;
   const where = body === CONGRESS ? CONGRESS : theHouse(body);
   // A title that names a road keeps its capitals.
   const what = /^(The|Honoring) /.test(title) ? title.charAt(0).toLowerCase() + title.slice(1) : title.toLowerCase();
@@ -455,7 +460,7 @@ export function applyBillMove(state: RailGameState, body: string, b: BillTrack, 
       news.push({ kind: 'politics', text: `You call on the governor of ${body} about ${what}, and ask him to ${side > 0 ? 'sign it' : 'veto it'} if it passes.` });
       break;
     case 'callIn':
-      callIn(state, body);
+      debtor = callIn(state, body)?.memberId;
       news.push({ kind: 'politics', text: `You call in a favor on ${what}. A member who owes you votes your way, and brings a friend.` });
       break;
     case 'campaign':
@@ -469,7 +474,11 @@ export function applyBillMove(state: RailGameState, body: string, b: BillTrack, 
       break;
   }
   // Where the house has named members, the move reaches one of them, or a bloc.
-  const sway = count && push > 0 ? swayFrom(state, body, b, move, side, count.dir, count.session) : { text: '' };
+  const sway = count && push > 0 ? swayFrom(state, body, b, move, side, count.dir, count.session, debtor) : { text: '' };
+  if (move === 'dirt' && sway.id) {
+    const c = membersOf(state, body).find((x) => x.id === sway.id);
+    if (c) noteDeed(state, polKey(c.id, c.name), 'dirt');
+  }
   if (sway.text) {
     const last = news.at(-1);
     if (last && news.length > before && last.kind === 'politics') last.text = `${last.text} ${sway.text}`;
@@ -480,6 +489,7 @@ export function applyBillMove(state: RailGameState, body: string, b: BillTrack, 
   // What he took goes on his record.
   const man = gov ?? ((move === 'dinners' || move === 'senator') && sway.id ? membersOf(state, body).find((x) => x.id === sway.id) : undefined);
   if (man && man.temper !== 'principled') noteMoney(state, polKey(man.id, man.name), { what: move === 'dinners' ? `Dinners, over ${what}` : move === 'senator' ? 'A year\'s retainer' : `For ${what}`, amount: moveCost(state, move, body), by: PLAYER });
+  if (man) noteDeed(state, polKey(man.id, man.name), man.temper === 'principled' ? 'insulted' : 'paid');
   const exposure = m.exposure * (move === 'campaign' ? pressTerms(state)?.exposure ?? 1 : move === 'dinners' ? hired(state)?.exposure ?? 1 : temper === 'principled' ? 3 : temper === 'venal' ? 0.5 : 1);
   if (exposure && rng.chance(legalChance(state, exposure))) {
     b.support = Math.max(-1, Math.min(1, b.support - push * side * 2));
@@ -554,13 +564,14 @@ export function federalMonth(state: RailGameState, rng: Rng, news: RailNews[]): 
     b.support = Math.max(-1, Math.min(1, b.support + drift));
     // A senator on retainer leans every bill your way, a little.
     if ((f.senators ?? 0) > 0) b.support = Math.max(-1, Math.min(1, b.support + (spec.good ? 0.01 : -0.01)));
+    membersPush(state, CONGRESS, b, federalDir(b.id));
     b.monthsLeft -= 1;
   }
   for (const b of f.bills.filter((x) => x.monthsLeft <= 0)) {
     const spec = BILLS[b.id];
     const final = b.support + (rng.next() - 0.5) * 0.1;
     const vote = tallyWords(state, CONGRESS, final);
-    noteRollCall(state, CONGRESS, spec.title, final, federalDir(b.id), { want: federalDir(b.id), ...(b.swayed ? { swayed: b.swayed } : {}) });
+    noteRollCall(state, CONGRESS, spec.title, final, federalDir(b.id), { want: federalDir(b.id), ...(b.side ? { side: b.side } : {}), ...(b.swayed ? { swayed: b.swayed } : {}) });
     if (final > 0) {
       if (b.id === 'tariff') state.tariff = 'reduced';
       else f.passed.push(b.id);

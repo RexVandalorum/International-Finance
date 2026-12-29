@@ -7,7 +7,7 @@ import { formatDollars } from '../format';
 import { Icon } from './Icons';
 
 const names = (count: BillCount, vote: 'yes' | 'no' | 'open') => {
-  const list = count.members.filter((m) => m.vote === vote).map((m) => `${m.member.name}${m.swayed ? ' (your doing)' : ''}`);
+  const list = count.members.filter((m) => m.vote === vote).map((m) => `${m.member.name}${m.swayed ? ' (your doing)' : m.pull ? ` (${m.pull.word})` : ''}`);
   return list.length ? ` Among them ${list.join(', ')}.` : '';
 };
 
@@ -32,7 +32,7 @@ export function stageTip(game: RailGameState, body: string, b: BillTrack, dir: 1
   if (!c) return 'The committee is hearing it before it goes to the floor';
   if (b.chair === 1) return `${c.name} will report it favorably`;
   if (b.chair === -1) return `${c.name} will keep it in committee, unless the members have the votes to take it from him`;
-  return `${c.name} is chairman. ${chairFor(game, body, dir) < CHAIR_HOSTILE ? 'He is against it, and may keep it in committee if it is weak' : 'He will let it go to the floor'}`;
+  return `${c.name} is chairman. ${chairFor(game, body, dir, b.side) < CHAIR_HOSTILE ? 'He is against it, and may keep it in committee if it is weak' : 'He will let it go to the floor'}`;
 }
 
 /** Pay the chairman to report a bill or to bury it. */

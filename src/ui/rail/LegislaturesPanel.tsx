@@ -105,7 +105,7 @@ export function BillCard({ game, body, title, blurb, ifPassed, lobby, track, wan
   /** See the committee chairman, taking the side chosen. */
   onChairman?: (side: 1 | -1) => void;
 }) {
-  const [side, setSide] = useState<1 | -1>(want);
+  const [side, setSide] = useState<1 | -1>(track.side ?? want);
   const pct = Math.round(((track.support + 1) / 2) * 100);
   const odds = track.support > 0.15 ? 'Likely to pass' : track.support < -0.15 ? 'Likely to fail' : 'Too close to call';
   const count = session ? billCount(game, body, track, want, session) : null;

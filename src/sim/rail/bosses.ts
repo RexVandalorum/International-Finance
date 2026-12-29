@@ -176,7 +176,7 @@ export function bossesMonth(state: RailGameState, rng: Rng, news: RailNews[]): v
 }
 
 /** The rival barons who run track in a state, or any rival for Congress. */
-function rivalsIn(state: RailGameState, body: string): string[] {
+export function rivalsIn(state: RailGameState, body: string): string[] {
   const { scenario, network } = worldOf(state);
   if (body === CONGRESS) return scenario.barons.filter((b) => !b.firm).map((b) => b.id);
   return scenario.barons.filter((bn) => !bn.firm && Object.entries(state.companies).some(([id, c]) => c.controller === bn.id

@@ -20,6 +20,7 @@ import { askRouteBill, routeMove, routeMoveProblem, pressProblem, pressRouteBill
 import { askEndorsement, askMove, askMoveProblem, askProblem, aheadProblem, backProblem, backSide, certifyAhead, commissionMove, commissionMoveProblem, cutProblem, endorsement } from '../endorsements';
 import { endLease, leaseProblem, signLease } from '../convicts';
 import { canManage, type RailGameState, type RailAction } from '../railGame';
+import { keepProblem, keepPromise, payMan, payManProblem, promiseMan, promiseProblem } from '../politicalMemory';
 
 /** The politics actions: the new state, the old one when refused, or null for an action not of this kind. */
 export function politicsStep(state: RailGameState, action: RailAction): RailGameState | null {
@@ -209,6 +210,19 @@ export function politicsStep(state: RailGameState, action: RailAction): RailGame
       const rng = new Rng(next.rngState);
       stateChairman(next, action.body, action.side, rng, next.news);
       next.rngState = rng.state;
+      return next;
+    }
+    case 'seeMan': {
+      const { body, id, move } = action;
+      const why = move === 'pay' ? payManProblem(state, body, id) : move === 'promise' ? promiseProblem(state, body, id) : move === 'keep' ? keepProblem(state, body, id) : 'No such move.';
+      if (why) return state;
+      const next = structuredClone(state);
+      if (move === 'pay') {
+        const rng = new Rng(next.rngState);
+        payMan(next, body, id, rng, next.news);
+        next.rngState = rng.state;
+      } else if (move === 'promise') promiseMan(next, body, id, next.news);
+      else keepPromise(next, body, id, next.news);
       return next;
     }
     case 'runForOffice': {

@@ -1676,6 +1676,8 @@ export type RailAction =
   | { type: 'stateBill'; body: string; move: FederalMove; side: 1 | -1 }
   /** See the railroad committee's chairman about the bill before his house: report it favorably, or keep it in committee. */
   | { type: 'seeChairman'; body: string; side: 1 | -1 }
+  /** Work on one politician: pay him, promise him something, or do as you promised. */
+  | { type: 'seeMan'; body: string; id: string; move: 'pay' | 'promise' | 'keep' }
   /** Have a friendly member bring in a bill, or a repeal. */
   | { type: 'introduceBill'; body: string; bill: StateBillId; repeal?: StateLawId; railroad?: string }
   /** Lease another road's line to one you run, at its board's asking rental. */

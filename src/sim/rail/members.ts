@@ -6,6 +6,7 @@ import { BLOC_ORDER, BLOCS, blocShares, hasBlocs, partyAffinity, type BlocId } f
 import { officerName } from './officerNames';
 import { opinionIn } from './opinion';
 import { mapStates } from './politics';
+import { chooseSpeaker, seatFriends } from './politicalMemory';
 
 // The named members of a house (roadmap step 7.1). A house of a hundred men
 // is counted by party and bloc; the dozen who matter have names: the Speaker
@@ -50,6 +51,16 @@ export interface HouseMembers {
 export const NAMED = 12;
 /** Of the named members not in office, the share who go home at an election even when their party holds the seat. */
 export const RETIRE = 0.25;
+
+/** Where the men of a party went when it broke up or changed its name. They kept their seats under the new one. */
+export const JOINED: Record<string, string> = { U: 'R', Opp: 'R', W: 'R', NR: 'W', AM: 'W', FS: 'R', LP: 'FS', KN: 'R', LR: 'R', C: 'D', AX: 'D', G: 'D' };
+
+/** The party a man sits for in a house now: his own, or the one it went into. */
+export function partyNow(house: Pick<House, 'seats'>, party: string): string {
+  let p = party;
+  for (let i = 0; i < 4 && !house.seats[p] && JOINED[p]; i++) p = JOINED[p]!;
+  return house.seats[p] ? p : party;
+}
 
 export const ROLE_TITLE: Record<MemberRole, string> = {
   speaker: 'Speaker',
@@ -139,6 +150,10 @@ export function fitMembers(state: RailGameState, body: string): void {
   const sig = sigOf(house);
   if (was && was.sig === sig && was.at === house.at) return;
   const election = !!was && was.at !== house.at;
+  // A party that has gone takes nobody home with it: its men sit for the party it went into.
+  if (was && election) for (const m of was.list) m.party = partyNow(house, m.party);
+  // A house that has changed hands takes a new Speaker from its majority.
+  if (was && election && body !== CONGRESS) chooseSpeaker(state, body, was, house);
   const officers = body === CONGRESS ? 0 : officialsOf(body, state).filter((o) => o.office !== 'governor').length;
   const slots = apportion(house.seats, Math.max(0, NAMED - officers));
   const keep: Member[] = [];
@@ -152,8 +167,13 @@ export function fitMembers(state: RailGameState, body: string): void {
   }
   const taken = new Set([...keep.map((m) => m.name), ...officialsOf(body, state).map((o) => o.name)].map((n) => n.split(' ').at(-1)!));
   const homes = homesOf(state, body);
+  const fresh: Member[] = [];
   for (const [party, n] of Object.entries(slots)) {
-    for (let have = keep.filter((m) => m.party === party).length; have < n; have++) keep.push(newMember(state, body, party, next++, taken, homes));
+    for (let have = keep.filter((m) => m.party === party).length; have < n; have++) {
+      const m = newMember(state, body, party, next++, taken, homes);
+      keep.push(m);
+      fresh.push(m);
+    }
   }
   // The floor leaders: the longest-sitting man of the majority and of the party next in size.
   const c = control(house);
@@ -165,6 +185,7 @@ export function fitMembers(state: RailGameState, body: string): void {
   const order: Record<MemberRole, number> = { speaker: 0, chairman: 1, leader: 2, minority: 3, member: 4 };
   keep.sort((a, b) => order[a.role] - order[b.role] || a.since - b.since || a.id.localeCompare(b.id));
   all[body] = { at: house.at, sig, list: keep, next };
+  seatFriends(state, body, fresh);
 }
 
 /** The month's fitting: every house with blocs, after the parties have seated it. Mutates the state. */

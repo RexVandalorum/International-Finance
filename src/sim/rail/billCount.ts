@@ -11,6 +11,8 @@ import { BILLS, type BillTrack, type FederalMove } from './federal';
 import type { RailGameState, RailNews } from './railGame';
 import { PLAYER } from './control';
 import { noteExposed, noteMoney, polKey } from './politicians';
+import { memberScore, noteDeed, regard } from './politicalMemory';
+import { pullWord } from './politicians';
 
 // Bills in stages, with a count (roadmap step 7.2). Where a house has blocs
 // and named members, a bill goes first to the railroad committee, then to the
@@ -45,7 +47,7 @@ export interface BillCount {
   no: number;
   open: number;
   blocs: BlocCount[];
-  members: { member: Member; vote: Vote; swayed?: 1 | -1 }[];
+  members: { member: Member; vote: Vote; swayed?: 1 | -1; /** What pulls him, and which way: 1 yours, -1 against you. */ pull?: { word: string; way: 1 | -1 } }[];
 }
 
 /** Share of the house still undecided: wide when a bill comes in, a few at the vote. */
@@ -81,10 +83,11 @@ export function billCount(state: RailGameState, body: string, b: BillTrack, dir:
   const no = blocs.reduce((a, x) => a + x.no, 0);
   const members = membersOf(state, body).map((member) => {
     const s = b.swayed?.[member.id];
-    const score = b.support + 0.6 * memberLean(state, body, member) * dir;
+    const score = memberScore(state, body, member, b.support, b.side ?? dir, dir);
+    const pull = pullWord(state, body, member);
     const edge = 0.05 + u / 2;
     const vote: Vote = s ? (s === 1 ? 'yes' : 'no') : score > edge ? 'yes' : score < -edge ? 'no' : 'open';
-    return { member, vote, ...(s ? { swayed: s } : {}) };
+    return { member, vote, ...(s ? { swayed: s } : {}), ...(pull ? { pull } : {}) };
   });
   return { stage: billStage(b.monthsLeft, session), of, yes, no, open: Math.max(0, of - yes - no), blocs, members };
 }
@@ -112,9 +115,9 @@ export function chairmanOf(state: RailGameState, body: string): Member | undefin
 }
 
 /** How the chairman stands on a bill: above 0 for it. */
-export function chairFor(state: RailGameState, body: string, dir: 1 | -1): number {
+export function chairFor(state: RailGameState, body: string, dir: 1 | -1, side: 1 | -1 = dir): number {
   const c = chairmanOf(state, body);
-  return c ? memberLean(state, body, c) * dir : 0;
+  return c ? memberScore(state, body, c, 0, side, dir) / 0.6 : 0;
 }
 
 /** Support at which the members take a bill out of a hostile chairman's hands. */
@@ -147,7 +150,7 @@ export function buriedInCommittee(state: RailGameState, body: string, b: BillTra
   if (body === CONGRESS || !chairmanOf(state, body)) return false;
   if (b.chair === 1) return false;
   if (b.chair === -1) return b.support < DISCHARGE;
-  const f = chairFor(state, body, dir);
+  const f = chairFor(state, body, dir, b.side);
   if (f >= CHAIR_HOSTILE || b.support >= BURY_UNDER) return false;
   return hash(state.seed, body, b.id, state.year, state.month, 'committee') < Math.min(0.9, -f + 0.2);
 }
@@ -178,7 +181,7 @@ export function chairmanOdds(state: RailGameState, body: string, side: 1 | -1, d
   if (!c || c.temper === 'principled') return 0;
   if (c.temper === 'venal') return 1;
   // Asked to favor the railroads, he looks to the public's mood.
-  return clamp(0.6 + opinionIn(state, body) * 0.4 * side * dir, 0.2, 0.9);
+  return clamp(0.6 + opinionIn(state, body) * 0.4 * side * dir + regard(state, { key: polKey(c.id, c.name) }) * 0.4, 0.1, 0.95);
 }
 
 /** Exposure of a visit to the chairman, before the difficulty. */
@@ -192,6 +195,7 @@ export const CHAIR_EXPOSURE = 0.06;
 export function seeChairman(state: RailGameState, body: string, b: BillTrack, title: string, side: 1 | -1, dir: 1 | -1, rng: Rng, news: RailNews[]): void {
   const c = chairmanOf(state, body)!;
   b.chairAsked = true;
+  b.side = side;
   const what = title.charAt(0).toLowerCase() + title.slice(1);
   if (!rng.chance(chairmanOdds(state, body, side, dir))) {
     news.push({ kind: 'politics', text: `${c.name} hears you out on ${what} and promises nothing. He has his own career to think of.` });
@@ -202,6 +206,7 @@ export function seeChairman(state: RailGameState, body: string, b: BillTrack, ti
   state.notoriety = Math.min(100, state.notoriety + 3);
   b.chair = side;
   noteMoney(state, polKey(c.id, c.name), { what: side === 1 ? `To report ${what}` : `To bury ${what}`, amount: cost, by: PLAYER });
+  noteDeed(state, polKey(c.id, c.name), 'paid');
   if (side === 1) b.support = clamp(b.support + CHAIR_REPORT, -1, 1);
   news.push({ kind: 'politics', text: side === 1
     ? `${c.name}, chairman of the railroad committee, will report ${what} favorably.`
@@ -226,13 +231,14 @@ const A_BLOC: FederalMove[] = ['testify', 'campaign', 'press', 'gallery'];
  * this records the man (so the count shows him with you) and tells the papers.
  * Returns the words to add to the move's news, and the member it reached.
  */
-export function swayFrom(state: RailGameState, body: string, b: BillTrack, move: FederalMove, side: 1 | -1, dir: 1 | -1, session: number): { text: string; id?: string } {
+export function swayFrom(state: RailGameState, body: string, b: BillTrack, move: FederalMove, side: 1 | -1, dir: 1 | -1, session: number, debtor?: string): { text: string; id?: string } {
   const none = { text: '' };
   const count = billCount(state, body, b, dir, session);
   if (!count) return none;
   const want: Vote = side === 1 ? 'yes' : 'no';
   if (ONE_MAN.includes(move)) {
-    const pick = count.members
+    // A debt is called in from the man who owes it.
+    const pick = (debtor && count.members.find((x) => x.member.id === debtor)) || count.members
       .filter((x) => x.vote !== want && !x.swayed && (move === 'dirt' ? x.member.role === 'chairman' : x.member.temper !== 'principled'))
       // The nearest to your side first: an undecided man before an opponent.
       .sort((x, y) => (x.vote === 'open' ? 0 : 1) - (y.vote === 'open' ? 0 : 1) || side * dir * (memberLean(state, body, y.member) - memberLean(state, body, x.member)))[0];
