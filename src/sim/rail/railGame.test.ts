@@ -130,5 +130,6 @@ describe('railroad game', () => {
     expect(g.month).toBe(12);
     expect(railStep(g, { type: 'endTurn' })).toBe(g);
     for (const c of Object.values(g.companies)) expect(Number.isFinite(c.price)).toBe(true);
-  }, 90_000);
+    // Sixteen years take 58 to 86 seconds on GitHub's machines, so the limit leaves room for a slow one.
+  }, 150_000);
 });
