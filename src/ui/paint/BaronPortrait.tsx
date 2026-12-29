@@ -34,6 +34,33 @@ const CAMPAIGN_PORTRAITS = new Map<string, ReadonlySet<string>>([
   // P5C8 reviewed British Railway Interest paintings (including four speculative stand-ins).
   ['railway-interest-1848', new Set(["allerton","allport","dutton","ellis","gooch","leeman","mangles","saunders","stirling","thompson","watkin","churchill","speyer","chaplin","russell","baldwin","cawdor","colville","dale","davies","henderson","hodgson","huish","laing","moon","packe","paget","scotter","stalbridge","sutherland","tweeddale","claughton"])],
 ]);
+// P5C13 completes the secondary campaign appearances using reviewed entry-age variants or
+// an explicitly approved reuse of the original painting. Keys are presentation-only.
+const SECONDARY_CAMPAIGN_PORTRAITS = new Map<string, string>([
+  ['gateway-1847/drew', 'drew-1853'],
+  ['gateway-1847/forbes', 'forbes-1847'],
+  ['gateway-1847/garrett', 'garrett-1858'],
+  ['gateway-1847/gould', 'gould'],
+  ['gateway-1847/thomson', 'thomson-1850'],
+  ['gateway-1847/vanderbilt', 'vanderbilt'],
+  ['indiana-1840/forbes', 'forbes-1847'],
+  ['indiana-1840/garrett', 'garrett-1858'],
+  ['indiana-1840/guthrie', 'guthrie-1840'],
+  ['indiana-1840/thomson', 'thomson-1850'],
+  ['indiana-1840/vanderbilt', 'vanderbilt'],
+  ['ny-central-1853/drew', 'drew-1853'],
+  ['ny-central-1853/gould', 'gould'],
+  ['ny-central-1853/richmond', 'richmond-1853'],
+  ['ny-central-1853/vanderbilt', 'vanderbilt-1857'],
+  ['pacific-race-1864/forbes', 'forbes'],
+  ['pacific-race-1864/gould', 'gould'],
+  ['railway-interest-1848/hudson', 'hudson'],
+  ['railway-interest-1848/pease', 'pease'],
+  ['railway-interest-1848/peto', 'peto'],
+  ['south-1865/huntington', 'huntington'],
+  ['south-1865/scott', 'scott'],
+  ['south-1865/thomson', 'thomson'],
+]);
 export function historicalBaronPainting(id: string, scenarioId?: string) {
   // James S. Forbes (British) is a different person from John M. Forbes (American).
   // Keep the shared simulation ID for saves and histories; use a separate art key only here.
@@ -47,6 +74,8 @@ export function historicalBaronPainting(id: string, scenarioId?: string) {
   if (id === 'ogden' && scenarioId === 'pacific-race-1864') {
     return paintings['../../assets/portraits/historical-painted/ogden-1864.webp'];
   }
+  const secondary = scenarioId && SECONDARY_CAMPAIGN_PORTRAITS.get(`${scenarioId}/${id}`);
+  if (secondary) return paintings[`../../assets/portraits/historical-painted/${secondary}.webp`];
   if (!scenarioId || !(CAMPAIGN_PORTRAITS.get(scenarioId)?.has(id) || BATCH_ONE_PORTRAITS.get(scenarioId)?.has(id))) return undefined;
   return paintings[`../../assets/portraits/historical-painted/${id}.webp`];
 }
@@ -140,4 +169,3 @@ export function BaronPortrait({ id, scenarioId, size = 110, label, mount = true 
   }
   return <Likeness illustration={ownPainting(id, scenarioId)} p={baronSitter(id, scenarioId) ?? DEFAULT_PORTRAIT} size={size} label={label} mount={mount} />;
 }
-
