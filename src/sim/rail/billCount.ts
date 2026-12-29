@@ -13,6 +13,7 @@ import { PLAYER } from './control';
 import { noteExposed, noteMoney, polKey } from './politicians';
 import { memberScore, noteDeed, regard } from './politicalMemory';
 import { pullWord } from './politicians';
+import { heatIn, HEAT_ON_NERVE, noteSpend } from './backlash';
 
 // Bills in stages, with a count (roadmap step 7.2). Where a house has blocs
 // and named members, a bill goes first to the railroad committee, then to the
@@ -181,7 +182,7 @@ export function chairmanOdds(state: RailGameState, body: string, side: 1 | -1, d
   if (!c || c.temper === 'principled') return 0;
   if (c.temper === 'venal') return 1;
   // Asked to favor the railroads, he looks to the public's mood.
-  return clamp(0.6 + opinionIn(state, body) * 0.4 * side * dir + regard(state, { key: polKey(c.id, c.name) }) * 0.4, 0.1, 0.95);
+  return clamp(0.6 - heatIn(state, body) * HEAT_ON_NERVE + opinionIn(state, body) * 0.4 * side * dir + regard(state, { key: polKey(c.id, c.name) }) * 0.4, 0.1, 0.95);
 }
 
 /** Exposure of a visit to the chairman, before the difficulty. */
@@ -203,6 +204,7 @@ export function seeChairman(state: RailGameState, body: string, b: BillTrack, ti
   }
   const cost = chairmanCost(state, body);
   state.cash -= cost;
+  noteSpend(state, body, cost);
   state.notoriety = Math.min(100, state.notoriety + 3);
   b.chair = side;
   noteMoney(state, polKey(c.id, c.name), { what: side === 1 ? `To report ${what}` : `To bury ${what}`, amount: cost, by: PLAYER });

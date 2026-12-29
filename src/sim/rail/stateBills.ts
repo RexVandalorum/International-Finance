@@ -19,6 +19,7 @@ import { hasBlocs } from './blocs';
 import { billStage, buriedInCommittee, chairmanOf, chairmanProblem, seeChairman, tallyWords } from './billCount';
 import { noteGovernor, noteRivalPay, noteRollCall } from './politicians';
 import { governorFeels, membersPush } from './politicalMemory';
+import { heatIn, markup, noteSpend } from './backlash';
 
 // The state houses' own railroad bills. Each session a legislature where you
 // run track may take one up: some you want (an aid act, a right-of-way act, a
@@ -305,8 +306,8 @@ export function introducible(state: RailGameState, body: string): { id: StateBil
   return [...good, ...repeals, ...aimed];
 }
 
-export function introduceCost(state: Pick<RailGameState, 'priceDrift'>, body: string): number {
-  return priced(state, Math.round(((LEGISLATURES[body]?.price ?? 50_000) * INTRODUCE_SHARE) / 500) * 500);
+export function introduceCost(state: Pick<RailGameState, 'priceDrift' | 'backlash'>, body: string): number {
+  return priced(state, Math.round(((LEGISLATURES[body]?.price ?? 50_000) * INTRODUCE_SHARE * markup(state, body)) / 500) * 500);
 }
 
 export function introduceProblem(state: RailGameState, body: string, id: StateBillId, repeal?: StateLawId, railroad?: string): string | null {
@@ -326,7 +327,9 @@ export function introduceProblem(state: RailGameState, body: string, id: StateBi
 
 /** A friendly member brings in your bill. Mutates the state; the caller checks introduceProblem. */
 export function introduceBill(state: RailGameState, body: string, id: StateBillId, repeal: StateLawId | undefined, news: RailNews[], railroad?: string): void {
-  state.cash -= introduceCost(state, body);
+  const paid = introduceCost(state, body);
+  state.cash -= paid;
+  noteSpend(state, body, paid);
   const friends = Math.min(0.2, influence(state, body) * 0.1);
   const support = repeal
     ? Math.max(-0.9, Math.min(0.9, -0.15 + effectiveMood(state, body) * 0.3 + friends))
@@ -335,6 +338,17 @@ export function introduceBill(state: RailGameState, body: string, id: StateBillI
   const b: StateBill = { id, body, support, monthsLeft: STATE_SESSION_MONTHS, mine: true, ...(repeal ? { repeal } : {}), ...(law ? { aim: { railroad: law.railroad, road: law.road } } : {}) };
   stateBills(state).open.push(b);
   news.push({ kind: 'politics', text: `A friendly member brings ${billTitle(b).toLowerCase()} before ${theHouse(body)}. It comes to a vote in ${STATE_SESSION_MONTHS} months.` });
+}
+
+/** The reformers bring in a bill against the railroads, if the house is free to hear one. Mutates the state. */
+export function reformBill(state: RailGameState, body: string, rng: Rng, news: RailNews[]): void {
+  const sb = stateBills(state);
+  if (!takesBills(state, body) || sb.open.some((b) => b.body === body) || sb.queue?.some((b) => b.body === body)) return;
+  const pool = STATE_BILL_ORDER.filter((id) => !STATE_BILLS[id].good && billApplies(state, body, id) && !sb.waiting[key(body, id)]);
+  const id = pool[Math.floor(rng.next() * pool.length)];
+  if (!id) return;
+  sb.open.push({ id, body, support: start(state, body, id, 0.1), monthsLeft: STATE_SESSION_MONTHS });
+  news.push({ kind: 'politics', text: `The reformers bring ${STATE_BILLS[id].title.charAt(0).toLowerCase()}${STATE_BILLS[id].title.slice(1)} before ${theHouse(body)}. It comes to a vote in ${STATE_SESSION_MONTHS} months.` });
 }
 
 /** The railroad bill before a state house, if any: there is never more than one. */
@@ -673,7 +687,7 @@ function rivalBills(state: RailGameState, rng: Rng, news: RailNews[]): void {
       if (!target) continue;
       const kind: RoadLawKind = rng.chance(0.5) ? 'roadTax' : 'roadRates';
       if ((state.roadLaws ?? []).some((l) => l.body === st && l.kind === kind && l.railroad === target.id) || sb.waiting[key(st, kind)]) continue;
-      if (!rng.chance(RIVAL_BILL_CHANCE * (1 + state.notoriety / 50))) continue;
+      if (!rng.chance(RIVAL_BILL_CHANCE * (1 + state.notoriety / 50 + heatIn(state, st)))) continue;
       const road = network.railroads.get(target.id)?.short ?? target.id;
       const b: StateBill = {
         id: kind, body: st, monthsLeft: STATE_SESSION_MONTHS,

@@ -274,7 +274,7 @@ export function actionCashLabel(a: RailAction, names: (railroad: string) => stri
     case 'stand': case 'canvass': case 'campaign': case 'boardSlate': case 'backSide': return 'Canvassing and campaigns';
     case 'takeControl': case 'callVote': case 'boardMotion': case 'boardDelegate': case 'meetingCall': case 'adjournMeeting': return 'The boardroom';
     case 'absorb': case 'stayOut': case 'answerMergerOffer': case 'spinOff': case 'foreclosureBid': return 'Mergers and foreclosures';
-    case 'lobbyBudget': case 'lobbySpend': case 'lobbyPreset': case 'lobbyTarget': case 'lobbyOrder': case 'hireLobbyist': case 'buyLegislature': case 'seeMan': case 'federal': case 'bribe': case 'endorseMove': case 'gaugeBill': case 'askBranch': case 'commissionMove': case 'certifyAhead': return 'Lobbying and bribes';
+    case 'lobbyBudget': case 'lobbySpend': case 'lobbyPreset': case 'lobbyTarget': case 'lobbyOrder': case 'hireLobbyist': case 'buyLegislature': case 'seeMan': case 'calm': case 'federal': case 'bribe': case 'endorseMove': case 'gaugeBill': case 'askBranch': case 'commissionMove': case 'certifyAhead': return 'Lobbying and bribes';
     case 'workOfficial': case 'quashWarrant': case 'payJudgment': case 'refuseJudgment': case 'hireGuards': case 'injunction': case 'decideClaim': return 'Lawyers, judges and claims';
     case 'shellHire': case 'shellFire': case 'shellAllot': case 'shellSell': case 'organizeShell': case 'shellCongress': case 'shellPayout': case 'shellCapital': case 'shellGift': return 'Your construction company';
     case 'startScheme': case 'endScheme': case 'callCorner': case 'tradeBogus': case 'startSqueeze': case 'lockUp': case 'treasuryMan': return 'Schemes on the Street';

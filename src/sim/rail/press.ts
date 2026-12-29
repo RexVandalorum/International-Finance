@@ -5,6 +5,7 @@ import type { Rng } from '../rng';
 import { notorietyFloor } from './backgrounds';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 import { coin } from './money';
+import { coolAll } from './backlash';
 
 // A newspaper man on your payroll. For a fee he writes you up as a public
 // benefactor, writes a rival down as a scoundrel, booms the country along a
@@ -26,6 +27,8 @@ export const STORY_IDS = Object.keys(STORIES) as Story[];
 
 export const PUFF_STANDING = 4;
 export const PUFF_NOTORIETY = 3;
+/** What it takes off the anger of every state. */
+export const PUFF_COOL = 0.04;
 export const SMEAR_MONTHS = 12;
 /** What a campaign takes off the public's loyalty to a baron's management. */
 export const SMEAR_LOYALTY = 0.08;
@@ -92,6 +95,7 @@ export function runStory(state: RailGameState, story: Story, target: string | un
     if (p) p.standing = Math.min(100, p.standing + PUFF_STANDING);
     state.notoriety = Math.max(notorietyFloor(state), state.notoriety - PUFF_NOTORIETY);
     puffOpinion(state);
+    coolAll(state, PUFF_COOL);
     news.push({ kind: 'personal', text: 'The Tribune gives three columns to your charities and your plain dealing. It is read aloud in the best drawing rooms.' });
   } else if (story === 'smear') {
     const baron = scenario.barons.find((b) => b.id === target)!;

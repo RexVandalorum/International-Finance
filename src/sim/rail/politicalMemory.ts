@@ -23,6 +23,7 @@ import { CONGRESS, LEGISLATURES } from './politics';
 import { priced } from './prices';
 import { billTitle, wantOf } from './stateBills';
 import { worldOf } from './railGame';
+import { heatIn, HEAT_ON_NERVE, markup, noteSpend, probeOn, PROBE_LEAK } from './backlash';
 
 // What the politicians remember (roadmap step 7.3). A man's record says what
 // happened to him; this says what he makes of it. Each thing you did for him
@@ -155,7 +156,7 @@ export const OUTBID = 2;
 export function manPrice(state: RailGameState, body: string, p: Politician): number {
   const o = officialById(state, p.id);
   const base = o ? officialPrice(state, o)
-    : priced(state, (LEGISLATURES[body]?.price ?? 50_000) * (p.title === 'Member' ? MEMBER_PRICE.member : MEMBER_PRICE.leader));
+    : priced(state, (LEGISLATURES[body]?.price ?? 50_000) * (p.title === 'Member' ? MEMBER_PRICE.member : MEMBER_PRICE.leader) * markup(state, body));
   const owner = ownerOf(state, body, p);
   const m = (p.temper === 'ambitious' ? 1.25 : 1) * (owner?.who === 'rival' ? OUTBID : 1) * (1 - regard(state, p) * 0.4);
   return Math.max(500, Math.round((base * m) / 500) * 500);
@@ -187,7 +188,7 @@ export function payManProblem(state: RailGameState, body: string, id: string): s
 export function payManOdds(state: RailGameState, body: string, p: Politician): number {
   if (p.temper === 'venal') return 1;
   if (p.temper !== 'ambitious') return 0;
-  return Math.max(0.15, Math.min(0.95, 0.6 + opinionIn(state, body) * 0.3 + regard(state, p) * 0.4));
+  return Math.max(0.15, Math.min(0.95, 0.6 - heatIn(state, body) * HEAT_ON_NERVE + opinionIn(state, body) * 0.3 + regard(state, p) * 0.4));
 }
 
 export const PAY_NOTORIETY = 2;
@@ -218,6 +219,7 @@ export function payMan(state: RailGameState, body: string, id: string, rng: Rng,
   }
   const cost = manPrice(state, body, p);
   state.cash -= cost;
+  noteSpend(state, body, cost);
   state.notoriety = Math.min(100, state.notoriety + PAY_NOTORIETY);
   noteMoney(state, p.key, { what: 'To be your man', amount: cost, by: PLAYER, secret: true });
   noteDeed(state, p.key, 'paid');
@@ -310,14 +312,14 @@ export function memoryMonth(state: RailGameState, news: RailNews[]): void {
       news.push({ kind: 'politics', text: `${office(body, p)} never got ${what === 'depot' ? 'his depot' : 'the place for his nephew'}. He tells the other members what your word is worth.` });
     }
     for (const m of r.money ?? []) {
-      if (!m.secret || m.out || now - m.at > LEAK_MONTHS || now === m.at || !p.temper || !rng.chance(legalChance(state, LEAK[p.temper]))) continue;
+      if (!m.secret || m.out || now - m.at > LEAK_MONTHS || now === m.at || !p.temper || !rng.chance(legalChance(state, LEAK[p.temper] * (probeOn(state, body) ? PROBE_LEAK : 1)))) continue;
       m.out = true;
       noteDeed(state, p.key, 'exposed');
       state.notoriety = Math.min(100, state.notoriety + 6);
       const l = state.legislatures[body];
       if (l) l.mood = Math.max(-1, l.mood - 0.05);
       news.push({ pop: 'bribery', kind: 'scandal', text: `The papers have it that ${office(body, p)} took ${coin(m.amount)} from you. He says he was deceived, and votes against you from now on.` });
-      offence(state, rng, news, { states: body === CONGRESS ? [] : [body], severity: 0.25, cause: body === CONGRESS ? `bribing ${CONGRESS}` : 'corrupting the legislature' });
+      offence(state, rng, news, { states: body === CONGRESS ? [] : [body], body, severity: 0.25, cause: body === CONGRESS ? `bribing ${CONGRESS}` : 'corrupting the legislature' });
     }
   }
   const mine = playerStates(state);
@@ -328,7 +330,8 @@ export function memoryMonth(state: RailGameState, news: RailNews[]): void {
     const men = legislators(state, body).filter((p) => p.temper !== 'principled' && !ownerOf(state, body, p) && regard(state, p) < STRONG);
     const man = men.sort((a, b) => Number(b.temper === 'venal') - Number(a.temper === 'venal') || regard(state, a) - regard(state, b))[0];
     if (!man) continue;
-    const cost = manPrice(state, body, man);
+    // What you have spent there is no affair of his.
+    const cost = Math.round(manPrice(state, body, man) / markup(state, body));
     const baron = rivalsIn(state, body).filter((id) => (state.baronCash[id] ?? 0) > cost * 20).sort((a, b) => (state.baronCash[b] ?? 0) - (state.baronCash[a] ?? 0))[0];
     if (!baron) continue;
     state.baronCash[baron]! -= cost;

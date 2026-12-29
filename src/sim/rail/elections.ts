@@ -16,6 +16,7 @@ import { coin } from './money';
 import { flipWords, governorParty, nowOf, partyTilt, racePartiesOf, seatFromRecord, shiftSeats, type SeatResult } from './parties';
 import { onMapCities } from './edgeTowns';
 import { memberForGovernor } from './politicalMemory';
+import { heatIn, noteSpend } from './backlash';
 
 // Elections every November. State legislatures and Congress every two years,
 // governors and the President every four. A new legislature starts from the
@@ -173,6 +174,7 @@ export function campaignProblem(state: RailGameState, name: string, share: numbe
 export function campaign(state: RailGameState, name: string, share: number, news: RailNews[]): void {
   const cost = campaignCost(state, name, share);
   state.cash -= cost;
+  noteSpend(state, name, cost, 0.5);
   (state.campaigns ??= {})[name] = (state.campaigns[name] ?? 0) + cost;
   if (share >= CAMPAIGN_NOTICED) state.notoriety = Math.min(100, state.notoriety + 3);
   news.push({ kind: 'politics', text: `You put ${coin(cost)} behind friendly candidates in ${name === CONGRESS ? `the races for ${CONGRESS}` : name}.` });
@@ -226,7 +228,7 @@ export const raceCost = (state: Pick<RailGameState, 'priceDrift'>, body: string)
 
 export function raceOdds(state: RailGameState, r: Race): number {
   const reform = state.notoriety >= 50 ? (state.notoriety - 50) / 200 : 0;
-  return Math.max(0.05, Math.min(0.95, RACE_ODDS + (r.backed ? RACE_BACKING + bossRaceLift(state, r.body) : 0) + opinionIn(state, r.body) * 0.2 - reform));
+  return Math.max(0.05, Math.min(0.95, RACE_ODDS + (r.backed ? RACE_BACKING + bossRaceLift(state, r.body) : 0) + opinionIn(state, r.body) * 0.2 - reform - heatIn(state, r.body) * 0.2));
 }
 
 export function raceProblem(state: RailGameState, i: number): string | null {
@@ -242,6 +244,7 @@ export function raceProblem(state: RailGameState, i: number): string | null {
 export function backRace(state: RailGameState, i: number, news: RailNews[]): void {
   const r = state.races![i]!;
   state.cash -= raceCost(state, r.body);
+  noteSpend(state, r.body, raceCost(state, r.body), 0.5);
   r.backed = true;
   news.push({ kind: 'politics', text: `You put ${coin(raceCost(state, r.body))} behind ${r.friend} in ${r.seat}.` });
 }
@@ -334,6 +337,7 @@ export function electionsMonth(state: RailGameState, rng: Rng, news: RailNews[])
     const before = l.mood;
     let mood = info.base * 0.5 + l.mood * 0.3 + (rng.next() - 0.5) * 0.6 + campaignLift(state, name) - reform + partyTilt(state, name) * 0.8;
     if (info.granger && state.year >= info.granger) mood -= 0.15;
+    mood -= heatIn(state, name) * 0.2;
     if (name === CONGRESS) mood += national;
     l.mood = Math.max(-1, Math.min(1, mood));
     if (l.bought > 0) l.bought = 0;

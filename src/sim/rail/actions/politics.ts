@@ -21,6 +21,7 @@ import { askEndorsement, askMove, askMoveProblem, askProblem, aheadProblem, back
 import { endLease, leaseProblem, signLease } from '../convicts';
 import { canManage, type RailGameState, type RailAction } from '../railGame';
 import { keepProblem, keepPromise, payMan, payManProblem, promiseMan, promiseProblem } from '../politicalMemory';
+import { calm, calmProblem } from '../backlash';
 
 /** The politics actions: the new state, the old one when refused, or null for an action not of this kind. */
 export function politicsStep(state: RailGameState, action: RailAction): RailGameState | null {
@@ -223,6 +224,14 @@ export function politicsStep(state: RailGameState, action: RailAction): RailGame
         next.rngState = rng.state;
       } else if (move === 'promise') promiseMan(next, body, id, next.news);
       else keepPromise(next, body, id, next.news);
+      return next;
+    }
+    case 'calm': {
+      if (calmProblem(state, action.body, action.move)) return state;
+      const next = structuredClone(state);
+      const rng = new Rng(next.rngState);
+      calm(next, action.body, action.move, rng, next.news);
+      next.rngState = rng.state;
       return next;
     }
     case 'runForOffice': {

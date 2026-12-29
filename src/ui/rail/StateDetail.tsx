@@ -1,4 +1,3 @@
-import { priced } from '../../sim/rail/prices';
 import { useState, type ReactNode } from 'react';
 import { CAMPAIGN_TIERS, campaignCost, campaignLift, campaignProblem, nextElection, PRESIDENTS, raceCost, raceOdds, raceProblem } from '../../sim/rail/elections';
 import { HOUSE, railwayMembers, yourMembers } from '../../sim/rail/railwayMembers';
@@ -10,7 +9,7 @@ import { iousIn } from '../../sim/rail/favours';
 import { GAIN_ORDER, gainLeft, GAINS, influence } from '../../sim/rail/lobbying';
 import { debates, hired, isTarget, lobbySpend } from '../../sim/rail/lobbyist';
 import type { Network } from '../../sim/rail/network';
-import { BUY_NOTORIETY, CONGRESS, SESSION_MONTHS, effectiveMood, GRANGER_CAP, LEGISLATURES, moodWord, politicsProblem } from '../../sim/rail/politics';
+import { BUY_NOTORIETY, CONGRESS, SESSION_MONTHS, effectiveMood, GRANGER_CAP, LEGISLATURES, moodWord, politicsProblem, sessionPrice } from '../../sim/rail/politics';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { milesInAll, partyControl, peopleIn, roadsIn, STATE_FACTS } from '../../sim/rail/states';
 import { formatDollars, formatDollarsCompact } from '../format';
@@ -29,6 +28,7 @@ import { hasBlocs } from '../../sim/rail/blocs';
 import { houseOf, PARTIES } from '../../sim/rail/parties';
 import { baronColor, type Controllers, type Selection } from './selection';
 import { onMapCities } from '../../sim/rail/edgeTowns';
+import { backlashFigures, CalmButtons } from './Backlash';
 
 interface StateTileProps { label: string; value: ReactNode; sub?: ReactNode | undefined; tone?: 'up' | 'down' | undefined; tip?: string | undefined }
 
@@ -114,6 +114,7 @@ export function StateDetail({ network, game, name, act, onSelect, controllers }:
     ...(directors ? [{ label: 'Railway Directors', value: railwayMembers(game), sub: yourMembers(game) ? `${yourMembers(game)} of them yours` : 'members', tip: `Members who sit on railway boards, of ${HOUSE}. The more of them, the kinder the House.${yourMembers(game) ? ` You put in ${yourMembers(game)}, who vote for your bills.` : ' Men you back in a close seat vote for your bills.'}` }] : []),
     { label: 'Toward Railroads', value: moodWord(mood), tone: mood < -0.2 ? 'down' : undefined, tip: 'How the house leans on railroad bills and charters' },
     ...(game.opinion?.[name] !== undefined ? [{ label: 'The Public', value: opinionWord(game.opinion[name]!), tone: game.opinion[name]! < -0.15 ? 'down' as const : undefined, tip: 'Your rates, wrecks, strikes and name, and the legislature leans its way' }] : []),
+    ...backlashFigures(game, name),
     { label: 'Your Influence', value: <span className="influence-row"><span className="influence"><span style={{ width: `${Math.min(100, inf * 50)}%` }} /></span></span>, sub: influenceWord(inf), tip: 'Built by your lobbyist and the favors owed you. It carries your bills and charters' },
     ...(iousIn(game, name) ? [{ label: 'Owed Favors', value: iousIn(game, name), tip: 'Men here who owe you a vote' }] : []),
     ...(isGermany(game.scenarioId) && !(house || name === 'Prussia') ? [] : [{ label: 'Next Election', value: nationOf(game.scenarioId) !== 'us' ? String(next.year) : `Nov. ${next.year}` }]),
@@ -161,6 +162,7 @@ export function StateDetail({ network, game, name, act, onSelect, controllers }:
             </button>
           );
         })}
+        <CalmButtons game={game} act={act} body={name} />
         {!federal && (['senator', 'governor'] as OfficeKind[]).filter((k) => k === 'senator' || homeState(game) === name).map((k) => {
           const why = runProblem(game, k, name);
           const mine = game.office?.body === name && game.office.kind === k;
@@ -176,7 +178,7 @@ export function StateDetail({ network, game, name, act, onSelect, controllers }:
         })}
         {!federal && l.bought === 0 && (
           <button className="state-action danger" disabled={!!politicsProblem(game, 'buy', name)} onClick={() => act({ type: 'buyLegislature', legislature: name })}
-            data-tip={`Pay ${formatDollars(priced(game, info.price))} and for ${SESSION_MONTHS} months your charters pass here and your rivals' do not. Notoriety +${BUY_NOTORIETY}.${blocked(politicsProblem(game, 'buy', name))}`}>
+            data-tip={`Pay ${formatDollars(sessionPrice(game, name))} and for ${SESSION_MONTHS} months your charters pass here and your rivals' do not. Notoriety +${BUY_NOTORIETY}.${blocked(politicsProblem(game, 'buy', name))}`}>
             Buy the Session
           </button>
         )}

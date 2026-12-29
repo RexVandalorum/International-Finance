@@ -555,6 +555,11 @@ export const HELP = {
     title: 'The politicians',
     game: 'Everyone who counts in every house, the governors, Speakers, chairmen, members and bosses, and anyone who owes you a favor. Type part of a name, or narrow the list by state, title, how he stands with you, party, bloc and nature. Click a man to see what is known of him and to act on him, just as on his state\'s page.',
   },
+  backlash: {
+    title: 'Backlash',
+    game: 'Money spent on a house makes the next favor there more costly, and your lobbyist does less with his. It eases within the year once you stop. The state notices too. Your spending, a bad name, payments that come out, high rates and wrecks all build its anger, which is on the state\'s page. Anger cools the house, takes the nerve of men you would pay and hurts your friends at elections. Once a state is restless it may start a reform drive, which brings in bad bills and turns out men in your pay, or name a committee, which digs for secret payments for four months, or its papers may print what you spent. A rival with track there may pay to stir it up. It passes if you leave the place alone. Good works, a friendly paper, a kind story or a gift to charity cool it faster.',
+    history: 'In 1873 a committee of the New York Assembly found that the Erie had spent more than $1,000,000 in 1868 alone on what its books called extra and legal services.',
+  },
   stateAid: {
     title: 'Endorsed bonds',
     game: 'In Reconstruction the Southern states put their names on railroad bonds, so much for every mile of new line in the state. Ask a house for it from the state\'s tile here or its own page. The bonds sell near par as each ten miles is certified, and the road owes the interest. If the road fails, the state takes it and has it sold. The endorsement lasts as long as the Republicans hold the house. When the Democrats take it they endorse no more, and a debt commission goes through what is out. It honors the bonds of a road that built what it said, scales down doubtful ones to half, and repudiates the rest, which leaves the road owing them alone with no banker to turn to. Miles certified early and a president\'s cut both count against you. You can work the commission like any bill, and before the state changes hands you may put money behind either side.',

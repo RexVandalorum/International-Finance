@@ -17,6 +17,8 @@ import { shortName } from './LegislatureMap';
 import { hasEndorsements } from '../../sim/rail/endorsements';
 import { southTiles } from './StateAid';
 import { OddsMarks, tipOdds } from './OddsMarks';
+import { backlashTiles } from './Backlash';
+import { hasBlocs } from '../../sim/rail/blocs';
 import { Favours, PROJECT_ICON, ProjectList, type ProjectForm } from './LobbyPanel';
 
 const DEBATE_ICON: Record<Debate['kind'], IconName> = { charter: 'charter', granger: 'halt', bill: 'law' };
@@ -289,11 +291,12 @@ export function PoliticsTiles({ network, game, act }: { network: Network; game: 
     ...routeBillTiles(network, game, act),
     ...southTiles(network, game, act),
     favoursTile(game, act),
+    ...backlashTiles(game, act),
     ...lawTiles(network, game, act),
   ];
   return (
     <section className="panel politics-tiles">
-      <h2>{inNation(game.scenarioId, 'The Houses and the Courts', 'Parliament and the Courts', 'The Governments and the Courts', 'The Prefectures and the Courts')}<Help topic="debates" /><Help topic="law" />{hasEndorsements(game) && <Help topic="stateAid" />}</h2>
+      <h2>{inNation(game.scenarioId, 'The Houses and the Courts', 'Parliament and the Courts', 'The Governments and the Courts', 'The Prefectures and the Courts')}<Help topic="debates" /><Help topic="law" />{hasBlocs(game) && <Help topic="backlash" />}{hasEndorsements(game) && <Help topic="stateAid" />}</h2>
       <ActionTiles tiles={tiles} label="Bills, favors and the law" className="politics-row" menu />
     </section>
   );

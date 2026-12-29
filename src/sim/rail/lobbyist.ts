@@ -16,6 +16,7 @@ import { worldOf, type RailGameState, type RailNews } from './railGame';
 import { lobbyTrait } from './traits';
 import { coin } from './money';
 import { ANTI_PASS_FACTOR, billBefore, billTitle, leanStateBills, wantOf } from './stateBills';
+import { markup, noteSpend } from './backlash';
 
 // The lobbyist. You hire a man, pay his salary, and give him a monthly
 // budget to spend on the legislatures and Congress you choose. The more he
@@ -278,7 +279,8 @@ function lobbyWork(state: RailGameState, l: Lobbyist, rng: Rng, news: RailNews[]
     const price = priced(state, LEGISLATURES[b]!.price);
     // No free passes for the members: his friends come slower.
     const passes = state.stateLaws?.[b]?.antiPass ? ANTI_PASS_FACTOR : 1;
-    inf[b] = (inf[b] ?? 0) + ((tier.monthly * w) / price) * reachIn(l, b) * lobbyTrait(state) * passes;
+    inf[b] = (inf[b] ?? 0) + ((tier.monthly * w) / price) * reachIn(l, b) * lobbyTrait(state) * passes / markup(state, b);
+    noteSpend(state, b, tier.monthly * w);
     const leg = state.legislatures?.[b];
     if (leg) leg.mood = Math.min(1, leg.mood + Math.min(0.06, inf[b]! * 0.02 * (60_000 / price)));
     if (b === CONGRESS) {
@@ -303,7 +305,7 @@ function lobbyWork(state: RailGameState, l: Lobbyist, rng: Rng, news: RailNews[]
     if (leg) leg.mood = Math.max(-1, leg.mood - 0.15);
     if (inf[caught]) inf[caught] = inf[caught]! * 0.5;
     news.push({ pop: 'bribery', kind: 'scandal', text: `A clerk ${caught === CONGRESS ? (CONGRESS === 'Parliament' ? 'in the Committee Office at Westminster' : 'on Capitol Hill') : CONGRESS === 'Parliament' ? `of the ${caught} committees` : `in the ${caught} capitol`} talks. ${l.name} has been paying members' hotel bills on your account. Some of his friends there go quiet.` });
-    offence(state, rng, news, { states: caught === CONGRESS ? [] : [caught], severity: 0.2, cause: 'corrupting the legislature' });
+    offence(state, rng, news, { states: caught === CONGRESS ? [] : [caught], body: caught, severity: 0.2, cause: 'corrupting the legislature' });
   }
 }
 
@@ -389,8 +391,8 @@ export const BLOCK_OPPOSITION = 0.6;
 export const PASS_SUPPORT = 0.6;
 export const BUY_VOTES = 0.35;
 
-export function projectCost(state: Pick<RailGameState, 'priceDrift'>, o: { kind: ProjectKind; state: string }): number {
-  return priced(state, Math.round(((LEGISLATURES[o.state]?.price ?? 50_000) * PROJECTS[o.kind].share) / 1000) * 1000);
+export function projectCost(state: Pick<RailGameState, 'priceDrift' | 'backlash'>, o: { kind: ProjectKind; state: string }): number {
+  return priced(state, Math.round(((LEGISLATURES[o.state]?.price ?? 50_000) * PROJECTS[o.kind].share * markup(state, o.state)) / 1000) * 1000);
 }
 
 /** Odds a project comes off: his skill, his budget, and his friends there. */
@@ -468,8 +470,10 @@ export function projectProblem(state: RailGameState, o: ProjectOrder): string | 
 
 /** Pay for a project: the money goes now, the work next month. Mutates the state; the caller checks projectProblem first. */
 export function placeProject(state: RailGameState, o: ProjectOrder): void {
-  state.cash -= projectCost(state, o);
+  const paid = projectCost(state, o);
+  state.cash -= paid;
   (state.lobbyOrders ??= []).push({ ...o, odds: projectOdds(state, o) });
+  noteSpend(state, o.state, paid);
 }
 
 function runProjects(state: RailGameState, rng: Rng, news: RailNews[]): void {
@@ -590,7 +594,7 @@ function runProjects(state: RailGameState, rng: Rng, news: RailNews[]): void {
     if (rng.chance(legalChance(state, spec.exposure * (hired(state)?.exposure ?? 1)))) {
       state.notoriety = Math.min(100, state.notoriety + spec.notoriety);
       news.push({ pop: 'bribery', kind: 'scandal', text: `The papers have it. You paid ${who} to ${spec.label.toLowerCase()} ${o.state === CONGRESS ? (CONGRESS === 'Parliament' ? 'at Westminster' : 'in Washington') : `in ${o.state}`}.` });
-      offence(state, rng, news, { states: o.state === CONGRESS ? [] : [o.state], severity: o.kind === 'buyJudges' ? 0.5 : 0.35, cause: o.kind === 'buyJudges' ? 'corrupting the courts' : o.state === CONGRESS ? `bribing ${CONGRESS}` : 'corrupting the legislature' });
+      offence(state, rng, news, { states: o.state === CONGRESS ? [] : [o.state], body: o.state, severity: o.kind === 'buyJudges' ? 0.5 : 0.35, cause: o.kind === 'buyJudges' ? 'corrupting the courts' : o.state === CONGRESS ? `bribing ${CONGRESS}` : 'corrupting the legislature' });
       if (o.kind === 'buyJudges' && state.judges?.[o.state]) delete state.judges[o.state];
     }
   }

@@ -21,6 +21,7 @@ import { federalDir, swayFrom, tallyWords } from './billCount';
 import { membersOf } from './members';
 import { noteExposed, noteMoney, noteRollCall, polKey } from './politicians';
 import { membersPush, noteDeed } from './politicalMemory';
+import { markup, noteSpend } from './backlash';
 
 // Washington. Bills that matter to the railroads come before Congress one
 // after another; each has its friends and its enemies, who push it every
@@ -368,7 +369,7 @@ export function moveCost(state: RailGameState, move: FederalMove, body: string =
   const m = MOVES[move];
   const scale = body === CONGRESS ? 1 : Math.max(0.1, (LEGISLATURES[body]?.price ?? 50_000) / (LEGISLATURES[CONGRESS]?.price ?? 250_000));
   const press = move === 'campaign' ? pressTerms(state)?.cost ?? 1 : 1;
-  return Math.round((m.cost * scale * press) / 500) * 500;
+  return Math.round((m.cost * scale * press * markup(state, body)) / 500) * 500;
 }
 
 /** How a push from you lands: a witness the papers hate does harm; the right man makes a move go further. */
@@ -425,7 +426,9 @@ export const stakedPart = (b: BillTrack, move: FederalMove): number => (b.staked
 /** Push a bill in a body your way. `side` is +1 for it, -1 against. Mutates the state; the caller checks billMoveProblem. */
 export function applyBillMove(state: RailGameState, body: string, b: BillTrack, title: string, move: FederalMove, side: 1 | -1, rng: Rng, news: RailNews[], count?: { dir: 1 | -1; session: number }): void {
   const m = MOVES[move];
-  state.cash -= moveCost(state, move, body);
+  const paid = moveCost(state, move, body);
+  state.cash -= paid;
+  noteSpend(state, body, paid);
   state.notoriety = Math.min(100, state.notoriety + m.notoriety);
   b.side = side;
   const push = movePush(state, move, body) * stakedPart(b, move);
@@ -488,7 +491,7 @@ export function applyBillMove(state: RailGameState, body: string, b: BillTrack, 
   const temper = gov?.temper;
   // What he took goes on his record.
   const man = gov ?? ((move === 'dinners' || move === 'senator') && sway.id ? membersOf(state, body).find((x) => x.id === sway.id) : undefined);
-  if (man && man.temper !== 'principled') noteMoney(state, polKey(man.id, man.name), { what: move === 'dinners' ? `Dinners, over ${what}` : move === 'senator' ? 'A year\'s retainer' : `For ${what}`, amount: moveCost(state, move, body), by: PLAYER });
+  if (man && man.temper !== 'principled') noteMoney(state, polKey(man.id, man.name), { what: move === 'dinners' ? `Dinners, over ${what}` : move === 'senator' ? 'A year\'s retainer' : `For ${what}`, amount: paid, by: PLAYER });
   if (man) noteDeed(state, polKey(man.id, man.name), man.temper === 'principled' ? 'insulted' : 'paid');
   const exposure = m.exposure * (move === 'campaign' ? pressTerms(state)?.exposure ?? 1 : move === 'dinners' ? hired(state)?.exposure ?? 1 : temper === 'principled' ? 3 : temper === 'venal' ? 0.5 : 1);
   if (exposure && rng.chance(legalChance(state, exposure))) {
@@ -511,6 +514,7 @@ export function applyBillMove(state: RailGameState, body: string, b: BillTrack, 
     news.push({ ...(body === CONGRESS && (move === 'senator' || move === 'dinners') ? { pop: 'inquiry' as const, reasons: [move === 'senator' ? 'A member on retainer' : 'Dinners for the committee', `Money to members voting on ${what}`] } : {}), kind: 'scandal', text });
     offence(state, rng, news, {
       states: body === CONGRESS ? [] : [body],
+      body,
       severity: move === 'dirt' ? 0.4 : 0.3,
       cause: move === 'dirt' ? 'blackmail' : move === 'gallery' ? 'intimidating the legislature' : body === CONGRESS ? `bribing ${CONGRESS}` : 'corrupting the legislature',
     });
