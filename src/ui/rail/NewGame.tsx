@@ -8,7 +8,7 @@ import { enterScenario } from '../../sim/rail/railGame';
 import { isSouth, inNation, nationOf } from '../../sim/rail/era';
 import { DIFFICULTIES, DIFFICULTY_ORDER, type Difficulty } from '../../sim/rail/difficulty';
 import { BARON_TRAITS, MAX_TRAITS, TRAIT_IDS, TRAITS, type TraitId } from '../../sim/rail/traits';
-import { BACKGROUND_IDS, backgroundsFor, type BackgroundId } from '../../sim/rail/backgrounds';
+import { BACKGROUND_BRIEF, BACKGROUND_IDS, backgroundsFor, type BackgroundId } from '../../sim/rail/backgrounds';
 import { PAIRINGS, pairingsOf, type Pairing } from '../../sim/rail/pairings';
 import { fxLines } from '../../sim/rail/baronFx';
 import { BARON_UPBRINGING, FAMILY, familyIds, familyLabel, SCHOOLING, schoolingIds, schoolingLabel, type FamilyId, type SchoolingId, type Upbringing } from '../../sim/rail/upbringing';
@@ -174,6 +174,11 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
     setBusy(true);
     setTimeout(() => onStart(o), 30);
   };
+  // A start's whole story, for its tile's tip.
+  const backgroundTip = (id: BackgroundId) => {
+    const b = BACKGROUNDS[id];
+    return [b.money, `+ ${b.edge}`, `− ${b.catch}`, `With you from the first month are ${b.cast.replace(/^./, (c) => c.toLowerCase())}`].join('\n');
+  };
   const toggle = (t: TraitId) => setTraits(traits.includes(t) ? traits.filter((x) => x !== t) : traits.length < MAX_TRAITS ? [...traits, t] : traits);
   const chosen = barons.find((b) => b.id === pick);
   // A click on the baron's name opens his life in History, over the picker.
@@ -242,19 +247,16 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
             <ul className="plain background-cards" role="radiogroup" aria-label="Background">
               {BACKGROUND_IDS.map((id) => (
                 <li key={id}>
-                  <button type="button" role="radio" aria-checked={background === id} className={`background-card${background === id ? ' active' : ''}`} onClick={() => { setBackground(id); if (!homePicked) setHome(homeFor(id)); }}>
+                  <button type="button" role="radio" aria-checked={background === id} className={`background-card${background === id ? ' active' : ''}`} data-tip={backgroundTip(id)} onClick={() => { setBackground(id); if (!homePicked) setHome(homeFor(id)); }}>
                     <strong>{BACKGROUNDS[id].label}</strong>
                     <span className="small quiet">{formatDollars(BACKGROUNDS[id].cash)}{BACKGROUNDS[id].backed ? ', mostly not yours' : ''}</span>
+                    <span className="up small">+ {BACKGROUND_BRIEF[id][0]}</span>
+                    <span className="down small">− {BACKGROUND_BRIEF[id][1]}</span>
                     <ShortOfCharter cash={BACKGROUNDS[id].cash} />
                   </button>
                 </li>
               ))}
             </ul>
-            <div className="baron-pick small">
-              <p><strong>{BACKGROUNDS[background].money}</strong></p>
-              <p className="pro-con"><span className="up">{BACKGROUNDS[background].edge}</span><span className="down">{BACKGROUNDS[background].catch}</span></p>
-              <p className="quiet">With you from the first month are {BACKGROUNDS[background].cast.replace(/^./, (c) => c.toLowerCase())}</p>
-            </div>
             <p className="small">Pick up to {MAX_TRAITS} traits ({traits.length} chosen).</p>
             <ul className="plain trait-cards" role="group" aria-label="Traits">
               {TRAIT_IDS.map((t) => {

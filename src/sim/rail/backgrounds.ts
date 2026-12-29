@@ -408,6 +408,29 @@ function americanEra(b: Background, year: number): Background {
   return b;
 }
 
+/** Each start's edge and catch in a few words, for the New Game tiles. The full lines go in the tip. */
+export const BACKGROUND_BRIEF: Record<BackgroundId, [up: string, down: string]> = {
+  heir: ['Standing and cheaper credit', 'Scandal stops the money'],
+  consortium: ['Big money from day one', 'Backers want their interest'],
+  foreign: ['Bonds sell cheaper', 'No scandal, fewer votes'],
+  profiteer: ['Lobbyist a quarter stronger', 'Starts talked about'],
+  contractor: ['Building 10% cheaper', 'Watched at meetings'],
+  inventor: ['Monthly royalties', 'Half the credit on your note'],
+  clerk: ['Running costs −3%', 'No credit at first'],
+  broker: ['Better share dealing', 'Less credit, and costlier'],
+  speculator: ['Inside price on shares', 'Costly credit'],
+  planter: ['Lobbyist a fifth stronger', 'Little credit'],
+  northerner: ['Bonds sell cheaper', 'Lobbyist a fifth weaker'],
+  rhinelander: ['Bonds sell cheaper', 'Lobbyist a fifth weaker'],
+  berlinBanker: ['Good credit and early news', 'Partners want their interest'],
+  junker: ['Lobbyist a quarter stronger', 'Little credit'],
+  financier: ['Good credit, better bond sales', 'The provinces are cool'],
+  promoter: ['Standing and votes', 'Less credit, and costlier'],
+  daimyo: ['Standing and cheaper credit', 'Fortune locked in bonds'],
+  edoMerchant: ['Cheaper borrowing', 'Lobbyist a fifth weaker'],
+  cottonMan: ['A mill that pays at once', 'Costlier credit, fewer votes'],
+};
+
 /** The starts as they stood in a given year: the sums scaled to its money, and the story to its wars. */
 export function backgroundsFor(year: number): Record<BackgroundId, Background> {
   const k = backgroundScale(year);
