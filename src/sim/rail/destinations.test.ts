@@ -8,7 +8,8 @@ describe('places to build to', () => {
   it('gives the Mania, the Central and Indiana their towns to build to', () => {
     // Each with its edge towns off the map: three for the Mania and the Central, four for Indiana.
     expect(railwayMania1844.cities.length).toBe(149);
-    expect(nyCentral1853.cities.length).toBe(127);
+    // Nineteen of its villages grew into towns in December 2026.
+    expect(nyCentral1853.cities.length).toBe(146);
     // Most of the Central's added towns lie beyond New York.
     expect(nyCentral1853.cities.filter((c) => c.state !== 'New York').length).toBeGreaterThan(70);
     // Indiana's neighbours have about seven tenths of its towns to the square mile.

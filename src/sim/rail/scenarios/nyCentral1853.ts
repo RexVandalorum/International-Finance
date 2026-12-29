@@ -181,7 +181,11 @@ const lines1853: Railroad[] = [
   {
     id: 'utica-schenectady', name: 'Utica and Schenectady Railroad', short: 'Utica & Schenectady', gauge: 'standard', chartered: 1833,
     control: 'Erastus Corning, president since it opened in 1836', baron: 'corning', stock: 4.5 * M, bonds: 0.3 * M, insiders: 0.22, condition: 0.8, localFactor: 1.3,
-    segments: [{ from: 'schenectady', to: 'utica', miles: 78, double: true }],
+    segments: [
+      // Amsterdam has grown into a town of its own: the stretch is broken there, and old saves know the whole.
+      { from: 'schenectady', to: 'amsterdam', miles: 16, double: true, whole: [['schenectady', 'utica']] },
+      { from: 'amsterdam', to: 'utica', miles: 62, double: true, whole: [['schenectady', 'utica']], via: [[-74.37, 42.95], [-74.58, 42.91], [-74.68, 43.0], [-74.86, 43.04], [-74.99, 43.03]] },
+    ],
     blurb: 'Up the Mohawk beside the canal. Forbidden to carry freight until 1844 and made to pay the canal\'s tolls on it until 1851, it has paid ten percent on its passengers alone.',
   },
   {
@@ -189,7 +193,7 @@ const lines1853: Railroad[] = [
     control: 'A board of Syracuse and Utica men', stock: 2.8 * M, bonds: 0.3 * M, insiders: 0.12, condition: 0.7,
     segments: [
       { from: 'utica', to: 'rome', miles: 15 },
-      { from: 'rome', to: 'syracuse', miles: 38 },
+      { from: 'rome', to: 'syracuse', miles: 38, via: [[-75.65, 43.09], [-75.75, 43.08], [-75.87, 43.05]] },
     ],
     blurb: 'Runs by way of Rome to the salt works. Rich, short and well kept, its shareholders will want a good price to come in.',
   },
@@ -198,9 +202,9 @@ const lines1853: Railroad[] = [
     control: 'A board of Auburn and Rochester men', stock: 5.6 * M, bonds: 0.7 * M, insiders: 0.1, condition: 0.6, costFactor: 1.05,
     segments: [
       { from: 'syracuse', to: 'auburn', miles: 26 },
-      { from: 'auburn', to: 'geneva', miles: 25 },
+      { from: 'auburn', to: 'geneva', miles: 25, via: [[-76.8, 42.91]] },
       { from: 'geneva', to: 'canandaigua', miles: 22 },
-      { from: 'canandaigua', to: 'rochester', miles: 29 },
+      { from: 'canandaigua', to: 'rochester', miles: 29, via: [[-77.41, 42.98]] },
     ],
     blurb: 'The Auburn and Syracuse and the Auburn and Rochester, joined in 1850. It wanders south through the county towns, twenty-four miles longer than a straight line, and the Direct road across the flats is being built to cut it off.',
   },
@@ -208,8 +212,8 @@ const lines1853: Railroad[] = [
     id: 'buffalo-rochester', name: 'Buffalo and Rochester Railroad', short: 'Buffalo & Rochester', gauge: 'standard', chartered: 1850,
     control: 'Dean Richmond and the Buffalo directors', baron: 'richmond', stock: 3.0 * M, bonds: 0.7 * M, insiders: 0.18, condition: 0.7,
     segments: [
-      { from: 'rochester', to: 'batavia', miles: 32 },
-      { from: 'batavia', to: 'buffalo', miles: 36 },
+      { from: 'rochester', to: 'batavia', miles: 32, via: [[-77.94, 43.08]] },
+      { from: 'batavia', to: 'buffalo', miles: 36, via: [[-78.4, 42.96], [-78.49, 42.9], [-78.67, 42.9]] },
       { from: 'batavia', to: 'attica', miles: 11 },
     ],
     blurb: 'The Tonawanda road and the Attica and Buffalo, joined, with a new cut-off from Batavia straight into Buffalo. It carries the lake trade east from the elevators.',
@@ -218,7 +222,7 @@ const lines1853: Railroad[] = [
     id: 'lockport-niagara', name: 'Rochester, Lockport and Niagara Falls Railroad', short: 'Lockport & Niagara', gauge: 'standard', chartered: 1850,
     control: 'A Rochester and Lockport board', stock: 2.0 * M, bonds: 0.6 * M, insiders: 0.1, condition: 0.75,
     segments: [
-      { from: 'rochester', to: 'lockport', miles: 56 },
+      { from: 'rochester', to: 'lockport', miles: 56, via: [[-77.8, 43.19], [-77.94, 43.21], [-78.03, 43.23], [-78.19, 43.25], [-78.39, 43.22], [-78.48, 43.21]] },
       { from: 'lockport', to: 'niagara-falls', miles: 20 },
     ],
     blurb: 'The Ridge road, opened in 1852 along the old lake shore to the Falls, where the suspension bridge to Canada is going up.',
@@ -228,16 +232,18 @@ const lines1853: Railroad[] = [
     id: 'hudson-river', name: 'Hudson River Railroad', short: 'Hudson River', gauge: 'standard', chartered: 1846,
     control: 'A board of New York merchants, with James Boorman among them', stock: 4.5 * M, bonds: 7.0 * M, insiders: 0.1, condition: 0.8, costFactor: 1.05,
     segments: [
-      { from: 'new-york', to: 'poughkeepsie', miles: 75, opened: 1851 },
-      { from: 'poughkeepsie', to: 'hudson', miles: 41, opened: 1851.5 },
-      { from: 'hudson', to: 'albany', miles: 28, opened: 1851.8 },
+      // Peekskill has grown into a town of its own: the first stretch is broken there.
+      { from: 'new-york', to: 'peekskill', miles: 43, opened: 1851, whole: [['new-york', 'poughkeepsie']], via: [[-73.9, 40.93], [-73.86, 41.08], [-73.86, 41.16]] },
+      { from: 'peekskill', to: 'poughkeepsie', miles: 32, opened: 1851, whole: [['new-york', 'poughkeepsie']], via: [[-73.95, 41.42], [-73.96, 41.52]] },
+      { from: 'poughkeepsie', to: 'hudson', miles: 41, opened: 1851.5, via: [[-73.93, 41.85], [-73.91, 42.06]] },
+      { from: 'hudson', to: 'albany', miles: 28, opened: 1851.8, via: [[-73.78, 42.39], [-73.75, 42.53]] },
     ],
     blurb: 'Along the east bank of the river from Chambers Street to Greenbush, opposite Albany, finished in October 1851. Built on borrowed money against the steamboats, it has yet to pay a dividend, but it runs when the river freezes.',
   },
   {
     id: 'harlem', name: 'New York and Harlem Railroad', short: 'Harlem', gauge: 'standard', chartered: 1831,
     control: 'A board of New York men, who borrow to pay dividends', stock: 5.7 * M, bonds: 2.0 * M, insiders: 0.08, condition: 0.5, localFactor: 1.5,
-    segments: [{ from: 'new-york', to: 'chatham', miles: 131, opened: 1852 }],
+    segments: [{ from: 'new-york', to: 'chatham', miles: 131, opened: 1852, via: [[-73.88, 40.85], [-73.76, 41.03], [-73.71, 41.2], [-73.62, 41.4], [-73.6, 41.56], [-73.58, 41.74], [-73.51, 41.95]] }],
     blurb: 'Horse cars down Fourth Avenue to the City Hall, and steam north through the Westchester and Dutchess farms to Chatham, where it meets the Western for Albany. Always poor, often watered, and the only railroad into Manhattan below the Harlem River from the east.',
   },
   {
@@ -250,7 +256,7 @@ const lines1853: Railroad[] = [
   {
     id: 'rensselaer-saratoga', name: 'Rensselaer and Saratoga Railroad', short: 'Rensselaer & Saratoga', gauge: 'standard', chartered: 1832,
     control: 'A Troy board', stock: 0.9 * M, bonds: 0.2 * M, insiders: 0.12, condition: 0.6,
-    segments: [{ from: 'troy', to: 'saratoga', miles: 32 }],
+    segments: [{ from: 'troy', to: 'saratoga', miles: 32, via: [[-73.69, 42.9], [-73.85, 43.0]] }],
     blurb: 'From Troy to the springs by Ballston, with the summer\'s visitors and the Vermont trade.',
   },
   {
@@ -262,32 +268,32 @@ const lines1853: Railroad[] = [
   {
     id: 'watertown-rome', name: 'Watertown and Rome Railroad', short: 'Watertown & Rome', gauge: 'standard', chartered: 1832,
     control: 'A Watertown board', stock: 1.3 * M, bonds: 0.3 * M, insiders: 0.12, condition: 0.7,
-    segments: [{ from: 'rome', to: 'watertown', miles: 72, opened: 1851 }],
+    segments: [{ from: 'rome', to: 'watertown', miles: 72, opened: 1851, via: [[-75.75, 43.34], [-76.13, 43.57], [-76.02, 43.81]] }],
     blurb: 'Chartered in 1832 and finished in 1851. Butter, cheese and lumber from the north country, and in time the steamers at Cape Vincent.',
   },
   {
     id: 'oswego-syracuse', name: 'Oswego and Syracuse Railroad', short: 'Oswego & Syracuse', gauge: 'standard', chartered: 1839,
     control: 'An Oswego board', stock: 0.5 * M, bonds: 0.15 * M, insiders: 0.12, condition: 0.65,
-    segments: [{ from: 'syracuse', to: 'oswego', miles: 35 }],
+    segments: [{ from: 'syracuse', to: 'oswego', miles: 35, via: [[-76.33, 43.16], [-76.42, 43.32]] }],
     blurb: 'Brings the Lake Ontario grain down to the Central roads at Syracuse, against the Oswego Canal.',
   },
   // West of Buffalo
   {
     id: 'buffalo-niagara', name: 'Buffalo and Niagara Falls Railroad', short: 'Buffalo & Niagara', gauge: 'standard', chartered: 1834,
     control: 'A Buffalo board', stock: 0.5 * M, bonds: 0.1 * M, insiders: 0.12, condition: 0.6,
-    segments: [{ from: 'buffalo', to: 'niagara-falls', miles: 22 }],
+    segments: [{ from: 'buffalo', to: 'niagara-falls', miles: 22, via: [[-78.88, 43.02]] }],
     blurb: 'Down the river to the Falls, for the tourists and, when the bridge is done, the Canadian trade.',
   },
   {
     id: 'buffalo-state-line', name: 'Buffalo and State Line Railroad', short: 'Buffalo & State Line', gauge: 'standard', chartered: 1849,
     control: 'A Buffalo board friendly to Dean Richmond', stock: 1.6 * M, bonds: 0.4 * M, insiders: 0.12, condition: 0.8,
-    segments: [{ from: 'buffalo', to: 'dunkirk', miles: 40, opened: 1852.1 }],
+    segments: [{ from: 'buffalo', to: 'dunkirk', miles: 40, opened: 1852.1, via: [[-79.03, 42.64], [-79.17, 42.54]] }],
     blurb: 'Along the lake shore toward Ohio, opened in February 1852. It hands its passengers to the Erie and North East at the Pennsylvania line.',
   },
   {
     id: 'erie-northeast', name: 'Erie and North East Railroad', short: 'Erie & North East', gauge: 'broad', chartered: 1842,
     control: 'An Erie board, who mean to keep the break of gauge in their town', stock: 0.8 * M, bonds: 0.4 * M, insiders: 0.2, condition: 0.7,
-    segments: [{ from: 'dunkirk', to: 'erie', miles: 48, opened: 1852 }],
+    segments: [{ from: 'dunkirk', to: 'erie', miles: 48, opened: 1852, via: [[-79.58, 42.32], [-79.83, 42.22]] }],
     blurb: 'The link from the state line into Erie, laid to the six-foot gauge so that nothing could run through from Buffalo to Ohio without stopping in Erie.',
   },
   {
@@ -301,20 +307,25 @@ const lines1853: Railroad[] = [
     id: 'erie', name: 'New York and Erie Railroad', short: 'Erie', gauge: 'broad', chartered: 1832,
     control: 'Benjamin Loder\'s board, with Homer Ramsdell of Newburgh about to take the chair', baron: 'ramsdell', stock: 10.0 * M, bonds: 12.0 * M, insiders: 0.1, condition: 0.6, costFactor: 1.1, localFactor: 1.4,
     segments: [
-      { from: 'new-york', to: 'newburgh', miles: 60 },
-      { from: 'newburgh', to: 'port-jervis', miles: 30 },
-      { from: 'port-jervis', to: 'binghamton', miles: 125 },
-      { from: 'binghamton', to: 'elmira', miles: 57 },
+      // Out by the Ramapo valley at Suffern, and up to the Hudson at Newburgh.
+      { from: 'new-york', to: 'newburgh', miles: 60, via: [[-74.06, 40.93], [-74.15, 41.11], [-74.19, 41.33]] },
+      { from: 'newburgh', to: 'port-jervis', miles: 30, via: [[-74.32, 41.4], [-74.53, 41.47]] },
+      // Up the Delaware by Narrowsburg and Callicoon to Hancock, over the hill to Deposit, and down the Susquehanna.
+      { from: 'port-jervis', to: 'binghamton', miles: 125, via: [[-75.06, 41.61], [-75.06, 41.77], [-75.28, 41.95], [-75.43, 42.06], [-75.6, 41.94], [-75.74, 41.97]] },
+      // Owego has grown into a town of its own: the stretch is broken there.
+      { from: 'binghamton', to: 'owego', miles: 22, whole: [['binghamton', 'elmira']] },
+      { from: 'owego', to: 'elmira', miles: 35, whole: [['binghamton', 'elmira']], via: [[-76.45, 42.03], [-76.53, 42.01]] },
       { from: 'elmira', to: 'corning', miles: 17 },
-      { from: 'corning', to: 'hornellsville', miles: 42 },
-      { from: 'hornellsville', to: 'dunkirk', miles: 128, opened: 1851.4 },
+      { from: 'corning', to: 'hornellsville', miles: 42, via: [[-77.23, 42.1], [-77.45, 42.2]] },
+      // Up the Canisteo and down the Allegheny by Olean and Salamanca, then over the hills to the lake.
+      { from: 'hornellsville', to: 'dunkirk', miles: 128, opened: 1851.4, via: [[-77.8, 42.16], [-77.95, 42.12], [-78.28, 42.22], [-78.43, 42.08], [-78.72, 42.16], [-78.87, 42.33], [-79.18, 42.47]] },
     ],
     blurb: 'Four hundred and sixty miles from the Hudson to Lake Erie, opened in May 1851 with Daniel Webster riding a rocking chair on a flatcar. Built to a six-foot gauge so no other road could use its cars, through the hills of the Southern Tier where the Central\'s towns would not have it.',
   },
   {
     id: 'buffalo-nyc', name: 'Buffalo and New York City Railroad', short: 'Buffalo & New York City', gauge: 'broad', chartered: 1851,
     control: 'An Erie board in all but name', stock: 1.5 * M, bonds: 0.8 * M, insiders: 0.15, condition: 0.7,
-    segments: [{ from: 'hornellsville', to: 'attica', miles: 60, opened: 1852.6 }],
+    segments: [{ from: 'hornellsville', to: 'attica', miles: 60, opened: 1852.6, via: [[-77.78, 42.46], [-78.04, 42.57], [-78.13, 42.74]] }],
     blurb: 'The Erie\'s road to Buffalo, as far as Attica, on the broad gauge. Its friends want the rest of the way, and their own rails into the city.',
   },
   // New England
@@ -322,9 +333,9 @@ const lines1853: Railroad[] = [
     id: 'western', name: 'Western Railroad', short: 'Western', gauge: 'standard', chartered: 1833,
     control: 'A Boston board, with the Commonwealth of Massachusetts as its largest creditor', stock: 5.2 * M, bonds: 5.0 * M, insiders: 0.1, condition: 0.75, costFactor: 1.1,
     segments: [
-      { from: 'worcester', to: 'springfield-ma', miles: 54, double: true },
-      { from: 'springfield-ma', to: 'pittsfield', miles: 51 },
-      { from: 'pittsfield', to: 'chatham', miles: 25 },
+      { from: 'worcester', to: 'springfield-ma', miles: 54, double: true, via: [[-72.1, 42.21], [-72.33, 42.16]] },
+      { from: 'springfield-ma', to: 'pittsfield', miles: 51, via: [[-72.75, 42.12], [-72.98, 42.28]] },
+      { from: 'pittsfield', to: 'chatham', miles: 25, via: [[-73.37, 42.33]] },
       { from: 'chatham', to: 'albany', miles: 26 },
     ],
     blurb: 'Boston\'s road over the Berkshires to the Hudson, finished in 1841 to take the canal trade away from New York. With the Albany and West Stockbridge, which it leases.',
@@ -332,7 +343,7 @@ const lines1853: Railroad[] = [
   {
     id: 'boston-worcester', name: 'Boston and Worcester Railroad', short: 'Boston & Worcester', gauge: 'standard', chartered: 1831,
     control: 'A Boston board, jealous of the Western', stock: 4.5 * M, bonds: 0.6 * M, insiders: 0.1, condition: 0.8, localFactor: 1.4,
-    segments: [{ from: 'boston', to: 'worcester', miles: 44, double: true }],
+    segments: [{ from: 'boston', to: 'worcester', miles: 44, double: true, via: [[-71.35, 42.28], [-71.42, 42.28], [-71.62, 42.27]] }],
     blurb: 'The first link of the Boston road west, and a rich one. It quarrels with the Western over every through rate.',
   },
   {
@@ -340,7 +351,7 @@ const lines1853: Railroad[] = [
     control: 'A Hartford board', stock: 2.3 * M, bonds: 0.5 * M, insiders: 0.1, condition: 0.75,
     segments: [
       { from: 'new-haven', to: 'hartford', miles: 36 },
-      { from: 'hartford', to: 'springfield-ma', miles: 26 },
+      { from: 'hartford', to: 'springfield-ma', miles: 26, via: [[-72.63, 41.93]] },
     ],
     blurb: 'Up the Connecticut valley from the Sound to the Western at Springfield.',
   },
