@@ -29,6 +29,8 @@ import { takeOvers } from './types';
 import { bondRoom, buildingLeft, RATE_RANGE, standardRate, trailing, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
 import { isBeyond } from './edgeTowns';
 import { passBlocks } from './worksCompany';
+import { baronPursesMonth, baronShortEquity } from './baronPurse';
+import { departed, leavesAt, purseFor } from './purse';
 import { allied } from './treaties';
 
 // The rival barons. Each month every baron still in the game looks after
@@ -161,8 +163,7 @@ export function baronActive(state: RailGameState, b: Baron): boolean {
   if (state.playingAs === b.id) return false;
   if (b.firm && state.holdingCos?.[b.id]?.ended) return false;
   if (notYetArrived(b, state.year, state.month)) return false;
-  if (b.leaves && (state.year > b.leaves || (state.year === b.leaves && state.month > (b.leavesMonth ?? 8)))) return false;
-  return true;
+  return !departed(state, b);
 }
 
 /** Scheduled stock decisions cannot precede a historical arrival or succession. */
@@ -184,12 +185,42 @@ const pct = (x: number) => `${Math.round(x * 100)}%`;
 /** A month of the rivals' moves. Mutates the state. */
 export function rivalsMonth(state: RailGameState, rng: Rng, news: RailNews[], buy: (id: string, shares: number) => number): void {
   const { scenario } = worldOf(state);
+  baronPursesMonth(state, news, (b) => depart(state, scenario, b, true));
   comingsAndGoings(state, scenario, news);
   setRates(state, scenario, rng, news);
   managePools(state, scenario, rng, news);
   if (!state.strategicLedger) raid(state, scenario, rng, news, buy);
   build(state, scenario, rng, news);
   finance(state, news);
+}
+
+/** A man leaves the game: his lines, stakes, money and debts pass to his heir, or to the sitting boards. Mutates the state. */
+export function depart(state: RailGameState, scenario: RailScenario, b: Baron, ruined = false): void {
+  const heir = ruined ? undefined : scenario.barons.find((x) => x.id === b.heir && !state.baronPurse?.[x.id]?.ruined);
+  const to = heir?.id ?? BOARD;
+  for (const c of Object.values(state.companies)) {
+    if (c.controller === b.id) c.controller = to;
+    const held = c.stakes[b.id];
+    if (held) {
+      delete c.stakes[b.id];
+      c.stakes[to] = (c.stakes[to] ?? 0) + held;
+    }
+  }
+  const purse = state.baronPurse?.[b.id];
+  const owes = purse?.loan ?? 0;
+  if (heir) {
+    // His executors close his short, and his broker keeps the loan on the shares for the heir.
+    state.baronCash[heir.id] = (state.baronCash[heir.id] ?? 0) + (state.baronCash[b.id] ?? 0) + baronShortEquity(state, b.id);
+    if (owes) purseFor(state, heir.id).loan += owes;
+  }
+  state.baronCash[b.id] = 0;
+  if (purse) {
+    purse.loan = 0;
+    delete purse.short;
+  }
+  passBlocks(state, b, heir && heir.id !== state.playingAs ? heir : undefined);
+  for (const p of state.projects) if (p.owner === b.id) p.owner = to;
+  delete state.raids[b.id];
 }
 
 /** Barons who arrive, leave, or take over a line on the historical calendar. */
@@ -202,26 +233,12 @@ function comingsAndGoings(state: RailGameState, scenario: RailScenario, news: Ra
       const took = b.debut ? debut(state, b, news) : null;
       if (took !== false) news.push({ kind: 'rivals', text: b.arrivesText ? `${b.arrivesText} ${aimsSaid(state, b)}`.trim() : `${b.name} arrives ${inNation(state.scenarioId, 'on Wall Street', 'in Capel Court', 'on the Exchange', 'in Kabutocho')}${took ? ` and buys control of the ${took}` : ''}. ${aimsSaid(state, b)}`.trim() });
     }
-    if (b.leaves === state.year && state.month === (b.leavesMonth ?? 8)) {
-      // Lines, stakes and money pass to the heir, or to the sitting boards.
-      const to = b.heir ?? BOARD;
-      for (const c of Object.values(state.companies)) {
-        if (c.controller === b.id) c.controller = to;
-        const held = c.stakes[b.id];
-        if (held) {
-          delete c.stakes[b.id];
-          c.stakes[to] = (c.stakes[to] ?? 0) + held;
-        }
-      }
-      if (b.heir) state.baronCash[b.heir] = (state.baronCash[b.heir] ?? 0) + (state.baronCash[b.id] ?? 0);
-      state.baronCash[b.id] = 0;
-      passBlocks(state, b, scenario.barons.find((x) => x.id === b.heir && x.id !== state.playingAs));
-      for (const p of state.projects) if (p.owner === b.id) p.owner = to;
-      delete state.raids[b.id];
-      news.push({ kind: 'rivals', text: b.leavesText ?? `${b.name} leaves the game.` });
+    if (!state.baronPurse?.[b.id]?.ruined && leavesAt(state, b) === state.year * 12 + state.month - 1) {
+      depart(state, scenario, b);
+      news.push({ kind: 'rivals', text: (state.baronPurse?.[b.id]?.stays && b.broke?.text) || (b.leavesText ?? `${b.name} leaves the game.`) });
     }
     for (const t of takeOvers(b)) {
-      if (t.year !== state.year || t.month !== state.month) continue;
+      if (t.year !== state.year || t.month !== state.month || state.baronPurse?.[b.id]?.ruined) continue;
       const c = state.companies[t.railroad];
       if (c && c.controller === t.from) {
         c.controller = b.id;

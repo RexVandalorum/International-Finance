@@ -1,3 +1,4 @@
+import { departed } from './purse';
 import { notYetArrived } from './arrival';
 import type { BondIssue } from './banks';
 import { BOARD, PLAYER } from './control';
@@ -45,8 +46,7 @@ function lendsMoney(b: Baron): boolean {
 function active(state: RailGameState, b: Baron): boolean {
   if (state.playingAs === b.id) return false;
   if (notYetArrived(b, state.year, state.month)) return false;
-  if (b.leaves && (state.year > b.leaves || (state.year === b.leaves && state.month > (b.leavesMonth ?? 8)))) return false;
-  return true;
+  return !departed(state, b);
 }
 
 /** How the road's earnings cover its interest: 0 for none, 1 for comfortable. */

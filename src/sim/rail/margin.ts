@@ -36,9 +36,12 @@ function drawnIn(state: RailGameState): number {
 
 const percent = (x: number) => Math.round(x * 100) / 100;
 
+/** What brokers want down today over their usual share. */
+export const tightDown = (state: RailGameState): number => percent(TIGHT_DOWN * drawnIn(state));
+
 /** Share of the price you put up yourself when buying on margin today. */
 export function marginDown(state: RailGameState): number {
-  return marginDownTrait(state) + percent(TIGHT_DOWN * drawnIn(state));
+  return marginDownTrait(state) + tightDown(state);
 }
 
 /** The equity, as a share of your holdings, below which your broker calls for more today. */

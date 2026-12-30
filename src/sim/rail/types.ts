@@ -136,6 +136,8 @@ export interface Baron {
   heirOf?: string;
   /** What the papers say when they go. */
   leavesText?: string;
+  /** He leaves by ruin, where the rivals keep real accounts only if his books are bad by then (baronPurse.ts). Otherwise the papers say he came through, and he dies in his own year. */
+  broke?: { spared: string; dies: number; month: number; text: string };
   /** A line the baron takes over from another in a given year, if it is still theirs; or several, each in its year. */
   takesOver?: TakeOver | TakeOver[];
   /** A holding company and not a man: how it raises its money and what it buys (holding.ts). */

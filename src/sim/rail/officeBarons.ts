@@ -1,3 +1,4 @@
+import { baronShortEquity } from './baronPurse';
 import { PLAYER } from './control';
 import { standings, type Standing } from './ending';
 import { shareFirms } from './worksCompany';
@@ -20,6 +21,7 @@ const STAKES: { id: StakeId; label: string; tip: string }[] = [
   { id: 'shares', label: 'Railroad shares', tip: 'At the market’s price today' },
   { id: 'bonds', label: 'Railroad bonds', tip: 'At the market’s price today' },
   { id: 'firms', label: 'Industry and ships', tip: 'Their part of companies in works and in boats' },
+  { id: 'owed', label: 'What he owes', tip: 'To his broker, on his shares' },
 ];
 
 /** Your own account under the same heads as theirs. */
@@ -61,7 +63,8 @@ function thingsOf(m: Men, network: Network, id: string, kind: StakeId): Part[] {
   const short = (road: string) => network.railroads.get(road)?.short ?? road;
   const books = (road: string) => (game.companies[road]?.results.length ? { view: { path: [{ k: 'rivals' }, { k: 'road', id: road }] as Step[] } } : {});
   switch (kind) {
-    case 'cash': return [{ key: 'cash', label: 'Ready money', main: game.baronCash[id] ?? 0 }];
+    case 'cash': return [{ key: 'cash', label: 'Ready money', main: (game.baronCash[id] ?? 0) + baronShortEquity(game, id) }];
+    case 'owed': return game.baronPurse?.[id]?.loan ? [{ key: 'loan', label: 'Loan from his broker', main: -game.baronPurse[id].loan }] : [];
     case 'shares': return Object.entries(game.companies).filter(([, c]) => (c.stakes?.[id] ?? 0) > 0)
       .map(([road, c]) => ({ key: `road:${road}`, label: short(road), main: c.stakes[id]! * c.price, count: c.stakes[id]!, price: c.price, ...(runBy(game, road) === id ? { note: 'runs it' } : {}), ...books(road) }));
     case 'bonds': return Object.entries(game.baronBonds?.[id] ?? {}).filter(([, h]) => h.face > 0)
@@ -79,7 +82,7 @@ function kindsOf(m: Men, network: Network, id: string): Part[] {
     const head = YOU_OWE.includes(part) ? 'owed' : YOURS[part] ?? 'else';
     heads.set(head, (heads.get(head) ?? 0) + v);
   }
-  return [...STAKES, { id: 'else', label: 'Everything else you own', tip: 'Paper on the Exchange, houses, lots and the rest' }, { id: 'owed', label: 'What you owe', tip: 'To your broker, your banker and your backers' }]
+  return [...STAKES.filter((s) => s.id !== 'owed'), { id: 'else', label: 'Everything else you own', tip: 'Paper on the Exchange, houses, lots and the rest' }, { id: 'owed', label: 'What you owe', tip: 'To your broker, your banker and your backers' }]
     .filter((s) => heads.get(s.id)).map((s) => ({ key: s.id, label: s.label, tip: s.tip, main: heads.get(s.id)! }));
 }
 
@@ -194,7 +197,7 @@ export function baronsPage(game: RailGameState, network: Network, asked: OfficeV
     ...(split === 'baron' && live ? { extras: COLUMNS } : {}), trend: trendOf(m, id, days),
     facts: id === undefined || !live ? [] : [
       ...(roads.length ? [{ label: 'Railroads', value: s!.roads, as: 'count' as const, sub: `${s!.miles.toLocaleString('en-US')} miles` }, { label: 'Those roads net', value: net, as: 'money' as const, ...(net < 0 ? { tone: 'down' as const } : {}), sub: 'in the last twelve months', tip: 'By the accounts they print', to: { path: [{ k: 'rivals' as const }, { k: 'run' as const, id }], period: { unit: 'year' as const }, beside: 'before' as const } }] : []),
-      { label: 'Ready money', value: game.baronCash[id] ?? 0, as: 'money' },
+      { label: 'Ready money', value: (game.baronCash[id] ?? 0) + baronShortEquity(game, id), as: 'money' },
     ],
     doors: [], besides: id === undefined ? [] : [...m.all.keys()].filter((x) => x !== id).map((x) => ({ group: 'The barons', label: nameOf(x), to: { baron: x } })).sort((a, b) => Number(b.to.baron === PLAYER) - Number(a.to.baron === PLAYER) || a.label.localeCompare(b.label)),
   };

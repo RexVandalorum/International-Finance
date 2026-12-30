@@ -1,3 +1,4 @@
+import { baronPursed } from './purse';
 import { hash } from './executives';
 import type { WorksKind } from './industry';
 import type { RailGameState } from './railGame';
@@ -124,9 +125,12 @@ export function payBaron(state: Pick<RailGameState, 'baronCash'>, id: string, su
   state.baronCash[id] = (state.baronCash[id] ?? 0) + sum;
 }
 
+/** The part of his dividends a man of the Trunk Line Wars lives on, where it is not the usual one. */
+const SPENDS: Record<string, number> = { vanderbilt: 0.15, drew: 0.12, forbes: 0.15, gould: 0.15, lockwood: 0.6, fisk: 0.8, 'wh-vanderbilt': 0.4 };
+
 /** A dividend paid to a baron. Where works are companies his household lives on a part of it. Mutates the state. */
 export function baronDividend(state: Pick<RailGameState, 'baronCash' | 'scenarioId'>, id: string, sum: number): void {
-  payBaron(state, id, hasCompanies(state.scenarioId) ? sum * (1 - HOUSEHOLD_PART) : sum);
+  payBaron(state, id, hasCompanies(state.scenarioId) ? sum * (1 - ((baronPursed(state) ? SPENDS[id] : undefined) ?? HOUSEHOLD_PART)) : sum);
 }
 
 type Firms = Partial<Pick<RailGameState, 'industryCos' | 'otherCos' | 'shippingLines' | 'otherLines'>>;

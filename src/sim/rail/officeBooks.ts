@@ -72,7 +72,7 @@ export type Step =
   | { k: 'plates' };
 
 /** What a baron's fortune is in. */
-export type StakeId = 'cash' | 'shares' | 'bonds' | 'firms';
+export type StakeId = 'cash' | 'shares' | 'bonds' | 'firms' | 'owed';
 
 export type SplitId =
   | 'kind' | 'item' | 'moved' | 'holding' | 'payer' | 'works' | 'buyer'
