@@ -1020,7 +1020,7 @@ export type PopId =
   | 'arrest' | 'warrant' | 'suit' | 'inquiry' | 'shot'
   | 'expelled' | 'exposed' | 'bribery' | 'fraud' | 'injunction' | 'verdict' | 'embezzled' | 'disaster' | 'strikebreakers' | 'sabotage' | 'diluted'
   | 'crownBuy' | 'crownRuns' | 'stateOffer' | 'billBeaten' | 'leftOut' | 'warLoan' | 'mobilized' | 'syndicate' | 'bankLeaves' | 'abroad' | 'sultan' | 'charter' | 'charterLost' | 'election' | 'consolidated' | 'unconsolidated'
-  | 'won' | 'lost' | 'cornered' | 'opened' | 'receiver' | 'wreck' | 'strike'
+  | 'won' | 'lost' | 'cornered' | 'opened' | 'receiver' | 'foreclosure' | 'auction' | 'wreck' | 'strike'
   | 'defected'
   | 'gaugeDay' | 'morgan'
   | 'mergerOrder' | 'lineTaken' | 'raidWarning' | 'raid' | 'pacificWar' | 'surrender'
@@ -3220,7 +3220,8 @@ export function checkSolvency(state: RailGameState, rng: Rng, news: RailNews[]):
         writeDownBonds(state, rr.id, 1 - FORECLOSURE_CUT);
         c.price = Math.max(2, Math.round((c.price * c.shares) / (c.shares + issued) * 8) / 8);
         c.shares += issued;
-        news.push({ kind: 'finance', railroad: rr.id, text: `The ${rr.name} is sold under foreclosure at the courthouse door. It could not earn its interest, so the bondholders write off ${coin(cut)} of their claim and take ${issued.toLocaleString('en-US')} new shares for it. The old stock is watered by a third, the fixed charges are lighter, and an independent board named by the court takes the chair.${yours}` });
+        const stake = (state.holdings[rr.id] ?? 0) > 0 || (state.bondsHeld?.[rr.id]?.face ?? 0) > 0;
+        news.push({ ...(stake ? { pop: 'auction' as const } : {}), kind: 'finance', railroad: rr.id, text: `The ${rr.name} is sold under foreclosure at the courthouse door. It could not earn its interest, so the bondholders write off ${coin(cut)} of their claim and take ${issued.toLocaleString('en-US')} new shares for it. The old stock is watered by a third, the fixed charges are lighter, and an independent board named by the court takes the chair.${yours}` });
       } else {
         news.push({ kind: 'finance', railroad: rr.id, text: `The ${rr.name} comes out of receivership. ${debt > 0 ? `Its floating debt of ${coin(debt)} is funded in new bonds at ${Math.round(REORGANISATION_RATE * 100)}%, and ` : ''}an independent board named by the court takes the chair.${yours}` });
       }

@@ -641,7 +641,7 @@ function seize(state: RailGameState, news: RailNews[]): void {
     if (!c || c.receivership <= 0 || c.sale || a.status === 'repudiated' || !endorsedIssue(c, a.state)) continue;
     if (!worldOf(state).network.railroads.get(a.railroad)?.segments.length) continue;
     c.sale = { upset: upsetPrice(state, a.railroad, false), friendly: false };
-    news.push({ kind: 'finance', railroad: a.railroad, text: `${a.state} takes possession of the ${shortOf(state, a.railroad)} for its interest, and the court orders the road sold when the receivership ends, at an upset price of ${money(c.sale.upset)}.` });
+    news.push({ pop: 'foreclosure', kind: 'finance', railroad: a.railroad, text: `${a.state} takes possession of the ${shortOf(state, a.railroad)} for its interest, and the court orders the road sold when the receivership ends, at an upset price of ${money(c.sale.upset)}.` });
   }
 }
 
