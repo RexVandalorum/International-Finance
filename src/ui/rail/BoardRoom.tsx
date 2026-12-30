@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Help, type IconName } from './Icons';
 import { ActionTiles, bullets, type ActionTile } from './ActionTiles';
 import {
-  BOARD_SEATS, BOARD_STAKE, boardOpen, callsYou, slateCost, voted, votedUnopposed, INJUNCTION_COST, injunctionChance, opposition, seatTable, mergeTargets, mergerChance, motionChance, motionDone, motionProblem, MOTIONS, onBoard, REVERSE_RATIOS, SPLIT_FLOOR, SPLIT_RATIOS, retireOffer, seatsFor, slateProblem, specialDividend, yourSeats,
+  BOARD_SEATS, BOARD_STAKE, boardOpen, callsYou, slateCost, voted, votedUnopposed, INJUNCTION_COST, injunctionChance, opposition, seatTable, mergeTargets, mergerChance, motionChance, motionDone, motionProblem, MOTIONS, onBoard, REVERSE_RATIOS, CONVERT_PARTS, convertTerms, partWords, SPLIT_FLOOR, SPLIT_RATIOS, retireOffer, seatsFor, slateProblem, specialDividend, yourSeats,
   type Motion,
 } from '../../sim/rail/board';
 import { BOARD, canCanvass, canvassCost, controllerName, countVotes, PLAYER } from '../../sim/rail/control';
@@ -21,7 +21,7 @@ import { coin } from '../../sim/rail/money';
 import { splitWords } from '../../sim/rail/scrip';
 
 /** The icon for each motion's tile. */
-const MOTION_ICON: Record<Motion, IconName> = { retireDebt: 'repay', repudiate: 'refuse', dividend: 'pay', split: 'stock', reverseSplit: 'stock', merge: 'join' };
+const MOTION_ICON: Record<Motion, IconName> = { retireDebt: 'repay', repudiate: 'refuse', convert: 'bonds', dividend: 'pay', split: 'stock', reverseSplit: 'stock', merge: 'join' };
 
 const chanceWord = (p: number) => (p >= 1 ? 'Certain to carry' : p >= 0.6 ? 'Likely to carry' : p >= 0.35 ? 'An even chance' : p > 0.1 ? 'Unlikely to carry' : 'Almost no chance');
 
@@ -36,6 +36,8 @@ export function BoardRoom({ network, game, railroad, act, onSelect, meeting = fa
   const [mix, setMix] = useState<MergerMix>(ALL_STOCK);
   const [splitK, setSplitK] = useState<number>(2);
   const [reverseK, setReverseK] = useState<number>(0.5);
+  const [convertK, setConvertK] = useState<number>(0.5);
+  const conv = convertTerms(game, railroad, convertK);
   const target = targets.includes(pick) ? pick : targets[0] ?? '';
   if (c.receivership > 0) return null;
   const seats = yourSeats(game, railroad);
@@ -58,6 +60,7 @@ export function BoardRoom({ network, game, railroad, act, onSelect, meeting = fa
   const detail: Record<Motion, string> = {
     retireDebt: (() => { const o = retireOffer(c); return o ? `${formatDollars(o.amount)} of the ${(o.rate * 100).toFixed(1)}% bonds, saving ${formatDollars(o.amount * o.rate)} a year.` : ''; })(),
     repudiate: c.bonds >= 10_000 ? `${formatDollars(c.bonds / 2)} struck off, ${formatDollars(c.bondInterest / 2)} a year saved.` : '',
+    convert: conv && c.bonds >= 10_000 ? `${formatDollars(conv.face)} of bonds for ${conv.newShares.toLocaleString('en-US')} new shares at ${coin(conv.perShare, 2)}, ${formatDollars(conv.interest)} a year saved${conv.toYou > 0 ? `, ${conv.toYou.toLocaleString('en-US')} of the shares yours` : ''}. Your stake goes from ${formatPct(mine, 1)} to ${formatPct(((game.holdings[railroad] ?? 0) + conv.toYou) / (c.shares + conv.newShares), 1)}.` : '',
     dividend: specialDividend(c) >= 5_000 ? `${formatDollars(specialDividend(c))} in all, ${formatDollars(specialDividend(c) * mine)} of it to you.` : '',
     split: c.price >= SPLIT_FLOOR * splitK ? `${Math.round(c.shares * splitK).toLocaleString('en-US')} shares at about ${coin(c.price / splitK, 2)}${(game.holdings[railroad] ?? 0) > 0 ? `, ${Math.round((game.holdings[railroad] ?? 0) * splitK).toLocaleString('en-US')} of them yours` : ''}.` : `The shares sell at ${coin(c.price, 2)} now.`,
     reverseSplit: `${Math.round(c.shares * reverseK).toLocaleString('en-US')} shares at about ${coin(c.price / reverseK, 2)}${(game.holdings[railroad] ?? 0) > 0 ? `, ${Math.floor((game.holdings[railroad] ?? 0) * reverseK + 1e-9).toLocaleString('en-US')} of them yours` : ''}.`,
@@ -109,7 +112,7 @@ export function BoardRoom({ network, game, railroad, act, onSelect, meeting = fa
               ),
             }] : []),
             ...(Object.keys(MOTIONS) as Motion[]).map((m): ActionTile => {
-              const ratio = m === 'split' ? splitK : m === 'reverseSplit' ? reverseK : undefined;
+              const ratio = m === 'split' ? splitK : m === 'reverseSplit' ? reverseK : m === 'convert' ? convertK : undefined;
               const why = m === 'merge' && !wholeMix(mix) ? 'Make the payment come to 100% of the price.' : motionProblem(game, railroad, m, m === 'merge' ? target : undefined, m === 'merge' ? mix : undefined, ratio);
               const put = motionDone(game, railroad, m);
               const terms = m === 'merge' && target ? mergerTerms(game, railroad, target, mix) : null;
@@ -129,6 +132,14 @@ export function BoardRoom({ network, game, railroad, act, onSelect, meeting = fa
                         <span>Ratio</span>
                         <select value={ratio} onChange={(e) => (m === 'split' ? setSplitK : setReverseK)(Number(e.target.value))}>
                           {(m === 'split' ? SPLIT_RATIOS : REVERSE_RATIOS).map((k) => <option key={k} value={k}>{splitWords(k)}</option>)}
+                        </select>
+                      </label>
+                    )}
+                    {m === 'convert' && !put && (
+                      <label className="desk-row">
+                        <span>Bonds</span>
+                        <select value={convertK} onChange={(e) => setConvertK(Number(e.target.value))}>
+                          {CONVERT_PARTS.map((k) => <option key={k} value={k}>{k >= 1 ? 'All of Them' : k >= 0.5 ? 'Half' : 'A Quarter'}</option>)}
                         </select>
                       </label>
                     )}

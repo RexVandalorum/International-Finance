@@ -1,5 +1,7 @@
 import { gaugesMeet } from './network';
-import { directorRepaid } from './directorLoans';
+import { directorRepaid, isDirectorLoan } from './directorLoans';
+import { baronLender, isBaronLoan } from './lenders';
+import { bondQuote, writeDownBonds } from './wrecking';
 import { askConsent, consentPending } from './stateBills';
 import { retireBonds, bondLedger, RETIRE_PREMIUM } from './banks';
 import { blockHeld, canvassCost, CANVASS_SWING, COMMITTEE_LOOT, controllerName, countVotes, inTrust, partedFrom, LOOT_FADE, lootShare, poorResults, PLAYER, BOARD } from './control';
@@ -10,7 +12,7 @@ import { Rng } from '../rng';
 import { absorb, mergerTerms, mixOf, mixProblem, mixWords, type MergerMix } from './merger';
 import { baronActive } from './rivals';
 import { splitWords } from './scrip';
-import { closelyHeld, creditDividend, MONTH_NAMES, rescaleHolding, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
+import { closelyHeld, creditDividend, MONTH_NAMES, recordDeal, rescaleHolding, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
 import type { RailScenario } from './types';
 import { coin } from './money';
 import { joiningBarred } from './monopolies';
@@ -33,7 +35,7 @@ export const REPUDIATION_CUT = 0.5;
 export const REPUDIATION_YEARS = 6;
 export const REPUDIATION_NOTORIETY = 12;
 
-export type Motion = 'retireDebt' | 'repudiate' | 'dividend' | 'split' | 'reverseSplit' | 'merge';
+export type Motion = 'retireDebt' | 'repudiate' | 'convert' | 'dividend' | 'split' | 'reverseSplit' | 'merge';
 
 /** A share must sell this high before the board will split it two for one. */
 export const SPLIT_PRICE = 120;
@@ -45,9 +47,16 @@ export const SPLIT_RATIOS = [1.5, 2, 3] as const;
 export const REVERSE_SPLIT_PRICE = 25;
 /** The ratios a board may consolidate at: one new share for every two, five or ten. */
 export const REVERSE_RATIOS = [0.5, 0.2, 0.1] as const;
+/** The parts of its bonded debt a board may offer to turn into stock: a quarter, a half, or the whole. */
+export const CONVERT_PARTS = [0.25, 0.5, 1] as const;
+/** Bondholders give up a sure coupon, so the new shares go to them this far under the market. */
+export const CONVERT_DISCOUNT = 0.1;
+/** Under this the shares are too cheap to offer: the bondholders would take the road. */
+export const CONVERT_FLOOR = 5;
 
 export const MOTIONS: Record<Motion, { label: string; blurb: string }> = {
   retireDebt: { label: 'Retire debt', blurb: 'Call in the most costly bonds with the cash the treasury can spare, at a 5% premium.' },
+  convert: { label: 'Convert bonds', blurb: 'Offer the bondholders new shares for their bonds, a quarter, half or all of the debt, at 10% under the market. The interest is gone for good, the stock is spread thinner, and you take shares for any of the bonds you hold.' },
   repudiate: { label: 'Repudiate debt', blurb: 'Refuse to pay half the bonds. The interest falls at once, the bondholders sue, and no house sells the road\'s bonds for six years.' },
   dividend: { label: 'Special dividend', blurb: 'Pay out a quarter of the treasury\'s spare cash to the shareholders, you among them.' },
   split: { label: 'Split the stock', blurb: 'Give every holder more shares for each one, three for two, two for one or three for one. The price falls to match and small buyers can afford it again, the road\'s nominal capital grows, and the papers call it water.' },
@@ -310,6 +319,8 @@ export function seatTable(state: RailGameState, id: string): SeatHolder[] {
 export function opposes(state: RailGameState, baron: string, id: string, motion: Motion, target?: string): boolean {
   if (motion === 'repudiate') return true;
   if (motion === 'split') return true;
+  // A baron with stock and none of the bonds sees his share of the road watered for the bondholders.
+  if (motion === 'convert') return (state.companies[id]?.stakes[baron] ?? 0) > 0 && !(state.baronBonds?.[baron]?.[id]?.face);
   if (motion === 'merge') return !!target && (state.companies[target]?.stakes[baron] ?? 0) > 0 ? true : (state.companies[id]?.stakes[baron] ?? 0) > 0;
   return false;
 }
@@ -496,7 +507,7 @@ export function motionChance(state: RailGameState, id: string, motion: Motion): 
   const seats = yourSeats(state, id);
   if (seats >= 5) return 1;
   if (seats < 1) return 0;
-  const lean = motion === 'retireDebt' ? 0.25 : motion === 'dividend' ? 0.15 : motion === 'split' ? 0.2 : motion === 'reverseSplit' ? 0.2 : motion === 'merge' ? 0.1 : c.treasury < 0 || poorResults(c) ? 0.05 : -0.15;
+  const lean = motion === 'retireDebt' ? 0.25 : motion === 'convert' ? 0.15 : motion === 'dividend' ? 0.15 : motion === 'split' ? 0.2 : motion === 'reverseSplit' ? 0.2 : motion === 'merge' ? 0.1 : c.treasury < 0 || poorResults(c) ? 0.05 : -0.15;
   const against = opposition(state, id, motion).reduce((s, x) => s + x.seats, 0);
   return Math.max(0, Math.min(0.9, (seats / BOARD_SEATS) * 1.2 + lean - 0.1 * against));
 }
@@ -524,6 +535,11 @@ export function motionProblem(state: RailGameState, id: string, motion: Motion, 
   } else if (motion === 'repudiate') {
     if (c.bonds < 10_000) return 'The road has no bonds to repudiate.';
     if (c.repudiated) return 'The road has repudiated its bonds once already.';
+  } else if (motion === 'convert') {
+    const k = ratio ?? 0.5;
+    if (!(CONVERT_PARTS as readonly number[]).includes(k)) return 'Choose a quarter, half or all of the bonds.';
+    if (c.bonds < 10_000) return 'The road has no bonds to convert.';
+    if (c.price < CONVERT_FLOOR) return `The shares must sell at ${coin(CONVERT_FLOOR)} or better before bondholders will take them.`;
   } else if (motion === 'dividend') {
     if (specialDividend(c) < 5_000) return 'The treasury has no cash to spare for it.';
   } else if (motion === 'split') {
@@ -557,7 +573,7 @@ export function putMotion(state: RailGameState, id: string, motion: Motion, targ
   const yours = c.controller === PLAYER;
   const the = yours ? 'your' : 'the';
   const luck = (what: string) => hash(`${state.seed}|${id}|${state.year}|board|${what}`);
-  const what = motion === 'retireDebt' ? 'call in bonds' : motion === 'repudiate' ? 'repudiate the bonds' : motion === 'dividend' ? 'pay a special dividend' : motion === 'split' ? `split the stock ${splitWords(ratio ?? 2)}` : motion === 'reverseSplit' ? `consolidate the stock ${splitWords(ratio ?? 0.5)}` : 'offer for a connecting road';
+  const what = motion === 'retireDebt' ? 'call in bonds' : motion === 'repudiate' ? 'repudiate the bonds' : motion === 'convert' ? `turn ${partWords(ratio ?? 0.5)} of the bonds into stock` : motion === 'dividend' ? 'pay a special dividend' : motion === 'split' ? `split the stock ${splitWords(ratio ?? 2)}` : motion === 'reverseSplit' ? `consolidate the stock ${splitWords(ratio ?? 0.5)}` : 'offer for a connecting road';
   const opp = opposition(state, id, motion, target);
   if (luck(motion) >= motionChance(state, id, motion)) {
     news.push({ kind: 'control', railroad: id, text: `Your men move to ${what} at the ${rr.short} board. The other directors vote it down${opp.length ? `, ${opp.map((o) => `${controllerName(scenario, o.who)}'s men`).join(' and ')} loudest against` : ''}.` });
@@ -578,6 +594,9 @@ export function putMotion(state: RailGameState, id: string, motion: Motion, targ
     state.cash += directorRepaid(c, offer.index, offer.amount, RETIRE_PREMIUM);
     retireBonds(c, offer.index, offer.amount);
     news.push({ kind: 'finance', railroad: id, text: `The board of ${the} ${rr.short} votes to call in ${money(offer.amount)} of its ${(offer.rate * 100).toFixed(1)}% bonds, saving ${money(offer.amount * offer.rate)} a year in interest.` });
+  } else if (motion === 'convert') {
+    const t = convertBonds(state, id, ratio ?? 0.5);
+    news.push({ kind: 'finance', railroad: id, text: `The board of ${the} ${rr.short} turns ${money(t.face)} of its bonds into ${t.newShares.toLocaleString('en-US')} new shares at ${coin(t.perShare, 2)}, saving ${money(t.interest)} a year in interest. There are now ${c.shares.toLocaleString('en-US')} shares, quoted at ${coin(c.price, 2)}.${t.toYou > 0 ? ` ${t.toYou.toLocaleString('en-US')} of the new shares are yours, for your bonds.` : ''}` });
   } else if (motion === 'dividend') {
     const total = specialDividend(c);
     c.treasury -= total;
@@ -633,6 +652,100 @@ export function putMotion(state: RailGameState, id: string, motion: Motion, targ
     const cc = state.companies[id]!;
     if (cc.controller !== PLAYER && (state.holdings[id] ?? 0) > cc.shares / 2) cc.controller = PLAYER;
   }
+}
+
+/** A quarter, half or all, for the news. */
+export function partWords(k: number): string {
+  return k >= 1 ? 'all' : k >= 0.5 ? 'half' : 'a quarter';
+}
+
+/** What turning part of a road's bonds into stock would come to: the face, the new shares and their price, the interest saved, and the shares to you. */
+export interface ConvertTerms {
+  face: number;
+  perShare: number;
+  newShares: number;
+  interest: number;
+  /** New shares for the bonds you hold, bought on the Street or lent as a director. */
+  toYou: number;
+}
+
+/** Your bonds in the road: those bought on the Street and your director's loans. */
+function yourBondFace(state: RailGameState, id: string): number {
+  const c = state.companies[id];
+  const street = state.bondsHeld?.[id]?.face ?? 0;
+  const lent = (c?.issues ?? []).filter(isDirectorLoan).reduce((s, i) => s + i.amount, 0);
+  return street + lent;
+}
+
+export function convertTerms(state: RailGameState, id: string, k: number): ConvertTerms | null {
+  const c = state.companies[id];
+  if (!c || c.bonds < 1 || !(k > 0)) return null;
+  const part = Math.min(1, k);
+  const face = Math.round(c.bonds * part);
+  const perShare = Math.max(1, Math.round(c.price * (1 - CONVERT_DISCOUNT) * 8) / 8);
+  return {
+    face, perShare,
+    newShares: Math.round(face / perShare),
+    interest: c.bondInterest * part,
+    toYou: Math.round((yourBondFace(state, id) * part) / perShare),
+  };
+}
+
+/**
+ * Turn part of a road's bonds into new shares, pro rata across every issue
+ * and every holder: you, the barons, your construction company and the public.
+ * The price settles where the old stock and the bonds given up are worth
+ * together. Mutates the state and returns the terms.
+ */
+export function convertBonds(state: RailGameState, id: string, k: number): ConvertTerms {
+  const c = state.companies[id]!;
+  const t = convertTerms(state, id, k)!;
+  const part = t.face / c.bonds;
+  const keep = 1 - part;
+  const before = c.shares * c.price;
+  const worth = t.face * bondQuote(state, id);
+  // Your bonds become your shares, at what you paid for them.
+  const street = state.bondsHeld?.[id];
+  const lent = (c.issues ?? []).filter(isDirectorLoan).reduce((s, i) => s + i.amount, 0);
+  const cost = (street ? street.cost * part : 0) + lent * part;
+  if (street) street.cost *= keep;
+  if (t.toYou > 0) {
+    state.holdings[id] = (state.holdings[id] ?? 0) + t.toYou;
+    recordDeal(state, { side: 'buy', id, qty: t.toYou, amount: Math.round(cost) });
+  }
+  for (const [baron, held] of Object.entries(state.baronBonds ?? {})) {
+    const b = held[id];
+    if (!b) continue;
+    const got = Math.round((b.face * part) / t.perShare);
+    if (got > 0) c.stakes[baron] = (c.stakes[baron] ?? 0) + got;
+    b.cost *= keep;
+  }
+  // A baron who lent the road privately takes his shares the same way.
+  for (const i of c.issues ?? []) {
+    if (!isBaronLoan(i.bank)) continue;
+    const baron = i.bank.slice(baronLender('').length);
+    const got = Math.round((i.amount * part) / t.perShare);
+    if (got > 0) c.stakes[baron] = (c.stakes[baron] ?? 0) + got;
+  }
+  const sh = state.shell;
+  const shellFace = sh?.bonds?.[id] ?? 0;
+  if (sh && shellFace > 0) {
+    sh.bonds![id] = Math.round(shellFace * keep);
+    if (sh.bonds![id]! < 1) delete sh.bonds![id];
+    const got = Math.round((shellFace * part) / t.perShare);
+    if (got > 0) (sh.stock ??= {})[id] = (sh.stock[id] ?? 0) + got;
+  }
+  writeDownBonds(state, id, keep);
+  c.bonds -= t.face;
+  c.bondInterest = Math.max(0, c.bondInterest * keep);
+  c.constructionBonds = Math.min(c.constructionBonds * keep, c.bonds);
+  for (const i of c.issues ?? []) i.amount *= keep;
+  c.issues = c.issues?.filter((i) => i.amount > 0.5);
+  if (c.bonds < 1) { c.bonds = 0; c.bondInterest = 0; c.constructionBonds = 0; }
+  for (const h of [state.bondsHeld?.[id], ...Object.values(state.baronBonds ?? {}).map((x) => x[id])]) if (h) h.of = c.bonds;
+  c.shares += t.newShares;
+  c.price = Math.max(2, Math.round(((before + worth) / c.shares) * 8) / 8);
+  return t;
 }
 
 /** What a split adds to your name for watering stock. */
