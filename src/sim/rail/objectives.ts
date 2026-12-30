@@ -8,8 +8,8 @@ import type { Baron } from './types';
 
 // What each rival baron is after, and how near he is to it. The scenario's
 // men of history have their objectives written down here; anyone else has
-// them read off his aims. Step 8.1 only measures them: nothing a baron does
-// changes yet because of what is written here.
+// them read off his aims. This file only measures them. What a baron does
+// about them is chosen in rivalMind.ts.
 
 export type ObjectiveKind = 'through' | 'roads' | 'build' | 'dividends' | 'fortune' | 'keep';
 
@@ -24,6 +24,8 @@ export interface Objective {
   roads?: string[];
   /** Dividends: the yearly dividend on par he means his lines to pay, as a share. Fortune: the sum he means to be worth. */
   target?: number;
+  /** Why he wants a road on this list, as the papers give it when he goes after one. */
+  why?: string;
 }
 
 export interface Progress {
@@ -39,26 +41,26 @@ const WRITTEN: Record<string, Record<string, Objective[]>> = {
   'trunk-lines-1865': {
     vanderbilt: [
       { kind: 'through', label: 'One road New York to Chicago', from: 'new-york', to: 'chicago' },
-      { kind: 'roads', label: 'Gather the lake shore roads', roads: ['ny-central', 'buffalo-state-line', 'cpa', 'cleveland-toledo', 'michigan-southern'] },
+      { kind: 'roads', label: 'Gather the lake shore roads', roads: ['ny-central', 'buffalo-state-line', 'cpa', 'cleveland-toledo', 'michigan-southern'], why: 'It is one of the lake shore roads he means to have in one hand.' },
     ],
     richmond: [
-      { kind: 'keep', label: 'Hold the Central together', roads: ['ny-central'] },
+      { kind: 'keep', label: 'Hold the Central together', roads: ['ny-central'], why: 'He has given his life to it and will not see it go.' },
       { kind: 'dividends', label: 'Keep the Central paying', target: 0.08 },
     ],
     drew: [
       { kind: 'fortune', label: 'Trade the Erie for his own account', target: 8_000_000 },
-      { kind: 'keep', label: 'Keep his seat on the Erie', roads: ['erie'] },
+      { kind: 'keep', label: 'Keep his seat on the Erie', roads: ['erie'], why: 'He means to have his old seat back.' },
     ],
     thomson: [
       { kind: 'through', label: 'The Pennsylvania to Chicago', from: 'philadelphia', to: 'chicago' },
-      { kind: 'through', label: 'The Pennsylvania to St. Louis', from: 'philadelphia', to: 'st-louis' },
+      { kind: 'through', label: 'The Pennsylvania to St. Louis', from: 'philadelphia', to: 'east-st-louis' },
     ],
     garrett: [
       { kind: 'through', label: 'The B&O to Chicago', from: 'baltimore', to: 'chicago' },
       { kind: 'build', label: 'Build the B&O\'s lines west' },
     ],
     lockwood: [
-      { kind: 'keep', label: 'Carry the Michigan Southern on his loans', roads: ['michigan-southern'] },
+      { kind: 'keep', label: 'Carry the Michigan Southern on his loans', roads: ['michigan-southern'], why: 'His loans stand on it.' },
       { kind: 'dividends', label: 'Dividends enough to pay his interest', target: 0.08 },
     ],
     forbes: [
@@ -66,18 +68,18 @@ const WRITTEN: Record<string, Record<string, Objective[]>> = {
       { kind: 'build', label: 'The Michigan Central to Toledo' },
     ],
     gould: [
-      { kind: 'roads', label: 'An empire built on the Erie', roads: ['erie', 'ohio-mississippi', 'cleveland-toledo'] },
+      { kind: 'roads', label: 'An empire built on the Erie', roads: ['erie', 'ohio-mississippi', 'cleveland-toledo'], why: 'He means to build an empire on the Erie.' },
       { kind: 'fortune', label: 'A fortune of twenty millions', target: 20_000_000 },
     ],
     fisk: [
       { kind: 'fortune', label: 'Money, and plenty of it to spend', target: 5_000_000 },
     ],
     scott: [
-      { kind: 'through', label: 'The Pennsylvania to St. Louis', from: 'philadelphia', to: 'st-louis' },
-      { kind: 'roads', label: 'Lease the western connections', roads: ['fort-wayne', 'cleveland-pittsburgh', 'columbus-indianapolis'] },
+      { kind: 'through', label: 'The Pennsylvania to St. Louis', from: 'philadelphia', to: 'east-st-louis' },
+      { kind: 'roads', label: 'Lease the western connections', roads: ['fort-wayne', 'cleveland-pittsburgh', 'columbus-indianapolis'], why: 'It is one of the western connections the Pennsylvania must have.' },
     ],
     'wh-vanderbilt': [
-      { kind: 'keep', label: 'Hold his father\'s empire together', roads: ['ny-central'] },
+      { kind: 'keep', label: 'Hold his father\'s empire together', roads: ['ny-central'], why: 'He cannot hold his father\'s lines together without it.' },
       { kind: 'dividends', label: 'Eight percent on the Central', target: 0.08 },
     ],
   },
@@ -103,6 +105,13 @@ export function objectivesOf(state: RailGameState, b: Baron): Objective[] {
   return out.slice(0, 2);
 }
 
+/** The road a line of another day is part of now, where it has been taken into another. */
+export function heirOf(state: Pick<RailGameState, 'companies' | 'merged'>, id: string): string {
+  let at = id;
+  for (let i = 0; i < 20 && !state.companies[at] && state.merged?.[at]; i++) at = state.merged[at]!;
+  return at;
+}
+
 /** The road that runs a line: its lessee where it is leased, else itself. */
 function runner(state: RailGameState, id: string): string {
   return state.companies[id]?.lease?.to ?? id;
@@ -117,35 +126,46 @@ export function runs(state: RailGameState, baronId: string, id: string): boolean
   return by !== id && state.companies[by]?.controller === baronId;
 }
 
-interface Way { foreign: number; total: number }
+export interface Leg { road: string; from: string; to: string; miles: number; mine: boolean }
+interface Way { foreign: number; total: number; legs: Leg[] }
 
-/** The way from one city to another with the fewest miles on other men's rails. Null when no track joins them. */
-export function throughWay(state: RailGameState, network: Network, baronId: string, from: string, to: string): Way | null {
-  const edges = new Map<string, { to: string; miles: number; mine: boolean }[]>();
-  const add = (a: string, b: string, miles: number, mine: boolean) => {
+/** What a mile of a road he has set his heart on counts for against another man's, when he looks for his way through. */
+const PREFERS = 0.8;
+
+/** The way from one city to another with the fewest miles on other men's rails, sooner by the roads he has on his list than by others. Null when no track joins them. */
+export function throughWay(state: RailGameState, network: Network, b: Baron, from: string, to: string): Way | null {
+  const listed = new Set([...objectivesOf(state, b).flatMap((o) => o.roads ?? []), ...(b.aims?.targets ?? [])].map((id) => heirOf(state, id)));
+  const edges = new Map<string, Leg[]>();
+  const add = (a: string, b: string, miles: number, mine: boolean, road: string) => {
     if (!edges.has(a)) edges.set(a, []);
-    edges.get(a)!.push({ to: b, miles, mine });
+    edges.get(a)!.push({ road, from: a, to: b, miles, mine });
   };
   for (const r of network.railroads.values()) {
     if (isBeyond(r.id)) continue;
-    const mine = runs(state, baronId, r.id);
+    const mine = runs(state, b.id, r.id);
     for (const s of r.segments) {
-      add(s.from, s.to, s.miles, mine);
-      add(s.to, s.from, s.miles, mine);
+      add(s.from, s.to, s.miles, mine, r.id);
+      add(s.to, s.from, s.miles, mine, r.id);
     }
   }
   // Fewest foreign miles first, then the shortest way among those.
-  const cost = (w: Way) => w.foreign * 1000 + w.total;
-  const best = new Map<string, Way>([[from, { foreign: 0, total: 0 }]]);
+  interface At { foreign: number; total: number; toll: number; by?: Leg }
+  const cost = (w: At) => w.toll * 1000 + w.total;
+  const best = new Map<string, At>([[from, { foreign: 0, total: 0, toll: 0 }]]);
   const open = new Set([from]);
   while (open.size) {
     let here = '';
     for (const c of open) if (!here || cost(best.get(c)!) < cost(best.get(here)!)) here = c;
     open.delete(here);
-    if (here === to) return best.get(here)!;
+    if (here === to) {
+      const legs: Leg[] = [];
+      for (let by = best.get(to)!.by; by; by = best.get(by.from)!.by) legs.unshift(by);
+      const { foreign, total } = best.get(to)!;
+      return { foreign, total, legs };
+    }
     const w = best.get(here)!;
     for (const e of edges.get(here) ?? []) {
-      const next = { foreign: w.foreign + (e.mine ? 0 : e.miles), total: w.total + e.miles };
+      const next = { foreign: w.foreign + (e.mine ? 0 : e.miles), total: w.total + e.miles, toll: w.toll + (e.mine ? 0 : e.miles * (listed.has(e.road) ? PREFERS : 1)), by: e };
       const had = best.get(e.to);
       if (!had || cost(next) < cost(had)) {
         best.set(e.to, next);
@@ -188,14 +208,15 @@ export function progressOn(state: RailGameState, b: Baron, o: Objective): Progre
   const mine = Object.keys(state.companies).filter((id) => state.companies[id]!.controller === b.id);
   switch (o.kind) {
     case 'through': {
-      const way = throughWay(state, network, b.id, o.from!, o.to!);
+      const way = throughWay(state, network, b, o.from!, o.to!);
       if (!way) return { objective: o, value: 0, detail: `No track yet joins ${city(o.from!)} and ${city(o.to!)}` };
       const own = way.total - way.foreign;
       if (way.foreign === 0) return { objective: o, value: 1, detail: `His rails run all ${way.total.toLocaleString('en-US')} miles` };
       return { objective: o, value: clamp(own / Math.max(1, way.total)), detail: `His rails run ${own.toLocaleString('en-US')} of ${way.total.toLocaleString('en-US')} miles` };
     }
     case 'roads': {
-      const roads = (o.roads ?? []).filter((id) => state.companies[id]);
+      // A road taken into another counts with the one it is part of now.
+      const roads = [...new Set((o.roads ?? []).map((id) => heirOf(state, id)))].filter((id) => state.companies[id]);
       const held = roads.filter((id) => runs(state, b.id, id));
       const left = roads.filter((id) => !held.includes(id));
       return {
@@ -231,7 +252,7 @@ export function progressOn(state: RailGameState, b: Baron, o: Objective): Progre
       return { objective: o, value: clamp(worth / (o.target ?? 1)), detail: `Worth about ${millions(worth)} of the ${millions(o.target ?? 0)} he wants` };
     }
     case 'keep': {
-      const road = o.roads?.[0] ?? '';
+      const road = heirOf(state, o.roads?.[0] ?? '');
       const c = state.companies[road];
       if (!c) return { objective: o, value: 0, detail: 'The road is gone' };
       if (runs(state, b.id, road)) return { objective: o, value: 1, detail: `Holds the ${short(road)}, ${pct((c.stakes[b.id] ?? 0) / c.shares)} of its stock` };

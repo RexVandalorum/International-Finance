@@ -690,7 +690,7 @@ export const HELP = {
   },
   barons: {
     title: 'The barons',
-    game: 'The other capitalists in the game, ranked by what the Street believes each is worth, with the roads and miles he controls and what he is about just now. Their wealth is the measure you are judged against. Click a name for the man himself. A rival\'s worth counts his ready money and his shares at today\'s prices, less what he owes. In the Trunk Line Wars the rivals keep houses, borrow on margin and are sold out on the same terms as you. Your own figure is exact.',
+    game: 'The other capitalists in the game, ranked by what the Street believes each is worth, with the roads and miles he controls and what he is about just now. Their wealth is the measure you are judged against. Click a name for the man himself. A rival\'s worth counts his ready money and his shares at today\'s prices, less what he owes. In the Trunk Line Wars the rivals keep houses, borrow on margin and are sold out on the same terms as you. They choose each move for what they are after, and the Gazette gives the reason. Shares a rival buys quietly stay his secret until they come out, unless a man of yours is watching his brokers. Your own figure is exact.',
   },
   ship: {
     title: 'Shipping a carload',

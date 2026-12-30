@@ -33,7 +33,12 @@ describe('rate wars', () => {
   it('answers your rate cuts', () => {
     let answered = false;
     for (let seed = 1; seed <= 4 && !answered; seed++) {
-      const g = railStep(running('hudson-river', seed), { type: 'setRates', railroad: 'hudson-river', index: 0.7 });
+      // With less than half the stock you lose the road at the January meeting, before there is time for an answer.
+      const mine = running('hudson-river', seed);
+      const c = mine.companies['hudson-river']!;
+      c.stakes = {};
+      mine.holdings['hudson-river'] = Math.round(c.shares * 0.6);
+      const g = railStep(mine, { type: 'setRates', railroad: 'hudson-river', index: 0.7 });
       const later = run(g, 4);
       answered = relativeRate(later, 'harlem') < 0.97;
     }

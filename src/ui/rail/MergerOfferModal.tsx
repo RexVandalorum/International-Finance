@@ -1,4 +1,5 @@
 import { offerTerms, type MergerOffer } from '../../sim/rail/baronMergers';
+import { whyJoin } from '../../sim/rail/rivalMind';
 import { mixWords } from '../../sim/rail/merger';
 import { coin } from '../../sim/rail/money';
 import { worldOf, type RailAction, type RailGameState } from '../../sim/rail/railGame';
@@ -8,13 +9,15 @@ import { Icon } from './Icons';
 /** A baron offers to buy a road you run: take it, or refuse. */
 export function MergerOfferModal({ game, offer, act, onLater }: { game: RailGameState; offer: MergerOffer; act: (a: RailAction) => void; onLater: () => void }) {
   const { network, scenario } = worldOf(game);
-  const baron = scenario.barons.find((b) => b.id === offer.baron)?.name ?? 'A baron';
+  const man = scenario.barons.find((b) => b.id === offer.baron);
+  const baron = man?.name ?? 'A baron';
   const buyer = network.railroads.get(offer.buyer);
   const target = network.railroads.get(offer.target);
   const t = offerTerms(game, offer);
   if (!buyer || !target || !t) return null;
   const c = game.companies[offer.target]!;
   const mine = game.holdings[offer.target] ?? 0;
+  const why = man ? whyJoin(game, man, offer.buyer, offer.target, false) : '';
   const shares = Math.round(mine * t.ratio);
   const answer = (accept: boolean) => act({ type: 'answerMergerOffer', id: offer.id, accept });
   return (
@@ -23,7 +26,7 @@ export function MergerOfferModal({ game, offer, act, onLater }: { game: RailGame
         <p className="label">An offer for your road</p>
         <h2 id="merger-offer-title"><Icon name="join" /> {baron} Wants the {target.short}</h2>
         <p className="small">
-          He would fold the {target.name} into his {buyer.name}, paying {coin(t.perShare, 2)} a share, {Math.round(offer.premium * 100)}% over today&rsquo;s {coin(c.price, 2)}: {formatDollars(t.price)} for the whole road, {mixWords(t, buyer.short)}.
+          He would fold the {target.name} into his {buyer.name}, paying {coin(t.perShare, 2)} a share, {Math.round(offer.premium * 100)}% over today&rsquo;s {coin(c.price, 2)}: {formatDollars(t.price)} for the whole road, {mixWords(t, buyer.short)}.{why && ` ${why}`}
         </p>
         <dl className="share-sum small">
           <div><dt>Your shares</dt><dd>{mine.toLocaleString('en-US')} of {c.shares.toLocaleString('en-US')}</dd></div>

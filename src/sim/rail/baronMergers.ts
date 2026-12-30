@@ -11,6 +11,7 @@ import { trailing, worldOf, type RailGameState, type RailNews } from './railGame
 import { roll } from './street';
 import type { Railroad } from './types';
 import { joiningBarred } from './monopolies';
+import { minded, wantsOf, whyJoin, type Want } from './rivalMind';
 
 // The barons consolidate. A baron who runs two roads that meet folds the
 // smaller into the larger; one whose road meets a weak independent offers its
@@ -62,6 +63,9 @@ function payWith(state: RailGameState, buyer: string, target: string, premium: n
 
 interface Deal { baron: string; buyer: Railroad; target: Railroad; kind: 'own' | 'board' | 'yours'; score: number }
 
+/** Where the rivals choose their moves, what a road he wants for his objectives adds to a deal for it. */
+const WANTED = 1.2;
+
 /** The deals open to the active barons this month, best first. */
 function deals(state: RailGameState): Deal[] {
   const { network, scenario } = worldOf(state);
@@ -75,6 +79,13 @@ function deals(state: RailGameState): Deal[] {
   };
   const roads = [...network.railroads.values()].filter(ready);
   const out: Deal[] = [];
+  const minds = new Map<string, Map<string, Want>>();
+  /** What the road would do for his objectives, 0 to 1. Nothing where the rivals do not choose their moves. */
+  const worthTo = (id: string, road: string): number => {
+    if (!minded(state)) return 0;
+    if (!minds.has(id)) minds.set(id, wantsOf(state, scenario.barons.find((b) => b.id === id)!));
+    return minds.get(id)!.get(road)?.value ?? 0;
+  };
   for (const a of roads) {
     const b = state.companies[a.id]!;
     if (!active.has(b.controller)) continue;
@@ -89,14 +100,18 @@ function deals(state: RailGameState): Deal[] {
       } else if (t.controller === BOARD) {
         // A board sells when the road is weak, or when the price is too good to refuse.
         const weak = t.price < 45 || net <= 0 || !!t.distress;
-        out.push({ baron: b.controller, buyer: a, target: z, kind: 'board', score: (weak ? 1.5 : 0.6) + roll(state, `bm-${a.id}-${z.id}`) });
+        const wanted = worthTo(b.controller, z.id);
+        // A man who knows what he is after does not take in a road that loses money and leads nowhere he is going.
+        if (minded(state) && !wanted && net <= 0) continue;
+        out.push({ baron: b.controller, buyer: a, target: z, kind: 'board', score: (weak ? 1.5 : 0.6) + wanted * WANTED + roll(state, `bm-${a.id}-${z.id}`) });
       } else if (t.controller === PLAYER) {
         const asked = state.mergerAsked?.[z.id];
         if (asked !== undefined && now - asked < ASK_AGAIN) continue;
         if (mergerOffers(state).some((o) => o.target === z.id)) continue;
         // He wants a road that earns, or one that gives him a through line.
-        if (net <= 0 && roll(state, `bm-want-${z.id}`) > 0.3) continue;
-        out.push({ baron: b.controller, buyer: a, target: z, kind: 'yours', score: 1 + roll(state, `bm-${a.id}-${z.id}`) });
+        const wanted = worthTo(b.controller, z.id);
+        if (net <= 0 && !wanted && roll(state, `bm-want-${z.id}`) > 0.3) continue;
+        out.push({ baron: b.controller, buyer: a, target: z, kind: 'yours', score: 1 + wanted * WANTED + roll(state, `bm-${a.id}-${z.id}`) });
       }
     }
   }
@@ -122,13 +137,15 @@ export function baronMergersMonth(state: RailGameState, news: RailNews[]): void 
   const list = deals(state).filter((d) => !kept || d.kind === 'yours');
   const d = list[0];
   if (!d) return;
+  const reason = whyJoin(state, worldOf(state).scenario.barons.find((b) => b.id === d.baron)!, d.buyer.id, d.target.id, d.kind === 'own');
+  const why = reason ? `${reason} ` : '';
   if (d.kind === 'yours') {
     const premium = Math.round((0.2 + 0.2 * roll(state, `bm-prem-${d.target.id}`)) * 100) / 100;
     const id = state.nextMergerOffer ?? 1;
     state.nextMergerOffer = id + 1;
     (state.mergerOffers ??= []).push({ id, baron: d.baron, buyer: d.buyer.id, target: d.target.id, premium, mix: payWith(state, d.buyer.id, d.target.id, premium), year: state.year, month: state.month });
     (state.mergerAsked ??= {})[d.target.id] = ym(state.year, state.month);
-    news.push({ kind: 'control', railroad: d.target.id, text: `${baronName(state, d.baron)} offers to buy the ${d.target.short} into his ${d.buyer.short}, at ${Math.round(premium * 100)}% over the market. He wants your answer this month.` });
+    news.push({ kind: 'control', railroad: d.target.id, text: `${baronName(state, d.baron)} offers to buy the ${d.target.short} into his ${d.buyer.short}, at ${Math.round(premium * 100)}% over the market. ${why}He wants your answer this month.` });
     return;
   }
   const premium = d.kind === 'own' ? 0 : 0.15;
@@ -136,7 +153,7 @@ export function baronMergersMonth(state: RailGameState, news: RailNews[]): void 
   const held = state.holdings[d.target.id] ?? 0;
   absorb(state, d.buyer.id, d.target.id, d.kind === 'own' ? { cash: 0, bonds: 0, stock: 1 } : payWith(state, d.buyer.id, d.target.id, premium), pre, undefined, undefined, premium);
   const lead = d.kind === 'own' ? `${baronName(state, d.baron)} consolidates two of his roads.` : `${baronName(state, d.baron)} buys out the board of the ${d.target.short}.`;
-  news.push({ kind: 'control', railroad: d.buyer.id, text: `${lead} ${pre.map((n) => n.text).join(' ')}${held ? ' Your shares are exchanged or paid for with the rest.' : ''}` });
+  news.push({ kind: 'control', railroad: d.buyer.id, text: `${lead} ${why}${pre.map((n) => n.text).join(' ')}${held ? ' Your shares are exchanged or paid for with the rest.' : ''}` });
 }
 
 function baronName(state: RailGameState, id: string): string {

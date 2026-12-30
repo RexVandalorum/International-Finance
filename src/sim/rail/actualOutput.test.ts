@@ -10,7 +10,10 @@ const played = months(newRailGame('trunk-lines-1865', 7), 14);
 
 describe('the markets count what works and builders really did', () => {
   it('give every rival works at work what it turned out last month', () => {
-    const open = (played.rivalWorks ?? []).filter((r) => r.building <= 0 && !r.local);
+    // One that opened its doors only this month has nothing to show yet.
+    const lastMonth = months(played, 5);
+    const atWork = new Set((lastMonth.rivalWorks ?? []).filter((r) => r.building <= 0).map((r) => r.id));
+    const open = (months(lastMonth, 1).rivalWorks ?? []).filter((r) => r.building <= 0 && !r.local && atWork.has(r.id));
     expect(open.length).toBeGreaterThan(0);
     for (const r of open) expect(r.made, r.name).toBeGreaterThanOrEqual(0);
   });
