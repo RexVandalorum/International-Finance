@@ -2,6 +2,7 @@ import type { Network } from './network';
 import { eraOf, isGateway, isGermany, isIndiana, isBritain, isJapan, isPacific, isSouth, onEra, refill, isWorldMap, isInterest } from './era';
 import { FEVER_CUT_TOWNS, indiana1840 } from './scenarios/indiana1840';
 import { gateway1847 } from './scenarios/gateway1847';
+import { GATEWAY_CUT_VILLAGES } from './scenarios/gatewayTowns';
 import { south1865 } from './scenarios/south1865';
 import { germany1844 } from './scenarios/germany1844';
 import { railwayInterest1848 } from './scenarios/railwayInterest1848';
@@ -722,9 +723,13 @@ function gatewayTowns(): typeof AMERICA {
   const kept = new Set(gateway1847.cities.map((c) => c.id));
   const dropped = [...indiana1840.cities.filter((c) => !kept.has(c.id)).map((c) => ({ name: c.name, at: [c.lon, c.lat] as Pt })), ...FEVER_CUT_TOWNS];
   const west = WEST_VILLAGES.filter((v) => v.at[0] < -90.3 && v.at[0] > -94.2 && v.at[1] > 38.5 && v.at[1] < 43.6);
-  const villages = [...fever.villages, ...dropped, ...west].filter((v, i, all) => !taken(v) && all.findIndex((o) => sameSpot(o, v, 0.1)) === i);
+  const every = [...fever.villages, ...dropped, ...west].filter((v, i, all) => !taken(v) && all.findIndex((o) => sameSpot(o, v, 0.1)) === i);
+  // A quarter of them were cut to thin out the map; lines an old save built to one keep its stop.
+  const villages = every.filter((v) => !GATEWAY_CUT_VILLAGES.some((c) => sameSpot(c, v, 0.01)));
+  gatewayCut = index(new Map(), townsOf(every.filter((v) => !villages.includes(v)), gateway1847.cities));
   return { places: AMERICA.places, villages, towns: townsOf(villages, gateway1847.cities) };
 }
+let gatewayCut: Map<string, Town[]> | undefined;
 // New York in the fifties: its stations at Rome, Batavia, Geneva and the like are not villages as well.
 let nyc: typeof AMERICA | undefined;
 function nyCentralTowns(): typeof AMERICA {
@@ -798,7 +803,8 @@ function milesOffLine(p: Pt, [a, b]: [Pt, Pt]): number {
  * the one nearest the point given, or nearest the line between two points.
  */
 export function townByName(name: string, near?: Pt | [Pt, Pt]): Town | undefined {
-  const all = BY_NAME.get(name) ?? (eraOf() === TRUNK_LINES ? OLD_STOPS.get(name) : undefined);
+  const cut = isGateway(eraOf()) ? gatewayCut?.get(name) : undefined;
+  const all = cut ? [...(BY_NAME.get(name) ?? []), ...cut] : BY_NAME.get(name) ?? (eraOf() === TRUNK_LINES ? OLD_STOPS.get(name) : undefined);
   if (!all?.length) return undefined;
   if (all.length === 1 || !near) return all[0];
   const off = (t: Town) => (typeof near[0] === 'number' ? pointMiles(t.at, near as Pt) : milesOffLine(t.at, near as [Pt, Pt]));

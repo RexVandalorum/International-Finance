@@ -364,7 +364,7 @@ export function passCoupon(state: RailGameState, rng: Rng, id: string, news: Rai
   if (friendly) c.receivership = FRIENDLY_MONTHS;
   c.sale = { upset: upsetPrice(state, id, friendly), forced: true, friendly };
   news.push({
-    kind: 'finance', railroad: id,
+    pop: 'foreclosure', kind: 'finance', railroad: id,
     text: friendly
       ? `Your judge names your own man receiver and orders the road sold in ${FRIENDLY_MONTHS} months, at an upset price of ${money(c.sale.upset)}.`
       : `The court names a receiver of its own and orders the road sold under foreclosure in ${c.receivership} months, at an upset price of ${money(c.sale.upset)}.`,
@@ -543,6 +543,7 @@ export function foreclosureSale(state: RailGameState, rng: Rng, id: string, news
   const B = c.bonds;
   const h = yourBondShare(state, id);
   const heldCost = state.bondsHeld?.[id]?.cost ?? 0;
+  const oldShares = state.holdings[id] ?? 0;
 
   // The barons put in their bids; the bondholders' committee bids the upset price with its bonds.
   let rival: { id: string; name: string; bid: number } | undefined;
@@ -555,6 +556,9 @@ export function foreclosureSale(state: RailGameState, rng: Rng, id: string, news
   if (sale.bid && !mineBid) news.push({ kind: 'finance', railroad: id, text: `Your bid for the ${short(state, id)} is thrown out, as you have not the cash to make it good.` });
   const winner: 'player' | 'rival' | 'committee' = mineBid && mineBid >= (rival?.bid ?? 0) ? 'player' : rival ? 'rival' : 'committee';
   const price = winner === 'player' ? mineBid : winner === 'rival' ? rival!.bid : sale.upset;
+  // The result comes as a picture when you had a stake in it: a bid, bonds, the old stock, or the road you wrecked.
+  const yours = !!sale.bid || h > 0 || oldShares > 0 || !!sale.forced;
+  const pop = yours ? { pop: 'auction' as const } : {};
 
   cancelOldStock(state, id, news);
   baronsForeclosed(state, id, Math.min(price, B), B, winner === 'committee' ? lot(price * NEW_BOND_SHARE) : 0);
@@ -587,7 +591,7 @@ export function foreclosureSale(state: RailGameState, rng: Rng, id: string, news
     c.controller = PLAYER;
     c.directors = 9;
     state.notoriety = Math.min(100, state.notoriety + (sale.forced ? BUYBACK_NOTORIETY : 2) * darkNotorietyTrait(state));
-    news.push({ pop: 'won', kind: 'finance', railroad: id, text: `The ${rrName} is knocked down to you at the courthouse door for ${money(price)}${rival ? `, over ${rival.name}'s ${money(rival.bid)}` : ''}. ${h > 0 ? `Your bonds pay for ${money(price - paid)} of it and you put up ${money(paid)} in cash. ` : ''}The old stock is wiped out. The reorganized company owes ${money(newBonds)} on new first-mortgage bonds, all of them yours, and you hold ${kept.toLocaleString('en-US')} of its ${c.shares.toLocaleString('en-US')} shares.` });
+    news.push({ pop: 'auction', kind: 'finance', railroad: id, text: `The ${rrName} is knocked down to you at the courthouse door for ${money(price)}${rival ? `, over ${rival.name}'s ${money(rival.bid)}` : ''}. ${h > 0 ? `Your bonds pay for ${money(price - paid)} of it and you put up ${money(paid)} in cash. ` : ''}The old stock is wiped out. The reorganized company owes ${money(newBonds)} on new first-mortgage bonds, all of them yours, and you hold ${kept.toLocaleString('en-US')} of its ${c.shares.toLocaleString('en-US')} shares.` });
     return;
   }
   const back = Math.round(h * Math.min(price, B));
@@ -595,7 +599,7 @@ export function foreclosureSale(state: RailGameState, rng: Rng, id: string, news
     state.cash += back;
     c.stakes = { [rival!.id]: kept };
     c.controller = rival!.id;
-    news.push({ kind: 'finance', railroad: id, text: `${rival!.name} buys the ${rrName} at the foreclosure sale for ${money(price)}${mineBid ? `, beating your ${money(mineBid)}` : ''}. The old stock is wiped out.${back > 0 ? ` Your bonds are paid off at their share of the price, ${money(back)} for what cost you ${money(heldCost)}.` : ''}` });
+    news.push({ ...pop, kind: 'finance', railroad: id, text: `${rival!.name} buys the ${rrName} at the foreclosure sale for ${money(price)}${mineBid ? `, beating your ${money(mineBid)}` : ''}. The old stock is wiped out.${back > 0 ? ` Your bonds are paid off at their share of the price, ${money(back)} for what cost you ${money(heldCost)}.` : ''}` });
     return;
   }
   // No one bid over the upset price: the bondholders take the road for their bonds, new bonds and new stock pro rata.
@@ -610,7 +614,7 @@ export function foreclosureSale(state: RailGameState, rng: Rng, id: string, news
   c.price = Math.max(2, round8(equity / c.shares));
   c.treasury = 0;
   c.controller = myShares > c.shares * 0.2 ? PLAYER : BOARD;
-  news.push({ kind: 'finance', railroad: id, text: `Nobody bids over the upset price for the ${rrName}, so the bondholders' committee takes it for their bonds. The old stock is wiped out, and the bondholders get ${money(newBonds)} in new bonds and all the new stock between them${myShares > 0 ? `, ${myShares.toLocaleString('en-US')} shares of it yours` : ''}. ${c.controller === PLAYER ? 'You take the chair.' : `${controllerName(scenario, c.controller).replace(/^./, (m) => m.toUpperCase())} takes the chair.`}` });
+  news.push({ ...pop, kind: 'finance', railroad: id, text: `Nobody bids over the upset price for the ${rrName}, so the bondholders' committee takes it for their bonds. The old stock is wiped out, and the bondholders get ${money(newBonds)} in new bonds and all the new stock between them${myShares > 0 ? `, ${myShares.toLocaleString('en-US')} shares of it yours` : ''}. ${c.controller === PLAYER ? 'You take the chair.' : `${controllerName(scenario, c.controller).replace(/^./, (m) => m.toUpperCase())} takes the chair.`}` });
 }
 
 /**
@@ -684,7 +688,7 @@ export function wreckingMonth(state: RailGameState, rng: Rng, news: RailNews[]):
     // A committee with a quarter of the bonds asks the court to sell a road in receivership.
     if (c.receivership > 0 && !c.sale && yourBondShare(state, id) >= COMMITTEE_SHARE) {
       c.sale = { upset: upsetPrice(state, id), friendly: friendlyCourt(state, id) };
-      news.push({ kind: 'finance', railroad: id, text: `As chairman of the ${short(state, id)} bondholders' committee you petition to foreclose. The court orders the road sold when the receivership ends, at an upset price of ${money(c.sale.upset)}.` });
+      news.push({ pop: 'foreclosure', kind: 'finance', railroad: id, text: `As chairman of the ${short(state, id)} bondholders' committee you petition to foreclose. The court orders the road sold when the receivership ends, at an upset price of ${money(c.sale.upset)}.` });
     }
   }
 }

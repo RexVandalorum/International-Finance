@@ -270,6 +270,30 @@ describe('the foreclosure sale', () => {
   });
 });
 
+describe('foreclosure pop-ups', () => {
+  it('a sale ordered comes as a picture, and so does the sale you had a stake in', () => {
+    const g = railStep(running(), { type: 'tradeBonds', railroad: ROAD, face: 2_500_000, side: 'buy' });
+    g.companies[ROAD]!.distress = true;
+    const p = railStep(g, { type: 'passCoupon', railroad: ROAD });
+    expect(p.news.some((n) => n.pop === 'foreclosure' && n.railroad === ROAD)).toBe(true);
+    const s = structuredClone(p);
+    const news: RailNews[] = [];
+    foreclosureSale(s, fixed(0.99), ROAD, news);
+    expect(news.filter((n) => n.pop === 'auction')).toHaveLength(1);
+  });
+
+  it('a sale you had no part in stays in the Gazette', () => {
+    const g = structuredClone(newRailGame(SCENARIO, 1));
+    const c = g.companies[ROAD]!;
+    delete g.holdings[ROAD];
+    c.receivership = 3;
+    c.sale = { upset: upsetPrice(g, ROAD) };
+    const news: RailNews[] = [];
+    foreclosureSale(g, fixed(0.99), ROAD, news);
+    expect(news.some((n) => n.pop)).toBe(false);
+  });
+});
+
 describe('the bondholders\' committee', () => {
   it('petitions for a sale of a rival road in receivership once you hold a quarter of its bonds', () => {
     const g = structuredClone(newRailGame(SCENARIO, 1));
