@@ -108,20 +108,28 @@ export function wreckingTiles({ game, railroad, act }: Props): ActionTile[] {
         'The old stock, yours too, is wiped out at the sale',
         'Your bonds count toward your bid at their share of the price',
       ),
-      body: (
-        <>
-          <p className="small">{sale.bid ? `Your sealed bid is ${formatDollars(sale.bid)}, needing ${formatDollars(bidCash(game, railroad, sale.bid))} in cash.` : 'You have no bid in.'}</p>
-          <div className="wreck-row">
-            {BID_STEPS.map((k) => {
-              const amount = Math.ceil((sale.upset * k) / BOND_LOT) * BOND_LOT;
-              const problem = bidProblem(game, railroad, amount);
-              return <button key={k} className="secondary" disabled={!!problem || sale.bid === amount} data-tip={problem ?? `${formatDollars(bidCash(game, railroad, amount))} in cash`} onClick={() => act({ type: 'foreclosureBid', railroad, amount })}>Bid {formatDollars(amount)}</button>;
-            })}
-            {sale.bid && <button className="secondary" onClick={() => act({ type: 'foreclosureBid', railroad, amount: 0 })}>Withdraw</button>}
-          </div>
-        </>
-      ),
+      body: <SaleBids game={game} act={act} railroad={railroad} />,
     });
   }
   return tiles;
+}
+
+/** Your sealed bid and the bids a click puts in, in the sale tile and in the pop-up that says the sale is ordered. */
+export function SaleBids({ game, act, railroad }: { game: RailGameState; act: (a: RailAction) => void; railroad: string }) {
+  const c = game.companies[railroad];
+  const sale = c?.sale;
+  if (!c || !sale || c.receivership <= 0) return null;
+  return (
+    <>
+      <p className="small">{sale.bid ? `Your sealed bid is ${formatDollars(sale.bid)}, needing ${formatDollars(bidCash(game, railroad, sale.bid))} in cash.` : 'You have no bid in.'}</p>
+      <div className="wreck-row" role="group" aria-label="Sealed bids">
+        {BID_STEPS.map((k) => {
+          const amount = Math.ceil((sale.upset * k) / BOND_LOT) * BOND_LOT;
+          const problem = bidProblem(game, railroad, amount);
+          return <button key={k} className="secondary" disabled={!!problem || sale.bid === amount} data-tip={problem ?? `${formatDollars(bidCash(game, railroad, amount))} in cash`} onClick={() => act({ type: 'foreclosureBid', railroad, amount })}>Bid {formatDollars(amount)}</button>;
+        })}
+        {sale.bid && <button className="secondary" onClick={() => act({ type: 'foreclosureBid', railroad, amount: 0 })}>Withdraw</button>}
+      </div>
+    </>
+  );
 }

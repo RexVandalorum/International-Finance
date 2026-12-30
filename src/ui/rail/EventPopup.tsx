@@ -5,6 +5,7 @@ import { ActsAnswer, BusesAnswer, ElectricAnswers, MenAnswers, TunnelAnswers } f
 import { BrakeAnswers, CaseAnswers, GreatAnswers, GuaranteeAnswers, RaceAnswers, RevisionAnswers } from './RegulationPanel';
 import { LaskerInquiry } from './LaskerInquiry';
 import { SaleLetter } from './SalePanel';
+import { SaleBids } from './Wrecking';
 import { PurchaseLetter, WarLoanBook } from './JapanDiet';
 import { RiceAnswers } from './ElectricPanel';
 import { BankAnswers, QuakeAnswers } from './CrisisPanel';
@@ -33,7 +34,7 @@ const GROUP_HINT: Record<PopGroup, string> = {
   personal: 'Your wedding, a child born, a mansion or a Newport cottage bought.',
   law: 'Every scandal with your name in it, from exposés, bribes, frauds, court orders, embezzlers, deaths at your works, suits, warrants, arrest and inquiries.',
   politics: 'Your charters and consolidations granted or refused, a state\'s offer for your road, a boss of yours sold to a rival, and election day when you have backed candidates.',
-  business: 'Winning or losing the chair of a road, a rival cornering your stock, a line opened, a road of yours in receivership, wrecks and strikes on your lines.',
+  business: 'Winning or losing the chair of a road, a rival cornering your stock, a line opened, a road of yours in receivership, foreclosure sales ordered and held, wrecks and strikes on your lines.',
   markets: 'A margin call that sells you out.',
   get economy() { return `Panics ${inNation(eraOf(), 'on Wall Street', 'in the City', 'on the Exchanges', 'on the Exchanges')}.`; },
   milestones: 'Your first million, ten millions and fifty, and heading the list of great fortunes.',
@@ -121,6 +122,8 @@ export const POPS: Record<PopId, Pop> = {
   tunnel: { group: 'business', scene: 'hearing', title: 'The Channel Tunnel', headline: 'The House will hear the bill', mine: true },
   toll: { group: 'business', scene: 'hearing', title: 'Running Powers', headline: 'The price goes up', mine: true },
   receiver: { group: 'business', scene: 'court', title: 'Receivership', headline: 'A receiver takes your road', mine: true },
+  foreclosure: { group: 'business', scene: 'court', title: 'Foreclosure', headline: 'The court orders the road sold', mine: true },
+  auction: { group: 'business', scene: 'court', title: 'The Foreclosure Sale', headline: 'Knocked down to the highest bidder', mine: true },
   wreck: { group: 'business', scene: 'wreck', title: 'A Wreck', headline: 'Disaster on your line', mine: true },
   strike: { group: 'business', scene: 'strike', title: 'The Men Are Out', headline: 'Strike on your road', mine: true },
   margin: { group: 'markets', scene: 'margin', title: 'Margin Call', headline: 'Sold out by your broker', mine: true },
@@ -320,6 +323,7 @@ export function EventPopup({ queue, onNext, resumeSpeed, morePending = false, on
           {n.pop === 'syndicate' && works && <SyndicateOffer game={game} act={act} works={works} />}
           {n.pop === 'abroad' && n.abroad && <AbroadOffer game={game} act={act} id={n.abroad} />}
           {n.pop === 'sultan' && <SultanTerms game={game} act={act} popup />}
+          {n.pop === 'foreclosure' && n.railroad && <SaleBids game={game} act={act} railroad={n.railroad} />}
           {n.pop === 'defected' && n.boss && <Defection game={game} act={act} id={n.boss} />}
         </div>
         <div className="popup90-buttons">
