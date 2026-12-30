@@ -13,6 +13,8 @@ export interface BaronPurse {
   stays?: boolean;
   /** The month the papers last said he was selling to pay his bills. */
   pinched?: number;
+  /** The month his broker last sold him out. */
+  called?: number;
 }
 
 type Purses = Pick<RailGameState, 'baronPurse'>;

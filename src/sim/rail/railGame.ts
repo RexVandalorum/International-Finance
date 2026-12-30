@@ -36,6 +36,9 @@ import { dropMatter, type DropMatter, type ManagerBook } from './manager';
 import { type AgentAfter, type AgentJob, type JobId } from './agentJobs';
 import { loansOutWorth, type LoanOut, type LoanRequest } from './lending';
 import type { BaronPurse } from './purse';
+import type { Memory, Watch } from './grudges';
+import type { Goal } from './secondBest';
+import type { League } from './league';
 import { railShortDividend, railShortsWorth, type RailShort } from './railShort';
 import { capitaliseAtStart } from './scrip';
 import { pressBoost, type Press, type Story } from './press';
@@ -1202,6 +1205,15 @@ export interface RailGameState {
   baronPurse?: Record<string, BaronPurse>;
   /** What each rival has lately done, by deed and road, and the month he did it, counted from the year nought (rivalMind.ts). */
   baronMinds?: Record<string, Record<string, number>>;
+  /** What each rival has been done, and by whom (grudges.ts). */
+  baronGrudges?: Record<string, Memory>;
+  /** How the roads and your blocks in them stood last month, to tell what has been done since. */
+  baronWatch?: Watch;
+  /** Objectives the rivals have had to give up, and what they are after instead (secondBest.ts). */
+  baronGoals?: Record<string, Goal[]>;
+  /** Barons acting together against one man, and who had it done to him last (league.ts). */
+  league?: League;
+  leagueRest?: { who: string; until: number };
   /** Blocks of railroad bonds the banking houses are offering to the market. */
   bondBlocks?: BondBlock[];
   /** Roads whose bonds the houses have let go to the brokers, so they have a line on the Exchange. */
