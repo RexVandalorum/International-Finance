@@ -2,7 +2,7 @@ import { placeKind, townByName } from '../../sim/rail/towns';
 import { inFrame, LONDON_FRAME, THAMES } from '../../sim/rail/scenarios/londonStops';
 import { londonStop } from '../../sim/rail/underground';
 import { spurJunction, type BuildSpec } from '../../sim/rail/building';
-import { memo, useEffect, useMemo, useRef, useState, type PointerEvent, type WheelEvent, type KeyboardEvent } from 'react';
+import { memo, useEffect, useMemo, useRef, useState, type PointerEvent, type WheelEvent, type KeyboardEvent, type MouseEvent } from 'react';
 import type { PriceTag } from './mapLayers';
 import type { Network } from '../../sim/rail/network';
 import { edgeSide } from '../../sim/rail/edgeTowns';
@@ -743,9 +743,15 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
           const [bx, by] = project(b.lon, b.lat);
           const done = p.stage === 'building' ? upgradeDone(p) : 0;
           const ink = baronColor(network, p.owner ?? 'player');
+          // A line being built belongs to its road: faded with the road's track, and a click opens the road.
+          const id = p.railroad ?? '';
+          const road = network.railroads.get(id);
+          const faded = dim(id) ? (pick && !route ? 0.6 : 0.25) : 1;
+          const open = road && !pick ? (e: MouseEvent) => { e.stopPropagation(); onSelect({ kind: 'railroad', id }); } : undefined;
           return (
-            <g key={p.id} className="project-line">
-              <title>{p.stage === 'charter' ? 'Awaiting a charter' : `Under construction, ${Math.round(done * 100)}% done`}</title>
+            <g key={p.id} className="project-line" data-project={p.id} opacity={faded} onClick={open} style={open ? { cursor: 'pointer' } : undefined}>
+              <title>{`${road ? `${road.name}, ` : ''}${p.stage === 'charter' ? (road ? 'awaiting a charter' : 'Awaiting a charter') : `${road ? 'under' : 'Under'} construction, ${Math.round(done * 100)}% done`}`}</title>
+              {open && <line className="hit" x1={ax} y1={ay} x2={bx} y2={by} stroke="transparent" strokeWidth={10 * railInk} style={{ pointerEvents: 'stroke' }} />}
               <line x1={ax} y1={ay} x2={bx} y2={by} stroke={ink} strokeWidth={2 * railInk} strokeLinecap="butt" strokeDasharray={trackDash(railInk, 5, 4)} opacity={p.stage === 'charter' ? 0.45 : 0.8} />
               {done > 0 && <line x1={ax} y1={ay} x2={ax + (bx - ax) * done} y2={ay + (by - ay) * done} stroke={ink} strokeWidth={3 * railInk} strokeLinecap="round" />}
             </g>

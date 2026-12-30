@@ -239,6 +239,11 @@ export const PAYOUTS: Record<Payout, { label: string; share: number; tip: string
   half: { label: 'Half', share: 0.5, tip: 'Pay out half of each half-year\'s earnings.' },
   all: { label: 'All', share: 1, tip: 'Pay out everything earned, keeping only a working reserve.' },
 };
+/** The same dividend choices for a company that owns works, not boats. */
+export const WORKS_PAYOUTS: Record<Payout, { label: string; share: number; tip: string }> = {
+  ...PAYOUTS,
+  none: { ...PAYOUTS.none, tip: 'Pay no dividend, so the earnings stay in the treasury.' },
+};
 
 export interface Vessel {
   id: number;
