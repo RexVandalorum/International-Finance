@@ -1,5 +1,6 @@
 import { baronFlag } from './baronFx';
 import { missPayment } from './backgrounds';
+import { housesSaid, scarcePremium } from './bankBooks';
 import { strainPremium } from './cycle';
 import { inNation } from './era';
 import { creditFollowsEarnings, tightness } from './credit';
@@ -34,6 +35,7 @@ function drawnIn(state: RailGameState): number {
   return creditFollowsEarnings(state) ? Math.max(0, Math.min(1, (tightness(state) - 0.25) / 0.55)) : 0;
 }
 
+const percentSaid = (x: number) => `${Math.round(x * 100)}%`;
 const percent = (x: number) => Math.round(x * 100) / 100;
 
 /** What brokers want down today over their usual share. */
@@ -71,7 +73,7 @@ export function marginEquity(state: RailGameState): number {
 
 export function callRate(state: RailGameState): number {
   // Money was cheaper in London in the forties than in New York after the war.
-  return state.creditCrunch > 0 ? CRUNCH_RATE : inNation(state.scenarioId, CALL_RATE, 0.035, 0.045, 0.1) + strainPremium(state);
+  return (state.creditCrunch > 0 ? CRUNCH_RATE : inNation(state.scenarioId, CALL_RATE, 0.035, 0.045, 0.1) + strainPremium(state)) + scarcePremium(state);
 }
 
 /** Cash and loan for a margin purchase of this many shares at this cost, or a reason it can't be done. */
@@ -110,22 +112,34 @@ export function repayMargin(state: RailGameState, amount: number): void {
   if (state.marginLoan < 1) delete state.marginLoan;
 }
 
+/** What the next lender will want paid down at the month's end, where the house that lent you has shut. */
+export function pressedFor(state: RailGameState): number {
+  return state.marginPressed ? Math.max(0, marginLoan(state) - pledged(state) * (1 - (MARGIN_DOWN + marginDown(state) - marginDownTrait(state)))) : 0;
+}
+
 /** Interest on the loan, and a margin call if prices have fallen. Mutates the state. */
 export function marginMonth(state: RailGameState, news: RailNews[]): void {
   const loan = marginLoan(state);
+  // The house that had lent it has shut, and the next one wants the full margin.
+  const pressed = state.marginPressed;
+  delete state.marginPressed;
   if (loan <= 0) return;
   const interest = (loan * callRate(state)) / 12;
   if (state.cash >= interest) state.cash -= interest;
   else state.marginLoan = loan + interest;
-  if (marginEquity(state) >= marginMaint(state)) return;
+  if (!pressed && marginEquity(state) >= marginMaint(state)) return;
 
   // The call: back to a fifth of the value in equity.
   const restored = MARGIN_DOWN + marginDown(state) - marginDownTrait(state);
   const owed = () => marginLoan(state) - pledged(state) * (1 - restored);
   const fromCash = Math.min(Math.max(0, state.cash), Math.max(0, owed()));
   repayMargin(state, fromCash);
+  if (pressed && fromCash <= 0 && owed() <= 1) {
+    news.push({ kind: 'finance', text: `Your broker has moved your loan from ${housesSaid([pressed])} to another house on the same terms.` });
+    return;
+  }
   if (owed() <= 1) {
-    news.push({ kind: 'finance', text: `Your broker calls for more margin. You send him ${coin(fromCash)} before the market opens.` });
+    news.push({ kind: 'finance', text: pressed ? `Another house takes over what ${housesSaid([pressed])} had lent you, but wants ${percentSaid(restored)} down. You send your broker ${coin(fromCash)}.` : `Your broker calls for more margin. You send him ${coin(fromCash)} before the market opens.` });
     return;
   }
   // Your backers hear of it, if they are the kind to count it.

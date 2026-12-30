@@ -225,6 +225,8 @@ export function depart(state: RailGameState, scenario: RailScenario, b: Baron, r
   }
   state.baronCash[b.id] = 0;
   if (purse) {
+    // A bankrupt's lenders get about half.
+    if (owes && !heir && !ruined && b.broke && !purse.stays) purse.left = owes / 2;
     purse.loan = 0;
     delete purse.short;
   }

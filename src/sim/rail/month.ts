@@ -32,6 +32,7 @@ import { meetHousehold, checkRuin } from './shortfall';
 import { socialMonth } from './social';
 import { backgroundMonth } from './backgrounds';
 import { cycleMonth } from './cycle';
+import { housesMonth } from './bankBooks';
 import { autoSplits, callBoards, closeMeetings, openMeetings, seatDirectors } from './board';
 import { loanMonth } from './loans';
 import { milestoneNews } from './ending';
@@ -359,6 +360,7 @@ export const MONTH_STAGES: readonly MonthStage[] = [
   // What you owe the banker and your backers is reckoned once the month's money is in: dividends, coupons, salaries, the shell's profits.
   { name: 'loan', run: ({ next, news }) => loanMonth(next, news), book: 'Interest to your banker' },
   { name: 'backers', run: ({ next, news }) => backgroundMonth(next, news), book: 'Your backers and your trust' },
+  { name: 'houses', run: ({ next, news }) => housesMonth(next, news) },
   { name: 'cycle', run: ({ next, news }) => cycleMonth(next, news) },
   { name: 'chanceHistory', run: ({ next, news }) => chanceHistoryMonth(next, news) },
   { name: 'conditions', run: ({ next, rng, news }) => moveConditions(next, rng, news) },

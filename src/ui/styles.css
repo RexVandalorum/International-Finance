@@ -1944,6 +1944,7 @@ span.warn-line { display: inline-block; }
 /* Markets: the conditions, tabs and trade size held at the top while the lists scroll. */
 .market-top { padding-bottom: 6px; }
 .market-top .market-tabs { flex-basis: 100%; margin: 2px 0 0; }
+.market-tabs button { padding: 6px 8px; }
 .trade-size { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 3px; }
 .trade-size .label { margin-right: 4px; font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); cursor: help; }
 .trade-size .chip { min-width: 34px; padding: 2px 6px; font-size: 0.78rem; justify-content: center; }
@@ -3137,6 +3138,16 @@ button.office-bar-row:hover { background: var(--paper-row); }
 .score-track .objective-fill { background: var(--ink-soft); }
 .score-track .objective-fill.sore { background: var(--down, #9b2c2c); }
 .score-mark { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--ink); }
+/* The banking houses, as tiles in the same dress. */
+.houses h3 { margin: 4px 0 2px; }
+.house-tiles { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.house-tile .objective-label.up { color: var(--up, #2e6b3a); }
+.house-tile .objective-label.down, .house-list .down { color: var(--down, #9b2c2c); }
+.house-yours { margin-top: 2px; color: var(--accent); }
+.house-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1px 14px; }
+.house-list li { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 0.82rem; }
+.house-list li > :nth-child(2) { flex: 1; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.house-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; }
 .pol-find { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 5px; margin: 4px 0; }
 .pol-find input, .pol-find select { width: 100%; min-width: 0; margin: 0; padding: 3px 6px; font: inherit; font-size: 0.85rem; }
 .pol-find select.set { box-shadow: inset 0 0 0 1px var(--accent); }

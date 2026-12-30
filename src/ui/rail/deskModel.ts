@@ -1,6 +1,8 @@
 import { blocks } from '../../sim/rail/theSale';
 import { PLAYER } from '../../sim/rail/control';
-import { marginMaint, callRate, marginEquity, marginLoan } from '../../sim/rail/margin';
+import { marginMaint, pressedFor, callRate, marginEquity, marginLoan } from '../../sim/rail/margin';
+import { housesHere } from '../../sim/rail/bankHouses';
+import { housesSaid, openHouses, standing, yoursWith } from '../../sim/rail/bankBooks';
 import { loanProblem, loanRoom, personalLoan } from '../../sim/rail/loans';
 import { railNetWorth, operatingRatio, type RailGameState, type RailNews } from '../../sim/rail/railGame';
 import { wageForecast } from '../../sim/rail/wagesWatch';
@@ -35,6 +37,7 @@ export interface DeskNotice {
 export interface DeskBill { id: string; title: string; body: string; months: number }
 const idx = (d: { year: number; month: number }) => d.year * 12 + d.month - 1;
 const money = formatDollars;
+const sentence = (s: string) => s.replace(/^./, c => c.toUpperCase());
 export const when = (months: number) => months <= 0 ? 'Due this month' : `In ${months} month${months === 1 ? '' : 's'}`;
 
 export function buildDeskModel(game: RailGameState, network: Network, worth = railNetWorth(game)) {
@@ -51,6 +54,8 @@ export function buildDeskModel(game: RailGameState, network: Network, worth = ra
   const household = upkeep(game);
   const commitments = wages.due + household;
   const outlook = cashOutlook(game);
+  // Houses that could not meet much of a run, where something of yours is with them.
+  const doubted = housesHere(game) ? openHouses(game).filter(({h,b}) => standing(game,h,b).word==='Weak').map(({h}) => { const y = yoursWith(game,h.id); return {h, sum:y.loan+y.account+y.bonds}; }).filter(x => x.sum>1) : [];
   const notices: DeskNotice[] = [];
   const name = (id: string) => network.railroads.get(id)?.name ?? id;
   const roadModels = Object.entries(game.companies)
@@ -83,6 +88,9 @@ export function buildDeskModel(game: RailGameState, network: Network, worth = ra
   if (!game.finished) {
     if (game.cash < -0.5) notices.push({id:'overdrawn',priority:0,context:'Personal account',title:'Your account is overdrawn',detail:`The banker requires ${money(-game.cash)} to bring the account square.`,action:'Review personal accounts',target:{drawer:'personal',section:'banker'}});
     if (game.shortfall) notices.push({id:'household',priority:0,context:'Personal account',title:'Unpaid household bills',detail:`${money(game.shortfall.due)} remains due. Settle it in the bills notice.`,action:'Review household spending',target:{drawer:'personal',section:'spending'}});
+    const called = pressedFor(game);
+    if (called>0) notices.push({id:'pressed',priority:0,context:'Personal account · Month end',title:'Your margin loan is called',detail:`${sentence(housesSaid([game.marginPressed!]))} has shut, and the next lender wants ${money(called)} paid down. Short of that, your broker sells your shares.`,action:'Review personal accounts',target:{drawer:'personal',section:'banker'}});
+    for (const x of doubted) notices.push({id:`house:${x.h.id}`,priority:2,context:'Your banks',title:`${x.h.said.replace(/^the /,'')} is weak`,detail:`You have ${money(x.sum)} of business with it.`,action:'Review the banks',target:{drawer:'markets'}});
     if (marginLoan(game)>0 && marginEquity(game)<marginMaint(game)) notices.push({id:'margin',priority:0,context:'Personal account',title:'Margin equity below maintenance',detail:`Equity is ${formatPct(marginEquity(game))}, and the broker's least is ${formatPct(marginMaint(game))}.`,action:'Review markets',target:{drawer:'markets'}});
     if (wages.gap>0) notices.push({id:'wages',priority:0,context:'Personal account · Month end',title:'Staff wage shortfall',detail:`Your banker reckons ${money(wages.gap)} more is needed for wages.`,action:'Review your agents',target:{drawer:'agents'}});
     else if (outlook.months.at(-1)!.low<0 && game.cash>=commitments) notices.push({id:'outlook',priority:1,context:'Personal account · Coming months',title:'Cash may run short',detail:`At the present rate of income and outgoings your cash could fall to ${money(outlook.months.at(-1)!.low)} within ${outlook.months.length} months.`,action:'Review personal accounts',target:{drawer:'personal',section:'banker'}});

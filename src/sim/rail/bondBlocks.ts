@@ -1,9 +1,11 @@
 import type { Rng } from '../rng';
-import { BANKS, bankById, bankOpen, type Bank } from './banks';
+import { assigneesHold, assigneesSold } from './bankBooks';
+import { housesHere } from './bankHouses';
+import { BANKS, bankById, type Bank } from './banks';
 import { isDirectorLoan } from './directorLoans';
 import { marketOf } from './era';
 import { coin } from './money';
-import { worldOf, type RailGameState, type RailNews } from './railGame';
+import { bankDoing, worldOf, type RailGameState, type RailNews } from './railGame';
 import { baronActive } from './rivals';
 import { BOND_LOT, bondQuote, bondsAvailable, interestCover } from './wrecking';
 
@@ -168,8 +170,9 @@ function houses(state: RailGameState): Bank[] {
   return BANKS.filter((b) => (b.scenario ?? 'trunk-lines-1865') === market);
 }
 
-/** A house that failed last month, with the road's bonds still on its books. */
-function failedHolder(state: RailGameState, id: string): Bank | undefined {
+/** A failed house with the road's bonds still on its books: by those books where the houses keep them, and otherwise one that went last month. */
+function failedHolder(state: RailGameState, id: string): { name: string; face?: number } | undefined {
+  if (housesHere(state)) return assigneesHold(state, id);
   const now = ym(state.year, state.month);
   const c = state.companies[id]!;
   return (c.issues ?? [])
@@ -184,9 +187,9 @@ function seller(state: RailGameState, rng: Rng, id: string): Bank | undefined {
   const underwrote = (c.issues ?? [])
     .filter((i) => !isDirectorLoan(i) && !i.lender)
     .map((i) => bankById(i.bank))
-    .filter((b): b is Bank => !!b && bankOpen(b, state.year, state.month));
+    .filter((b): b is Bank => !!b && bankDoing(state, b));
   if (underwrote.length) return rng.pick(underwrote);
-  const open = houses(state).filter((b) => bankOpen(b, state.year, state.month));
+  const open = houses(state).filter((b) => bankDoing(state, b));
   return open.length ? rng.pick(open) : undefined;
 }
 
@@ -263,7 +266,8 @@ export function bondBlocksMonth(state: RailGameState, rng: Rng, news: RailNews[]
     const house = failed ?? seller(state, rng, id);
     if (!house) continue;
     const r = rng.next();
-    const face = Math.min(unoffered(state, id), lot(c.bonds * (failed ? 0.15 + 0.15 * r : 0.04 + 0.12 * r)));
+    const face = Math.min(unoffered(state, id), lot(failed?.face ?? c.bonds * (failed ? 0.15 + 0.15 * r : 0.04 + 0.12 * r)));
+    if (failed) assigneesSold(state, id);
     if (face < MIN_BLOCK) continue;
     const discount = (failed ? 0.12 : crunch ? 0.06 : 0.03) + 0.05 * rng.next() + (c.receivership > 0 ? 0.05 : 0);
     const price = Math.max(0.1, half(bondQuote(state, id) * (1 - discount)));

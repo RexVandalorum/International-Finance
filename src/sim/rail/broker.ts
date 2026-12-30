@@ -2,6 +2,9 @@ import { defaulted, exchangeOf, INSTRUMENTS, listed, trueValue, type AssetKind, 
 import type { RailGameState, RailNews } from './railGame';
 import { coin } from './money';
 import { marketOf } from './era';
+import { housesHere } from './bankHouses';
+import { houseShut } from './bankBooks';
+import { panic1873Due } from './housePanics';
 
 // A broker you hire to manage money for you. You give him a sum to begin
 // with and, if you like, so much a month; you tell him how bold to be, on a
@@ -239,6 +242,9 @@ export function houseOpen(state: RailGameState, h: BrokerHouse): boolean {
   if ((h.scenario ?? 'trunk-lines-1865') !== marketOf(state.scenarioId)) return false;
   const y = clock(state);
   if (h.from !== undefined && y < h.from) return false;
+  // Where the houses keep books, it is open while they are good.
+  const shut = houseShut(state, h.id);
+  if (shut !== undefined) return !shut;
   if (h.fails && historyOn(state) && y >= h.fails.year + (h.fails.month - 1) / 12) return false;
   return true;
 }
@@ -277,6 +283,16 @@ export function brokerWorth(state: RailGameState): number {
     if (i) w += lots * i.lot * priceOf(state, i);
   }
   return w;
+}
+
+/** The house has shut: the account waits on its assignees, or on the day it opens again. Returns what it will pay. Mutates the state. */
+export function freezeAccount(state: RailGameState, id: string, pays: number, months = 6): number {
+  const a = state.broker;
+  if (!a || a.house !== id || a.frozen) return 0;
+  a.frozen = { months: Math.max(1, months), pays: Math.round(brokerWorth(state) * pays) };
+  a.held = {};
+  a.cash = 0;
+  return a.frozen.pays;
 }
 
 /** What the account's holdings pay in a year. */
@@ -452,6 +468,7 @@ export function panicNext(state: RailGameState): boolean {
 /** Whether history brings a panic in this month of the calendar. */
 export function panicIn(state: RailGameState, year: number, month: number): boolean {
   const y = year - (state.sandbox?.shift ?? 0);
+  if (housesHere(state) && historyOn(state) && y === 1873 && month === 9) return panic1873Due(state);
   return historyOn(state) && ((y === 1873 && month === 9) || (y === 1869 && month === 9));
 }
 
@@ -501,7 +518,13 @@ export function brokerMonth(state: RailGameState, news: RailNews[], chance: () =
     return;
   }
   // The house fails, and the receiver takes the account.
-  if (h.fails && historyOn(state)) {
+  const shut = houseShut(state, h.id);
+  if (shut) {
+    freezeAccount(state, h.id, shut.pays);
+    news.push({ kind: 'market', text: `${h.name} has shut its doors with your account inside. Customers will get about ${Math.round(shut.pays * 100)} cents on the dollar, in six months.` });
+    return;
+  }
+  if (shut === undefined && h.fails && historyOn(state)) {
     const y = state.year - (state.sandbox?.shift ?? 0);
     if (y === h.fails.year && state.month === h.fails.month) {
       const pays = Math.round(brokerWorth(state) * h.fails.recovers);

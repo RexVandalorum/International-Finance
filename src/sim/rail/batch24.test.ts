@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SPEC, payMix, payPremium, survey, termsFactor } from './building';
+import { booksOf } from './bankBooks';
 import { brokerWorth, BROKERS, effectiveRisk, targetLots } from './broker';
 import { counselFactor } from './executives';
 import { INSTRUMENTS } from './exchange';
@@ -167,6 +168,10 @@ describe('a broker who manages your money', () => {
     g = railStep(g, { type: 'hireBroker', house: 'lockwood', amount: 80_000, risk: 3, monthly: 0 });
     g.year = 1869;
     g.month = 9;
+    // The house has little left to meet Black Friday with.
+    g.bankBooks = structuredClone(booksOf(g));
+    const lockwood = g.bankBooks.houses.lockwood!;
+    Object.assign(lockwood, { cash: lockwood.deposits * 0.03, calls: lockwood.deposits * 0.1, paper: {}, lent: {} });
     g = run(g, 1);
     expect(g.broker?.frozen).toBeTruthy();
     const pays = g.broker!.frozen!.pays;

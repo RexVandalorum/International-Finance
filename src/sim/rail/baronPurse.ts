@@ -1,6 +1,7 @@
 import { notYetArrived } from './arrival';
 import { bondQuote } from './wrecking';
 import { DEFENSE_TRIGGER, outsideBlock, publicShares } from './control';
+import { housesSaid } from './bankBooks';
 import { hash } from './executives';
 import { hurt } from './grudges';
 import { baronFirmsWorth } from './firmMarket';
@@ -185,9 +186,11 @@ export function baronShortEquity(state: RailGameState, id: string): number {
 
 /** Everything a man had is gone and he still owes. His roads fall to their boards. */
 function ruin(state: RailGameState, b: Baron, news: RailNews[], part: (b: Baron) => void): void {
-  part(b);
   const p = purseFor(state, b.id);
+  const left = p.loan;
+  part(b);
   p.loan = 0;
+  if (left > 1) p.left = left;
   delete p.short;
   p.ruined = monthOf(state);
   state.baronCash[b.id] = 0;
@@ -231,7 +234,10 @@ export function baronPursesMonth(state: RailGameState, news: RailNews[], part: (
     // The call, back to a fifth of the value in equity as yours is.
     const owed = () => p.loan - baronShares(state, id) * (1 - MARGIN_DOWN - tightDown(state));
     const shares = baronShares(state, id);
-    const called = p.loan > 1 && shares - p.loan < shares * marginMaint(state);
+    // A new lender wants the full margin when the old one has shut.
+    const pressed = p.pressed;
+    delete p.pressed;
+    const called = p.loan > 1 && (pressed !== undefined || shares - p.loan < shares * marginMaint(state));
     if (called) repay(state, id, Math.max(0, owed()));
     if ((called && owed() > 1) || cash() < -1) {
       const wasCalled = called && owed() > 1;
@@ -241,7 +247,7 @@ export function baronPursesMonth(state: RailGameState, news: RailNews[], part: (
       if (sold.length && !wasCalled && !told) p.pinched = monthOf(state);
       if (sold.length && wasCalled) p.called = monthOf(state);
       if (sold.length && !told) news.push({ kind: 'rivals', barons: [id], text: wasCalled
-        ? `${b.name} cannot meet a margin call. His broker sells him out of the ${sold.join(', the ')} at the market, and the selling knocks the price down.`
+        ? `${pressed ? `${housesSaid([pressed])} had lent to ${b.name} on his shares, and the next lender wants a bigger margin than he has` : `${b.name} cannot meet a margin call`}. His broker sells him out of the ${sold.join(', the ')} at the market, and the selling knocks the price down.`
         : `${b.name} is short of ready money and has to sell ${sold.join(', ')} shares to meet his bills.` });
       if (cash() < -1 || (!baronShares(state, id) && p.loan > 1)) {
         sellBonds(state, id);

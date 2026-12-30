@@ -11,6 +11,7 @@ import { offence, stakesWeight, statesOf } from './legal';
 import { coin } from './money';
 import { dissolve } from './indiana';
 import { baronActive } from './rivals';
+import { paperForeclosed, writeDownPaper } from './bankBooks';
 import { backing, couponShare, disowned } from './endorsements';
 import {
   canManage, floatingDebt, putInReceiver, receivershipLimit, recordDeal, trailing, worldOf,
@@ -232,6 +233,7 @@ export function tradeBonds(state: RailGameState, id: string, face: number, side:
 
 /** A foreclosure writes every bond of the road down by the same share: yours too. Mutates the state. */
 export function writeDownBonds(state: RailGameState, id: string, k: number): void {
+  writeDownPaper(state, id, k);
   const h = state.bondsHeld?.[id];
   if (h) {
     h.face = Math.round(h.face * k);
@@ -562,6 +564,7 @@ export function foreclosureSale(state: RailGameState, rng: Rng, id: string, news
 
   cancelOldStock(state, id, news);
   baronsForeclosed(state, id, Math.min(price, B), B, winner === 'committee' ? lot(price * NEW_BOND_SHARE) : 0);
+  paperForeclosed(state, id, Math.min(price, B), B, winner === 'committee' ? lot(price * NEW_BOND_SHARE) : 0, lot(price * NEW_BOND_SHARE));
   // The old bonds and director's notes are paid off out of the price, or exchanged for the new ones.
   c.issues = [];
   delete state.bondsHeld?.[id];

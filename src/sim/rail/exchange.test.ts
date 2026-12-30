@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { assetFill, assetIncome, assetProblem, EXCHANGE_DEALING, exchangeMonth, exchangeOf, exchangeWorth, instrument, instrumentsOf, INSTRUMENTS, trueValue } from './exchange';
+import { booksOf } from './bankBooks';
+import { assetFill, assetIncome, assetProblem, defaulted, EXCHANGE_DEALING, exchangeMonth, exchangeOf, exchangeWorth, instrument, instrumentsOf, INSTRUMENTS, trueValue } from './exchange';
 import { newRailGame, railNetWorth, railStep, type RailGameState, type RailNews } from './railGame';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
 
@@ -109,10 +110,22 @@ describe('the exchange', () => {
   });
 
   it('breaks the list in September 1873 with history on, and not in a sandbox without it', () => {
+    // It is Jay Cooke's fall that breaks it, and he falls by his own books.
     const real = at(fresh(), 1873, 9);
+    real.bankBooks = structuredClone(booksOf(real));
+    const stands = structuredClone(real);
+    real.bankBooks.houses.cooke!.shut = { at: 1873 * 12 + 8, pays: 0.6 };
     const news: RailNews[] = [];
     exchangeMonth(real, news);
     expect(news.some((n) => /Jay Cooke/.test(n.text))).toBe(true);
+    const calm: RailNews[] = [];
+    exchangeMonth(stands, calm);
+    expect(calm.some((n) => /Jay Cooke/.test(n.text))).toBe(false);
+    // While his house is open the Northern Pacific's bonds are held up and pay.
+    const later = (g: RailGameState) => ({ ...g, year: 1874, month: 6 });
+    expect(defaulted(later(stands), instrument('np-73')!)).toBe(false);
+    expect(defaulted(later(real), instrument('np-73')!)).toBe(true);
+    expect(trueValue(later(stands), instrument('np-73')!)).toBeGreaterThan(trueValue(later(real), instrument('np-73')!) * 2);
     const quiet = at(fresh({ name: 'A. Tester', sandbox: { history: false } }), 1873, 9);
     const none: RailNews[] = [];
     exchangeMonth(quiet, none);

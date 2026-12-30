@@ -15,6 +15,10 @@ export interface BaronPurse {
   pinched?: number;
   /** The month his broker last sold him out. */
   called?: number;
+  /** The house that had lent to him and shut, until he has found another. */
+  pressed?: string;
+  /** What he still owed when he was ruined, until his lenders have booked it. */
+  left?: number;
 }
 
 type Purses = Pick<RailGameState, 'baronPurse'>;
