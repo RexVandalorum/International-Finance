@@ -60,7 +60,8 @@ export function shutBy(state: RailGameState, b: Baron, o: Objective): string | u
     return throughWay(state, network, b, o.from!, o.to!)?.legs.find((l) => shut.has(l.road))?.road;
   }
   if (o.kind === 'roads' || o.kind === 'keep') {
-    const left = [...new Set((o.roads ?? []).map((id) => heirOf(state, id)))].filter((id) => !runs(state, b.id, id));
+    // A sandbox may be without the road he is known for.
+    const left = [...new Set((o.roads ?? []).map((id) => heirOf(state, id)))].filter((id) => state.companies[id] && !runs(state, b.id, id));
     return left.length && left.every((id) => outOfReach(state, b, id)) ? left[0] : undefined;
   }
   return undefined;

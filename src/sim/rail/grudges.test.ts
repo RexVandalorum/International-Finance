@@ -292,6 +292,18 @@ describe('the next best thing', () => {
   });
 });
 
+describe('a sandbox without the roads of history', () => {
+  it('does not have him give up a road that was never there', () => {
+    const g = newRailGame(TRUNK, 3, { sandbox: { roads: 0, roadIds: [], cash: 5_000_000, history: 'random', endYear: null } } as never);
+    expect(Object.keys(g.companies).length).toBe(0);
+    for (const months of [0, SHUT_MONTHS]) {
+      pass(g, months);
+      goalsMonth(g, []);
+    }
+    expect(Object.values(g.baronGoals ?? {}).flat()).toEqual([]);
+  });
+});
+
 describe('barons who act together', () => {
   const strong = () => {
     const g = railStep(game(), { type: 'endTurn' });
