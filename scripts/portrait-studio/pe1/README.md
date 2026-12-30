@@ -31,3 +31,9 @@ Four new original fictional AI-painted base portraits and six new AI-painted tra
 ## Gate into PE2
 
 Review the visual results before proceeding. Geometry is substantially improved but these are concept components, not production-quality grooming options. Wide hair silhouettes, beard/cheek blending and matching grey beard color still require art/style-specific calibration. A complete facial landmark schema, hair recoloring, complexion, face morphing, clothing masks, transparent bust/background separation, player editor integration and save compatibility remain later-phase work. The prototype allows deliberately varied combinations to expose problems; approval must be per sitter/style before production. No live simulation or player schema changes.
+
+## Automated browser testing
+
+The dedicated **Portrait alignment browser checks** GitHub Actions workflow runs on pull requests affecting the portrait lab (including draft PRs). It installs a pinned Playwright version and Chromium on the hosted runner, runs geometry unit tests, then exercises all 50 configurations in both orientations plus drag/reset, mirror, diagnostic preview, clean PNG export, randomization, mobile layout and the offline standalone HTML. Screenshots and the generated standalone HTML are uploaded as CI artifacts. No game dependencies or shipping files are modified.
+
+The smoke script starts its own temporary loopback server when `PE1_URL` is not set. Use `PE1_ARTIFACTS` to choose the output folder and `CHROME_PATH` to use an already-installed compatible browser. Local Chromium installation was blocked by environment restrictions (dependency installation required root and browser download returned HTTP 403); use the hosted runner to perform the actual browser verification.
