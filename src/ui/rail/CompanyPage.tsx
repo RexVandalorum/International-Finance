@@ -5,7 +5,7 @@ import {
 import { companyWorth, SIZES, worksDebt, worksLabel, type Works } from '../../sim/rail/industry';
 import { coin } from '../../sim/rail/money';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
-import { PAYOUTS } from '../../sim/rail/shipping';
+import { WORKS_PAYOUTS } from '../../sim/rail/shipping';
 import { companiesOf, worksIn, yourPart, type IndustryCo } from '../../sim/rail/worksCompany';
 import { firmKey, listingProblem } from '../../sim/rail/firmMarket';
 import { firmBooksOf, fortuneOf, OfficeDoor } from './officeDoor';
@@ -78,7 +78,7 @@ export function CompanyMoney({ game, act, co }: { game: RailGameState; act: Act;
         <Tile label="Dividends" value={formatDollarsCompact(co.books.slice(-12).reduce((s, b) => s + (b.dividend ?? 0) + (b.others ?? 0), 0))} sub="Last 12 months" />
       </dl>
       <PayInRow game={game} act={act} firm="company" f={co} />
-      <Segmented label="Dividend" value={co.payout} options={PAYOUTS} set={(payout) => act({ type: 'companyPayout', id: co.id, payout })} tip="How much of each half year's earnings to pay out, in June and December" />
+      <Segmented label="Dividend" value={co.payout} options={WORKS_PAYOUTS} set={(payout) => act({ type: 'companyPayout', id: co.id, payout })} tip="How much of each half year's earnings to pay out, in June and December" />
       <ExtraDividend game={game} act={act} firm="company" f={co} />
     </>
   );
