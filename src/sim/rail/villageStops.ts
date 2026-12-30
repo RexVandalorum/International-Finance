@@ -16,6 +16,20 @@ type Pt = [number, number];
  * across a river, or reached them only by a branch. By map, then road.
  */
 const NOT_ON_LINE: Record<string, Record<string, string[]>> = {
+  'japan-1881': {
+    // Yawata is over the Yodo from the line, which kept to the west bank by Yamazaki.
+    'jp-state': ['Yawata'],
+  },
+  'world-europe': {
+    // The Norte went over the Guadarrama by Ávila; Segovia waited for a branch in 1884.
+    'eu-norte': ['Segovia'],
+    // The Rhenish line ran by Arnhem and Emmerich, leaving Nijmegen across the Waal.
+    'eu-dutch-rhenish': ['Nijmegen'],
+  },
+  'world-russia': {
+    // The Finland line kept inland by Kouvola; Kotka had its own branch later.
+    'ru-finnish-state': ['Kotka'],
+  },
   'trunk-lines-1865': {
     // The main line ran by Downingtown; West Chester had its own branch.
     pennsylvania: ['West Chester'],
@@ -84,6 +98,14 @@ const NOT_ON_LINE: Record<string, Record<string, string[]>> = {
 
 /** Villages the real road ran through that lie too far from its drawn line to be found. By map, then road. */
 const ALSO_ON_LINE: Record<string, Record<string, string[]>> = {
+  'japan-1881': {
+    // Between the hills and the sea, the Kobe line stopped at Nishinomiya; the Kyoto line at Yamazaki under Tennozan.
+    'jp-state': ['Nishinomiya', 'Yamazaki'],
+  },
+  'world-europe': {
+    'eu-norte': ['Ávila', 'Medina del Campo'],
+    'eu-dutch-rhenish': ['Arnhem', 'Emmerich'],
+  },
   // Depots within a few miles of a city that the old roads stopped at all the same.
   'ny-central-1853': {
     'hudson-river': ['Cold Spring'],
