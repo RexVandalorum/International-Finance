@@ -180,9 +180,10 @@ describe('barons in industry', () => {
 
   it('spends a quarter of his dividends on his household where works are companies, and nowhere else', () => {
     const s = start();
-    const before = s.baronCash['drew'] ?? 0;
-    baronDividend(s, 'drew', 1_000);
-    expect(s.baronCash['drew']! - before).toBeCloseTo(1_000 * (1 - HOUSEHOLD_PART));
+    // Garrett lives in the usual style. Some of the others have a style of their own.
+    const before = s.baronCash['garrett'] ?? 0;
+    baronDividend(s, 'garrett', 1_000);
+    expect(s.baronCash['garrett']! - before).toBeCloseTo(1_000 * (1 - HOUSEHOLD_PART));
     const other = { scenarioId: PLAIN, baronCash: { x: 0 } };
     baronDividend(other, 'x', 1_000);
     expect(other.baronCash.x).toBe(1_000);

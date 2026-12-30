@@ -35,6 +35,7 @@ import { type AgentKind, type Agents } from './agents';
 import { dropMatter, type DropMatter, type ManagerBook } from './manager';
 import { type AgentAfter, type AgentJob, type JobId } from './agentJobs';
 import { loansOutWorth, type LoanOut, type LoanRequest } from './lending';
+import type { BaronPurse } from './purse';
 import { railShortDividend, railShortsWorth, type RailShort } from './railShort';
 import { capitaliseAtStart } from './scrip';
 import { pressBoost, type Press, type Story } from './press';
@@ -533,7 +534,7 @@ function worldFor(state: WorldInputs): World {
     const barons0 = absent.length || shift
       ? base.barons.filter((b) => !absent.includes(b.id)).map((b) => (shift ? {
         ...b, born: b.born + shift,
-        ...(b.arrives ? { arrives: b.arrives + shift } : {}), ...(b.leaves ? { leaves: b.leaves + shift } : {}),
+        ...(b.arrives ? { arrives: b.arrives + shift } : {}), ...(b.leaves ? { leaves: b.leaves + shift } : {}), ...(b.broke ? { broke: { ...b.broke, dies: b.broke.dies + shift } } : {}),
         ...(b.takesOver ? { takesOver: takeOvers(b).map((t) => ({ ...t, year: t.year + shift })) } : {}),
       } : b))
       : base.barons;
@@ -1197,6 +1198,8 @@ export interface RailGameState {
   bondsHeld?: Record<string, BondHolding>;
   /** Railroad bonds the rival barons have taken from the banking houses, by baron and then road. */
   baronBonds?: Record<string, Record<string, BondHolding>>;
+  /** The rivals' accounts with their brokers, by baron. */
+  baronPurse?: Record<string, BaronPurse>;
   /** Blocks of railroad bonds the banking houses are offering to the market. */
   bondBlocks?: BondBlock[];
   /** Roads whose bonds the houses have let go to the brokers, so they have a line on the Exchange. */

@@ -6,6 +6,8 @@ import { setEra } from './era';
 import { bridgeFactor, bridgeOpens } from './rivers';
 import { survey, surveyProblem } from './building';
 import { answerOffer, baronMergersMonth, mergerOffers } from './baronMergers';
+import { leavesAt } from './purse';
+import { depart } from './rivals';
 import { baronOffers, privateOffers, streetOffer, STREET } from './lenders';
 import { BOARD, PLAYER } from './control';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
@@ -113,6 +115,9 @@ describe('the barons consolidate', () => {
       g.month = (g.month % 12) + 1;
       if (g.month === 1) g.year++;
       baronMergersMonth(g, []);
+      // The rivals' month hands a dead man's roads to his heir. This loop runs only the mergers, so it does that itself.
+      const { scenario } = worldOf(g);
+      for (const b of scenario.barons) if (b.id !== g.playingAs && leavesAt(g, b) === g.year * 12 + g.month - 1) depart(g, scenario, b);
     }
     const o = mergerOffers(g)[0]!;
     expect(o).toBeTruthy();

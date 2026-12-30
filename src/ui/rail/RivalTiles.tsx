@@ -54,6 +54,7 @@ function RivalSheet({ game, network, b, onSelect }: { game: RailGameState; netwo
         <div><dt>Railroad Shares</dt><dd>{formatDollarsCompact(estimate(books.shares))}</dd></div>
         {books.bonds > 0 && <div><dt>Railroad Bonds</dt><dd>{formatDollarsCompact(estimate(books.bonds))}</dd></div>}
         {books.firms > 0 && <div><dt>Industry and Ships</dt><dd>{formatDollarsCompact(estimate(books.firms))}</dd></div>}
+        {books.owed > 0 && <div data-tip="Borrowed from his broker on his shares, at the rate you would pay. If they fall too far he is called for more money, as you would be"><dt>Owes His Broker</dt><dd className="down">{formatDollarsCompact(estimate(books.owed))}</dd></div>}
         {change !== undefined && <div data-tip="Change in his fortune over the last twelve months"><dt>Year</dt><dd className={change >= 0 ? 'up' : 'down'}>{change >= 0 ? '+' : '−'}{formatDollarsCompact(estimate(Math.abs(change)))}</dd></div>}
       </dl>
       {moves.length > 0 && (

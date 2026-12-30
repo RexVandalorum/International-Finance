@@ -1,3 +1,4 @@
+import { baronShortEquity } from './baronPurse';
 import { baronWorth } from './ending';
 import { at } from './officeBooks';
 import type { RailGameState, RailNews } from './railGame';
@@ -42,6 +43,8 @@ export interface RivalBooks {
   shares: number;
   bonds: number;
   firms: number;
+  /** What he owes his broker. */
+  owed: number;
   worth: number;
   /** What his fortune came to a year ago, where the world book kept it. */
   yearAgo?: number;
@@ -49,10 +52,12 @@ export interface RivalBooks {
 
 /** A rival's fortune under the same heads as yours. */
 export function rivalBooks(state: RailGameState, b: Baron): RivalBooks {
-  const cash = state.baronCash[b.id] ?? 0;
+  // Money his broker holds against a short sale counts as his, and nobody is told that is what it is.
+  const cash = (state.baronCash[b.id] ?? 0) + baronShortEquity(state, b.id);
+  const owed = state.baronPurse?.[b.id]?.loan ?? 0;
   const bonds = baronBondsWorth(state, b.id);
   const firms = baronFirmsWorth(state, b.id);
   const worth = baronWorth(state, b.id);
   const yearAgo = readSeries(state.worldBook?.barons, b.id, at(state) - 12) ?? readSeries(state.worldBook?.barons, b.id, at(state) - 13);
-  return { cash, bonds, firms, shares: worth - cash - bonds - firms, worth, ...(yearAgo !== undefined ? { yearAgo } : {}) };
+  return { cash, bonds, firms, shares: worth + owed - cash - bonds - firms, owed, worth, ...(yearAgo !== undefined ? { yearAgo } : {}) };
 }

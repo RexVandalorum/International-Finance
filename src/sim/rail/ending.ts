@@ -17,6 +17,7 @@ import { giftOf, giftsOf, isGift, ownedItem, paintingsOf, type ItemId } from './
 import { railNetWorth, worldOf, type RailGameState, type RailNews } from './railGame';
 import { baronActive } from './rivals';
 import { coin } from './money';
+import { baronShortEquity } from './baronPurse';
 import { baronBondsWorth } from './wrecking';
 import { baronFirmsWorth } from './firmMarket';
 import { raceSummary } from './race';
@@ -37,7 +38,7 @@ export interface Standing {
 
 /** A baron's fortune: ready money, and his shares and railroad bonds at the market, with what he holds in industry and in ships. */
 export function baronWorth(state: RailGameState, baronId: string): number {
-  let worth = (state.baronCash[baronId] ?? 0) + baronBondsWorth(state, baronId) + baronFirmsWorth(state, baronId);
+  let worth = (state.baronCash[baronId] ?? 0) + baronBondsWorth(state, baronId) + baronFirmsWorth(state, baronId) + baronShortEquity(state, baronId) - (state.baronPurse?.[baronId]?.loan ?? 0);
   for (const c of Object.values(state.companies)) worth += (c.stakes?.[baronId] ?? 0) * c.price;
   return Math.round(worth);
 }
