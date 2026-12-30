@@ -16,6 +16,8 @@ import { governs } from './office';
 import { saleBeaten, salePassed } from './theSale';
 import { agendaOn, control, divided, houseOf } from './parties';
 import { hasBlocs, minds } from './blocs';
+import { keepsOf } from './baronPurse';
+import { minded, quarrel } from './rivalMind';
 import { billStage, buriedInCommittee, chairmanOf, chairmanProblem, seeChairman, tallyWords } from './billCount';
 import { noteGovernor, noteRivalPay, noteRollCall } from './politicians';
 import { governorFeels, membersPush } from './politicalMemory';
@@ -754,7 +756,10 @@ function rivalBills(state: RailGameState, rng: Rng, news: RailNews[]): void {
       if (!target) continue;
       const kind: RoadLawKind = rng.chance(0.5) ? 'roadTax' : 'roadRates';
       if ((state.roadLaws ?? []).some((l) => l.body === st && l.kind === kind && l.railroad === target.id) || sb.waiting[key(st, kind)]) continue;
-      if (!rng.chance(RIVAL_BILL_CHANCE * (1 + state.notoriety / 50 + heatIn(state, st)))) continue;
+      // Where the rivals choose their moves he does it the sooner, the more he has against your road.
+      const cause = minded(state) ? quarrel(state, baron, target.id, his) : undefined;
+      if (cause && state.baronCash[baron.id]! < keepsOf(state, baron)) continue;
+      if (!rng.chance(RIVAL_BILL_CHANCE * (cause?.score ?? 1) * (1 + state.notoriety / 50 + heatIn(state, st)))) continue;
       const road = network.railroads.get(target.id)?.short ?? target.id;
       const b: StateBill = {
         id: kind, body: st, monthsLeft: STATE_SESSION_MONTHS,
@@ -762,7 +767,7 @@ function rivalBills(state: RailGameState, rng: Rng, news: RailNews[]): void {
         aim: { railroad: target.id, road, by: baron.id, byName: baron.name },
       };
       sb.open.push(b);
-      news.push({ kind: 'politics', railroad: target.id, text: `${baron.name}'s men in ${theHouse(st)} bring in ${billTitle(b).replace(/^A /, 'a ')}. It comes to a vote in ${STATE_SESSION_MONTHS} months, and he will be paying for votes until then.` });
+      news.push({ kind: 'politics', railroad: target.id, text: `${baron.name}'s men in ${theHouse(st)} bring in ${billTitle(b).replace(/^A /, 'a ')}. It comes to a vote in ${STATE_SESSION_MONTHS} months, and he will be paying for votes until then.${cause ? ` ${cause.why}` : ''}` });
       break;
     }
   }

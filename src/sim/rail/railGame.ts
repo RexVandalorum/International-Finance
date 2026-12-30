@@ -1200,6 +1200,8 @@ export interface RailGameState {
   baronBonds?: Record<string, Record<string, BondHolding>>;
   /** The rivals' accounts with their brokers, by baron. */
   baronPurse?: Record<string, BaronPurse>;
+  /** What each rival has lately done, by deed and road, and the month he did it, counted from the year nought (rivalMind.ts). */
+  baronMinds?: Record<string, Record<string, number>>;
   /** Blocks of railroad bonds the banking houses are offering to the market. */
   bondBlocks?: BondBlock[];
   /** Roads whose bonds the houses have let go to the brokers, so they have a line on the Exchange. */

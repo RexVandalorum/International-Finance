@@ -107,7 +107,7 @@ export const WIRES: Record<WireId, WireSpec> = {
   },
   clerk: {
     label: 'A telegraph clerk on the barons\' wires', mania: 'A clerk in the Electric Telegraph office', salary: 1_500, maniaSalary: 300, events: true, street: true, panics: false, caught: 0.015,
-    blurb: 'He copies the barons\' messages to their brokers. You hear of their raids and corners the month before they start, and of great events early. If he is caught, it is your name in the papers.',
+    blurb: 'He copies the barons\' messages to their brokers. You hear of their raids and corners the month before they start, of shares they are quietly buying, and of great events early. If he is caught, it is your name in the papers.',
   },
   insider: {
     label: 'A friend in the Treasury', mania: 'A friend at the Bank of England', salary: 4_000, maniaSalary: 800, events: true, street: true, panics: true, caught: 0.01,
@@ -187,7 +187,7 @@ const GERMAN_AGENTS: Record<string, Told> = {
   pinkerton: { label: 'A former privy police counselor', blurb: 'He opened letters for three ministers and kept copies. His people find the clerk who would talk before he does, and the witness a suit needs. Your schemes are revealed far less often, and your suits go better.' },
   informers: { label: 'Informers on the Burgstrasse', blurb: 'Clerks and messengers in the brokers\' offices who tell you who is asking questions about you.' },
   courier: { label: 'Couriers and carrier pigeons', blurb: 'Your own riders to Vienna and Paris, and a loft of pigeons at Aachen for the closing prices. You hear of great events a month before the papers print them.' },
-  clerk: { label: 'A clerk in the state telegraph office', blurb: 'He copies the barons\' messages to their brokers. You hear of their raids and corners the month before they start, and of great events early. If he is caught, it is your name in the papers.' },
+  clerk: { label: 'A clerk in the state telegraph office', blurb: 'He copies the barons\' messages to their brokers. You hear of their raids and corners the month before they start, of shares they are quietly buying, and of great events early. If he is caught, it is your name in the papers.' },
   insider: { label: 'A friend in the Finance Ministry', blurb: 'A privy counselor who sees the state\'s books before the minister does. All the clerk hears, and a panic the month before it breaks.' },
   nassau: { label: 'A young assessor', blurb: 'He has passed all three examinations and waits for a post without pay, as they all do. He can bring a suit for you, though a good firm will run rings round him.' },
   firm: { label: 'A Cologne advocate and his office', blurb: 'The Rhineland kept Napoleon\'s courts, with juries and speeches, and he learned his trade in them. Your suits go well, and suits against you go better.' },
@@ -205,7 +205,7 @@ const JAPANESE_AGENTS: Record<string, Told> = {
   pinkerton: { label: 'A former secret agent of the Home Ministry', blurb: 'He sat in the back row of every Liberal meeting for three years, taking notes. His people find the clerk who would talk before he does, and the witness a suit needs. Your schemes are revealed far less often, and your suits go better.' },
   informers: { label: 'Informers in Kabutocho', blurb: 'Errand boys and teahouse maids around the Tokyo Stock Exchange, who tell you who is asking questions about you.' },
   courier: { label: 'Signal flags and runners', blurb: 'The rice brokers of Osaka have sent their prices from hill to hill with flags and telescopes for a century, faster than the government\'s wire on a clear day. You hear of great events a month before the papers print them.' },
-  clerk: { label: 'A clerk in the government telegraph', blurb: 'He copies the barons\' messages to their brokers. You hear of their raids and corners the month before they start, and of great events early. If he is caught, it is your name in the papers.' },
+  clerk: { label: 'A clerk in the government telegraph', blurb: 'He copies the barons\' messages to their brokers. You hear of their raids and corners the month before they start, of shares they are quietly buying, and of great events early. If he is caught, it is your name in the papers.' },
   insider: { label: 'A friend in the Finance Ministry', blurb: 'A secretary who sees the state\'s books before the minister does. All the clerk hears, and a panic the month before it breaks.' },
   nassau: { label: 'A young advocate', blurb: 'He has passed the new examination and bought a frock coat for it. He can bring a suit for you, though a good firm will run rings round him.' },
   firm: { label: 'A Kanda law office', blurb: 'French law on one shelf, English on the other, and a school of law on the floor above to pay the rent. Your suits go well, and suits against you go better.' },

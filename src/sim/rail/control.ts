@@ -272,6 +272,14 @@ export function controlledBy(state: RailGameState, who: string): string[] {
   return Object.entries(state.companies).filter(([, c]) => c.controller === who).map(([id]) => id);
 }
 
+/** The biggest block of a road in the hands of anyone but the baron who runs it, and whose: yours, or another baron's. */
+export function outsideBlock(state: RailGameState, id: string): { shares: number; who: string } {
+  const c = state.companies[id]!;
+  const rival = Object.entries(c.stakes).filter(([k]) => k !== c.controller && k !== BOARD && k !== CROWN).sort((a, b) => b[1] - a[1])[0];
+  const mine = state.holdings[id] ?? 0;
+  return mine >= (rival?.[1] ?? 0) ? { shares: mine, who: PLAYER } : { shares: rival![1], who: rival![0] };
+}
+
 /** Barons buy shares when you or a rival build a stake in one of their lines. Mutates the state. */
 export function defendLines(state: RailGameState, scenario: RailScenario, news: RailNews[], buy?: (id: string, shares: number) => number, review?: StrategicReview): void {
   for (const rr of scenario.railroads) {
@@ -279,9 +287,7 @@ export function defendLines(state: RailGameState, scenario: RailScenario, news: 
     const baron = c.controller;
     if (!baron || baron === PLAYER || baron === BOARD || baron === CROWN || c.receivership > 0 || (review && !review.active.has(baron))) continue;
     // The biggest outside holder: you, or another baron.
-    const rival = Object.entries(c.stakes).filter(([k]) => k !== baron && k !== BOARD && k !== CROWN).sort((a, b) => b[1] - a[1])[0];
-    const mine = state.holdings[rr.id] ?? 0;
-    const threat = Math.max(mine, rival?.[1] ?? 0);
+    const { shares: threat, who } = outsideBlock(state, rr.id);
     if (threat < c.shares * DEFENSE_TRIGGER) continue;
     const held = c.stakes[baron] ?? 0;
     const wanted = threat + c.shares * 0.05 - held;
@@ -298,7 +304,7 @@ export function defendLines(state: RailGameState, scenario: RailScenario, news: 
     }
     if (!c.defending) {
       c.defending = true;
-      const against = mine >= (rival?.[1] ?? 0) ? 'your raid' : `${controllerName(scenario, rival![0])}`;
+      const against = who === PLAYER ? 'your raid' : `${controllerName(scenario, who)}`;
       news.push({ kind: 'control', text: `${controllerName(scenario, baron).replace(/^t/, 'T')} is buying ${rr.short} shares to hold off ${against}.` });
     }
   }

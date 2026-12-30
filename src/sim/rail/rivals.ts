@@ -29,8 +29,9 @@ import { takeOvers } from './types';
 import { bondRoom, buildingLeft, RATE_RANGE, standardRate, trailing, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
 import { isBeyond } from './edgeTowns';
 import { passBlocks } from './worksCompany';
-import { baronPursesMonth, baronShortEquity } from './baronPurse';
+import { baronPursesMonth, baronShortEquity, keepsOf } from './baronPurse';
 import { departed, leavesAt, purseFor } from './purse';
+import { comesOut, minded, mindsMonth, peaceMind, tookBonds, watched, whyBuy, whyPeace } from './rivalMind';
 import { allied } from './treaties';
 
 // The rival barons. Each month every baron still in the game looks after
@@ -57,6 +58,8 @@ export interface Raid {
   months: number;
   /** The last tenth of the stock reported in the news, for lines you care about. */
   reported: number;
+  /** The Street knows of it. Where the rivals choose their moves (rivalMind.ts), a purchase is a secret until it comes out. */
+  out?: true;
 }
 
 /** A rival's stance when they have no aims written down: an independent board. */
@@ -187,10 +190,11 @@ export function rivalsMonth(state: RailGameState, rng: Rng, news: RailNews[], bu
   const { scenario } = worldOf(state);
   baronPursesMonth(state, news, (b) => depart(state, scenario, b, true));
   comingsAndGoings(state, scenario, news);
+  mindsMonth(state, news);
   setRates(state, scenario, rng, news);
   managePools(state, scenario, rng, news);
   if (!state.strategicLedger) raid(state, scenario, rng, news, buy);
-  build(state, scenario, rng, news);
+  if (!minded(state)) build(state, scenario, rng, news);
   finance(state, news);
 }
 
@@ -300,7 +304,7 @@ function setRates(state: RailGameState, scenario: RailScenario, rng: Rng, news: 
   const name = (id: string) => worldOf(state).network.railroads.get(id)!.short;
   // Rate wars begin with a baron's choice, and sooner when there is not freight enough to go round.
   const hunger = state.economy < SLUMP ? SLUMP_WARS : state.economy < 0.96 ? (1 + SLUMP_WARS) / 2 : 1;
-  for (const b of scenario.barons) {
+  if (!minded(state)) for (const b of scenario.barons) {
     if (!b.aims || !baronActive(state, b) || !rng.chance(b.aims.aggression * 0.025 * hunger)) continue;
     const lines = Object.keys(state.companies).filter((id) => state.companies[id]!.controller === b.id && !poolOf(state, id));
     const fights = lines.flatMap((id) => competitors(state, id).filter((k) => state.companies[k.id]!.controller !== b.id && !allied(state, id, k.id)).map((k) => ({ id, foe: k.id, w: k.weight })));
@@ -376,7 +380,8 @@ function managePools(state: RailGameState, scenario: RailScenario, rng: Rng, new
     let breaker: string | null = null;
     let why = '';
     for (const id of pool.members) {
-      if (relativeRate(state, id) < 0.97) {
+      // Rates the law holds down are nobody's cheating.
+      if (state.companies[id]!.rateIndex < lawfulStandard(state, id) * 0.97) {
         breaker = id;
         why = `The ${name(id)} cuts its rates behind the others' backs`;
         break;
@@ -396,6 +401,9 @@ function managePools(state: RailGameState, scenario: RailScenario, rng: Rng, new
       if (rng.chance(0.01 + restless * 0.025)) {
         breaker = pool.members[0]!;
         why = 'The members quarrel over the division of traffic';
+        const out = minded(state) ? pool.members.find((id) => state.companies[id]!.controller !== PLAYER && aimsOf(scenario, state.companies[id]!.controller).aggression === restless) : undefined;
+        const man = out && restless >= 0.5 ? scenario.barons.find((b) => b.id === state.companies[out]!.controller) : undefined;
+        if (man) why = `${man.name} takes the ${name(out!)} out of it. He thinks it would carry more on its own terms`;
       }
     }
     if (breaker) {
@@ -413,7 +421,8 @@ function managePools(state: RailGameState, scenario: RailScenario, rng: Rng, new
       return kc.controller !== PLAYER && kc.controller !== c.controller && !poolOf(state, k.id) && (kc.warMonths ?? 0) >= 3;
     });
     if (!foe) continue;
-    const willing = (aimsOf(scenario, c.controller).pooling + aimsOf(scenario, state.companies[foe.id]!.controller).pooling) / 2;
+    const wills = [[id, foe.id], [foe.id, id]].map(([a, z]) => { const p = aimsOf(scenario, state.companies[a!]!.controller).pooling; return minded(state) ? peaceMind(state, a!, z!, p) : p; });
+    const willing = (wills[0]! + wills[1]!) / 2;
     if (!rng.chance(willing * 0.35)) continue;
     const members = [id, foe.id];
     // A pool takes in at most two more of the lines fighting over the same traffic.
@@ -425,9 +434,10 @@ function managePools(state: RailGameState, scenario: RailScenario, rng: Rng, new
     }
     const invited = [...new Set([...competitors(state, id), ...competitors(state, foe.id)].map((k) => k.id))]
       .filter((k) => state.companies[k]!.controller === PLAYER && !poolOf(state, k));
+    const why = minded(state) ? ` ${whyPeace(state, members)}` : '';
     for (const m of members) state.companies[m]!.rateIndex = lawfulStandard(state, m);
     state.pools.push({ id: `pool${state.nextId++}`, members, invited, formed: { year: state.year, month: state.month } });
-    news.push({ kind: 'pool', barons: [...new Set(members.map((m) => state.companies[m]!.controller))], text: `${list(members).replace(/^t/, 'T')} form a pool and put their rates back to the standard tariff.${invited.length ? ` They invite your ${invited.map(name).join(' and ')} to join.` : ''}` });
+    news.push({ kind: 'pool', barons: [...new Set(members.map((m) => state.companies[m]!.controller))], text: `${list(members).replace(/^t/, 'T')} form a pool and put their rates back to the standard tariff.${why}${invited.length ? ` They invite your ${invited.map(name).join(' and ')} to join.` : ''}` });
   }
 }
 
@@ -442,6 +452,8 @@ export function raid(state: RailGameState, scenario: RailScenario, rng: Rng, new
     let r = state.raids[b.id];
     const cash = state.baronCash[b.id] ?? 0;
     if (!r) {
+      // Where the rivals choose their moves, he begins one when it is the best thing he can do (rivalMind.ts).
+      if (minded(state)) continue;
       // A raid that ended or was absorbed this month cannot restart at
       // the next weekly review. Unsuccessful initiation rolls can retry.
       if (account?.aged || cash < 500_000 || !rng.chance(review ? reviewChance(b.aims.raiding * 0.08) : b.aims.raiding * 0.08)) continue;
@@ -461,12 +473,14 @@ export function raid(state: RailGameState, scenario: RailScenario, rng: Rng, new
     if (c.injunction && c.injunction.months > 0 && c.injunction.against === b.id) continue;
     const held = c.stakes[b.id] ?? 0;
     const firstWeeklyFill = account?.raid === 0;
-    const desired = Math.floor(Math.min(c.shares * 0.02, publicShares(state, r.target) * 0.4, cash / (c.price * 1.05)));
+    // He does not spend what his house and his broker will want of him.
+    const ready = minded(state) ? Math.max(0, cash - keepsOf(state, b) / 2) : cash;
+    const desired = Math.floor(Math.min(c.shares * 0.02, publicShares(state, r.target) * 0.4, ready / (c.price * 1.05)));
     // Keep the old minimum for the monthly decision; smaller whole lots
     // can divide an eligible order among four reviews.
     const n = review && desired >= 10 ? strategicBuy(state, review, b.id, r.target, 'raid', desired) : desired;
     if (review ? desired < 10 || n === 0 : n < 10) {
-      if (cash < c.price * 500) delete state.raids[b.id];
+      if (cash < c.price * 500 && !minded(state)) delete state.raids[b.id];
       continue;
     }
     if (!review) {
@@ -477,7 +491,15 @@ export function raid(state: RailGameState, scenario: RailScenario, rng: Rng, new
     const share = (held + n) / c.shares;
     const yours = c.controller === PLAYER || (state.holdings[r.target] ?? 0) > 0;
     const tenth = Math.floor(share * 10);
-    if (r.months === 1 && !yours && (!review || firstWeeklyFill)) {
+    if (minded(state)) {
+      if (yours ? tenth > r.reported : !r.out && comesOut(r, share)) {
+        const why = r.out ? '' : ` ${whyBuy(state, b, r.target)}`;
+        news.push({ kind: 'rivals', railroad: r.target, barons: [b.id], text: yours
+          ? `${b.name} now holds ${pct(share)} of the ${name(r.target)}${c.controller === PLAYER ? ' and is gathering votes against you' : ''}.${why}`
+          : `It comes out that ${b.name} has been buying ${name(r.target)} shares, and holds ${pct(share)} of the road.${why}` });
+        r.out = true;
+      }
+    } else if (r.months === 1 && !yours && (!review || firstWeeklyFill)) {
       news.push({ kind: 'rivals', text: `${b.name} is buying ${name(r.target)} shares.` });
     } else if (yours && tenth > r.reported) {
       news.push({ kind: 'rivals', text: `${b.name} now holds ${pct(share)} of the ${name(r.target)}${c.controller === PLAYER ? ' and is gathering votes against you' : ''}.` });
@@ -540,7 +562,7 @@ function build(state: RailGameState, scenario: RailScenario, rng: Rng, news: Rai
 }
 
 /** A baron with no line under way starts the next one on his plans that he can. Whether he did. Mutates the state. */
-export function startPlan(state: RailGameState, b: Baron, news: RailNews[]): boolean {
+export function startPlan(state: RailGameState, b: Baron, news: RailNews[], mind?: { why: (road: string, from: string, to: string) => string; idle: number }): boolean {
   if (!b.aims?.plans || state.projects.some((p) => p.owner === b.id)) return false;
   const { network } = worldOf(state);
   let putOff = false;
@@ -569,7 +591,24 @@ export function startPlan(state: RailGameState, b: Baron, news: RailNews[]): boo
     const lends = offer && !(creditFollowsEarnings(state) && tooDear(state, offer.rate));
     const inHand = 1 - 0.5 * buildingMood(state);
     // The bankers, the road's own till, or a state that has endorsed its bonds by the mile.
-    if (!inShares && !lends && c.treasury < s.cost * inHand && promised(state, rid, from, to, s.miles) < s.cost * 0.1) {
+    const wanting = !inShares && !lends && c.treasury < s.cost * inHand && promised(state, rid, from, to, s.miles) < s.cost * 0.1;
+    let took = 0;
+    if (wanting) {
+      // A man with money lying idle takes the bonds himself, at what the houses would have given for them.
+      const lacks = Math.ceil((s.cost * inHand - Math.max(0, c.treasury)) / 0.9 / 50_000) * 50_000;
+      if (mind && lacks * 0.9 <= mind.idle * 0.6 && lacks <= bondRoom(c)) took = lacks;
+    }
+    if (took) {
+      const paid = took * 0.9;
+      state.baronCash[b.id] = (state.baronCash[b.id] ?? 0) - paid;
+      c.treasury += paid;
+      c.bonds += took;
+      c.constructionBonds += took;
+      c.bondInterest += took * 0.07;
+      const held = ((state.baronBonds ??= {})[b.id] ??= {});
+      const was = held[rid] ?? { face: 0, cost: 0 };
+      held[rid] = { face: was.face + took, cost: was.cost + paid, of: c.bonds };
+    } else if (wanting) {
       // Where credit follows earnings, the Street hears of a line put off for want of money.
       if (creditFollowsEarnings(state) && !putOff) news.push({ kind: 'building', railroad: rid, text: `The ${rr.short} puts off its line from ${network.cities.get(from)!.name} to ${network.cities.get(to)!.name}. The bankers will not take its bonds ${tightness(state) >= 0.3 ? 'while money is so tight' : 'on its present earnings'}.` });
       putOff = true;
@@ -578,7 +617,7 @@ export function startPlan(state: RailGameState, b: Baron, news: RailNews[]): boo
     c.treasury -= CHARTER_COST;
     const states = chartersNeeded(state, rid, from, to);
     state.projects.push({ id: `p${state.nextId++}`, railroad: rid, owner: b.id, from, to, miles: s.miles, cost: s.cost, spent: 0, stage: states.length ? 'charter' : 'building', monthsLeft: states.length ? CHARTER_MONTHS : 0, ...(states.length ? { states } : {}), spec });
-    news.push({ kind: 'building', text: isBritain(state.scenarioId) ? `${b.name}'s ${rr.short} deposits a bill in Parliament for a line from ${network.cities.get(from)!.name} to ${network.cities.get(to)!.name}, ${s.miles} miles.` : `${b.name}'s ${rr.short} applies for a ${isGermany(state.scenarioId) ? 'concession' : 'charter'} to build from ${network.cities.get(from)!.name} to ${network.cities.get(to)!.name}, ${s.miles} miles.` });
+    news.push({ kind: 'building', ...(mind ? { railroad: rid, barons: [b.id] } : {}), text: (isBritain(state.scenarioId) ? `${b.name}'s ${rr.short} deposits a bill in Parliament for a line from ${network.cities.get(from)!.name} to ${network.cities.get(to)!.name}, ${s.miles} miles.` : `${b.name}'s ${rr.short} applies for a ${isGermany(state.scenarioId) ? 'concession' : 'charter'} to build from ${network.cities.get(from)!.name} to ${network.cities.get(to)!.name}, ${s.miles} miles.`) + (mind ? ` ${mind.why(rid, from, to)}${took ? ` ${tookBonds(took)}` : ''}` : '') });
     return true;
   }
   return false;
@@ -640,7 +679,7 @@ export function baronActivity(state: RailGameState, baronId: string): string[] {
   const name = (id: string) => network.railroads.get(id)!.short;
   const out: string[] = [];
   const r = state.raids[baronId];
-  if (r) {
+  if (r && (!minded(state) || r.out || watched(state, baronId))) {
     const c = state.companies[r.target]!;
     out.push(`Buying ${name(r.target)} shares, holding ${pct((c.stakes[baronId] ?? 0) / c.shares)}`);
   }

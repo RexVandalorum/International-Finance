@@ -11,6 +11,8 @@ export interface BaronPurse {
   ruined?: number;
   /** He came through the month the calendar had down for his ruin. */
   stays?: boolean;
+  /** The month the papers last said he was selling to pay his bills. */
+  pinched?: number;
 }
 
 type Purses = Pick<RailGameState, 'baronPurse'>;

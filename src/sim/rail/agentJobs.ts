@@ -63,7 +63,7 @@ export const JOBS: Record<JobId, JobSpec> = {
   },
   shadow: {
     post: 'wire', label: 'Shadow a baron', cost: 8_000, months: 6, target: 'baron', icon: 'chart',
-    blurb: "For six months his men follow one baron's brokers. You hear of that baron's raids and corners the month before they start.",
+    blurb: "For six months his men follow one baron's brokers. You hear of that baron's raids and corners the month before they start, and of shares he is quietly buying.",
   },
   gold: {
     post: 'wire', label: 'Watch the gold room', cost: 15_000, months: 6, icon: 'bank',

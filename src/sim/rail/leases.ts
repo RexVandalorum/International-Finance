@@ -58,10 +58,15 @@ export function leaseAsk(state: RailGameState, lessor: string): number {
 export const leaseRental = (state: Pick<RailGameState, 'companies'>, lessor: string, perShare: number) => Math.round(perShare * (state.companies[lessor]?.shares ?? 0));
 
 export function leaseProblem(state: RailGameState, lessee: string, lessor: string): string | null {
+  if (state.companies[lessee] && !canManage(state, lessee)) return 'You do not run the road that would take the lease.';
+  return leaseBar(state, lessee, lessor);
+}
+
+/** What stands in the way of a lease, whoever runs the road that would take it. */
+export function leaseBar(state: RailGameState, lessee: string, lessor: string): string | null {
   const e = state.companies[lessee];
   const l = state.companies[lessor];
   if (!e || !l || lessee === lessor) return 'Choose another road.';
-  if (!canManage(state, lessee)) return 'You do not run the road that would take the lease.';
   if (e.lease) return 'A leased road cannot take a lease of its own.';
   if (l.lease) return 'That road is already leased.';
   if (leasedBy(state, lessor).length) return 'That road holds leases of its own.';
