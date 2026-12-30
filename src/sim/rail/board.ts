@@ -47,8 +47,8 @@ export const SPLIT_RATIOS = [1.5, 2, 3] as const;
 export const REVERSE_SPLIT_PRICE = 25;
 /** The ratios a board may consolidate at: one new share for every two, five or ten. */
 export const REVERSE_RATIOS = [0.5, 0.2, 0.1] as const;
-/** The parts of its bonded debt a board may offer to turn into stock: a quarter, a half, or the whole. */
-export const CONVERT_PARTS = [0.25, 0.5, 1] as const;
+/** The parts of its bonded debt a board may offer to turn into stock. */
+export const CONVERT_PARTS = [0.1, 0.2, 0.35, 0.5, 0.75, 1] as const;
 /** Bondholders give up a sure coupon, so the new shares go to them this far under the market. */
 export const CONVERT_DISCOUNT = 0.1;
 /** Under this the shares are too cheap to offer: the bondholders would take the road. */
@@ -56,7 +56,7 @@ export const CONVERT_FLOOR = 5;
 
 export const MOTIONS: Record<Motion, { label: string; blurb: string }> = {
   retireDebt: { label: 'Retire debt', blurb: 'Call in the most costly bonds with the cash the treasury can spare, at a 5% premium.' },
-  convert: { label: 'Convert bonds', blurb: 'Offer the bondholders new shares for their bonds, a quarter, half or all of the debt, at 10% under the market. The interest is gone for good, the stock is spread thinner, and you take shares for any of the bonds you hold.' },
+  convert: { label: 'Convert bonds', blurb: 'Offer the bondholders new shares for their bonds, from a tenth of the debt to all of it, at 10% under the market. The interest is gone for good, the stock is spread thinner, and you take shares for any of the bonds you hold.' },
   repudiate: { label: 'Repudiate debt', blurb: 'Refuse to pay half the bonds. The interest falls at once, the bondholders sue, and no house sells the road\'s bonds for six years.' },
   dividend: { label: 'Special dividend', blurb: 'Pay out a quarter of the treasury\'s spare cash to the shareholders, you among them.' },
   split: { label: 'Split the stock', blurb: 'Give every holder more shares for each one, three for two, two for one or three for one. The price falls to match and small buyers can afford it again, the road\'s nominal capital grows, and the papers call it water.' },
@@ -537,7 +537,7 @@ export function motionProblem(state: RailGameState, id: string, motion: Motion, 
     if (c.repudiated) return 'The road has repudiated its bonds once already.';
   } else if (motion === 'convert') {
     const k = ratio ?? 0.5;
-    if (!(CONVERT_PARTS as readonly number[]).includes(k)) return 'Choose a quarter, half or all of the bonds.';
+    if (!(CONVERT_PARTS as readonly number[]).includes(k)) return 'Choose 10%, 20%, 35%, 50%, 75% or all of the bonds.';
     if (c.bonds < 10_000) return 'The road has no bonds to convert.';
     if (c.price < CONVERT_FLOOR) return `The shares must sell at ${coin(CONVERT_FLOOR)} or better before bondholders will take them.`;
   } else if (motion === 'dividend') {
@@ -654,9 +654,9 @@ export function putMotion(state: RailGameState, id: string, motion: Motion, targ
   }
 }
 
-/** A quarter, half or all, for the news. */
+/** All, or a percentage, for the news and the menu. */
 export function partWords(k: number): string {
-  return k >= 1 ? 'all' : k >= 0.5 ? 'half' : 'a quarter';
+  return k >= 1 ? 'all' : `${Math.round(k * 100)}%`;
 }
 
 /** What turning part of a road's bonds into stock would come to: the face, the new shares and their price, the interest saved, and the shares to you. */

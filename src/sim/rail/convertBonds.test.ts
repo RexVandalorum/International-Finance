@@ -31,7 +31,7 @@ describe('converting bonds to stock at the annual meeting', () => {
     none.companies[ROAD]!.bonds = 0;
     expect(motionProblem(none, ROAD, 'convert', undefined, undefined, 0.5)).toMatch(/no bonds/);
     expect(motionProblem(chaired(CONVERT_FLOOR - 1), ROAD, 'convert', undefined, undefined, 0.5)).toBeTruthy();
-    expect(motionProblem(chaired(), ROAD, 'convert', undefined, undefined, 0.3)).toBeTruthy();
+    expect(motionProblem(chaired(), ROAD, 'convert', undefined, undefined, 0.25)).toBeTruthy();
     expect(motionProblem(chaired(), ROAD, 'convert', undefined, undefined, 0.5)).toBeNull();
   });
 
