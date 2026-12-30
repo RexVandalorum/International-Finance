@@ -3,7 +3,7 @@
 // bring as much or as little money as you like; play with the panics and
 // fires of history or without them; and stop in 1880, later, or never.
 
-import { type Nation } from './era';
+import { nationOf, type Nation } from './era';
 import type { GrowthMode } from './growth';
 import type { Arrivals } from './sandboxSetup';
 import type { Baron, Railroad } from './types';
@@ -69,6 +69,8 @@ export const VOLATILITIES: { value: number; label: string }[] = [
 /** The first and last years a sandbox calendar may open on. */
 export const CALENDAR_FIRST = 1830;
 export const CALENDAR_LAST = 1940;
+/** The first year a sandbox on a map may open: Japan had no railroad before the line from Shimbashi to Yokohama of 1872. */
+export const calendarFirst = (scenarioId: string) => (nationOf(scenarioId) === 'jp' ? 1872 : CALENDAR_FIRST);
 
 /** The rules a sandbox game was started with, kept on the game. */
 export interface Sandbox {

@@ -40,7 +40,7 @@ import { capitaliseAtStart } from './scrip';
 import { pressBoost, type Press, type Story } from './press';
 import { rebateDeals, recordRebates, type RebateOffer, type RebatesState } from './rebates';
 import { type Shortfall, checkRuin } from './shortfall';
-import { CALENDAR_FIRST, CALENDAR_LAST, CLIMATES, eraScale, peopleIn, type Sandbox } from './sandbox';
+import { calendarFirst, CALENDAR_LAST, CLIMATES, eraScale, peopleIn, type Sandbox } from './sandbox';
 import { buildPrice, priceRatio } from './prices';
 import { renewalPrice, trackPrice } from './railPrice';
 import type { ChanceHistory } from './randomHistory';
@@ -3334,7 +3334,7 @@ function sandboxWorld(scenario: RailScenario, opts: NewGameOptions | undefined, 
   const out: SandboxWorld = {};
   if (sb.growth === 'random') out.growth = 'random';
   if (sb.calendar !== undefined) {
-    const shift = Math.min(CALENDAR_LAST, Math.max(CALENDAR_FIRST, Math.floor(sb.calendar))) - scenario.startYear;
+    const shift = Math.min(CALENDAR_LAST, Math.max(calendarFirst(scenario.id), Math.floor(sb.calendar))) - scenario.startYear;
     if (shift) out.shift = shift;
   }
   const opening = scenario.startYear + (out.shift ?? 0);

@@ -2,11 +2,12 @@ import { useMemo, useRef, useState } from 'react';
 import { buildNetwork, routeMiles } from '../../sim/rail/network';
 import type { NewGameOptions } from '../../sim/rail/player';
 import { drawRoads, enterScenario, MONTH_NAMES, type RailGameState } from '../../sim/rail/railGame';
-import { CALENDAR_FIRST, CALENDAR_LAST, CLIMATE_ORDER, CLIMATES, GROWTHS, LATE_STARTS, VOLATILITIES, type Climate, type SandboxOptions } from '../../sim/rail/sandbox';
+import { calendarFirst, CALENDAR_LAST, CLIMATE_ORDER, CLIMATES, GROWTHS, LATE_STARTS, VOLATILITIES, type Climate, type SandboxOptions } from '../../sim/rail/sandbox';
 import { INTERVAL_MAX, INTERVAL_MIN, madeRoads, MAX_RIVALS, MAX_ROADS } from '../../sim/rail/sandboxSetup';
 import type { RailScenario } from '../../sim/rail/types';
 import { formatDollars } from '../format';
 import { loadSlots, previousAutosave } from './saveStorage';
+import { INTEREST, isBritain, MANIA } from '../../sim/rail/era';
 import { parseSave, saveMessage } from '../../sim/rail/saveGame';
 import { HistoryPages } from './History';
 import { NewGame } from './NewGame';
@@ -102,8 +103,13 @@ const chiefsOf = (s: RailScenario) => s.barons.filter((b) => !b.heirOf && !b.fir
 const usualRivals = (s: RailScenario) => chiefsOf(s).length || NEWCOMERS.rivals;
 const usualStarters = (s: RailScenario) => (chiefsOf(s).length ? chiefsOf(s).filter((b) => !b.arrives).length : NEWCOMERS.starters);
 
+/** Britain is one map in the sandbox: the roads of 1844 before the Mania's bust, those of 1848 from then on, so its own history lies nearest the year it opens. */
+/** The year the roads of 1844 open, when no year is set. */
+const MANIA_OPENS = 1844;
+export const britainFor = (calendar: number) => (calendar < 1848 ? MANIA : INTEREST);
+
 function SandboxSetup({ scenarios, scenarioId, setScenarioId, rules, setRules, head, setHead }: {
-  scenarios: RailScenario[]; scenarioId: string; setScenarioId: (id: string) => void;
+  scenarios: RailScenario[]; scenarioId: string; setScenarioId: (id: string, patch?: Partial<SandboxOptions>) => void;
   rules: SandboxOptions; setRules: (r: SandboxOptions) => void; head: number; setHead: (n: number) => void;
 }) {
   const scenario = scenarios.find((s) => s.id === scenarioId) ?? scenarios[0]!;
@@ -128,14 +134,19 @@ function SandboxSetup({ scenarios, scenarioId, setScenarioId, rules, setRules, h
     <div className="sandbox-setup">
       <label className="desk-row"><span>The map</span>
         <select value={scenario.id} onChange={(e) => setScenarioId(e.target.value)}>
-          {scenarios.map((s) => <option key={s.id} value={s.id}>{s.region}</option>)}
+          {scenarios.filter((s) => !isBritain(s.id) || s.id === (isBritain(scenario.id) ? scenario.id : MANIA)).map((s) => <option key={s.id} value={s.id}>{s.region}</option>)}
         </select>
       </label>
       <label className="desk-row"><span>Opens in</span>
         <span className="range-row">
-          <input type="range" min={CALENDAR_FIRST} max={CALENDAR_LAST} step={1} value={calendar} aria-label="The year the game opens"
-            onChange={(e) => set({ calendar: Number(e.target.value), endYear: rules.endYear === null ? null : Number(e.target.value) + head + (ends === 'never' ? span : Number(ends)) })} />
-          <strong>January {calendar}</strong>
+          <input type="range" min={calendarFirst(scenario.id)} max={CALENDAR_LAST} step={1} value={calendar} aria-label="The year the game opens"
+            onChange={(e) => {
+              const year = Number(e.target.value);
+              const patch = { calendar: year, endYear: rules.endYear === null ? null : year + head + (ends === 'never' ? span : Number(ends)) };
+              if (isBritain(scenario.id) && britainFor(year) !== scenario.id) setScenarioId(britainFor(year), patch);
+              else set(patch);
+            }} />
+          <strong>{MONTH_NAMES[(scenario.startMonth ?? 1) - 1]} {calendar}</strong>
         </span>
       </label>
       <label className="desk-row" data-tip={chiefsOf(scenario).length ? 'The map\'s own barons come first, and past them, newcomers of no history. Barons left out never come, and their roads answer to their boards.' : 'Newcomers of no history. The roads they do not hold answer to their boards.'}><span>Rival barons</span>
@@ -230,8 +241,8 @@ export function TitleScreen({ scenarios, start = 'home', canContinue, current, s
   const [note, setNote] = useState('');
   const file = useRef<HTMLInputElement>(null);
   const scenario = scenarios.find((s) => s.id === scenarioId) ?? scenarios[0]!;
-  // The sandbox keeps to the maps that count in dollars: its calendar runs over the American century.
-  const sandboxScenarios = scenarios.filter((x) => !x.currency || x.currency === '$');
+  // Every map can be played as a sandbox.
+  const sandboxScenarios = scenarios;
   const network = useMemo(() => buildNetwork(scenario), [scenario]);
   const slots = useMemo(() => (page === 'load' ? loadSlots() : { saves: [], notice: undefined }), [page]);
   const saves = slots.saves;
@@ -335,7 +346,18 @@ export function TitleScreen({ scenarios, start = 'home', canContinue, current, s
             {back('new')}
             <h2>Sandbox</h2>
             <div className="scenario-layout">
-              <SandboxSetup scenarios={sandboxScenarios} scenarioId={scenarioId} setScenarioId={(id) => { setScenarioId(id); const sc = scenarios.find((x) => x.id === id) ?? scenario; const seed = Math.floor(Math.random() * 2 ** 32); setRules(rules.roadKind === 'random' ? { ...rules, madeRoads: madeRoads(sc, rules.roads ?? 0, seed) } : { ...rules, roads: rules.roads === undefined ? undefined : Math.min(rules.roads, sc.railroads.length), roadIds: rules.roads === undefined || rules.roads >= sc.railroads.length ? undefined : drawRoads(sc, rules.roads, seed) }); }} rules={rules} setRules={setRules} head={head} setHead={setHead} />
+              <SandboxSetup scenarios={sandboxScenarios} scenarioId={scenarioId} setScenarioId={(picked, patch = {}) => {
+                const next = { ...rules, ...patch };
+                // Britain's roads are those of the year it opens; Japan's calendar opens no earlier than its first railroad.
+                const id = isBritain(picked) ? britainFor(next.calendar ?? MANIA_OPENS) : picked;
+                const sc = scenarios.find((x) => x.id === id) ?? scenario;
+                if (next.calendar !== undefined && next.calendar < calendarFirst(id)) next.calendar = calendarFirst(id);
+                // Another map plays for its own span of years, unless the game is to have no end.
+                if (id !== scenarioId && next.endYear !== null) next.endYear = undefined;
+                setScenarioId(id);
+                const seed = Math.floor(Math.random() * 2 ** 32);
+                setRules(next.roadKind === 'random' ? { ...next, madeRoads: madeRoads(sc, next.roads ?? 0, seed) } : { ...next, roads: next.roads === undefined ? undefined : Math.min(next.roads, sc.railroads.length), roadIds: next.roads === undefined || next.roads >= sc.railroads.length ? undefined : drawRoads(sc, next.roads, seed) });
+              }} rules={rules} setRules={setRules} head={head} setHead={setHead} />
               <ScenarioFacts scenario={scenario} plan={{ rules, head }} onPlay={() => setPage('who')} />
             </div>
           </>
