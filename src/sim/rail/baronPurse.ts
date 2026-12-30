@@ -2,6 +2,7 @@ import { notYetArrived } from './arrival';
 import { bondQuote } from './wrecking';
 import { DEFENSE_TRIGGER, outsideBlock, publicShares } from './control';
 import { hash } from './executives';
+import { hurt } from './grudges';
 import { baronFirmsWorth } from './firmMarket';
 import { MARGIN_DOWN, callRate, marginMaint, tightDown } from './margin';
 import { coin } from './money';
@@ -156,6 +157,7 @@ function bearMonth(state: RailGameState, b: Baron, news: RailNews[]): void {
     const road = roadShort(state, p.road);
     const made = cover(state, b.id);
     if (Math.abs(made) < 10_000) return;
+    if (c && made > 0) hurt(state, c.controller, b.id, 'bear', p.road);
     news.push({ kind: 'rivals', railroad: p.road, barons: [b.id], text: forced
       ? `${b.name} was short of the ${road} and it ran against him. His broker buys him in, at a loss of ${coin(-made)}.`
       : `${b.name} has bought back the ${road} shares he sold short, at ${made > 0 ? 'a profit' : 'a loss'} of ${coin(Math.abs(made))}. He had thought them too high for what the road earned.` });
@@ -237,6 +239,7 @@ export function baronPursesMonth(state: RailGameState, news: RailNews[], part: (
       const sold = sellOut(state, id, () => Math.max(-cash(), wasCalled ? owed() : 0));
       const told = !wasCalled && p.pinched !== undefined && monthOf(state) - p.pinched < PINCHED_AGAIN;
       if (sold.length && !wasCalled && !told) p.pinched = monthOf(state);
+      if (sold.length && wasCalled) p.called = monthOf(state);
       if (sold.length && !told) news.push({ kind: 'rivals', barons: [id], text: wasCalled
         ? `${b.name} cannot meet a margin call. His broker sells him out of the ${sold.join(', the ')} at the market, and the selling knocks the price down.`
         : `${b.name} is short of ready money and has to sell ${sold.join(', ')} shares to meet his bills.` });

@@ -90,8 +90,15 @@ export function hasWrittenObjectives(scenarioId: string): boolean {
   return !!WRITTEN[scenarioId];
 }
 
-/** A baron's objectives: written down for a man of history, or read off his aims. */
+/** What a baron is after now: his objectives, with the next best thing in place of any he has had to give up (secondBest.ts). */
 export function objectivesOf(state: RailGameState, b: Baron): Objective[] {
+  const goals = state.baronGoals?.[b.id];
+  const all = writtenFor(state, b);
+  return goals ? all.map((o) => goals.find((g) => g.lost === o.label)?.now ?? o) : all;
+}
+
+/** What he set out for: written down for a man of history, or read off his aims. */
+export function writtenFor(state: RailGameState, b: Baron): Objective[] {
   const written = WRITTEN[state.scenarioId]?.[b.id];
   if (written) return written;
   const a = b.aims;
@@ -132,8 +139,8 @@ interface Way { foreign: number; total: number; legs: Leg[] }
 /** What a mile of a road he has set his heart on counts for against another man's, when he looks for his way through. */
 const PREFERS = 0.8;
 
-/** The way from one city to another with the fewest miles on other men's rails, sooner by the roads he has on his list than by others. Null when no track joins them. */
-export function throughWay(state: RailGameState, network: Network, b: Baron, from: string, to: string): Way | null {
+/** The way from one city to another with the fewest miles on other men's rails, sooner by the roads he has on his list than by others, and by none of those he cannot have. Null when no track joins them. */
+export function throughWay(state: RailGameState, network: Network, b: Baron, from: string, to: string, without?: ReadonlySet<string>): Way | null {
   const listed = new Set([...objectivesOf(state, b).flatMap((o) => o.roads ?? []), ...(b.aims?.targets ?? [])].map((id) => heirOf(state, id)));
   const edges = new Map<string, Leg[]>();
   const add = (a: string, b: string, miles: number, mine: boolean, road: string) => {
@@ -141,7 +148,7 @@ export function throughWay(state: RailGameState, network: Network, b: Baron, fro
     edges.get(a)!.push({ road, from: a, to: b, miles, mine });
   };
   for (const r of network.railroads.values()) {
-    if (isBeyond(r.id)) continue;
+    if (isBeyond(r.id) || without?.has(r.id)) continue;
     const mine = runs(state, b.id, r.id);
     for (const s of r.segments) {
       add(s.from, s.to, s.miles, mine, r.id);

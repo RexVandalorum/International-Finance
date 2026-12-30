@@ -1,4 +1,5 @@
 import { aidProblem, askAid } from '../japan';
+import { poolBroken, settled } from '../grudges';
 import { askBranch, branchProblem } from '../branchLines';
 import { buildSite, openOpera, operaProblem, orderWires, siteProblem, SITES, wiresProblem } from '../electricRoads';
 import { gaugeMoveProblem, moveGauge } from '../gaugeBill';
@@ -624,7 +625,10 @@ export function roadsStep(state: RailGameState, action: RailAction): RailGameSta
       np.invited = np.invited.filter((id) => id !== action.railroad);
       if (action.type === 'joinPool') {
         if (np.assoc) enroll(next, np as Association, action.railroad);
-        else np.members.push(action.railroad);
+        else {
+          np.members.push(action.railroad);
+          settled(next, np.members);
+        }
         const rr = worldOf(state).network.railroads.get(action.railroad)!;
         next.companies[action.railroad]!.rateIndex = standardRate(state, action.railroad);
         next.news.push({ kind: 'pool', text: `Your ${rr.short} joins the pool and charges the standard tariff. ${np.assoc ? `It is allotted ${((np.assoc.allot[action.railroad] ?? 0) * 100).toFixed(1)}% of the traffic the members compete for.` : 'Cutting below it will break the pool.'}` });
@@ -636,7 +640,10 @@ export function roadsStep(state: RailGameState, action: RailAction): RailGameSta
       const next = structuredClone(state);
       for (const p of next.pools) {
         if (p.assoc && p.members.includes(action.railroad)) strike(next, p as Association, action.railroad);
-        else p.members = p.members.filter((id) => id !== action.railroad);
+        else if (p.members.includes(action.railroad)) {
+          poolBroken(next, p.members, action.railroad);
+          p.members = p.members.filter((id) => id !== action.railroad);
+        }
       }
       next.pools = next.pools.filter((p) => p.members.length >= 2);
       return next;

@@ -2,11 +2,15 @@ import { WIRES } from './agents';
 import { baronShares, gearOf, keepsOf } from './baronPurse';
 import { BOARD, blockHeld, CROWN, DEFENSE_TRIGGER, inTrust, MANAGEMENT_LOYALTY, outsideBlock, partedFrom, PLAYER, POOR_RESULTS_PENALTY, poorResults, publicShares, PUBLIC_TURNOUT } from './control';
 import { peaceWith } from './greatBanks';
+import { drawsIn, grudge, hurt, revengeWhy, SORE, whoName } from './grudges';
 import { leaseAsk, leaseBar, leaseRental, signLease } from './leases';
+import { against, COMMON_CAUSE, friendsVotes, together } from './league';
 import { coin } from './money';
+import { priced } from './prices';
 import { heirOf, objectivesOf, progressOn, runs, throughWay } from './objectives';
 import { buyCost, fairPrice, PAR, printTrade, RATE_RANGE, sellProceeds, standardRate, trailing, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
 import { baronActive, competitors, poolOf, relativeRate, SLUMP, startPlan, type Raid } from './rivals';
+import { outOfReach } from './secondBest';
 import { roll } from './street';
 import { pointMiles } from './towns';
 import { allied } from './treaties';
@@ -23,17 +27,19 @@ import { interestCover } from './wrecking';
 // Shares he buys quietly are nobody's business until they come out, unless a
 // man of yours is watching his brokers.
 
-export type Deed = 'buy' | 'lease' | 'build' | 'war' | 'hold' | 'invest' | 'sell' | 'dividend';
+export type Deed = 'buy' | 'lease' | 'build' | 'war' | 'suit' | 'hold' | 'invest' | 'sell' | 'dividend';
 
 export interface Choice {
   deed: Deed;
   /** The road it is done to, or done by. */
   road: string;
-  /** War: the road it is aimed at. Lease: the road of his that takes it. */
+  /** War: the road it is aimed at. Lease: the road of his that takes it. Suit: the man it is brought against. */
   other?: string;
   /** What it is worth to him, about 0 to 1.5. */
   score: number;
   why: string;
+  /** It is done to get his own back. */
+  spite?: true;
 }
 
 /** What he would give for the control of a road, and why. */
@@ -54,9 +60,17 @@ const GUARDED = 0.8;
 /** Money in hand he looks to put to work. */
 const IDLE = 500_000;
 /** A chance a month for a move worth one to a man whose whole temper is for it. */
-const PACE: Record<Deed, number> = { buy: 0.13, lease: 0.05, build: 0.12, war: 0.022, hold: 0.7, invest: 0.35, sell: 0.4, dividend: 0.2 };
+const PACE: Record<Deed, number> = { buy: 0.13, lease: 0.05, build: 0.12, war: 0.022, suit: 0.15, hold: 0.7, invest: 0.35, sell: 0.4, dividend: 0.2 };
 /** Months before he does the same thing to the same road again. */
-const REST: Record<Deed, number> = { buy: 18, lease: 12, build: 10, war: 12, hold: 0, invest: 0, sell: 0, dividend: 12 };
+const REST: Record<Deed, number> = { buy: 18, lease: 12, build: 10, war: 12, suit: 18, hold: 0, invest: 0, sell: 0, dividend: 12 };
+/** How much sooner a man goes after somebody he has a score to settle with. */
+const SOONER = 4;
+/** What a grudge adds to a move against the man it is held against, for a man whose whole temper is to fight. */
+const REVENGE = 0.4;
+/** A lawsuit: what a judge's order costs, how long it stands, and the block it is worth getting one against. */
+export const SUIT_COST = 40_000;
+export const SUIT_MONTHS = 4;
+const SUED = 0.05;
 /** Months before he goes back to a road he gave up on. */
 const GAVE_UP = 60;
 /** Months of the game before a board will hear of a lease for 999 years. */
@@ -109,7 +123,9 @@ export function wantsOf(state: RailGameState, b: Baron): Map<string, Want> {
   objectivesOf(state, b).forEach((o, i) => {
     const w = i ? SECOND : 1;
     if (o.kind === 'through') {
-      const way = throughWay(state, network, b, o.from!, o.to!);
+      // He goes round the roads he cannot have, where there is a way round.
+      const shut = new Set(Object.keys(state.companies).filter((id) => outOfReach(state, b, id)));
+      const way = (shut.size ? throughWay(state, network, b, o.from!, o.to!, shut) : null) ?? throughWay(state, network, b, o.from!, o.to!);
       if (!way?.foreign) return;
       const miles = new Map<string, number>();
       for (const l of way.legs) if (!l.mine) miles.set(l.road, (miles.get(l.road) ?? 0) + l.miles);
@@ -135,7 +151,8 @@ export function votesWanting(state: RailGameState, b: Baron, id: string): number
   const half = Math.floor(c.shares / 2) + 1 - held;
   if (c.controller === PLAYER) return Math.max(0, Math.min(half, c.shares * 0.4 - held));
   const loyal = PUBLIC_TURNOUT * (2 * (MANAGEMENT_LOYALTY - (poorResults(c) ? POOR_RESULTS_PENALTY : 0)) - 1);
-  const need = (publicShares(state, id) * loyal + blockHeld(c) - held - held) / (1 + loyal);
+  // What his friends hold there is as good as his own.
+  const need = (publicShares(state, id) * loyal + blockHeld(c) - 2 * (held + friendsVotes(state, id, b.id))) / (1 + loyal);
   return Math.max(0, Math.min(half, need * 1.05));
 }
 
@@ -158,7 +175,10 @@ function idleOf(state: RailGameState, b: Baron): number {
 export function whyBuy(state: RailGameState, b: Baron, id: string, wants = wantsOf(state, b)): string {
   const c = state.companies[id]!;
   const want = wants.get(id);
-  if (want) return want.why;
+  const sore = grudge(state, b, c.controller) >= SORE ? revengeWhy(state, b, c.controller) : '';
+  if (want) return `${want.why} ${sore}`.trim();
+  if (sore) return sore;
+  if (against(state, b.id, c.controller)) return `It is part of what he and his friends have agreed to do against ${whoName(state, c.controller)}.`;
   if (c.controller === PLAYER) return `You hold ${pct((state.holdings[id] ?? 0) / c.shares)} of its stock, and he thinks the rest can be had.`;
   const earns = trailing(c.results).net / Math.max(1, c.shares * c.price);
   return earns > 0.05 ? `It meets his own line and earns ${pct(earns)} a year on what its shares cost.` : 'It meets his own line, and its shares are to be had for little.';
@@ -185,7 +205,7 @@ export function whyJoin(state: RailGameState, b: Baron, buyer: string, target: s
 
 /**
  * What a baron has against a road of yours, that he would pay a house to do
- * it harm: he is buying its stock, he wants the road, or it takes traffic from his.
+ * it harm: he is buying its stock, he wants the road, he has a score to settle with you, or it takes traffic from his.
  * How much he would like it, 0.4 to 1.6, with the reason.
  */
 export function quarrel(state: RailGameState, b: Baron, road: string, his: string[]): { score: number; why: string } {
@@ -193,6 +213,9 @@ export function quarrel(state: RailGameState, b: Baron, road: string, his: strin
   if (state.raids[b.id]?.target === road) return { score: 1.6, why: `He is buying ${name} shares, and wants them cheap.` };
   const wants = wantsOf(state, b);
   if (wants.has(road)) return { score: 0.8 + wants.get(road)!.value * 0.8, why: 'He wants the road for himself, and a lean year would bring its shareholders round.' };
+  const sore = grudge(state, b, PLAYER);
+  if (sore >= SORE) return { score: 0.8 + sore * 0.8, why: revengeWhy(state, b, PLAYER) };
+  if (against(state, b.id, PLAYER)) return { score: 1.2, why: 'It is part of what he and his friends have agreed to do against you.' };
   const worst = his.map((id) => ({ id, weight: competitors(state, id).find((k) => k.id === road)?.weight ?? 0 })).sort((x, y) => y.weight - x.weight)[0];
   if (worst && worst.weight > 0) return { score: 0.6 + worst.weight * 0.8, why: `Your road could take ${worst.weight > 0.85 ? 'nearly all' : pct(worst.weight)} of his ${short(state, worst.id)}'s traffic.` };
   return { score: 0.4, why: 'What your road loses there, his own may pick up.' };
@@ -201,14 +224,17 @@ export function quarrel(state: RailGameState, b: Baron, road: string, his: strin
 function buyChoices(state: RailGameState, b: Baron, wants: Map<string, Want>, reach: Set<string>): Choice[] {
   if (!b.aims?.raiding || state.raids[b.id]) return [];
   const { network } = worldOf(state);
-  const busy = new Set(Object.entries(state.raids).filter(([k]) => k !== b.id).map(([, r]) => r.target));
+  // Two men do not buy into the same road, unless they are in it together.
+  const busy = new Set(Object.entries(state.raids).filter(([k, r]) => k !== b.id && !(together(state, k, b.id) && against(state, b.id, state.companies[r.target]?.controller ?? ''))).map(([, r]) => r.target));
   const gear = gearOf(state, b);
   const has = funds(state, b);
   const out: Choice[] = [];
   for (const [id, c] of Object.entries(state.companies)) {
     if (c.controller === b.id || c.controller === CROWN || c.receivership > 0 || c.lease || busy.has(id) || inTrust(state, c) || lately(state, b, `buy:${id}`, REST.buy) || lately(state, b, `gave:${id}`, GAVE_UP)) continue;
-    if (peaceWith(state, b.id, id) || partedFrom(state, id, b.id)) continue;
+    if (peaceWith(state, b.id, id) || partedFrom(state, id, b.id) || together(state, b.id, c.controller) || outOfReach(state, b, id)) continue;
     const want = wants.get(id);
+    const sore = Math.max(0, grudge(state, b, c.controller));
+    const sworn = against(state, b.id, c.controller);
     const meets = !!network.railroads.get(id)?.segments.some((s) => reach.has(s.from) || reach.has(s.to));
     if (!want && !meets) continue;
     // The shares he buys are themselves good for a loan.
@@ -222,7 +248,9 @@ function buyChoices(state: RailGameState, b: Baron, wants: Map<string, Want>, re
     if (c.controller === PLAYER) score += 0.3 * (1 - clamp((state.holdings[id] ?? 0) / (c.shares * 0.5)));
     // The big barons leave each other alone unless the line is one they need.
     // Even then its master will spend money to keep it, where a board mostly will not.
-    if (c.controller !== BOARD && c.controller !== PLAYER) score *= want ? GUARDED : 0.3;
+    if (c.controller !== BOARD && c.controller !== PLAYER) score *= want ? GUARDED : sworn || sore >= SORE ? 0.6 : 0.3;
+    // A score to settle, or a bargain with others against the man who runs it.
+    score += REVENGE * sore * b.aims.aggression + (sworn ? COMMON_CAUSE : 0);
     score *= (0.6 + 0.4 * clamp(has / need - 0.5)) * clamp(1.9 - 0.75 * over(state, c), 0.4, 1.1);
     out.push({ deed: 'buy', road: id, score, why: '' });
   }
@@ -266,25 +294,46 @@ function warChoices(state: RailGameState, b: Baron, wants: Map<string, Want>, mi
   for (const id of mine) {
     const c = state.companies[id]!;
     if (poolOf(state, id) || c.receivership > 0 || relativeRate(state, id) < 0.95 || lately(state, b, `war:${id}`, REST.war)) continue;
-    const foe = competitors(state, id).filter((k) => state.companies[k.id]!.controller !== b.id && !state.companies[k.id]!.receivership && !allied(state, id, k.id))
-      .map((k) => ({ ...k, want: wants.get(k.id)?.value ?? 0 })).sort((x, y) => y.weight + y.want - x.weight - x.want)[0];
+    const foe = competitors(state, id).filter((k) => state.companies[k.id]!.controller !== b.id && !state.companies[k.id]!.receivership && !allied(state, id, k.id) && !together(state, b.id, state.companies[k.id]!.controller))
+      .map((k) => {
+        const who = state.companies[k.id]!.controller;
+        return { ...k, who, want: wants.get(k.id)?.value ?? 0, sore: Math.max(0, grudge(state, b, who)), sworn: against(state, b.id, who) };
+      }).sort((x, y) => y.weight + y.want + y.sore + Number(y.sworn) - x.weight - x.want - x.sore - Number(x.sworn))[0];
     if (!foe) continue;
     const slack = state.economy < SLUMP ? 0.8 : state.economy < 0.96 ? 0.4 : 0;
     const cover = interestCover(c);
-    let score = foe.weight + 0.4 * foe.want + slack + (interestCover(state.companies[foe.id]!) < cover ? 0.1 : 0);
+    let score = foe.weight + 0.4 * foe.want + slack + (interestCover(state.companies[foe.id]!) < cover ? 0.1 : 0) + 2 * REVENGE * foe.sore + (foe.sworn ? COMMON_CAUSE : 0);
     if (peaceful) score -= 0.3;
     // A road that can hardly pay its bondholders is in no state to fight.
     if (cover < 1.4) score *= 0.5;
-    const why = foe.want >= 0.5 ? `He wants that road, and a lean year would bring its shareholders round.`
+    const why = foe.sore >= SORE ? revengeWhy(state, b, foe.who)
+      : foe.sworn ? `It is part of what he and his friends have agreed to do against ${whoName(state, foe.who)}.`
+      : foe.want >= 0.5 ? `He wants that road, and a lean year would bring its shareholders round.`
       : slack ? 'There is not freight enough for both of them.'
         : foe.weight > 0.85 ? 'Nearly all of its traffic could go by either road, and he means to have it.'
           : `He means to have the ${pct(foe.weight)} of its traffic that could go by either road.`;
-    out.push({ deed: 'war', road: id, other: foe.id, score, why });
+    out.push({ deed: 'war', road: id, other: foe.id, score, why, ...(foe.sore >= SORE ? { spite: true as const } : {}) });
   }
   return out;
 }
 
-function moneyChoices(state: RailGameState, b: Baron, wants: Map<string, Want>, mine: string[]): Choice[] {
+/** Judges' orders against a man who has done him harm, and holds a block of one of his roads or of one he wants. */
+function suitChoices(state: RailGameState, b: Baron, wants: Map<string, Want>, mine: string[]): Choice[] {
+  const out: Choice[] = [];
+  if (idleOf(state, b) < priced(state, SUIT_COST) * 2) return out;
+  for (const id of [...mine, ...wants.keys()]) {
+    const c = state.companies[id]!;
+    if (c.receivership > 0 || c.lease || c.controller === CROWN || inTrust(state, c) || (c.injunction?.months ?? 0) > 0 || lately(state, b, `suit:${id}`, REST.suit)) continue;
+    const { shares, who } = outsideBlock(state, id);
+    const sore = grudge(state, b, who);
+    // A purchase nobody has heard of brings nobody to court.
+    if (sore < SORE || shares < c.shares * SUED || who === c.controller || (state.raids[who]?.target === id && !state.raids[who]!.out)) continue;
+    out.push({ deed: 'suit', road: id, other: who, score: 0.4 + 0.6 * sore, why: revengeWhy(state, b, who) });
+  }
+  return out;
+}
+
+function moneyChoices(state: RailGameState, b: Baron, wants: Map<string, Want>, mine: string[], drawn?: string): Choice[] {
   const out: Choice[] = [];
   const idle = idleOf(state, b);
   const target = state.raids[b.id]?.target;
@@ -296,10 +345,14 @@ function moneyChoices(state: RailGameState, b: Baron, wants: Map<string, Want>, 
     if (c.receivership > 0 || c.controller === CROWN || inTrust(state, c) || c.price <= 0 || peaceWith(state, b.id, id)) continue;
     if (mine.includes(id)) {
       // Against a raid he buys at the weekly reviews (defendLines), not here.
-      if (part >= 0.5 || c.lease || idle < IDLE || outsideBlock(state, id).shares >= c.shares * DEFENSE_TRIGGER) continue;
+      if (drawn || part >= 0.5 || c.lease || idle < IDLE || outsideBlock(state, id).shares >= c.shares * DEFENSE_TRIGGER) continue;
       out.push({ deed: 'hold', road: id, score: 0.35 + (0.5 - part) * 0.6 - Math.max(0, dealt - 1.2) * 0.5, why: '' });
     } else if (id !== target && (!wants.has(id) || lately(state, b, `gave:${id}`, GAVE_UP))) {
       const pays = c.dividend / c.price;
+      if (drawn) {
+        if (held * c.price > 100_000 && !nearly(state, b, id)) out.push({ deed: 'sell', road: id, score: 0.65, why: `He is drawing in after ${drawn}.` });
+        continue;
+      }
       if (held * c.price > 100_000 && lately(state, b, `gave:${id}`, GAVE_UP) && dealt > 0.85 && !nearly(state, b, id)) out.push({ deed: 'sell', road: id, score: 0.6, why: 'He could not get the road, and has other uses for the money.' });
       else if (held * c.price > 100_000 && dealt > 1.2) out.push({ deed: 'sell', road: id, score: 0.3 + (dealt - 1.2) * 1.5 + (trader ? 0.2 : 0), why: 'They fetch more than he thinks they are worth.' });
       else if (held * c.price > 100_000 && target && cashOf(state, b.id) < keepsOf(state, b)) out.push({ deed: 'sell', road: id, score: 0.6, why: `He wants the money for ${short(state, target)} shares.` });
@@ -337,14 +390,15 @@ export function choicesOf(state: RailGameState, b: Baron): Choice[] {
   const mine = Object.keys(state.companies).filter((id) => state.companies[id]!.controller === b.id);
   const reach = new Set(mine.flatMap((id) => network.railroads.get(id)?.segments.flatMap((s) => [s.from, s.to]) ?? []));
   const wants = wantsOf(state, b);
+  // A man who has been sold out, or a careful one who has lost a road, begins nothing for a year.
+  const drawn = drawsIn(state, b);
   const out = [
-    ...buyChoices(state, b, wants, reach),
-    ...leaseChoices(state, b, wants, mine),
-    ...warChoices(state, b, wants, mine),
-    ...moneyChoices(state, b, wants, mine),
+    ...(drawn ? [] : [...buyChoices(state, b, wants, reach), ...leaseChoices(state, b, wants, mine), ...warChoices(state, b, wants, mine)]),
+    ...suitChoices(state, b, wants, mine),
+    ...moneyChoices(state, b, wants, mine, drawn),
     ...dividendChoices(state, b, mine),
   ];
-  if (b.aims?.plans?.length && b.aims.building && !lately(state, b, 'build:', REST.build) && !state.projects.some((p) => p.owner === b.id)) out.push({ deed: 'build', road: '', score: buildsFor(state, b) ? 1 : 0.8, why: '' });
+  if (!drawn && b.aims?.plans?.length && b.aims.building && !lately(state, b, 'build:', REST.build) && !state.projects.some((p) => p.owner === b.id)) out.push({ deed: 'build', road: '', score: buildsFor(state, b) ? 1 : 0.8, why: '' });
   for (const c of out) if (c.deed === 'buy') c.why = whyBuy(state, b, c.road, wants);
   return out.filter((c) => c.score >= WORTH_DOING).sort((x, y) => y.score - x.score);
 }
@@ -356,6 +410,7 @@ function temper(b: Baron, deed: Deed): number {
   if (deed === 'war') return a.aggression;
   if (deed === 'build') return a.building;
   if (deed === 'lease') return Math.max(a.raiding, a.building);
+  if (deed === 'suit') return 0.5 + 0.5 * a.aggression;
   return 1;
 }
 
@@ -402,6 +457,16 @@ function act(state: RailGameState, b: Baron, m: Choice, news: RailNews[]): boole
       // The aggressor holds the cut for months, whatever the others do.
       c!.warHold = 6 + Math.round(b.aims!.aggression * 8);
       say(`${b.name} opens a rate war. The ${short(state, m.road)} cuts its rates 18% to take traffic from the ${short(state, m.other!)}.`);
+      hurt(state, state.companies[m.other!]!.controller, b.id, 'war', m.other);
+      return true;
+    }
+    case 'suit': {
+      state.baronCash[b.id] = cashOf(state, b.id) - priced(state, SUIT_COST);
+      c!.injunction = { against: m.other!, months: SUIT_MONTHS };
+      const you = m.other === PLAYER;
+      news.push({ ...(you ? { pop: 'injunction' as const } : {}), kind: you ? 'scandal' : 'rivals', railroad: m.road, barons: [b.id, ...(you ? [] : [m.other!])],
+        text: `${b.name} finds a judge who enjoins ${you ? `your ${short(state, m.road)} shares from voting` : `${whoName(state, m.other!)} from voting ${short(state, m.road)} shares or buying more`} for ${SUIT_MONTHS} months. ${m.why}` });
+      hurt(state, m.other!, b.id, 'order', m.road);
       return true;
     }
     case 'hold': {
@@ -435,7 +500,10 @@ function act(state: RailGameState, b: Baron, m: Choice, news: RailNews[]): boole
 function givesUp(state: RailGameState, b: Baron, r: Raid): string | undefined {
   const c = state.companies[r.target];
   if (!c || r.months < 3) return undefined;
+  if (outOfReach(state, b, r.target)) return `${c.controller === PLAYER ? 'You hold' : `${whoName(state, c.controller)} holds`} more than half of it.`;
   if (r.months >= 6 && votesWanting(state, b, r.target) > publicShares(state, r.target)) return 'There are not shares enough left on the market to win it.';
+  const drawn = drawsIn(state, b);
+  if (drawn && !nearly(state, b, r.target)) return `He is drawing in after ${drawn}.`;
   if (r.months >= 47) return 'Four years of buying have not won him the votes.';
   if (over(state, c) > 1.9) return 'The price has run away from him.';
   // With the votes all but in his hands he sits tight and waits for the meeting.
@@ -453,6 +521,7 @@ export function mindsMonth(state: RailGameState, news: RailNews[]): void {
     if (enough) {
       const c = state.companies[r.target]!;
       if (r.out || r.reported) news.push({ kind: 'rivals', railroad: r.target, barons: [b.id], text: `${b.name} gives up buying ${short(state, r.target)} shares, with ${pct((c.stakes[b.id] ?? 0) / c.shares)} of the road in his hands. ${enough}` });
+      hurt(state, b.id, c.controller, 'beaten', r.target);
       note(state, b, `gave:${r.target}`);
       delete state.raids[b.id];
     }
@@ -461,7 +530,7 @@ export function mindsMonth(state: RailGameState, news: RailNews[]): void {
     for (const m of choicesOf(state, b)) {
       if (done.size >= DEEDS) break;
       if (done.has(m.deed)) continue;
-      if (roll(state, `mind-${b.id}-${m.deed}`) >= PACE[m.deed] * temper(b, m.deed) * m.score) continue;
+      if (roll(state, `mind-${b.id}-${m.deed}`) >= PACE[m.deed] * temper(b, m.deed) * m.score * (m.spite ? SOONER : 1)) continue;
       if (!act(state, b, m, news)) {
         // A line put off is not asked about again for most of a year.
         if (m.deed === 'build') note(state, b, 'build:');
@@ -483,6 +552,9 @@ export function whyPeace(state: RailGameState, roads: string[]): string {
   const men = roads.flatMap((id) => scenario.barons.filter((b) => b.id === state.companies[id]!.controller && b.aims).map((b) => ({ b, id })));
   const { b, id } = men.sort((x, y) => (y.b.aims!.pooling) - (x.b.aims!.pooling))[0] ?? {};
   if (!b || !id) return `The war had gone on for ${months} months.`;
+  if (roads.every((x) => x === id || together(state, b.id, state.companies[x]!.controller))) return 'They have a common enemy, and agree to leave each other alone.';
+  const drawn = drawsIn(state, b);
+  if (drawn) return `${b.name} asked for terms after ${months} months of war. He is in no state to fight after ${drawn}.`;
   const goals = objectivesOf(state, b);
   const kinds = goals.map((o) => o.kind);
   const to = goals.find((o) => o.kind === 'through' && progressOn(state, b, o).value < 1)?.to;
@@ -496,7 +568,10 @@ export function peaceMind(state: RailGameState, road: string, foe: string, pooli
   const short8 = objectivesOf(state, b).some((o) => o.kind === 'dividends' && progressOn(state, b, o).value < 0.95);
   // A man who means to have the other road is in no hurry to let it recover.
   const after = wantsOf(state, b).get(foe)?.value ?? 0;
-  return clamp(pooling + (short8 ? 0.25 : 0) + (interestCover(state.companies[road]!) < 1.4 ? 0.2 : 0) - (after >= 0.5 ? 0.3 : 0));
+  // Nor does he make it easy for a man he has a score to settle with, unless he has been beaten himself.
+  const other = state.companies[foe]!.controller;
+  const feels = (drawsIn(state, b) ? 0.3 : 0) + (together(state, b.id, other) ? 0.5 : against(state, b.id, other) ? -0.2 : 0) - 0.35 * grudge(state, b, other);
+  return clamp(pooling + feels + (short8 ? 0.25 : 0) + (interestCover(state.companies[road]!) < 1.4 ? 0.2 : 0) - (after >= 0.5 ? 0.3 : 0));
 }
 
 /** What he is said to have put into a line the bankers would not take. */

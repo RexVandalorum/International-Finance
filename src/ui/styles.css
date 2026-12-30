@@ -3129,6 +3129,14 @@ button.office-bar-row:hover { background: var(--paper-row); }
 .rival-books .up { color: var(--up, #2e6b3a); }
 .rival-books .down { color: var(--down, #9b2c2c); }
 .rival-moves li { margin: 2px 0; font-size: 0.85rem; }
+.rival-league { margin: 2px 0 4px; }
+.rival-league.down { color: var(--down, #9b2c2c); }
+.rival-scores { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 4px 12px; max-width: 520px; }
+.rival-scores li { font-size: 0.82rem; }
+.score-track { position: relative; margin-top: 2px; }
+.score-track .objective-fill { background: var(--ink-soft); }
+.score-track .objective-fill.sore { background: var(--down, #9b2c2c); }
+.score-mark { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--ink); }
 .pol-find { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 5px; margin: 4px 0; }
 .pol-find input, .pol-find select { width: 100%; min-width: 0; margin: 0; padding: 3px 6px; font: inherit; font-size: 0.85rem; }
 .pol-find select.set { box-shadow: inset 0 0 0 1px var(--accent); }

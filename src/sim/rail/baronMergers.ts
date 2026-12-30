@@ -1,5 +1,6 @@
 import { departed } from './purse';
 import { gaugesMeet } from './network';
+import { hurt } from './grudges';
 import { notYetArrived } from './arrival';
 import { BOARD, PLAYER } from './control';
 import { mergersOnDates } from './datedHistory';
@@ -184,12 +185,14 @@ export function answerOffer(state: RailGameState, id: number, accept: boolean, n
   state.mergerOffers = mergerOffers(state).filter((x) => x.id !== id);
   if (!accept) {
     news.push({ kind: 'control', railroad: o.target, text: `You refuse ${baronName(state, o.baron)}'s offer for the ${short(state, o.target)}. He says he can wait.` });
+    hurt(state, o.baron, PLAYER, 'refused', o.target);
     return;
   }
   // Paying cash he may no longer have: then in stock.
   const mix = mixProblem(state, o.buyer, o.target, o.mix, o.premium) ? { cash: 0, bonds: 0, stock: 1 } : o.mix;
   const t = mergerTerms(state, o.buyer, o.target, mix, o.premium)!;
   const pre: RailNews[] = [];
+  hurt(state, o.baron, PLAYER, 'sold', o.target);
   absorb(state, o.buyer, o.target, mix, pre, undefined, undefined, o.premium);
   news.push({ kind: 'control', railroad: o.buyer, text: `You sell the ${short(state, o.target)} to ${baronName(state, o.baron)} for ${money(t.price)}. ${pre.map((n) => n.text).join(' ')}` });
 }

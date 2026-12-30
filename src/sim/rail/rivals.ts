@@ -33,6 +33,9 @@ import { baronPursesMonth, baronShortEquity, keepsOf } from './baronPurse';
 import { departed, leavesAt, purseFor } from './purse';
 import { comesOut, minded, mindsMonth, peaceMind, tookBonds, watched, whyBuy, whyPeace } from './rivalMind';
 import { allied } from './treaties';
+import { grudgesMonth, hurt, poolBroken, revengeWhy, settled, unforgiven } from './grudges';
+import { friendsVotes, leagueMonth } from './league';
+import { goalsMonth } from './secondBest';
 
 // The rival barons. Each month every baron still in the game looks after
 // their lines: answering rate cuts, starting rate wars, buying into other
@@ -66,7 +69,7 @@ export interface Raid {
 const BOARD_AIMS: BaronAims = { aggression: 0.25, raiding: 0, building: 0, pooling: 0.6, summary: '' };
 
 /** Lines whose rates sit below this share of their standard are fighting. */
-const WAR_LEVEL = 0.9;
+export const WAR_LEVEL = 0.9;
 /** A line this far over its standard brings its rates down. */
 const OVER = 1.07;
 /** A line counts as undercut when a competitor charges this much less, against each one's standard. */
@@ -190,6 +193,9 @@ export function rivalsMonth(state: RailGameState, rng: Rng, news: RailNews[], bu
   const { scenario } = worldOf(state);
   baronPursesMonth(state, news, (b) => depart(state, scenario, b, true));
   comingsAndGoings(state, scenario, news);
+  grudgesMonth(state, news);
+  goalsMonth(state, news);
+  leagueMonth(state, news);
   mindsMonth(state, news);
   setRates(state, scenario, rng, news);
   managePools(state, scenario, rng, news);
@@ -368,6 +374,9 @@ function setRates(state: RailGameState, scenario: RailScenario, rng: Rng, news: 
   }
 }
 
+/** A chance a month that a man with a score to settle leaves a pool with the man it is against. */
+const SORE_LEAVES = 0.03;
+
 /** Fighting lines agree to pool; pools break when someone cheats or tires of them. */
 function managePools(state: RailGameState, scenario: RailScenario, rng: Rng, news: RailNews[]): void {
   const name = (id: string) => worldOf(state).network.railroads.get(id)!.short;
@@ -378,11 +387,13 @@ function managePools(state: RailGameState, scenario: RailScenario, rng: Rng, new
     // A regional pool keeps its own discipline.
     if (pool.assoc) continue;
     let breaker: string | null = null;
+    /** The member the others hold it against. */
+    let blame: string | undefined;
     let why = '';
     for (const id of pool.members) {
       // Rates the law holds down are nobody's cheating.
       if (state.companies[id]!.rateIndex < lawfulStandard(state, id) * 0.97) {
-        breaker = id;
+        breaker = blame = id;
         why = `The ${name(id)} cuts its rates behind the others' backs`;
         break;
       }
@@ -398,15 +409,24 @@ function managePools(state: RailGameState, scenario: RailScenario, rng: Rng, new
     }
     if (!breaker) {
       const restless = Math.max(...pool.members.map((id) => aimsOf(scenario, state.companies[id]!.controller).aggression));
-      if (rng.chance(0.01 + restless * 0.025)) {
+      const sore = minded(state) ? unforgiven(state, pool.members.map((id) => state.companies[id]!.controller)) : undefined;
+      if (rng.chance(0.01 + restless * 0.025 + (sore ? SORE_LEAVES : 0))) {
         breaker = pool.members[0]!;
         why = 'The members quarrel over the division of traffic';
+        const angry = sore && pool.members.find((id) => state.companies[id]!.controller === sore.b.id);
         const out = minded(state) ? pool.members.find((id) => state.companies[id]!.controller !== PLAYER && aimsOf(scenario, state.companies[id]!.controller).aggression === restless) : undefined;
         const man = out && restless >= 0.5 ? scenario.barons.find((b) => b.id === state.companies[out]!.controller) : undefined;
-        if (man) why = `${man.name} takes the ${name(out!)} out of it. He thinks it would carry more on its own terms`;
+        if (sore && angry) {
+          why = `${sore.b.name} takes the ${name(angry)} out of it. ${revengeWhy(state, sore.b, sore.who)}`.replace(/\.$/, '');
+          blame = angry;
+        } else if (man) {
+          why = `${man.name} takes the ${name(out!)} out of it. He thinks it would carry more on its own terms`;
+          blame = out;
+        }
       }
     }
     if (breaker) {
+      if (blame) poolBroken(state, pool.members, blame);
       state.pools = state.pools.filter((p) => p !== pool);
       for (const id of pool.members) state.companies[id]!.warMonths = 0;
       news.push({ kind: 'pool', barons: [...new Set(pool.members.map((m) => state.companies[m]!.controller))], text: `The pool between ${list(pool.members)} breaks up. ${why}.` });
@@ -436,6 +456,7 @@ function managePools(state: RailGameState, scenario: RailScenario, rng: Rng, new
       .filter((k) => state.companies[k]!.controller === PLAYER && !poolOf(state, k));
     const why = minded(state) ? ` ${whyPeace(state, members)}` : '';
     for (const m of members) state.companies[m]!.rateIndex = lawfulStandard(state, m);
+    settled(state, members);
     state.pools.push({ id: `pool${state.nextId++}`, members, invited, formed: { year: state.year, month: state.month } });
     news.push({ kind: 'pool', barons: [...new Set(members.map((m) => state.companies[m]!.controller))], text: `${list(members).replace(/^t/, 'T')} form a pool and put their rates back to the standard tariff.${why}${invited.length ? ` They invite your ${invited.map(name).join(' and ')} to join.` : ''}` });
   }
@@ -497,6 +518,7 @@ export function raid(state: RailGameState, scenario: RailScenario, rng: Rng, new
         news.push({ kind: 'rivals', railroad: r.target, barons: [b.id], text: yours
           ? `${b.name} now holds ${pct(share)} of the ${name(r.target)}${c.controller === PLAYER ? ' and is gathering votes against you' : ''}.${why}`
           : `It comes out that ${b.name} has been buying ${name(r.target)} shares, and holds ${pct(share)} of the road.${why}` });
+        if (!r.out) hurt(state, c.controller, b.id, 'raid', r.target);
         r.out = true;
       }
     } else if (r.months === 1 && !yours && (!review || firstWeeklyFill)) {
@@ -662,13 +684,15 @@ export function rivalMeetings(state: RailGameState, scenario: RailScenario, news
     const enjoined = c.injunction && c.injunction.months > 0 ? c.injunction.against : null;
     const [raider, stake] = Object.entries(c.stakes).filter(([k]) => k !== c.controller && k !== BOARD && k !== CROWN && k !== enjoined && !partedFrom(state, id, k)).sort((a, b) => b[1] - a[1])[0] ?? [];
     if (!raider || !stake || stake < c.shares * 0.1) continue;
+    // Men sworn against the man in the chair vote their shares as one.
+    const friends = friendsVotes(state, id, raider, enjoined);
     const loyalty = MANAGEMENT_LOYALTY - (poorResults(c) ? POOR_RESULTS_PENALTY : 0);
     const pub = publicShares(state, id) * PUBLIC_TURNOUT;
-    const management = blockHeld(c) - stake + pub * loyalty;
-    const challenger = stake + pub * (1 - loyalty);
+    const management = blockHeld(c) - stake - friends + pub * loyalty;
+    const challenger = stake + friends + pub * (1 - loyalty);
     if (challenger <= management) continue;
     const rr = worldOf(state).network.railroads.get(id)!;
-    news.push({ kind: 'rivals', text: `${controllerName(scenario, raider).replace(/^./, (m) => m.toUpperCase())} wins the ${rr.name} annual meeting and takes the chair from ${controllerName(scenario, c.controller)}.` });
+    news.push({ kind: 'rivals', text: `${controllerName(scenario, raider).replace(/^./, (m) => m.toUpperCase())} wins the ${rr.name} annual meeting and takes the chair from ${controllerName(scenario, c.controller)}.${friends > 0 ? ' The men who act with him voted their shares for him.' : ''}` });
     c.controller = raider;
   }
 }
