@@ -296,8 +296,8 @@ export type BondInputs = Parameters<typeof bondOffer>[0];
 const LOCAL: Record<Nation, number> = { us: 0, gb: -0.0165, de: -0.0165, jp: 0.0105 };
 
 /** What one house would offer for this issue, or null if it won't take it. */
-export function bankOffer(bank: Bank, inputs: BondInputs, year: number, month: number): BankOffer | null {
-  if (!bankOpen(bank, year, month)) return null;
+export function bankOffer(bank: Bank, inputs: BondInputs, year: number, month: number, open = bankOpen(bank, year, month)): BankOffer | null {
+  if (!open) return null;
   // A stricter house sees less cover behind the same earnings.
   const offer = bondOffer({ ...inputs, operatingIncome: inputs.operatingIncome / bank.cover, bondInterest: inputs.bondInterest });
   if (!offer) return null;

@@ -16,6 +16,8 @@ import { plantOf, worldOf, type RailGameState, type RailNews } from './railGame'
 import { coin } from './money';
 import { BRITISH_TIMELINE } from './eventsBritain';
 import { GERMAN_TIMELINE } from './eventsGermany';
+import { housesHere } from './bankHouses';
+import { autumn1873, goldFriday, lombardStreet } from './housePanics';
 import { INDIANA_TIMELINE } from './eventsIndiana';
 import { NATIONAL_TIMELINE } from './eventsNational';
 import { NEW_YORK_TIMELINE, SHARED_WITH_NEW_YORK } from './eventsNewYork1853';
@@ -251,6 +253,7 @@ const TIMELINE: TimelineEvent[] = [
   {
     also: [PACIFIC], id: 'overend', year: 1866, month: 5,
     run: (s, news) => {
+      if (housesHere(s)) return lombardStreet(s, news);
       s.market *= 0.92;
       news.push({ kind: 'event', text: 'Overend, Gurney and Company fails in London. British money pulls back from American railroad bonds and shares slip.' });
     },
@@ -287,6 +290,7 @@ const TIMELINE: TimelineEvent[] = [
       s.market *= 0.85;
       s.economy = Math.max(0.8, s.economy - 0.04);
       news.push({ pop: 'panic', kind: 'event', text: 'Black Friday. Gould and Fisk\'s corner in gold breaks when the Treasury sells $4 million. Brokers fail across Wall Street and railroad shares fall with them.' });
+      if (housesHere(s)) goldFriday(s, news);
     },
   },
   {
@@ -327,6 +331,8 @@ const TIMELINE: TimelineEvent[] = [
   {
     also: [PACIFIC], id: 'panic-1873', year: 1873, month: 9,
     run: (s, news) => {
+      // Where the houses keep books, who goes and how hard the times are is up to them.
+      if (housesHere(s)) return autumn1873(s, news);
       s.market *= 0.7;
       s.economy = Math.max(0.72, s.economy - 0.08);
       s.creditCrunch = 18;

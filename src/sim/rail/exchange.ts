@@ -10,6 +10,8 @@ import { closelyHeld, fairPrice, recordDeal, type RailGameState, type RailNews }
 import { coin } from './money';
 import { holdFloor, noiseScale } from './prospects';
 import { marketOf } from './era';
+import { housesHere } from './bankHouses';
+import { houseShut, shutThisMonth } from './bankBooks';
 import { firmsWeek } from './firmMarket';
 
 // The wider market: what a man on Wall Street could buy besides railroad
@@ -147,8 +149,13 @@ export function listed(state: RailGameState, i: Instrument): boolean {
   return ofScenario(state, i) && (i.from === undefined || clockYear(state) >= i.from) && (i.to === undefined || clockYear(state) < i.to);
 }
 
+/** While Jay Cooke's house is open it finds the Northern Pacific's interest, and buys what bonds are offered. */
+const cookeStands = (state: RailGameState, i: Instrument) => i.id === 'np-73' && houseShut(state, 'cooke') === null && onHistory(state);
+const COOKE_BUYS = 70;
+
 /** Whether it has stopped paying its coupons or dividends. */
 export function defaulted(state: RailGameState, i: Instrument): boolean {
+  if (cookeStands(state, i)) return false;
   return i.defaults !== undefined && clockYear(state) >= i.defaults && (i.resumes === undefined || clockYear(state) < i.resumes);
 }
 
@@ -203,6 +210,7 @@ export function trueValue(state: RailGameState, i: Instrument): number {
       v = v0 + ((v1 - v0) * (y - y0)) / (y1 - y0);
     }
   } else if (i.drift) v = i.base * (1 + i.drift) ** Math.max(0, y - (i.scenario === 'railway-mania-1844' || i.scenario === 'germany-1844' ? 1844 : i.scenario === 'japan-1881' ? 1881 : 1865));
+  if (cookeStands(state, i)) v = Math.max(v, COOKE_BUYS);
   // A big harvest cheapens the crop, a short one dears it.
   const market = v * (1 + (i.market ?? 0) * (state.market - 1));
   // Where the goods have markets of their own, the pit follows what they fetch there. The harvest and the state of trade are in that price already.
@@ -352,12 +360,18 @@ function assetIncomes(state: RailGameState): [id: string, amount: number][] {
   });
 }
 
+/** Whether Jay Cooke went down this month: always on his day in history, but by his books where the houses keep them. */
+const cookeFell = (state: RailGameState) => !housesHere(state) || shutThisMonth(state, 'cooke');
+/** Whether other houses went down this month in a run that did not take him. */
+const othersFell = (state: RailGameState) => !cookeFell(state) && state.bankBooks?.run?.at === state.year * 12 + state.month - 1;
+
 /** Dated shocks, when history is on its own calendar. */
-const SHOCKS: { scenario?: string; year: number; month: number; day?: number; id?: string; kind?: AssetKind; by: number; text: string }[] = [
+const SHOCKS: { scenario?: string; year: number; month: number; day?: number; id?: string; kind?: AssetKind; by: number; text: string; if?: (state: RailGameState) => boolean }[] = [
   { year: 1869, month: 9, day: 24, id: 'gold', by: 0.2, text: 'Gold is run up to 162 in the Gold Room on Friday the 24th. The Treasury sells four millions at noon and the price breaks thirty points in a quarter of an hour.' },
   { year: 1869, month: 10, id: 'gold', by: -0.17, text: 'The gold corner is over. Half of Broad Street cannot say what it owes.' },
-  { year: 1873, month: 9, day: 20, kind: 'stock', by: -0.2, text: 'With Jay Cooke and Company closed, everything on the list is offered and nothing is bid.' },
-  { year: 1873, month: 9, day: 20, id: 'us-520', by: -0.04, text: 'Even governments are sold to raise money.' },
+  { year: 1873, month: 9, day: 20, kind: 'stock', by: -0.2, text: 'With Jay Cooke and Company closed, everything on the list is offered and nothing is bid.', if: cookeFell },
+  { year: 1873, month: 9, day: 20, kind: 'stock', by: -0.14, text: 'With banking houses shut all along Nassau Street, everything on the list is offered and little is bid.', if: othersFell },
+  { year: 1873, month: 9, day: 20, id: 'us-520', by: -0.04, text: 'Even governments are sold to raise money.', if: cookeFell },
   { year: 1879, month: 1, day: 2, id: 'gold', by: 0, text: 'The Treasury pays its notes in coin. Gold stands at par and the Gold Room has nothing left to deal in.' },
   { scenario: 'railway-mania-1844', year: 1845, month: 2, id: 'pennsylvania-5', by: 0.1, text: 'Pennsylvania pays its coupons again. The Reverend Sydney Smith is said to be selling.' },
   { scenario: 'railway-mania-1844', year: 1847, month: 10, day: 25, kind: 'stock', by: -0.12, text: 'The Bank will not discount on Consols. Everything on the list is offered in Capel Court and the jobbers will not make a price.' },
@@ -380,7 +394,7 @@ const SHOCKS: { scenario?: string; year: number; month: number; day?: number; id
 ];
 
 const shockKey = (s: typeof SHOCKS[number]) => `exchange-shock:${s.id ?? s.kind}:${s.year}-${s.month}`;
-const processedShock = (state: RailGameState, s: typeof SHOCKS[number]) => s.day !== undefined && state.events.includes(shockKey(s));
+const processedShock = (state: RailGameState, s: typeof SHOCKS[number]) => (s.if && !s.if(state)) || s.day !== undefined && state.events.includes(shockKey(s));
 /** Whether the Exchange follows history: always, but in a sandbox played by the dice or on a moved calendar. */
 const onHistory = (state: RailGameState) => (!state.sandbox || state.sandbox.history) && !(state.sandbox?.shift ?? 0);
 

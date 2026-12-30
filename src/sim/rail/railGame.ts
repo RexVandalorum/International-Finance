@@ -174,7 +174,8 @@ import { type GuardTier, type LegalState } from './legal';
 import { type WorkAsk } from './worksOfficer';
 import { repayFromSale } from './margin';
 import { grantCharters, besideState, jealous, voteCharter, type OfficialMove } from './charters';
-import { bankById, bankOffer, BANKS, type BankOffer, type BondIssue } from './banks';
+import { bankById, bankOffer, bankOpen, BANKS, type BankOffer, type BondIssue } from './banks';
+import { houseShut, type BankBooks } from './bankBooks';
 import { FREIGHTS, planFlows, routesStillGood, type Flow, type Rates, type RouteBook } from './traffic';
 import { iceNews, openShare, usualOpen, variableWinters, type WinterGame } from './winter';
 import { WORLD_SEASONS } from './worldMaps/seasons';
@@ -1030,7 +1031,7 @@ export type PopId =
   | 'wideGauge' | 'wideWon' | 'rice' | 'quake' | 'bankRun' | 'bankShut' | 'gold'
   | 'call' | 'powers' | 'toll' | 'lloyds' | 'advance'
   | 'rateCase' | 'rates' | 'brakes' | 'greatWork' | 'race' | 'dock' | 'guarantee' | 'electric' | 'tubes' | 'buses' | 'men' | 'tunnel'
-  | 'margin' | 'panic'
+  | 'margin' | 'houses' | 'panic'
   | 'fortune' | 'richest';
 
 /** A fixed day of the month for each item, so the month's news comes in a little at a time. */
@@ -1214,6 +1215,10 @@ export interface RailGameState {
   /** Barons acting together against one man, and who had it done to him last (league.ts). */
   league?: League;
   leagueRest?: { who: string; until: number };
+  /** What the banking houses have, owe and hold (bankBooks.ts). */
+  bankBooks?: BankBooks;
+  /** The house that had lent on your shares and shut, until your broker has called for a full margin. */
+  marginPressed?: string;
   /** Blocks of railroad bonds the banking houses are offering to the market. */
   bondBlocks?: BondBlock[];
   /** Roads whose bonds the houses have let go to the brokers, so they have a line on the Exchange. */
@@ -1933,10 +1938,16 @@ export function bondTerms(state: RailGameState, railroad: string, amount: number
   return inputs ? bondOffer(inputs) : null;
 }
 
+/** Whether a banking house is in business: by its own books where the houses keep them (bankBooks.ts), and by its dates elsewhere. */
+export function bankDoing(state: RailGameState, bank: (typeof BANKS)[number]): boolean {
+  const shut = houseShut(state, bank.id);
+  return shut === undefined ? bankOpen(bank, state.year, state.month) : !shut && (bank.from === undefined || state.year * 12 + state.month >= bank.from);
+}
+
 /** What each banking house would offer for this issue; null where a house won't take it. */
 export function bankOffers(state: RailGameState, railroad: string, amount: number): { bank: (typeof BANKS)[number]; offer: BankOffer | null }[] {
   const inputs = bondInputs(state, railroad, amount);
-  return BANKS.filter((bank) => (bank.scenario ?? 'trunk-lines-1865') === marketOf(state.scenarioId)).map((bank) => ({ bank, offer: inputs ? bankOffer(bank, inputs, state.year, state.month) : null }));
+  return BANKS.filter((bank) => (bank.scenario ?? 'trunk-lines-1865') === marketOf(state.scenarioId)).map((bank) => ({ bank, offer: inputs ? bankOffer(bank, inputs, state.year, state.month, bankDoing(state, bank)) : null }));
 }
 
 export function bondInputs(state: RailGameState, railroad: string, amount: number): Parameters<typeof bondOffer>[0] | null {
@@ -1971,7 +1982,7 @@ export function refundOffer(state: RailGameState, railroad: string, issue: BondI
   if (!c || !bank || !inputs) return null;
   // The old bonds are paid off with the new, so they are not counted twice.
   const credit = inputs.credit ? { credit: { ...inputs.credit, debt: inputs.credit.debt - due } } : {};
-  return bankOffer(bank, { ...inputs, ...credit, amount: due, bondInterest: c.bondInterest - due * issue.rate, debt: c.bonds - due }, state.year, state.month);
+  return bankOffer(bank, { ...inputs, ...credit, amount: due, bondInterest: c.bondInterest - due * issue.rate, debt: c.bonds - due }, state.year, state.month, bankDoing(state, bank));
 }
 
 /** Sinking-fund payments each month, and principal repaid or refunded when an issue falls due. */

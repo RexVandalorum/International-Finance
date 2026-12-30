@@ -1,3 +1,5 @@
+import { housesHere } from './bankHouses';
+import { bishopsgate, may1884, shaken } from './housePanics';
 import { PLAYER } from './control';
 import { federal, passed } from './federal';
 import type { RailGameState, RailNews } from './railGame';
@@ -196,6 +198,7 @@ export const NATIONAL_TIMELINE: NationalEvent[] = [
   {
     id: 'us-panic-1884', year: 1884, month: 5,
     run: (s, news) => {
+      if (housesHere(s)) return may1884(s, news);
       panic(s, 0.5, 18);
       news.push({ pop: 'panic', kind: 'event', text: 'Panic. Grant and Ward, the firm of the General\'s son, fails with its partner Ward a swindler, and the Marine Bank goes with it. The president of the Metropolitan Bank flees, and railroad shares are thrown over by the thousand.' });
     },
@@ -224,6 +227,7 @@ export const NATIONAL_TIMELINE: NationalEvent[] = [
   {
     id: 'us-baring', year: 1890, month: 11,
     run: (s, news) => {
+      if (housesHere(s)) return bishopsgate(s, news);
       s.market *= 0.9;
       s.creditCrunch = Math.max(s.creditCrunch, 6);
       news.push({ kind: 'event', text: 'Baring Brothers of London is found to be ruined by Argentine loans, and the Bank of England must save it. London sells American railroad shares to raise money, and call money in New York touches 186 percent.' });
@@ -232,6 +236,7 @@ export const NATIONAL_TIMELINE: NationalEvent[] = [
   {
     id: 'us-panic-1893', year: 1893, month: 5,
     run: (s, news) => {
+      if (housesHere(s)) shaken(s, 0.2, news);
       panic(s, 1, 54);
       news.push({ pop: 'panic', kind: 'event', text: 'Panic. The Philadelphia and Reading has failed, and now the National Cordage Company. Gold runs out of the Treasury, banks fail by the hundred, and a quarter of the country\'s railroad mileage will be in receivership before it is over.' });
     },
@@ -275,6 +280,7 @@ export const NATIONAL_TIMELINE: NationalEvent[] = [
   {
     id: 'us-panic-1907', year: 1907, month: 10,
     run: (s, news) => {
+      if (housesHere(s)) shaken(s, 0.18, news);
       panic(s, 0.8, 18);
       news.push({ pop: 'panic', kind: 'event', text: 'Panic. A corner in copper fails, the Knickerbocker Trust closes its doors, and call money touches a hundred percent. Mr. Morgan locks the bankers in his library until they find the money to stop it.' });
     },

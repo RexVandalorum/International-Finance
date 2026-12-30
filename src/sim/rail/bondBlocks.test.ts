@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../rng';
+import { booksOf } from './bankBooks';
 import { blockLabel, blockProblem, bondBlocks, bondBlocksMonth, listedRoadBonds, OFFER_MONTHS, rivalsTakeBlocks, roadBondHistory, roadBondName, type BondBlock } from './bondBlocks';
 import { baronWorth } from './ending';
 import { buildReport } from './report';
@@ -112,15 +113,18 @@ describe('blocks of railroad bonds from the banking houses', () => {
   it('a failed house dumps its paper at a deep discount', () => {
     const g = game();
     const c = g.companies[ROAD]!;
-    // The road sold an issue through Jay Cooke, which closes in August 1873.
-    c.issues = [...(c.issues ?? []), { bank: 'cooke', amount: Math.round(c.bonds / 2), rate: 0.07, year: 1890, month: 1, sinking: 0 }];
+    // Jay Cooke has closed with a tenth of the road's bonds on its shelves.
     g.year = 1873;
     g.month = 9;
+    g.bankBooks = structuredClone(booksOf(g));
+    Object.assign(g.bankBooks.houses.cooke!, { paper: { [ROAD]: Math.round(c.bonds / 10) }, shut: { at: 1873 * 12 + 8, pays: 0.5 } });
     bondBlocksMonth(g, fixed(0.5), []);
     const b = bondBlocks(g).find((x) => x.railroad === ROAD);
     expect(b?.seller).toBe('Jay Cooke & Co.');
     expect(b!.price).toBeLessThan(bondQuote(g, ROAD) * 0.88);
     expect(blockLabel(b!)).toBe("Assignees' sale");
+    // They sell it once.
+    expect(g.bankBooks.houses.cooke!.paper[ROAD]).toBeUndefined();
   });
 
   it('railroad bonds you hold appear among the holdings in the report', () => {

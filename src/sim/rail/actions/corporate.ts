@@ -18,7 +18,7 @@ import { leaseProblem, signLease, surrenderLease, surrenderProblem } from '../le
 import { answerContract, bidProblem as leaseBidProblem, breakContract, breakProblem, contractProblem, raiseBid, takeBid, takeBidProblem } from '../trunks';
 import { bankById, bankOffer, RETIRE_PREMIUM, retireBonds, retireProblem } from '../banks';
 import { coin } from '../money';
-import { canManage, worldOf, bondInputs, bondTerms, roadShort, type RailGameState, type RailAction } from '../railGame';
+import { bankDoing, canManage, worldOf, bondInputs, bondTerms, roadShort, type RailGameState, type RailAction } from '../railGame';
 
 /** The corporate actions: the new state, the old one when refused, or null for an action not of this kind. */
 export function corporateStep(state: RailGameState, action: RailAction): RailGameState | null {
@@ -131,7 +131,7 @@ export function corporateStep(state: RailGameState, action: RailAction): RailGam
       const bank = action.bank ? bankById(action.bank) : undefined;
       if (action.bank && !bank) return state;
       const inputs = bondInputs(state, action.railroad, amount);
-      const offer = bank ? (inputs ? bankOffer(bank, inputs, state.year, state.month) : null) : bondTerms(state, action.railroad, amount);
+      const offer = bank ? (inputs ? bankOffer(bank, inputs, state.year, state.month, bankDoing(state, bank)) : null) : bondTerms(state, action.railroad, amount);
       if (!offer) return state;
       const next = structuredClone(state);
       const c = next.companies[action.railroad]!;

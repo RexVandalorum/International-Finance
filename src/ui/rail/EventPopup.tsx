@@ -35,7 +35,7 @@ const GROUP_HINT: Record<PopGroup, string> = {
   law: 'Every scandal with your name in it, from exposés, bribes, frauds, court orders, embezzlers, deaths at your works, suits, warrants, arrest and inquiries.',
   politics: 'Your charters and consolidations granted or refused, a state\'s offer for your road, a boss of yours sold to a rival, and election day when you have backed candidates.',
   business: 'Winning or losing the chair of a road, a rival cornering your stock, a line opened, a road of yours in receivership, foreclosure sales ordered and held, wrecks and strikes on your lines.',
-  markets: 'A margin call that sells you out.',
+  markets: 'A margin call that sells you out, and a banking house that shuts with business of yours inside.',
   get economy() { return `Panics ${inNation(eraOf(), 'on Wall Street', 'in the City', 'on the Exchanges', 'on the Exchanges')}.`; },
   milestones: 'Your first million, ten millions and fifty, and heading the list of great fortunes.',
 };
@@ -126,6 +126,7 @@ export const POPS: Record<PopId, Pop> = {
   auction: { group: 'business', scene: 'court', title: 'The Foreclosure Sale', headline: 'Knocked down to the highest bidder', mine: true },
   wreck: { group: 'business', scene: 'wreck', title: 'A Wreck', headline: 'Disaster on your line', mine: true },
   strike: { group: 'business', scene: 'strike', title: 'The Men Are Out', headline: 'Strike on your road', mine: true },
+  houses: { group: 'markets', scene: 'panic', title: 'A House Shuts', headline: 'Your business is behind its doors', mine: true },
   margin: { group: 'markets', scene: 'margin', title: 'Margin Call', headline: 'Sold out by your broker', mine: true },
   panic: { group: 'economy', scene: 'panic', title: 'Panic', headline: 'Wall Street in a panic', mine: false },
   syndicate: { group: 'business', scene: 'hearing', title: 'The Syndicate', headline: 'One office to sell for all of them', mine: true },
