@@ -153,7 +153,8 @@ export function rivalsTakeBlocks(state: RailGameState, rng: Rng, news: RailNews[
       const all = face >= block.face;
       draw(state, block, face);
       news.push({
-        kind: 'finance', railroad: block.railroad,
+        // Routine buying of bonds is not counted among his moves.
+        kind: 'finance', railroad: block.railroad, barons: [],
         text: `${b.name} takes ${all ? 'the whole of the' : `${money(face)} of the`} ${short(state, block.railroad)} bonds ${block.seller} was offering, at ${Math.round(block.price * 100)}.`,
       });
       break;

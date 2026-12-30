@@ -12,6 +12,7 @@ import { PLAYER } from '../../sim/rail/control';
 import { inNation } from '../../sim/rail/era';
 import { standings } from '../../sim/rail/ending';
 import { baronActivity } from '../../sim/rail/rivals';
+import { RivalTiles } from './RivalTiles';
 import { MONTH_NAMES, type Deal, type RailGameState, type RailNews } from '../../sim/rail/railGame';
 import { instrument } from '../../sim/rail/exchange';
 import type { Network } from '../../sim/rail/network';
@@ -256,6 +257,7 @@ function BaronsPage({ game, network, onSelect }: { game: RailGameState; network:
           })}
         </tbody>
       </table>
+      {!game.finished && <RivalTiles game={game} network={network} onSelect={onSelect} />}
       {coming.length > 0 && <p className="quiet small">Not yet on the Street are {coming.map((b) => `${b.name} (${b.arrives})`).join(', ')}.</p>}
       {goals.length > 0 && (
         <>

@@ -3115,6 +3115,20 @@ button.office-bar-row:hover { background: var(--paper-row); }
 .pol-standing { margin-top: auto; }
 .pol-standing.up, .pol-sheet .up { color: var(--up, #2e6b3a); }
 .pol-standing.down, .pol-sheet .down { color: var(--down, #9b2c2c); }
+/* Rivals as portrait tiles, each objective a bar with where it stands in the tip. */
+.rival-tiles { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.rival-initials { flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 2px; color: #fff; font-weight: 700; font-size: 0.9rem; }
+.objective { display: flex; flex-direction: column; gap: 1px; margin-top: 2px; min-width: 0; }
+.objective-label { font-size: 0.72rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.objective-track { display: block; height: 4px; background: var(--rule); border-radius: 2px; overflow: hidden; }
+.objective-fill { display: block; height: 100%; border-radius: 2px; }
+.rival-objectives { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 4px 12px; max-width: 520px; }
+.rival-books { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 2px 0; }
+.rival-books dt { font-size: 0.72rem; color: var(--ink-soft); }
+.rival-books dd { margin: 0; font-variant-numeric: tabular-nums; }
+.rival-books .up { color: var(--up, #2e6b3a); }
+.rival-books .down { color: var(--down, #9b2c2c); }
+.rival-moves li { margin: 2px 0; font-size: 0.85rem; }
 .pol-find { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 5px; margin: 4px 0; }
 .pol-find input, .pol-find select { width: 100%; min-width: 0; margin: 0; padding: 3px 6px; font: inherit; font-size: 0.85rem; }
 .pol-find select.set { box-shadow: inset 0 0 0 1px var(--accent); }

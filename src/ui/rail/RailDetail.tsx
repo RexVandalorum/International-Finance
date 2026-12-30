@@ -46,6 +46,8 @@ import { associationRules } from '../../sim/rail/association';
 import { NAME_TIP } from './RateOutlook';
 import { nameWord } from '../../sim/rail/shipperRules';
 import { baronActivity, poolOf, relativeRate } from '../../sim/rail/rivals';
+import { progressOf } from '../../sim/rail/objectives';
+import { ObjectiveBar } from './RivalTiles';
 import { comingFor, staysOut } from '../../sim/rail/consolidation';
 import { FREIGHT_LABEL } from '../../sim/rail/traffic';
 import type { Segment } from '../../sim/rail/types';
@@ -128,6 +130,7 @@ export function RailDetail({ network, game, selection, onSelect, act, onBuild, o
         <h2><Swatch color={baronColor(network, baron.id)} />{baron.name}</h2>
         <p>{baron.blurb}</p>
         {baron.aims && <p className="small"><strong>Aims.</strong> {baron.aims.summary}</p>}
+        <div className="rival-objectives">{progressOf(game, baron).map((p) => <ObjectiveBar key={p.objective.label} p={p} color={baronColor(network, baron.id)} open />)}</div>
         {baronActivity(game, baron.id).length > 0 && (
           <>
             <h3>Now</h3>
