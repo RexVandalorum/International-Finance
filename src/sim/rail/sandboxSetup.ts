@@ -1,8 +1,8 @@
-import { familyName } from './era';
+import { familyName, inNation, nationOf } from './era';
 import { survey, MAX_SURVEY_MILES } from './building';
 import { hash } from './executives';
 import { buildNetwork } from './network';
-import { NAME_POOLS } from './officerNames';
+import { NAME_POOLS, officerName } from './officerNames';
 import type { Baron, BaronAims, City, Railroad, RailScenario, Segment } from './types';
 
 // What a sandbox makes up for itself: railroads no history laid, barons no
@@ -51,24 +51,35 @@ export function madeBarons(scenario: RailScenario, count: number, seed: number, 
   const out: Baron[] = [];
   for (let i = 0; i < count; i++) {
     const id = `rival-${i + 1}`;
-    let surname = last[Math.floor(luck(seed, `${id}|last`) * last.length)]!;
-    for (let k = 1; taken.has(surname); k++) surname = last[(Math.floor(luck(seed, `${id}|last`) * last.length) + k * 7) % last.length]!;
-    taken.add(surname);
-    const given = first[Math.floor(luck(seed, `${id}|first`) * first.length)]!;
-    const name = luck(seed, `${id}|initial`) < 0.4 ? `${given} ${'ABCDEFGHJKLMNPRSTW'[Math.floor(luck(seed, `${id}|letter`) * 18)]}. ${surname}` : `${given} ${surname}`;
+    let name: string;
+    if (nationOf(scenario.id) === 'us') {
+      let surname = last[Math.floor(luck(seed, `${id}|last`) * last.length)]!;
+      for (let k = 1; taken.has(surname); k++) surname = last[(Math.floor(luck(seed, `${id}|last`) * last.length) + k * 7) % last.length]!;
+      taken.add(surname);
+      const given = first[Math.floor(luck(seed, `${id}|first`) * first.length)]!;
+      name = luck(seed, `${id}|initial`) < 0.4 ? `${given} ${'ABCDEFGHJKLMNPRSTW'[Math.floor(luck(seed, `${id}|letter`) * 18)]}. ${surname}` : `${given} ${surname}`;
+    } else {
+      // Abroad, a man of the country, with a name its offices would have had.
+      name = officerName(scenario.id, `sandbox-baron|${seed}`, i, year);
+      for (let k = 1; taken.has(familyName(name)) && k < 40; k++) name = officerName(scenario.id, `sandbox-baron|${seed}|${k}`, i, year);
+      taken.add(familyName(name));
+    }
     // Fortunes in the scenario's own money, scaled with the barons of history.
     const cash = Math.round((300_000 + 2_700_000 * luck(seed, `${id}|cash`) ** 2) / 50_000) * 50_000;
     const born = year - 30 - Math.floor(luck(seed, `${id}|born`) * 25);
     const aims = aimsFor(seed, id);
-    out.push({ id, name, born, color: inks[i % inks.length]!, cash, aims, blurb: `A newcomer to the Street. ${aims.summary}` });
+    out.push({ id, name, born, color: inks[i % inks.length]!, cash, aims, blurb: `A newcomer to ${inNation(scenario.id, 'the Street', 'Capel Court', 'the Exchange', 'Kabutocho')}. ${aims.summary}` });
   }
   return out;
 }
 
 /** A name for a made-up road between two towns. */
-function madeName(a: City, b: City, taken: Set<string>): string {
-  const forms = [`${a.name} & ${b.name} Railroad`, `${a.name} and ${b.name} Rail Road`, `${a.name}, ${b.name} & Western Railroad`, `${b.name} & ${a.name} Railroad`, `${a.name} & ${b.name} Air Line`];
-  const name = forms.find((n) => !taken.has(n)) ?? `${a.name} & ${b.name} Railroad No. ${taken.size + 1}`;
+function madeName(a: City, b: City, taken: Set<string>, american = true): string {
+  // Abroad they were railways, named the way the country's own were.
+  const forms = american
+    ? [`${a.name} & ${b.name} Railroad`, `${a.name} and ${b.name} Rail Road`, `${a.name}, ${b.name} & Western Railroad`, `${b.name} & ${a.name} Railroad`, `${a.name} & ${b.name} Air Line`]
+    : [`${a.name} and ${b.name} Railway`, `${a.name}-${b.name} Railway`, `${b.name} and ${a.name} Railway`, `${a.name} and ${b.name} Junction Railway`];
+  const name = forms.find((n) => !taken.has(n)) ?? `${a.name} and ${b.name} ${american ? 'Railroad' : 'Railway'} No. ${taken.size + 1}`;
   taken.add(name);
   return name;
 }
@@ -122,7 +133,7 @@ export function madeRoads(scenario: RailScenario, count: number, seed: number): 
     if (!segments.length) continue;
     const a = network.cities.get(segments[0]!.from)!;
     const b = network.cities.get(segments[segments.length - 1]!.to)!;
-    const name = madeName(a, b, names);
+    const name = madeName(a, b, names, nationOf(scenario.id) === 'us');
     const stock = Math.max(300_000, Math.round((cost * 0.6) / 100_000) * 100_000);
     out.push({
       id: `made-${out.length + 1}`, name, short: short(name), gauge: 'standard',

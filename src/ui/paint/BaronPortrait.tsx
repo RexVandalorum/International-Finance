@@ -94,7 +94,8 @@ export function unresolvedBaronIdentity(id: string, scenarioId?: string) {
  */
 export function baronSitter(id: string, scenarioId?: string): Portrait | undefined {
   if (/^rival-\d+$/.test(id)) {
-    const painted = generateCatalogPortrait('sandbox-baron', id, 'baron', { gender: 'male' });
+    // A made-up man in Japan is a Japanese one.
+    const painted = generateCatalogPortrait('sandbox-baron', id, 'baron', { gender: 'male', ...(scenarioId && nationOf(scenarioId) === 'jp' ? { ancestry: 'East Asian' as const } : {}) });
     return painted ? { ...DEFAULT_PORTRAIT, painted } : undefined;
   }
   // A man with his own painting here needs no stand-in.

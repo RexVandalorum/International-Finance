@@ -91,6 +91,7 @@
  "src/sim/rail/financialIntegrity.test.ts": 26.3,
  "src/sim/rail/firstYear.test.ts": 5,
  "src/sim/rail/foreignMarkets.test.ts": 23.4,
+ "src/sim/rail/foreignSandbox.test.ts": 10,
  "src/sim/rail/foundedBasis.test.ts": 7.6,
  "src/sim/rail/founderGrace.test.ts": 10.3,
  "src/sim/rail/foundingShares.test.ts": 3.1,
