@@ -88,6 +88,7 @@ describe('the banking houses\' books', () => {
 
   it('are drawn up from history for a game saved before there were any, and are saved', () => {
     const old = structuredClone(opening);
+    expect(houseShut(old, 'cooke')).toBeNull();
     Object.assign(old, { year: 1875, month: 6 });
     expect(old.bankBooks).toBeUndefined();
     expect(houseShut(old, 'cooke')).toMatchObject({ at: 1873 * 12 + 8 });

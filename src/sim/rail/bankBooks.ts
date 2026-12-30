@@ -251,16 +251,16 @@ const FELL: Record<string, { at: number; pays: number; back?: number }> = {
   'grant-ward': { at: at(1884, 5), pays: 0.2 }, marine: { at: at(1884, 5), pays: 0.6 },
 };
 
-const drawn = new WeakMap<object, BankBooks>();
+const drawn = new WeakMap<object, { at: number; books: BankBooks }>();
 /** The books as they stand, kept or drawn up for the look. Changes nothing. */
 export function booksOf(state: RailGameState): BankBooks {
   if (state.bankBooks) return state.bankBooks;
-  let b = drawn.get(state);
-  if (!b) {
-    b = drawUp(state);
-    drawn.set(state, b);
-  }
-  return b;
+  // A month on, the same state wants them drawn up again.
+  const had = drawn.get(state);
+  if (had?.at === monthOf(state)) return had.books;
+  const books = drawUp(state);
+  drawn.set(state, { at: monthOf(state), books });
+  return books;
 }
 
 /** The books, opened if they were not. Mutates the state. */
