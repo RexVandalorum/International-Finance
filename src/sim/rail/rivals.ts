@@ -295,7 +295,7 @@ function setRates(state: RailGameState, scenario: RailScenario, rng: Rng, news: 
     c.rateIndex = Math.max(RATE_RANGE.min, standardRate(state, pick.id) * 0.82);
     // The aggressor holds the cut for months, whatever the others do.
     c.warHold = 6 + Math.round(b.aims.aggression * 8);
-    news.push({ kind: 'rivals', text: `${b.name} opens a rate war. The ${name(pick.id)} cuts its rates 18% to take traffic from the ${name(pick.foe)}.` });
+    news.push({ kind: 'rivals', barons: [b.id], text: `${b.name} opens a rate war. The ${name(pick.id)} cuts its rates 18% to take traffic from the ${name(pick.foe)}.` });
   }
 
   for (const [id, c] of Object.entries(state.companies)) {
@@ -333,7 +333,7 @@ function setRates(state: RailGameState, scenario: RailScenario, rng: Rng, news: 
       const who = state.companies[under.id]!.controller === PLAYER ? 'your' : 'the';
       // Report a line joining a war, and every answer to your own cuts.
       if (who === 'your' || (c.controller !== BOARD && (c.warMonths ?? 0) <= 1)) {
-        news.push({ kind: 'rivals', text: `The ${name(id)} answers ${who} ${name(under.id)}'s rates, cutting to ${pct(relativeRate(state, id))} of its standard tariff.` });
+        news.push({ kind: 'rivals', barons: [c.controller], text: `The ${name(id)} answers ${who} ${name(under.id)}'s rates, cutting to ${pct(relativeRate(state, id))} of its standard tariff.` });
       }
     } else if (rel < 1 && !holding) {
       c.rateIndex = Math.min(lawfulStandard(state, id), c.rateIndex * 1.03);
@@ -384,7 +384,7 @@ function managePools(state: RailGameState, scenario: RailScenario, rng: Rng, new
     if (breaker) {
       state.pools = state.pools.filter((p) => p !== pool);
       for (const id of pool.members) state.companies[id]!.warMonths = 0;
-      news.push({ kind: 'pool', text: `The pool between ${list(pool.members)} breaks up. ${why}.` });
+      news.push({ kind: 'pool', barons: [...new Set(pool.members.map((m) => state.companies[m]!.controller))], text: `The pool between ${list(pool.members)} breaks up. ${why}.` });
     }
   }
 
@@ -410,7 +410,7 @@ function managePools(state: RailGameState, scenario: RailScenario, rng: Rng, new
       .filter((k) => state.companies[k]!.controller === PLAYER && !poolOf(state, k));
     for (const m of members) state.companies[m]!.rateIndex = lawfulStandard(state, m);
     state.pools.push({ id: `pool${state.nextId++}`, members, invited, formed: { year: state.year, month: state.month } });
-    news.push({ kind: 'pool', text: `${list(members).replace(/^t/, 'T')} form a pool and put their rates back to the standard tariff.${invited.length ? ` They invite your ${invited.map(name).join(' and ')} to join.` : ''}` });
+    news.push({ kind: 'pool', barons: [...new Set(members.map((m) => state.companies[m]!.controller))], text: `${list(members).replace(/^t/, 'T')} form a pool and put their rates back to the standard tariff.${invited.length ? ` They invite your ${invited.map(name).join(' and ')} to join.` : ''}` });
   }
 }
 

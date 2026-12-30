@@ -993,6 +993,8 @@ export interface RailNews {
   reasons?: string[];
   /** The boss the item is about, for a defection you may bid against. */
   boss?: string;
+  /** The rival barons whose moves the item reports, for each one's record of moves (rivalMoves.ts). Empty for routine business that names a baron but is no move of his. */
+  barons?: string[];
   /** The man in your pay who sends this word, so you can have his reports stop the clock. */
   from?: NewsFrom;
   /** Cosmetic snapshots, independent of current staffing. */
