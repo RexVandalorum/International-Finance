@@ -1,6 +1,7 @@
 import { agentRosterPortrait } from '../../sim/rail/npcPortraits';
 import type { PaintedPortrait } from '../../sim/rail/portraitDesign';
 import { NpcPortrait } from '../paint/NpcPortrait';
+import { lobbyistPainting } from '../paint/politicianPaintings';
 import { priced } from '../../sim/rail/prices';
 import { useState, type ReactNode } from 'react';
 import { BankerLetters } from './BankerLetters';
@@ -68,16 +69,16 @@ function AgentChoice({ game, act, kind, ids, specs, title, effect }: {
 }
 
 /** One post's tile in the row along the top. Clicking it shows the post underneath the row. */
-function Tile({ id, open, setOpen, icon, title, who, cost, busy, flag, word, portrait }: {
+function Tile({ id, open, setOpen, icon, title, who, cost, busy, flag, word, portrait, illustration }: {
   id: TileId; open: TileId | null; setOpen: (t: TileId | null) => void; icon: IconName; title: string;
-  who: string | null; cost: number; busy?: { label: string; months: number } | null; flag?: string | null; word?: NewsFrom | null; portrait?: PaintedPortrait;
+  who: string | null; cost: number; busy?: { label: string; months: number } | null; flag?: string | null; word?: NewsFrom | null; portrait?: PaintedPortrait; illustration?: string;
 }) {
   const isOpen = open === id;
   return (
     <section className={`agent-tile agent-${id}${isOpen ? ' open' : ''}${who ? ' filled' : ''}`}>
       <button type="button" className="agent-tile-head" aria-expanded={isOpen} aria-controls="agent-detail" onClick={() => setOpen(isOpen ? null : id)}
         data-tip={isOpen ? undefined : who ? `${title}, ${who}${cost ? `, ${formatDollars(cost)} a month` : ''}` : `${title} post vacant. Click to hire.`}>
-        {portrait ? <NpcPortrait portrait={portrait} size={30} representative /> : <Icon name={icon} size={16} />}
+        {portrait || illustration ? <NpcPortrait portrait={portrait} illustration={illustration} size={30} representative={!illustration} /> : <Icon name={icon} size={16} />}
         <span className="agent-tile-title">{title}</span>
         <span className="agent-tile-who small">{who ?? <span className="quiet">Vacant</span>}</span>
         <span className="agent-tile-foot small">
@@ -214,7 +215,7 @@ export function AgentsPanel({ game, act, onPolitics, onClaims, onTarget, posts, 
   const loan = personalLoan(game);
   const tiles: { tile: Omit<Parameters<typeof Tile>[0], 'open' | 'setOpen'>; heading?: string; body: () => ReactNode }[] = [
     {
-      tile: { id: 'lobby', icon: 'lobby', title: 'Lobbyist', who: lobby?.name ?? null, cost: lobby ? lobbyCost(game) : 0, portrait: lobby ? agentRosterPortrait(game,'lobby',lobby.id) : undefined,
+      tile: { id: 'lobby', icon: 'lobby', title: 'Lobbyist', who: lobby?.name ?? null, cost: lobby ? lobbyCost(game) : 0, portrait: lobby ? agentRosterPortrait(game,'lobby',lobby.id) : undefined, illustration: lobby ? lobbyistPainting(lobby.id,lobby.name) : undefined,
         busy: lobbyOrders ? { label: `${lobbyOrders} special project${lobbyOrders === 1 ? '' : 's'} under way`, months: 1 } : null },
       body: () => (
         <>

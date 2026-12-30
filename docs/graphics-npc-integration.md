@@ -1,7 +1,7 @@
 # P3B NPC portrait integration
 Uses the existing intact 60-portrait catalog. No new art or changes to simulation RNG, economics, recruitment, or player abilities.
 - Newly generated railroad, works and steamship officers store a version-two PaintedPortrait design on their Executive record, using the existing candidate key and age at recruitment. Board picks and direct hires retain that exact record. Self-held offices keep the normal icon; old officers without artwork resolve a stable legacy fallback.
-- Press, detective, attorney, wire and fictional lobbyist roster choices use stable seed/scenario/roster IDs. The same design appears in the choice and the employed tile, survives saved games, and is reused on rehire. Organizational options depict a fictional representative. Historical lobbyists Ward and Weed keep the existing icon/name instead of an invented historical likeness. Bodyguard groups, banks and brokerage houses retain icons.
+- Press, detective, attorney, wire and fictional lobbyist roster choices use stable seed/scenario/roster IDs. The same design appears in the choice and the employed tile, survives saved games, and is reused on rehire. Organizational options depict a fictional representative. Historical lobbyist Thurlow Weed uses his approved painting in the hiring list and employed agent tile, matched by both ID and name. Ward retains his icon/name pending source clearance. Bodyguard groups, banks and brokerage houses retain icons.
 - Shared officer cards, occupied tiles and board team recommendations display portraits. Reports and event popups remain unchanged; no mechanics or schema version bump.
 - Current staff are described as men in game data, so NPC selection uses male paintings.
 
@@ -35,3 +35,6 @@ suits the origin of the name (`politicianFaces` in `src/sim/rail/politicians.ts`
 everyone else's in the same state. To give a real boss his own painting, add
 `src/assets/portraits/politicians/<boss id>.webp`, with the id from `bossData.ts` (for example
 `tweed.webp` or `conkling.webp`). Nothing else is needed.
+
+
+P6D integrates 13 approved political boss paintings and Thurlow Weed. See [political portrait provenance](portrait-p6d-political-provenance.md) for the full source and hold register.

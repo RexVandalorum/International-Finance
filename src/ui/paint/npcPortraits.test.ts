@@ -10,6 +10,8 @@ import { newRailGame,railStep,sentBy,type RailNews } from '../../sim/rail/railGa
 import { stringifySave,parseSave } from '../../sim/rail/saveGame';
 import { ManCard,OfficeTiles } from '../rail/OfficerTiles';
 import { AgentsPanel } from '../rail/AgentsPanel';
+import { LobbyistHire } from '../rail/LobbyPanel';
+import { politicianPainting, lobbyistPainting } from './politicianPaintings';
 const GAME='trunk-lines-1865';
 describe('P3B live NPC portrait integration',()=>{
   it('uses the same stable roster portrait before and after hiring and saving',()=>{
@@ -90,5 +92,29 @@ describe('P3C identity and correspondence',()=>{
     expect(saved.news[0]!.reporterPortrait).toEqual(p);
     expect(reporterPortrait(saved,'attorney')).toBeUndefined();
     expect(reporterPortrait(saved,'broker')).toBeUndefined();
+  });
+});
+
+
+describe('P6D approved historical political portraits',()=>{
+  it('resolves each approved boss and leaves held and speculative portraits uninstalled',()=>{
+    const ids=['blair','bright','cameron','chandler','conkling','keyes','morton','pomeroy','tweed','wentworth','kelly','mcmanes','rasin'];
+    const images=ids.map(politicianPainting);
+    expect(images.every(Boolean)).toBe(true);
+    expect(new Set(images).size).toBe(ids.length);
+    for(const id of ['mclean','mcdonald','buckley','coppock','bonham','weed','ward','nonexistent']) expect(politicianPainting(id)).toBeUndefined();
+  });
+  it('matches Weed only by his historical identity and renders it in both lobbyist views',()=>{
+    const art=lobbyistPainting('weed','Thurlow Weed');
+    expect(art).toBeDefined();
+    expect(lobbyistPainting('weed','Judge Elisha Crane')).toBeUndefined();
+    expect(lobbyistPainting('weed','Gen. Beverley Ashby')).toBeUndefined();
+    expect(lobbyistPainting('ward','Samuel Cutler Ward')).toBeUndefined();
+    expect(lobbyistPainting('other','Thurlow Weed')).toBeUndefined();
+    const game=newRailGame(GAME,271,{name:'Portrait Test'});
+    expect(renderToStaticMarkup(createElement(LobbyistHire,{game,act:()=>{}}))).toContain(art!);
+    game.lobbyHire='weed';
+    expect(renderToStaticMarkup(createElement(LobbyistHire,{game,act:()=>{}}))).toContain(art!);
+    expect(renderToStaticMarkup(createElement(AgentsPanel,{game,act:()=>{}}))).toContain(art!);
   });
 });
