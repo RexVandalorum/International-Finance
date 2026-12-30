@@ -137,3 +137,21 @@ describe('villages, where a scenario stops at them', () => {
     expect(stopping.local).toBeGreaterThan(direct.local);
   });
 });
+
+describe('the Gateway to Chicago villages', () => {
+  it('leaves the quarter cut in 2026 off the map, while an old stop at one keeps its village', async () => {
+    const { setEra } = await import('./era');
+    const { gateway1847 } = await import('./scenarios/gateway1847');
+    const { GATEWAY_CUT_VILLAGES } = await import('./scenarios/gatewayTowns');
+    const { townByName } = await import('./towns');
+    setEra(gateway1847.id);
+    const { west, east, south, north } = gateway1847.bounds!;
+    const shown = VILLAGES.filter((v) => v.at[0] > west && v.at[0] < east && v.at[1] > south && v.at[1] < north).length;
+    expect(shown).toBe(366);
+    expect(GATEWAY_CUT_VILLAGES.length).toBe(122);
+    for (const c of GATEWAY_CUT_VILLAGES) expect(VILLAGES.some((v) => v.name === c.name && v.at[0] === c.at[0] && v.at[1] === c.at[1])).toBe(false);
+    const ypsilanti = townByName('Ypsilanti', [-83.6, 42.24]);
+    expect(ypsilanti?.at).toEqual([-83.613, 42.241]);
+    setEra(SCENARIO);
+  });
+});

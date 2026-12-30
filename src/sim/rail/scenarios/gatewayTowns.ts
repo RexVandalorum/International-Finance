@@ -167,3 +167,52 @@ export const GATEWAY_CUT = [
 ];
 /** Cut towns whose people are counted with the neighbour they joined. */
 export const GATEWAY_FOLDED: Record<string, string> = { galion: 'crestline' };
+
+/**
+ * A quarter of the Gateway's villages, cut on 2026-12-30 to thin out a crowded
+ * map: the ones that stood closest to another village or a station. A line an
+ * old save built to one keeps its stop's business (towns.ts).
+ */
+export const GATEWAY_CUT_VILLAGES: { name: string; at: [number, number] }[] = [
+  { name: 'Ames', at: [-93.62, 42.03] }, { name: 'Bainbridge', at: [-86.812, 39.761] }, { name: 'Batavia', at: [-88.312, 41.85] },
+  { name: 'Batavia', at: [-84.177, 39.077] }, { name: 'Batesville', at: [-85.222, 39.3] }, { name: 'Battle Ground', at: [-86.84, 40.51] },
+  { name: 'Bellaire', at: [-80.75, 40.02] }, { name: 'Bellevue', at: [-82.84, 41.274] }, { name: 'Berrien Springs', at: [-86.355, 41.94] },
+  { name: 'Brookville', at: [-85.01, 39.42] }, { name: 'Brownsburg', at: [-86.398, 39.843] }, { name: 'Brownstown', at: [-86.04, 38.88] },
+  { name: 'Buchanan', at: [-86.361, 41.827] }, { name: 'Cannelton', at: [-86.744, 37.911] }, { name: 'Canton', at: [-81.38, 40.8] },
+  { name: 'Carlisle', at: [-87.405, 38.963] }, { name: 'Carrollton', at: [-85.19, 38.675] }, { name: 'Celina', at: [-84.57, 40.549] },
+  { name: 'Centreville', at: [-85.528, 41.93] }, { name: 'Champaign', at: [-88.24, 40.12] }, { name: 'Cicero', at: [-86.013, 40.124] },
+  { name: 'Cloverdale', at: [-86.794, 39.515] }, { name: 'Cloverport', at: [-86.633, 37.833] }, { name: 'Constantine', at: [-85.669, 41.841] },
+  { name: 'Covington', at: [-84.354, 40.117] }, { name: 'Crown Point', at: [-87.36, 41.42] }, { name: 'Daleville', at: [-85.558, 40.121] },
+  { name: 'DeKalb', at: [-88.75, 41.93] }, { name: 'Delphi', at: [-86.68, 40.59] }, { name: 'Dexter', at: [-83.889, 42.338] },
+  { name: 'Dowagiac', at: [-86.11, 41.98] }, { name: 'Dublin', at: [-85.209, 39.812] }, { name: 'Farmland', at: [-85.128, 40.188] },
+  { name: 'Franklin', at: [-79.83, 41.4] }, { name: 'Front Royal', at: [-78.19, 38.92] }, { name: 'Galion', at: [-82.79, 40.734] },
+  { name: 'Gallipolis', at: [-82.2, 38.81] }, { name: 'Genoa', at: [-88.693, 42.097] }, { name: 'Georgetown', at: [-87.636, 39.976] },
+  { name: 'Germantown', at: [-84.37, 39.626] }, { name: 'Gordonsville', at: [-78.19, 38.14] }, { name: 'Goshen', at: [-85.83, 41.58] },
+  { name: 'Grayville', at: [-87.993, 38.257] }, { name: 'Greentown', at: [-85.967, 40.478] }, { name: 'Greenwood', at: [-86.107, 39.614] },
+  { name: 'Henderson', at: [-87.59, 37.836] }, { name: 'Homer', at: [-84.81, 42.146] }, { name: 'Huntingburg', at: [-86.955, 38.299] },
+  { name: 'Jefferson', at: [-80.77, 41.74] }, { name: 'Jonesville', at: [-84.66, 41.984] }, { name: 'Kellogg', at: [-92.91, 41.72] },
+  { name: 'Kent', at: [-81.36, 41.15] }, { name: 'Ladoga', at: [-86.801, 39.914] }, { name: 'Latrobe', at: [-79.38, 40.32] },
+  { name: 'Lawrenceville', at: [-87.682, 38.729] }, { name: 'Lebanon', at: [-84.21, 39.435] }, { name: 'Lewisburg', at: [-76.88, 40.96] },
+  { name: 'Lewistown', at: [-77.57, 40.6] }, { name: 'Lewisville', at: [-85.353, 39.807] }, { name: 'Libertyville', at: [-87.953, 42.283] },
+  { name: 'Lockport', at: [-88.058, 41.589] }, { name: 'Manchester', at: [-83.61, 38.69] }, { name: 'Medina', at: [-78.39, 43.22] },
+  { name: 'Merom', at: [-87.567, 39.057] }, { name: 'Miamisburg', at: [-84.28, 39.643] }, { name: 'Middlebury', at: [-85.706, 41.675] },
+  { name: 'Middletown', at: [-84.385, 39.515] }, { name: 'Mishawaka', at: [-86.159, 41.662] }, { name: 'Mitchell', at: [-86.474, 38.733] },
+  { name: 'Moline', at: [-90.52, 41.51] }, { name: 'Montpelier', at: [-85.277, 40.554] }, { name: 'Morristown', at: [-85.698, 39.673] },
+  { name: 'Morrow', at: [-84.13, 39.354] }, { name: 'Naperville', at: [-88.147, 41.786] }, { name: 'Napoleon', at: [-85.33, 39.205] },
+  { name: 'New Bremen', at: [-84.38, 40.437] }, { name: 'New Haven', at: [-85.014, 41.071] }, { name: 'Newburgh', at: [-87.405, 37.945] },
+  { name: 'Oberlin', at: [-82.22, 41.29] }, { name: 'Oswego', at: [-88.351, 41.683] }, { name: 'Otsego', at: [-85.696, 42.46] },
+  { name: 'Owensville', at: [-87.688, 38.272] }, { name: 'Paoli', at: [-86.47, 38.56] }, { name: 'Pekin', at: [-89.64, 40.57] },
+  { name: 'Pendleton', at: [-85.747, 39.997] }, { name: 'Perrysburg', at: [-83.627, 41.557] }, { name: 'Perrysville', at: [-87.433, 40.052] },
+  { name: 'Piedmont', at: [-79.05, 39.48] }, { name: 'Piketon', at: [-83.01, 39.068] }, { name: 'Plainfield', at: [-86.399, 39.704] },
+  { name: 'Port Huron', at: [-82.42, 42.97] }, { name: 'Ridgeville', at: [-85.031, 40.289] }, { name: 'Ripley', at: [-83.845, 38.746] },
+  { name: 'Rising Sun', at: [-84.85, 38.95] }, { name: 'Roanoke', at: [-85.373, 40.962] }, { name: 'Robinson', at: [-87.739, 39.005] },
+  { name: 'Rockport', at: [-87.05, 37.88] }, { name: 'Saline', at: [-83.78, 42.167] }, { name: 'Sandwich', at: [-88.622, 41.646] },
+  { name: 'Shelby', at: [-82.662, 40.882] }, { name: 'Spencer', at: [-86.76, 39.29] }, { name: 'St. Charles', at: [-88.31, 41.914] },
+  { name: 'Tecumseh', at: [-83.945, 42.004] }, { name: 'Thorntown', at: [-86.607, 40.131] }, { name: 'Tippecanoe City', at: [-84.17, 39.96] },
+  { name: 'Tolono', at: [-88.259, 39.986] }, { name: 'Troy', at: [-84.22, 40.035] }, { name: 'Tuscola', at: [-88.28, 39.8] },
+  { name: 'Upper Sandusky', at: [-83.281, 40.827] }, { name: 'Wapakoneta', at: [-84.193, 40.568] }, { name: 'Wellington', at: [-82.22, 41.17] },
+  { name: 'West Liberty', at: [-83.756, 40.252] }, { name: 'Westfield', at: [-86.128, 40.043] }, { name: 'Wheaton', at: [-88.107, 41.866] },
+  { name: 'Williamsport', at: [-87.29, 40.29] }, { name: 'Winchester', at: [-84.98, 40.17] }, { name: 'Windsor', at: [-83.03, 42.31] },
+  { name: 'Woodstock', at: [-80.75, 43.13] }, { name: 'Woodstock', at: [-88.448, 42.314] }, { name: 'Worthington', at: [-86.979, 39.125] },
+  { name: 'Worthington', at: [-83.018, 40.093] }, { name: 'Ypsilanti', at: [-83.613, 42.241] },
+];
