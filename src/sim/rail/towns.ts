@@ -1,5 +1,5 @@
 import type { Network } from './network';
-import { eraOf, isGateway, isGermany, isIndiana, isBritain, isPacific, isSouth, onEra, refill, isWorldMap, isInterest } from './era';
+import { eraOf, isGateway, isGermany, isIndiana, isBritain, isJapan, isPacific, isSouth, onEra, refill, isWorldMap, isInterest } from './era';
 import { FEVER_CUT_TOWNS, indiana1840 } from './scenarios/indiana1840';
 import { gateway1847 } from './scenarios/gateway1847';
 import { south1865 } from './scenarios/south1865';
@@ -13,6 +13,10 @@ import { BRITISH_PLACES, BRITISH_VILLAGES } from './townsBritain';
 import { WEST_PLACES, WEST_VILLAGES } from './townsWest';
 import { SOUTH_VILLAGES } from './townsSouth';
 import { GERMAN_VILLAGES } from './townsGermany';
+import { JAPANESE_VILLAGES } from './townsJapan';
+import { WORLD_VILLAGES } from './worldMaps/villages';
+import { WORLD_SCENARIOS } from './worldMaps';
+import { japan1881 } from './scenarios/japan1881';
 import { pacificRace1864 } from './scenarios/pacificRace1864';
 import type { City } from './types';
 
@@ -744,8 +748,21 @@ function germanTowns(): typeof AMERICA {
   const villages = GERMAN_VILLAGES.filter((v) => !taken(v));
   return { places: [], villages, towns: townsOf(villages, germany1844.cities) };
 }
+// Japan's post towns and little ports, and those of each map of the wider world.
+let japan: typeof AMERICA | undefined;
+const world = new Map<string, typeof AMERICA>();
+function ownTowns(list: { name: string; at: Pt }[], cities: City[]): typeof AMERICA {
+  const taken = stationAt(cities);
+  const villages = list.filter((v, i, all) => !taken(v) && all.findIndex((o) => sameSpot(o, v, 0.1)) === i);
+  return { places: [], villages, towns: townsOf(villages, cities) };
+}
+function worldTowns(id: string): typeof AMERICA {
+  let g = world.get(id);
+  if (!g) world.set(id, (g = ownTowns(WORLD_VILLAGES[id] ?? [], WORLD_SCENARIOS.find((s) => s.id === id)?.cities ?? [])));
+  return g;
+}
 onEra((id) => {
-  const g = isWorldMap(id) ? { places: [], villages: [], towns: [] } : isInterest(id) ? (interest ??= britishTowns(railwayInterest1848.cities)) : isBritain(id) ? (britain ??= britishTowns(railwayMania1844.cities))
+  const g = isWorldMap(id) ? worldTowns(id) : isJapan(id) ? (japan ??= ownTowns(JAPANESE_VILLAGES, japan1881.cities)) : isInterest(id) ? (interest ??= britishTowns(railwayInterest1848.cities)) : isBritain(id) ? (britain ??= britishTowns(railwayMania1844.cities))
     : isGermany(id) ? (germany ??= germanTowns())
     : isPacific(id) ? (west ??= { places: WEST_PLACES, villages: WEST_VILLAGES, towns: townsOf(WEST_VILLAGES, pacificRace1864.cities) })
     : isIndiana(id) ? (indiana ??= indianaTowns())

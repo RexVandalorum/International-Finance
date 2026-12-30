@@ -618,4 +618,387 @@ export const VILLAGE_STOPS: Record<string, ScenarioStops> = {
       'breslau>brieg': { stops: ['Ohlau'], via: [[17.29,50.94]] },
     },
   },
+  'japan-1881': {
+    'jp-state': {
+      'jp-kobe>jp-osaka': { stops: ['Nishinomiya'], via: [[135.34,34.74]] },
+      'jp-osaka>jp-kyoto': { stops: ['Ibaraki','Takatsuki','Yamazaki'], via: [[135.57,34.82],[135.62,34.85],[135.68,34.89]] },
+    },
+    'jp-horonai': {
+      'jp-otaru>jp-sapporo': { stops: ['Zenibako'], via: [[141.17,43.13]] },
+    },
+  },
+  'world-south-america': {
+    'sa-central-argentine': {
+      'sa-buenos-aires>sa-rosario': { stops: ['Campana','Zárate','Baradero','San Pedro'], via: [[-58.96,-34.16],[-59.03,-34.1],[-59.5,-33.81],[-59.67,-33.68]] },
+      'sa-rosario>sa-villa-maria': { stops: ['Cañada de Gómez','Marcos Juárez'], via: [[-61.39,-32.82],[-62.1,-32.7]] },
+      'sa-villa-maria>sa-cordoba': { stops: ['Oncativo','Río Segundo'], via: [[-63.68,-31.91],[-63.91,-31.65]] },
+    },
+    'sa-great-southern': {
+      'sa-buenos-aires>sa-azul': { stops: ['Cañuelas'], via: [[-58.76,-35.05]] },
+      'sa-azul>sa-bahia-blanca': { stops: ['Coronel Pringles'], via: [[-61.36,-37.98]] },
+      'sa-buenos-aires>sa-la-plata': { stops: ['Quilmes'], via: [[-58.25,-34.72]] },
+    },
+    'sa-western-argentine': {
+      'sa-buenos-aires>sa-mercedes': { stops: ['Moreno'], via: [[-58.79,-34.65]] },
+    },
+    'sa-pacific-argentine': {
+      'sa-mercedes>sa-junin': { stops: ['Chacabuco'], via: [[-60.47,-34.64]] },
+    },
+    'sa-central-uruguay': {
+      'sa-montevideo>sa-durazno': { stops: ['Canelones'], via: [[-56.28,-34.52]] },
+      'sa-durazno>sa-paysandu': { stops: ['Young'], via: [[-57.63,-32.69]] },
+    },
+    'sa-paraguay-central': {
+      'sa-asuncion>sa-villa-rica': { stops: ['Ypacaraí'], via: [[-57.28,-25.4]] },
+    },
+    'sa-chilean-state': {
+      'sa-talca>sa-chillan': { stops: ['San Carlos'], via: [[-71.96,-36.42]] },
+      'sa-chillan>sa-temuco': { stops: ['Los Ángeles','Collipulli'], via: [[-72.35,-37.47],[-72.43,-37.95]] },
+    },
+    'sa-copiapo-railway': {
+      'sa-copiapo>sa-la-serena': { stops: ['Vallenar'], via: [[-70.76,-28.58]] },
+    },
+    'sa-peru-central': {
+      'sa-lima>sa-la-oroya': { stops: ['Chosica','San Mateo'], via: [[-76.69,-11.94],[-76.3,-11.76]] },
+    },
+    'sa-panama-railroad': {
+      'sa-colon>sa-panama': { stops: ['Matachín','Culebra'], via: [[-79.7,9.1],[-79.65,9.05]] },
+    },
+    'sa-demerara': {
+      'sa-georgetown>sa-new-amsterdam': { stops: ['Mahaica','Mahaicony'], via: [[-57.93,6.67],[-57.8,6.56]] },
+    },
+    'sa-central-brazil': {
+      'sa-rio>sa-barra-mansa': { stops: ['Piraí'], via: [[-43.9,-22.63]] },
+      'sa-barra-mansa>sa-sao-paulo': { stops: ['Jacareí'], via: [[-45.97,-23.3]] },
+      'sa-rio>sa-juiz-de-fora': { stops: ['Paraíba do Sul'], via: [[-43.29,-22.16]] },
+    },
+    'sa-sao-paulo-railway': {
+      'sa-sao-paulo>sa-campinas': { stops: ['Jundiaí'], via: [[-46.88,-23.19]] },
+    },
+    'sa-mogiana': {
+      'sa-campinas>sa-ribeirao-preto': { stops: ['Pirassununga','Porto Ferreira'], via: [[-47.43,-21.99],[-47.48,-21.85]] },
+      'sa-ribeirao-preto>sa-uberaba': { stops: ['Orlândia'], via: [[-47.89,-20.72]] },
+    },
+    'sa-sorocabana': {
+      'sa-sao-paulo>sa-sorocaba': { stops: ['São Roque'], via: [[-47.14,-23.53]] },
+    },
+    'sa-great-western-brazil': {
+      'sa-recife>sa-paraiba': { stops: ['Igarassu'], via: [[-34.91,-7.83]] },
+    },
+    'sa-parana-railway': {
+      'sa-paranagua>sa-curitiba': { stops: ['Morretes'], via: [[-48.83,-25.47]] },
+    },
+  },
+  'world-europe': {
+    'eu-north-western': {
+      'eu-london>eu-birmingham': { stops: ['Watford'], via: [[-0.4,51.66]] },
+      'eu-birmingham>eu-liverpool': { stops: ['Wolverhampton'], via: [[-2.13,52.59]] },
+      'eu-liverpool>eu-manchester': { stops: ['Warrington'], via: [[-2.59,53.39]] },
+      'eu-birmingham>eu-manchester': { stops: ['Macclesfield'], via: [[-2.13,53.26]] },
+      'eu-manchester>eu-carlisle': { stops: ['Kendal','Penrith'], via: [[-2.75,54.33],[-2.75,54.66]] },
+      'eu-carlisle>eu-glasgow': { stops: ['Lockerbie','Beattock'], via: [[-3.35,55.12],[-3.46,55.31]] },
+    },
+    'eu-great-western': {
+      'eu-london>eu-bristol': { stops: ['Chippenham'], via: [[-2.12,51.46]] },
+      'eu-bristol>eu-plymouth': { stops: ['Bridgwater','Exeter'], via: [[-3,51.13],[-3.53,50.72]] },
+    },
+    'eu-great-northern': {
+      'eu-london>eu-leeds': { stops: ['Wakefield'], via: [[-1.5,53.68]] },
+      'eu-leeds>eu-newcastle': { stops: ['Darlington','Durham'], via: [[-1.55,54.52],[-1.57,54.78]] },
+      'eu-edinburgh>eu-aberdeen': { stops: ['Montrose','Stonehaven'], via: [[-2.48,56.71],[-2.22,56.96]] },
+      'eu-leeds>eu-hull': { stops: ['Selby','Howden'], via: [[-1.07,53.78],[-0.87,53.75]] },
+    },
+    'eu-great-southern-ireland': {
+      'eu-dublin>eu-limerick': { stops: ['Kildare','Maryborough'], via: [[-6.91,53.16],[-7.3,53.03]] },
+    },
+    'eu-nord': {
+      'eu-amiens>eu-lille': { stops: ['Arras'], via: [[2.78,50.29]] },
+    },
+    'eu-est': {
+      'eu-paris>eu-reims': { stops: ['Château-Thierry'], via: [[3.4,49.05]] },
+    },
+    'eu-plm': {
+      'eu-paris>eu-dijon': { stops: ['Tonnerre'], via: [[3.97,47.86]] },
+      'eu-dijon>eu-lyon': { stops: ['Mâcon'], via: [[4.83,46.31]] },
+      'eu-lyon>eu-marseille': { stops: ['Vienne'], via: [[4.87,45.52]] },
+      'eu-lyon>eu-saint-etienne': { stops: ['Rive-de-Gier'], via: [[4.62,45.53]] },
+    },
+    'eu-paris-orleans': {
+      'eu-paris>eu-orleans': { stops: ['Étampes'], via: [[2.16,48.43]] },
+      'eu-tours>eu-bordeaux': { stops: ['Poitiers'], via: [[0.34,46.58]] },
+      'eu-orleans>eu-limoges': { stops: ['Argenton'], via: [[1.52,46.59]] },
+      'eu-limoges>eu-toulouse': { stops: ['Cahors','Montauban'], via: [[1.44,44.45],[1.35,44.02]] },
+    },
+    'eu-ouest': {
+      'eu-paris>eu-le-mans': { stops: ['Versailles'], via: [[2.13,48.8]] },
+      'eu-le-mans>eu-rennes': { stops: ['Laval','Vitré'], via: [[-0.77,48.07],[-1.2,48.12]] },
+    },
+    'eu-norte': {
+      'eu-valladolid>eu-bilbao': { stops: ['Venta de Baños'], via: [[-4.49,41.92]] },
+      'eu-valladolid>eu-santander': { stops: ['Palencia'], via: [[-4.53,42.01]] },
+    },
+    'eu-mza': {
+      'eu-madrid>eu-zaragoza': { stops: ['Guadalajara','Calatayud'], via: [[-3.17,40.63],[-1.64,41.35]] },
+    },
+    'eu-portuguese': {
+      'eu-lisbon>eu-badajoz': { stops: ['Estremoz','Elvas'], via: [[-7.59,38.84],[-7.16,38.88]] },
+    },
+    'eu-belgian-state': {
+      'eu-brussels>eu-charleroi': { stops: ['Nivelles'], via: [[4.33,50.6]] },
+      'eu-liege>eu-cologne': { stops: ['Aachen','Düren'], via: [[6.08,50.78],[6.48,50.8]] },
+    },
+    'eu-dutch-rhenish': {
+      'eu-utrecht>eu-essen': { stops: ['Arnhem','Emmerich'], via: [[5.9,51.98],[6.25,51.83]] },
+      'eu-utrecht>eu-rotterdam': { stops: ['Gouda'], via: [[4.71,52.01]] },
+      'eu-rotterdam>eu-antwerp': { stops: ['Roosendaal'], via: [[4.46,51.53]] },
+    },
+    'eu-swiss-central': {
+      'eu-bern>eu-geneva': { stops: ['Fribourg','Romont','Lausanne'], via: [[7.16,46.8],[6.92,46.7],[6.63,46.52]] },
+      'eu-basel>eu-zurich': { stops: ['Baden'], via: [[8.31,47.47]] },
+    },
+    'eu-cologne-minden': {
+      'eu-essen>eu-dortmund': { stops: ['Bochum'], via: [[7.22,51.48]] },
+      'eu-dortmund>eu-hanover': { stops: ['Hamm'], via: [[7.82,51.68]] },
+    },
+    'eu-berlin-hamburg': {
+      'eu-berlin>eu-hamburg': { stops: ['Spandau','Wittenberge'], via: [[13.2,52.54],[11.75,53]] },
+    },
+    'eu-potsdam-magdeburg': {
+      'eu-berlin>eu-magdeburg': { stops: ['Potsdam'], via: [[13.06,52.4]] },
+      'eu-magdeburg>eu-hanover': { stops: ['Helmstedt','Brunswick'], via: [[11.01,52.23],[10.52,52.27]] },
+    },
+    'eu-upper-silesian': {
+      'eu-berlin>eu-breslau': { stops: ['Guben'], via: [[14.72,51.95]] },
+      'eu-breslau>eu-kattowitz': { stops: ['Oppeln'], via: [[17.93,50.67]] },
+      'eu-stettin>eu-berlin': { stops: ['Angermünde','Eberswalde'], via: [[14,53.02],[13.82,52.83]] },
+    },
+    'eu-main-rhine': {
+      'eu-frankfurt>eu-mannheim': { stops: ['Darmstadt','Bensheim'], via: [[8.65,49.87],[8.62,49.68]] },
+      'eu-frankfurt>eu-kassel': { stops: ['Friedberg'], via: [[8.75,50.33]] },
+    },
+    'eu-bavarian': {
+      'eu-munich>eu-nuremberg': { stops: ['Ingolstadt'], via: [[11.42,48.76]] },
+      'eu-nuremberg>eu-frankfurt': { stops: ['Würzburg','Aschaffenburg'], via: [[9.93,49.79],[9.15,49.97]] },
+      'eu-munich>eu-stuttgart': { stops: ['Augsburg','Geislingen','Göppingen'], via: [[10.9,48.37],[9.83,48.62],[9.65,48.7]] },
+      'eu-munich>eu-salzburg': { stops: ['Traunstein'], via: [[12.64,47.87]] },
+    },
+    'eu-upper-italian': {
+      'eu-turin>eu-milan': { stops: ['Vercelli'], via: [[8.42,45.32]] },
+      'eu-milan>eu-verona': { stops: ['Desenzano'], via: [[10.54,45.47]] },
+      'eu-verona>eu-venice': { stops: ['Padua'], via: [[11.88,45.41]] },
+      'eu-milan>eu-bologna': { stops: ['Lodi','Modena'], via: [[9.5,45.31],[10.93,44.65]] },
+      'eu-florence>eu-leghorn': { stops: ['Empoli'], via: [[10.95,43.72]] },
+    },
+    'eu-southern-italian': {
+      'eu-bologna>eu-ancona': { stops: ['Imola','Faenza','Forlì','Cesena','Pesaro','Senigallia'], via: [[11.71,44.35],[11.88,44.29],[12.04,44.22],[12.24,44.14],[12.91,43.91],[13.22,43.71]] },
+      'eu-ancona>eu-foggia': { stops: ['Termoli'], via: [[14.99,42]] },
+      'eu-foggia>eu-bari': { stops: ['Barletta','Trani'], via: [[16.28,41.32],[16.42,41.28]] },
+      'eu-bari>eu-brindisi': { stops: ['Monopoli'], via: [[17.3,40.95]] },
+      'eu-foggia>eu-naples': { stops: ['Benevento'], via: [[14.78,41.13]] },
+    },
+    'eu-roman': {
+      'eu-rome>eu-naples': { stops: ['Velletri'], via: [[12.78,41.69]] },
+    },
+    'eu-sudbahn': {
+      'eu-vienna>eu-graz': { stops: ['Gloggnitz'], via: [[15.94,47.68]] },
+      'eu-verona>eu-innsbruck': { stops: ['Rovereto','Trento'], via: [[11.04,45.89],[11.12,46.07]] },
+    },
+    'eu-nordbahn': {
+      'eu-brunn>eu-ostrau': { stops: ['Prerau'], via: [[17.45,49.46]] },
+    },
+    'eu-westbahn': {
+      'eu-vienna>eu-linz': { stops: ['St. Pölten'], via: [[15.63,48.2]] },
+      'eu-linz>eu-salzburg': { stops: ['Wels','Vöcklabruck'], via: [[14.03,48.16],[13.65,48]] },
+    },
+    'eu-staatsbahn': {
+      'eu-dresden>eu-prague': { stops: ['Aussig','Leitmeritz'], via: [[14.03,50.66],[14.13,50.53]] },
+      'eu-pressburg>eu-budapest': { stops: ['Komorn'], via: [[18.13,47.76]] },
+    },
+    'eu-galician': {
+      'eu-cracow>eu-lemberg': { stops: ['Tarnów'], via: [[20.99,50.01]] },
+    },
+    'eu-warsaw-vienna': {
+      'eu-warsaw>eu-lodz': { stops: ['Skierniewice'], via: [[20.15,51.96]] },
+      'eu-lodz>eu-kattowitz': { stops: ['Częstochowa'], via: [[19.12,50.81]] },
+    },
+    'eu-swedish-state': {
+      'eu-orebro>eu-gothenburg': { stops: ['Alingsås'], via: [[12.53,57.93]] },
+      'eu-stockholm>eu-norrkoping': { stops: ['Södertälje'], via: [[17.63,59.2]] },
+      'eu-norrkoping>eu-malmo': { stops: ['Lund'], via: [[13.19,55.7]] },
+      'eu-orebro>eu-christiania': { stops: ['Arvika'], via: [[12.59,59.65]] },
+    },
+    'eu-oriental': {
+      'eu-constantinople>eu-adrianople': { stops: ['Lüleburgaz'], via: [[27.36,41.4]] },
+      'eu-salonica>eu-uskub': { stops: ['Veles'], via: [[21.78,41.72]] },
+    },
+  },
+  'world-russia': {
+    'ru-nikolaevsky': {
+      'ru-petersburg>ru-bologoye': { stops: ['Malaya Vishera'], via: [[32.36,58.85]] },
+      'ru-bologoye>ru-tver': { stops: ['Vyshny Volochek','Likhoslavl'], via: [[34.56,57.59],[35.47,57.13]] },
+      'ru-tver>ru-moscow': { stops: ['Klin','Podsolnechnaya'], via: [[36.73,56.33],[36.98,56.18]] },
+    },
+    'ru-petersburg-warsaw': {
+      'ru-petersburg>ru-pskov': { stops: ['Gatchina'], via: [[30.11,59.57]] },
+      'ru-vilna>ru-grodno': { stops: ['Orany'], via: [[24.37,54.13]] },
+      'ru-bialystok>ru-warsaw': { stops: ['Lapy','Malkinia'], via: [[22.88,52.99],[22.03,52.69]] },
+      'ru-vilna>ru-kovno': { stops: ['Koshedary'], via: [[24.48,54.86]] },
+    },
+    'ru-moscow-nizhny': {
+      'ru-moscow>ru-vladimir': { stops: ['Bogorodsk','Pokrov'], via: [[38.45,55.86],[39.18,55.92]] },
+      'ru-vladimir>ru-nizhny': { stops: ['Vyazniki','Gorokhovets'], via: [[42.17,56.24],[42.69,56.2]] },
+    },
+    'ru-moscow-ryazan': {
+      'ru-moscow>ru-ryazan': { stops: ['Bronnitsy','Kolomna','Lukhovitsy'], via: [[38.26,55.42],[38.78,55.1],[39.03,54.97]] },
+    },
+    'ru-ryazan-kozlov': {
+      'ru-ryazan>ru-kozlov': { stops: ['Ryazhsk','Ranenburg'], via: [[40.08,53.71],[40.39,53.26]] },
+    },
+    'ru-moscow-kursk': {
+      'ru-moscow>ru-tula': { stops: ['Podolsk'], via: [[37.55,55.43]] },
+      'ru-tula>ru-orel': { stops: ['Mtsensk'], via: [[36.56,53.28]] },
+    },
+    'ru-kursk-kiev': {
+      'ru-konotop>ru-kiev': { stops: ['Bakhmach'], via: [[32.82,51.18]] },
+    },
+    'ru-odessa-railway': {
+      'ru-elisavetgrad>ru-kremenchug': { stops: ['Znamenka'], via: [[32.66,48.71]] },
+      'ru-poltava>ru-kharkov': { stops: ['Lyubotin'], via: [[35.93,49.95]] },
+      'ru-vinnitsa>ru-odessa': { stops: ['Birzula'], via: [[29.6,47.75]] },
+    },
+    'ru-moscow-brest': {
+      'ru-moscow>ru-vyazma': { stops: ['Mozhaisk'], via: [[36.03,55.5]] },
+      'ru-minsk>ru-brest': { stops: ['Baranovichi'], via: [[26,53.13]] },
+    },
+    'ru-warsaw-terespol': {
+      'ru-warsaw>ru-brest': { stops: ['Mińsk Mazowiecki','Siedlce'], via: [[21.56,52.18],[22.26,52.17]] },
+    },
+    'ru-warsaw-vienna': {
+      'ru-warsaw>ru-lodz': { stops: ['Skierniewice'], via: [[20.15,51.96]] },
+    },
+    'ru-riga-dunaburg': {
+      'ru-riga>ru-dunaburg': { stops: ['Friedrichstadt'], via: [[25.08,56.61]] },
+    },
+    'ru-orel-vitebsk': {
+      'ru-dunaburg>ru-vitebsk': { stops: ['Polotsk'], via: [[28.79,55.49]] },
+      'ru-vitebsk>ru-smolensk': { stops: ['Rudnya'], via: [[31.11,54.95]] },
+      'ru-bryansk>ru-orel': { stops: ['Karachev'], via: [[34.98,53.12]] },
+      'ru-orel>ru-yelets': { stops: ['Verkhovye'], via: [[37.33,52.81]] },
+    },
+    'ru-baltic': {
+      'ru-narva>ru-reval': { stops: ['Jõhvi','Wesenberg'], via: [[27.41,59.36],[26.36,59.35]] },
+    },
+    'ru-yaroslavl-railway': {
+      'ru-moscow>ru-yaroslavl': { stops: ['Pereslavl','Rostov Veliky'], via: [[38.84,56.74],[39.41,57.19]] },
+    },
+    'ru-finnish-state': {
+      'ru-vyborg>ru-petersburg': { stops: ['Terijoki'], via: [[29.79,60.17]] },
+    },
+    'ru-galician': {
+      'ru-cracow>ru-lemberg': { stops: ['Tarnów'], via: [[20.99,50.01]] },
+    },
+  },
+  'world-india': {
+    'in-east-indian': {
+      'in-burdwan>in-raniganj': { stops: ['Panagarh'], via: [[87.43,23.45]] },
+      'in-bhagalpur>in-patna': { stops: ['Jamalpur','Monghyr','Barh'], via: [[86.49,25.31],[86.47,25.38],[85.71,25.48]] },
+      'in-patna>in-benares': { stops: ['Arrah'], via: [[84.66,25.56]] },
+    },
+    'in-great-indian-peninsula': {
+      'in-bombay>in-nasik': { stops: ['Thana','Kalyan','Kasara','Igatpuri'], via: [[72.98,19.2],[73.13,19.24],[73.47,19.65],[73.56,19.7]] },
+      'in-bhusawal>in-akola': { stops: ['Malkapur','Shegaon'], via: [[76.21,20.88],[76.69,20.79]] },
+      'in-bombay>in-poona': { stops: ['Lonavla'], via: [[73.41,18.75]] },
+      'in-poona>in-sholapur': { stops: ['Mohol'], via: [[75.64,17.81]] },
+      'in-sholapur>in-gulbarga': { stops: ['Akalkot'], via: [[76.21,17.52]] },
+    },
+    'in-bombay-baroda': {
+      'in-surat>in-baroda': { stops: ['Broach'], via: [[72.99,21.71]] },
+      'in-baroda>in-ahmedabad': { stops: ['Anand','Nadiad'], via: [[72.95,22.56],[72.86,22.69]] },
+    },
+    'in-madras-railway': {
+      'in-madras>in-cuddapah': { stops: ['Rajampet'], via: [[79.16,14.19]] },
+      'in-cuddapah>in-guntakal': { stops: ['Yerraguntla','Tadipatri'], via: [[78.53,14.64],[78.01,14.91]] },
+      'in-guntakal>in-gulbarga': { stops: ['Adoni','Shahabad'], via: [[77.28,15.63],[76.93,17.13]] },
+      'in-madras>in-bangalore': { stops: ['Arkonam','Bangarapet'], via: [[79.67,13.08],[78.18,12.99]] },
+    },
+    'in-sind-punjab-delhi': {
+      'in-ambala>in-ludhiana': { stops: ['Rajpura','Sirhind','Khanna'], via: [[76.6,30.48],[76.38,30.64],[76.22,30.7]] },
+    },
+    'in-indus-valley': {
+      'in-hyderabad-sind>in-sukkur': { stops: ['Hala'], via: [[68.42,25.82]] },
+    },
+    'in-oudh-rohilkhand': {
+      'in-benares>in-fyzabad': { stops: ['Jaunpur'], via: [[82.69,25.75]] },
+      'in-lucknow>in-bareilly': { stops: ['Shahjahanpur'], via: [[79.91,27.88]] },
+      'in-lucknow>in-cawnpore': { stops: ['Unao'], via: [[80.49,26.55]] },
+    },
+    'in-rajputana-malwa': {
+      'in-delhi>in-jaipur': { stops: ['Gurgaon'], via: [[77.03,28.46]] },
+      'in-jaipur>in-ajmer': { stops: ['Kishangarh'], via: [[74.86,26.59]] },
+      'in-agra>in-jaipur': { stops: ['Bandikui'], via: [[76.57,27.05]] },
+      'in-ajmer>in-ratlam': { stops: ['Nimach'], via: [[74.87,24.47]] },
+    },
+    'in-nizams': {
+      'in-gulbarga>in-hyderabad': { stops: ['Vikarabad'], via: [[77.9,17.34]] },
+    },
+    'in-ceylon-railway': {
+      'in-colombo>in-kandy': { stops: ['Kadugannawa'], via: [[80.52,7.25]] },
+      'in-colombo>in-galle': { stops: ['Panadura','Kalutara'], via: [[79.92,6.71],[79.98,6.58]] },
+    },
+    'in-burma-state': {
+      'in-rangoon>in-prome': { stops: ['Tharrawaddy','Letpadan'], via: [[95.77,17.65],[95.75,17.79]] },
+    },
+  },
+  'world-china': {
+    'cn-north-china': {
+      'cn-peking>cn-tientsin': { stops: ['Yangtsun'], via: [[117.05,39.36]] },
+      'cn-tangshan>cn-shanhaikwan': { stops: ['Luanchow'], via: [[118.7,39.74]] },
+    },
+    'cn-peking-hankow': {
+      'cn-peking>cn-paotingfu': { stops: ['Chochow','Kaopeitien','Tinghsing'], via: [[115.97,39.49],[115.88,39.33],[115.8,39.27]] },
+      'cn-paotingfu>cn-shihkiachwang': { stops: ['Tinghsien'], via: [[114.99,38.52]] },
+      'cn-shihkiachwang>cn-shuntehfu': { stops: ['Lincheng'], via: [[114.5,37.44]] },
+      'cn-shuntehfu>cn-anyang': { stops: ['Hantan','Tzechow'], via: [[114.49,36.6],[114.38,36.37]] },
+      'cn-anyang>cn-chengchow': { stops: ['Weihwei'], via: [[113.9,35.3]] },
+      'cn-chengchow>cn-sinyang': { stops: ['Hsuchang','Mingkang'], via: [[113.82,34.03],[114.08,32.46]] },
+      'cn-sinyang>cn-hankow': { stops: ['Wushengkwan'], via: [[114.05,31.8]] },
+    },
+    'cn-shantung-railway': {
+      'cn-tsingtao>cn-weihsien': { stops: ['Kiaochow','Kaomi'], via: [[120,36.29],[119.75,36.38]] },
+      'cn-weihsien>cn-tsinan': { stops: ['Tsingchow'], via: [[118.48,36.69]] },
+    },
+    'cn-south-manchuria': {
+      'cn-dairen>cn-newchwang': { stops: ['Kinchow'], via: [[121.71,39.1]] },
+      'cn-mukden>cn-changchun': { stops: ['Tiehling','Kaiyuan'], via: [[123.84,42.29],[124.04,42.54]] },
+    },
+    'cn-chinese-eastern': {
+      'cn-changchun>cn-harbin': { stops: ['Taolaichao','Shwangchengpu'], via: [[125.96,44.75],[126.3,45.38]] },
+      'cn-harbin>cn-ninguta': { stops: ['Acheng','Imienpo'], via: [[126.95,45.55],[128.05,45.07]] },
+    },
+    'cn-shansi-railway': {
+      'cn-shihkiachwang>cn-taiyuan': { stops: ['Niangtzekwan','Shouyang'], via: [[113.93,37.97],[113.17,37.89]] },
+    },
+    'cn-pienlo': {
+      'cn-kaifeng>cn-chengchow': { stops: ['Chungmou'], via: [[113.98,34.72]] },
+      'cn-chengchow>cn-loyang': { stops: ['Kunghsien','Yenshih'], via: [[112.98,34.75],[112.79,34.73]] },
+    },
+    'cn-shanghai-nanking': {
+      'cn-shanghai>cn-soochow': { stops: ['Nanziang'], via: [[121.3,31.3]] },
+      'cn-wusih>cn-chinkiang': { stops: ['Changchow'], via: [[119.95,31.78]] },
+    },
+    'cn-yunnan-railway': {
+      'cn-haiphong>cn-hanoi': { stops: ['Haiduong'], via: [[106.33,20.94]] },
+      'cn-hanoi>cn-laokay': { stops: ['Viettri','Yenbay'], via: [[105.42,21.31],[104.87,21.71]] },
+    },
+    'cn-seoul-fusan': {
+      'cn-seoul>cn-taiku': { stops: ['Waegwan'], via: [[128.4,35.99]] },
+    },
+    'cn-seoul-wiju': {
+      'cn-seoul>cn-pyongyang': { stops: ['Songdo'], via: [[126.56,37.97]] },
+      'cn-pyongyang>cn-wiju': { stops: ['Sonchon'], via: [[124.92,39.8]] },
+    },
+    'cn-formosa-railway': {
+      'cn-taichu>cn-tainan': { stops: ['Toroku','Kagi','Shinei'], via: [[120.54,23.71],[120.45,23.48],[120.31,23.31]] },
+    },
+  },
 };
