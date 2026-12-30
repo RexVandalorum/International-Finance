@@ -11,10 +11,6 @@ jobs:
   portrait-browser:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      PE1_ARTIFACTS: ${{ runner.temp }}/portrait-review
-      NODE_PATH: ${{ runner.temp }}/portrait-browser/node_modules
-      PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/portrait-browsers
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,15 +19,21 @@ jobs:
       - name: Geometry unit tests
         run: node --test scripts/portrait-studio/pe1/mesh.test.mjs
       - name: Install isolated Playwright and Chromium
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/portrait-browsers
         run: |
           npm install --prefix "$RUNNER_TEMP/portrait-browser" --no-save --no-package-lock playwright@1.62.1
-          node "$NODE_PATH/playwright/cli.js" install --with-deps chromium
+          node "$RUNNER_TEMP/portrait-browser/node_modules/playwright/cli.js" install --with-deps chromium
       - name: Run portrait editor in Chromium
+        env:
+          PE1_ARTIFACTS: ${{ runner.temp }}/portrait-review
+          NODE_PATH: ${{ runner.temp }}/portrait-browser/node_modules
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/portrait-browsers
         run: node scripts/portrait-studio/pe1/smoke.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: portrait-alignment-browser-review
-          path: ${{ env.PE1_ARTIFACTS }}
+          path: ${{ runner.temp }}/portrait-review
           if-no-files-found: warn
           retention-days: 14
