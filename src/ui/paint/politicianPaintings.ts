@@ -6,3 +6,9 @@ const PAINTINGS = import.meta.glob<string>('../../assets/portraits/politicians/*
 export function politicianPainting(bossId: string): string | undefined {
   return PAINTINGS[`../../assets/portraits/politicians/${bossId}.webp`];
 }
+
+// Lobbyist ids are reused by regional rosters. Match the historical name too.
+const LOBBYIST_PAINTINGS = import.meta.glob<string>('../../assets/portraits/lobbyists/*.webp', { eager: true, query: '?url', import: 'default' });
+export function lobbyistPainting(id: string, name: string): string | undefined {
+  return id === 'weed' && name === 'Thurlow Weed' ? LOBBYIST_PAINTINGS['../../assets/portraits/lobbyists/weed.webp'] : undefined;
+}

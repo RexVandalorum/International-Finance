@@ -1,5 +1,6 @@
 import { agentRosterPortrait } from '../../sim/rail/npcPortraits';
 import { NpcPortrait } from '../paint/NpcPortrait';
+import { lobbyistPainting } from '../paint/politicianPaintings';
 import { priced } from '../../sim/rail/prices';
 import { coin } from '../../sim/rail/money';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -78,7 +79,7 @@ export function LobbyistHire({ game, act }: { game: RailGameState; act: (a: Rail
     <>
       {!l && <p className="quiet small">Hire a man to work {inNation(game.scenarioId, 'the capitols', 'Westminster', 'the ministries', 'the prefectures')} for you.</p>}
       {l && !choosing ? (
-        <p className="lobby-hired small"><NpcPortrait portrait={agentRosterPortrait(game,'lobby',l.id)} size={34} /> <strong>{l.name}</strong>, {formatDollars(lobbyCost(game))} a month <span className="quiet">({formatDollars(priced(game, l.salary))} salary, {formatDollars(budgetMonthly(game))} to spend)</span>
+        <p className="lobby-hired small"><NpcPortrait portrait={agentRosterPortrait(game,'lobby',l.id)} illustration={lobbyistPainting(l.id,l.name)} size={34} /> <strong>{l.name}</strong>, {formatDollars(lobbyCost(game))} a month <span className="quiet">({formatDollars(priced(game, l.salary))} salary, {formatDollars(budgetMonthly(game))} to spend)</span>
           {' '}· <button className="link small" onClick={() => setChoosing(true)}>Change</button> · <button className="link small" onClick={() => act({ type: 'hireLobbyist', id: null })}>Let him go</button></p>
       ) : (
         <table className="accounts lobbyist-table" role="radiogroup" aria-label="Hire a lobbyist">
@@ -96,7 +97,7 @@ export function LobbyistHire({ game, act }: { game: RailGameState; act: (a: Rail
               const tip = `${x.name}, ${x.title}. ${x.blurb} ${x.agents} agents${x.network.length ? `, strongest in ${x.network.join(', ')}` : ''}.`;
               return (
                 <tr key={id} className={on ? 'active' : ''}>
-                  <td><button role="radio" aria-checked={on} className="link lobby-pick" data-tip={tip} onClick={() => { if (!on) act({ type: 'hireLobbyist', id }); setChoosing(false); }}><NpcPortrait portrait={agentRosterPortrait(game,'lobby',id)} size={28} />{x.name}</button></td>
+                  <td><button role="radio" aria-checked={on} className="link lobby-pick" data-tip={tip} onClick={() => { if (!on) act({ type: 'hireLobbyist', id }); setChoosing(false); }}><NpcPortrait portrait={agentRosterPortrait(game,'lobby',id)} illustration={lobbyistPainting(id,x.name)} size={28} />{x.name}</button></td>
                   <td className="num">{formatDollars(priced(game, x.salary))}</td>
                   <td className="dots">{stars(x.reach)}</td>
                   <td className="dots">{stars(x.congress)}</td>
