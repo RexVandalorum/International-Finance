@@ -1,4 +1,5 @@
 import { COLLARS, HAIR_COLORS, HAIRS, HATS, WHISKERS, type Portrait, type PortraitPrint } from '../../sim/rail/player';
+import { readStudioRecipe } from '../../../scripts/portrait-studio/pe4/studio.mjs';
 import { readPaintedPortrait } from '../../sim/rail/portraitDesign';
 import { PaintedPortraitControls } from './PaintedPortraitControls';
 import type { ComponentProps } from 'react';
@@ -25,6 +26,7 @@ export function readCode(code: string, fallback: Portrait): Portrait | null {
     const painted = readPaintedPortrait(v.painted);
     return {
       painted,
+      studio: readStudioRecipe(v.studio),
       face: pick(v.face, [0, 1, 2] as const, fallback.face),
       skin: pick(v.skin, [0, 1, 2] as const, fallback.skin),
       hair: pick(v.hair, HAIRS, fallback.hair),
@@ -34,7 +36,7 @@ export function readCode(code: string, fallback: Portrait): Portrait | null {
       collar: pick(v.collar, COLLARS, fallback.collar),
       tune: v.tune && typeof v.tune === 'object' ? v.tune : undefined,
       print: readPrint(v.print),
-      photo: painted ? undefined : fallback.photo,
+      photo: painted || readStudioRecipe(v.studio) ? undefined : fallback.photo,
     };
   } catch {
     return null;

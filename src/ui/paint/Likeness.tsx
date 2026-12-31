@@ -1,6 +1,7 @@
 import type { Portrait } from '../../sim/rail/player';
 import { generateCatalogPortrait } from '../../sim/rail/portraitCatalog';
 import { paintedLayers } from './paintedAssets';
+import { useStudioImage } from './studioImage';
 
 /**
  * A likeness on a card mount, as a carte de visite: a painting, a photograph of your own fitted as you
@@ -8,7 +9,8 @@ import { paintedLayers } from './paintedAssets';
  * photograph) is shown as a painted face kept steady by its label.
  */
 export function Likeness({ p, size = 120, label, mount = true, illustration }: { illustration?: string; p: Portrait; size?: number; label?: string; mount?: boolean }) {
-  const ph = illustration ? undefined : p.photo;
+  const studio = useStudioImage(illustration ? undefined : p.studio);
+  const ph = illustration || studio.src ? undefined : p.photo;
   const painted = illustration || ph ? undefined
     : paintedLayers(p.painted) ?? paintedLayers(generateCatalogPortrait('legacy-likeness', label ?? '', 'baron', { gender: 'male' }));
   const zoom = Math.max(1, Math.min(3, ph?.zoom || 1));
@@ -20,7 +22,7 @@ export function Likeness({ p, size = 120, label, mount = true, illustration }: {
   return (
     <span className={`likeness${mount ? ' mounted' : ''}${ph ? ' photo' : ''}${oval ? ' oval' : ''}`} style={{ width: size }}>
       <span className="likeness-window" style={{ height: h }}>
-        {illustration ? <img src={illustration} alt={label ?? 'Painted likeness'} decoding="async" /> : ph
+        {illustration ? <img src={illustration} alt={label ?? 'Painted likeness'} decoding="async" /> : studio.src ? <img className="studio-rendered-portrait" src={studio.src} alt={label ?? 'Custom painted portrait'} decoding="async" /> : ph
           ? <img src={ph.src} alt={label ?? 'Photograph'} style={{ ...style, transform: `translate(${-(ph.x || 0) * 50 * (zoom - 1)}%, ${-(ph.y || 0) * 50 * (zoom - 1)}%) scale(${zoom})${flip}` }} />
           : painted ? <>
               <img className="painted-portrait-backdrop" src={painted.backdrop} alt="" aria-hidden="true" />

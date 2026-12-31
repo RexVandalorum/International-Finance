@@ -1,0 +1,53 @@
+import { useState } from 'react';
+import { FACE_FIELDS, OPTIONS, SITTERS, defaultStudioRecipe, randomStudioRecipe, type StudioFit, type StudioOption, type StudioRecipe } from '../../../scripts/portrait-studio/pe4/studio.mjs';
+import { AGE_LABELS, type CatalogAge, type CatalogGender } from '../../sim/rail/portraitCatalog';
+import { useStudioImage } from './studioImage';
+import './calibratedPortrait.css';
+
+type Props={value?:StudioRecipe;onChange:(recipe:StudioRecipe)=>void;age:CatalogAge;years:number;gender:CatalogGender;onGender:(gender:CatalogGender)=>void;name:string;onCatalog:()=>void};
+export function CalibratedPortraitControls({value,onChange,age,years,gender,onGender,name,onCatalog}:Props){
+ const preview=useStudioImage(value);
+ const [fitTarget,setFitTarget]=useState<'eyeFit'|'ornamentFit'>('eyeFit');
+ const update=(change:Partial<StudioRecipe>)=>{if(value)onChange({...value,...change});};
+ const select=(key:StudioOption,label:string,disabled=false)=><label><span>{label}</span><select aria-label={label} value={value?.[key]??''} disabled={disabled} onChange={e=>{
+  if(key==='eyewear')update({eyewear:e.target.value,eyeFit:{x:0,y:0,scale:100}});
+  else if(key==='ornament')update({ornament:e.target.value,ornamentFit:{x:0,y:0,scale:100}});
+  else update({[key]:e.target.value});
+ }}>{OPTIONS[key].map(([id,text])=><option key={id} value={id}>{text}</option>)}</select></label>;
+ const fit=value?.[fitTarget];
+ const available=!!value&&(fitTarget==='eyeFit'?value.eyewear!=='none':value.ornament!=='none');
+ return <section className="calibrated-studio" aria-label="Custom portrait studio">
+  <div className="catalog-filters catalog-main">
+   <div className="catalog-age"><span>Portrait age</span><output aria-label="Portrait age">{AGE_LABELS[age]} ({years} years)</output></div>
+   <label><span>Gender</span><select aria-label="Gender" value={gender} onChange={e=>onGender(e.target.value as CatalogGender)}><option value="male">Male</option><option value="female">Female</option></select></label>
+  </div>
+  {!value?<p role="status">No calibrated sitter for this age and gender yet. <button type="button" className="link" onClick={onCatalog}>Choose from the painted catalog</button>.</p>:<div className="calibrated-layout">
+   <div className="calibrated-easel">
+    <div className="calibrated-frame" aria-busy={preview.pending}>
+     {preview.src?<img src={preview.src} alt={name?'Portrait of '+name:'Your custom painted portrait'}/>:<span role="status">{preview.failed?'Portrait unavailable':'Painting…'}</span>}
+    </div>
+    <p className="quiet small">{SITTERS.find(b=>b.id===value.base)?.label}</p>
+    <div className="calibrated-buttons"><button type="button" className="secondary small" onClick={()=>onChange(randomStudioRecipe(value.base,Date.now(),String(Math.random())))}>Random</button><button type="button" className="secondary small" onClick={()=>onChange(defaultStudioRecipe(value.base))}>Reset</button></div>
+    {preview.failed&&<p role="alert">Unable to draw this portrait. <button type="button" className="link" onClick={onCatalog}>Use painted catalog</button>.</p>}
+   </div>
+   <div className="calibrated-controls">
+    <details open><summary>Hair and facial hair</summary><div className="calibrated-fields">
+     {select('hair','Hairstyle')}{select('hairColor','Hair color',value.hair==='none')}
+     {select('facial','Facial hair',gender==='female')}{select('facialColor','Facial hair color',value.facial==='none')}
+    </div><button type="button" className="secondary small" disabled={value.hair==='none'||value.facial==='none'} onClick={()=>update({facialColor:value.hairColor})}>Match hair color</button></details>
+    <details><summary>Face and complexion</summary><div className="calibrated-fields">
+     {select('skin','Skin tone')}{select('eyes','Eye color')}
+     {Object.entries(FACE_FIELDS).map(([key,label])=><label key={key}><span>{label} <output>{Math.round((value.face[key]??0)*100)}</output></span><input aria-label={label} type="range" min={-100} max={100} step={5} value={Math.round((value.face[key]??0)*100)} onChange={e=>update({face:{...value.face,[key]:Number(e.target.value)/100}})}/></label>)}
+    </div><button type="button" className="secondary small" onClick={()=>{const d=defaultStudioRecipe(value.base);update({face:d.face,skin:d.skin,eyes:d.eyes});}}>Reset face</button></details>
+    <details open><summary>Portrait finish</summary><div className="calibrated-fields">
+     {select('backdrop','Backdrop')}{select('cloth','Cloth tone')}{select('eyewear','Eyewear')}{select('ornament','Ornament')}
+     <label className="calibrated-mirror"><input type="checkbox" checked={value.mirror} onChange={e=>update({mirror:e.target.checked})}/> Face the other way</label>
+    </div><button type="button" className="secondary small" onClick={()=>{const d=defaultStudioRecipe(value.base);update({cloth:d.cloth,backdrop:d.backdrop,eyewear:d.eyewear,ornament:d.ornament,eyeFit:d.eyeFit,ornamentFit:d.ornamentFit});}}>Reset finish</button></details>
+    <details><summary>Accessory fit</summary><div className="calibrated-fields"><label><span>Adjust</span><select aria-label="Accessory to adjust" value={fitTarget} onChange={e=>setFitTarget(e.target.value as typeof fitTarget)}><option value="eyeFit">Eyewear</option><option value="ornamentFit">Ornament</option></select></label>
+     {([['x','Horizontal',-12,12],['y','Vertical',-12,12],['scale','Size',85,115]] as const).map(([key,label,min,max])=><label key={key}><span>{label} <output>{fit?.[key]}{key==='scale'?'%':''}</output></span><input aria-label={label+' fit'} disabled={!available} type="range" min={min} max={max} value={fit?.[key]} onChange={e=>update({[fitTarget]:{...fit,[key]:Number(e.target.value)} as StudioFit})}/></label>)}
+    </div><button type="button" className="secondary small" disabled={!available} onClick={()=>update({[fitTarget]:{x:0,y:0,scale:100}})}>Reset fit</button></details>
+   </div>
+  </div>}
+  <p className="quiet small">Four calibrated sitters in this release. For a wider choice of ancestry and age, use the painted catalog.</p>
+ </section>;
+}

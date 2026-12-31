@@ -18,6 +18,8 @@ import type { RailScenario } from '../../sim/rail/types';
 import { formatDollars } from '../format';
 import { MIN_CHARTER_CASH, MIN_FOUNDING_CAPITAL, MIN_OWNERSHIP } from '../../sim/rail/building';
 import { PortraitStudio } from '../paint/PortraitStudio';
+import { CalibratedPortraitControls } from '../paint/CalibratedPortraitControls';
+import { defaultStudioRecipe, studioBaseFor, type StudioRecipe } from '../../../scripts/portrait-studio/pe4/studio.mjs';
 import { DEFAULT_P2_PAINTED_PORTRAIT } from '../../sim/rail/portraitDesign';
 import { DEFAULT_CATALOG_FILTERS, filterPortraitCatalog, portraitAgeAt, selectCatalogPortrait, type CatalogFilters } from '../../sim/rail/portraitCatalog';
 import { BaronPortrait } from '../paint/BaronPortrait';
@@ -162,10 +164,18 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
   const late = !!rules && mode === 'own' && (rules.startYear ?? 0) > (rules.calendar ?? scenario.startYear);
   const [filters, setFilters] = useState<CatalogFilters>(nationOf(scenario.id) === 'jp' ? { ...DEFAULT_CATALOG_FILTERS, ancestry: 'East Asian' } : DEFAULT_CATALOG_FILTERS);
   const [face, setFace] = useState<P>(() => ({ ...DEFAULT_PORTRAIT, painted: { ...DEFAULT_P2_PAINTED_PORTRAIT } }));
+  const [portraitMethod, setPortraitMethod] = useState<'catalog' | 'studio'>('catalog');
+  const [studioDraft, setStudioDraft] = useState<StudioRecipe>();
   const age = portraitAgeAt(arrival, born);
   const matches = filterPortraitCatalog({ ...filters, age });
   const selectedDesign = selectCatalogPortrait(face.painted ?? DEFAULT_P2_PAINTED_PORTRAIT, matches);
-  const selectedFace = selectedDesign ? { ...face, painted: selectedDesign, photo: undefined, sitter: undefined } : undefined;
+  const catalogFace = selectedDesign ? { ...face, painted: selectedDesign, studio: undefined, photo: undefined, sitter: undefined } : undefined;
+  const studioBase = studioBaseFor(age, filters.gender ?? 'male');
+  const studioRecipe = studioBase ? (studioDraft?.base === studioBase ? studioDraft : defaultStudioRecipe(studioBase)) : undefined;
+  // Keep an age/gender-compatible catalog fallback for older builds and failed art loads.
+  const studioFallback = selectCatalogPortrait(face.painted ?? DEFAULT_P2_PAINTED_PORTRAIT, filterPortraitCatalog({ age, gender: filters.gender ?? 'male' }));
+  const selectedFace = portraitMethod === 'catalog' ? catalogFace
+    : studioRecipe ? { ...DEFAULT_PORTRAIT, painted: studioFallback, studio: studioRecipe } : undefined;
   const begin = () => {
     if (mode === 'own' && !selectedFace) return;
     const o: NewGameOptions = mode === 'baron' ? { baron: pick, difficulty, oldAge, sandbox: rules } : { name, born, home, traits, portrait: selectedFace, background, upbringing: { ...(schooling ? { schooling } : {}), ...(family ? { family } : {}) }, difficulty, oldAge, sandbox: rules };
@@ -241,8 +251,15 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
                   </select>
                 </label>
             </div>
-            <PortraitStudio value={selectedFace} onChange={setFace} name={name} age={age} years={arrival-born}
+            <div className="segmented portrait-method" role="group" aria-label="Portrait method">
+              <button type="button" aria-pressed={portraitMethod==='catalog'} className={portraitMethod==='catalog'?'active':''} onClick={()=>setPortraitMethod('catalog')}>Painted catalog</button>
+              <button type="button" aria-pressed={portraitMethod==='studio'} className={portraitMethod==='studio'?'active':''} onClick={()=>setPortraitMethod('studio')}>Custom portrait studio</button>
+            </div>
+            {portraitMethod === 'catalog' ? <PortraitStudio value={catalogFace} onChange={setFace} name={name} age={age} years={arrival-born}
               filters={filters} onFiltersChange={setFilters} matches={matches} />
+              : <CalibratedPortraitControls value={studioRecipe} onChange={setStudioDraft} name={name} age={age} years={arrival-born}
+                  gender={filters.gender??'male'} onGender={gender=>setFilters({...filters,gender,facialHair:undefined,hairStyle:undefined})}
+                  onCatalog={()=>setPortraitMethod('catalog')} />}
             <p className="small">Where did your money come from?</p>
             <ul className="plain background-cards" role="radiogroup" aria-label="Background">
               {BACKGROUND_IDS.map((id) => (
