@@ -125,6 +125,9 @@ export function IconButton({ icon, label, tip, onClick, disabled, className = ''
  * moment's hover or on keyboard focus, placed above the element and kept on
  * screen. Panels that scroll or clip cannot cut it off.
  */
+/** How long a finger rests on something before its tip shows. */
+const HOLD_MS = 450;
+
 export function TooltipLayer() {
   const [tip, setTip] = useState<{ text: string; r: DOMRect; under?: boolean } | null>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -145,14 +148,60 @@ export function TooltipLayer() {
     };
     const hide = () => {
       window.clearTimeout(timer.current);
+      // The mouse events a phone makes up at the end of a held press must not take its tip away.
+      if (justHeld()) return;
       setTip(null);
     };
+    // On a phone or tablet nothing hovers, so a finger held still on anything
+    // with a tip shows it, and the press does not count as a tap.
+    let press: { x: number; y: number; id: number } | null = null;
+    let pressTimer: number | undefined;
+    // A tip a held finger brought up, and when that finger lifted (0 while it is still down).
+    let held = false;
+    let liftedAt = 0;
+    const touchDown = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse') return;
+      window.clearTimeout(pressTimer);
+      if (held) { held = false; setTip(null); }
+      const el = find(e.target);
+      if (!el) return;
+      press = { x: e.clientX, y: e.clientY, id: e.pointerId };
+      pressTimer = window.setTimeout(() => { press = null; held = true; liftedAt = 0; show(el); }, HOLD_MS);
+    };
+    const touchMove = (e: PointerEvent) => {
+      if (press && e.pointerId === press.id && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) {
+        press = null;
+        window.clearTimeout(pressTimer);
+      }
+    };
+    const touchUp = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse') return;
+      press = null;
+      window.clearTimeout(pressTimer);
+      if (held && !liftedAt) liftedAt = Date.now();
+    };
+    // The press that showed a tip is not also a tap or a long-press menu.
+    const justHeld = () => held && (!liftedAt || Date.now() - liftedAt < 500);
+    const swallow = (e: Event) => { if (justHeld()) { e.preventDefault(); e.stopPropagation(); } };
+    document.addEventListener('pointerdown', touchDown, true);
+    document.addEventListener('pointermove', touchMove, true);
+    document.addEventListener('pointerup', touchUp, true);
+    document.addEventListener('pointercancel', touchUp, true);
+    document.addEventListener('click', swallow, true);
+    document.addEventListener('contextmenu', swallow, true);
     document.addEventListener('mouseover', over);
     document.addEventListener('focusin', over);
     document.addEventListener('focusout', hide);
     document.addEventListener('mousedown', hide);
     document.addEventListener('scroll', hide, true);
     return () => {
+      window.clearTimeout(pressTimer);
+      document.removeEventListener('pointerdown', touchDown, true);
+      document.removeEventListener('pointermove', touchMove, true);
+      document.removeEventListener('pointerup', touchUp, true);
+      document.removeEventListener('pointercancel', touchUp, true);
+      document.removeEventListener('click', swallow, true);
+      document.removeEventListener('contextmenu', swallow, true);
       document.removeEventListener('mouseover', over);
       document.removeEventListener('focusin', over);
       document.removeEventListener('focusout', hide);
