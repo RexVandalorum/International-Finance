@@ -129,11 +129,11 @@ describe('villages on the old roads grow as on new ones', () => {
     const miles = before.reduce((s, x) => s + x.miles, 0);
     const grown = { ...g, upgrades: [{ railroad: 'detroit-milwaukee', from: 'detroit', to: 'grand-rapids', double: true, opened: 1866 }], promoted: [{ id: 'v-owosso', name: 'Owosso', at: owosso.at, population: 3_500, state: 'Michigan', trade: owosso.trade, year: 1872 }] } as typeof g;
     const after = worldOf(grown).network.railroads.get('detroit-milwaukee')!.segments;
-    expect(after.map((s) => [s.from, s.to])).toEqual([['detroit', 'v-owosso'], ['v-owosso', 'grand-rapids']]);
+    expect(after.map((s) => [s.from, s.to])).toEqual([['detroit', 'v-owosso'], ['v-owosso', 'grand-rapids'], ['grand-rapids', 'grand-haven']]);
     expect(after[0]!.stops).toEqual(['Pontiac']);
     expect(after[1]!.stops).toEqual(['Ionia']);
     expect(after.reduce((s, x) => s + x.miles, 0)).toBe(miles);
     // A second track laid before the town rose is on both halves.
-    expect(after.every((s) => s.double)).toBe(true);
+    expect(after.slice(0, 2).every((s) => s.double)).toBe(true);
   });
 });

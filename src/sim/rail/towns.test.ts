@@ -52,7 +52,7 @@ describe('cities and towns of the trunk line wars', () => {
     // Auburn, New York, is off the map: the Central runs by Syracuse and Rochester, not the old Auburn road.
     // Wilmington, Delaware and Trenton, New Jersey are stations on the roads from Philadelphia.
     // And five edge towns stand off the map: Kansas City, Omaha, St. Paul, Nashville and Quebec.
-    expect(trunkLines1865.cities.length).toBe(129);
+    expect(trunkLines1865.cities.length).toBe(130);
   });
 
   it('has the county seats of northern Indiana for a line to take in when asked', () => {

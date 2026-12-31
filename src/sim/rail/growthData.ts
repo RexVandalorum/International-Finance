@@ -141,6 +141,7 @@ export const CENSUS: Record<string, Record<string, number[]>> = {
     milwaukee: [45, 71, 116, 204],
     madison: [6.6, 9.2, 10.3, 13.4],
     'grand-rapids': [8.1, 16.5, 32, 60],
+    'grand-haven': [1.6, 3.1, 4.9, 5],
     troy: [39.2, 46.5, 56.7, 60.9],
     pottsville: [9.4, 12.4, 13.3, 14.1],
     'mauch-chunk': [2.7, 3.8, 3.8, 4.1],

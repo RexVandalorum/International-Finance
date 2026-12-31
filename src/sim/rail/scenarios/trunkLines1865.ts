@@ -35,7 +35,7 @@ const cities: City[] = [
   { id: 'columbus', name: 'Columbus', state: 'Ohio', lat: 39.96, lon: -83.0, population: 18_500, ships: { grain: 120, livestock: 20, passengers: 100 }, west: true },
   { id: 'cincinnati', industry: 'stockyards', name: 'Cincinnati', state: 'Ohio', lat: 39.1, lon: -84.51, population: 161_000, port: 'river', note: 'Porkopolis, the meat-packing capital of the West.', ships: { grain: 160, livestock: 140, merchandise: 145, iron: 30, passengers: 500 }, west: true, water: 'ohio' },
   { id: 'indianapolis', name: 'Indianapolis', state: 'Indiana', lat: 39.77, lon: -86.16, population: 18_600, ships: { grain: 170, livestock: 60, passengers: 90 }, west: true },
-  { id: 'st-louis', farBank: 'Mississippi River', name: 'St. Louis', state: 'Missouri', lat: 38.63, lon: -90.2, population: 161_000, port: 'river', note: 'The river city that hopes to beat Chicago to the western trade. No bridge crosses the Mississippi yet. The eastern roads end at East St. Louis, and the ferry carries everything over.', ships: { grain: 380, livestock: 110, merchandise: 60, passengers: 450 }, west: true, water: 'ohio' },
+  { id: 'st-louis', farBank: 'Mississippi River', name: 'St. Louis', state: 'Missouri', lat: 38.63, lon: -90.3, population: 161_000, port: 'river', note: 'The river city that hopes to beat Chicago to the western trade. No bridge crosses the Mississippi yet. The eastern roads end at East St. Louis, and the ferry carries everything over.', ships: { grain: 380, livestock: 110, merchandise: 60, passengers: 450 }, west: true, water: 'ohio' },
   // Small towns no trunk line reaches in 1865, for building to.
   { id: 'titusville', town: true, industry: 'oil', hilly: true, name: 'Titusville', state: 'Pennsylvania', lat: 41.63, lon: -79.67, population: 2_000, note: 'Oil Creek. Drake struck oil here in 1859, and the valley is a forest of derricks. The oil goes out by wagon and barge for want of a railroad.', ships: { merchandise: 220, passengers: 30 }, draws: { coal: 0.3 } },
   { id: 'scranton', town: true, industry: 'coal', hilly: true, name: 'Scranton', state: 'Pennsylvania', lat: 41.41, lon: -75.66, population: 9_200, note: 'Anthracite from the Lackawanna valley, and the Scrantons\' iron works.', ships: { coal: 900, iron: 60, passengers: 40 }, draws: { iron: 0.3 } },
@@ -121,6 +121,7 @@ const cities: City[] = [
   { id: 'milwaukee', name: 'Milwaukee', state: 'Wisconsin', lat: 43.04, lon: -87.91, population: 45_000, port: 'lake', note: 'The greatest wheat port in the world, they say in Milwaukee, and they may be right.', ships: { grain: 700, merchandise: 60, passengers: 140 }, draws: { coal: 0.4 }, west: true, water: 'lakes' },
   { id: 'madison', town: true, name: 'Madison', state: 'Wisconsin', lat: 43.07, lon: -89.4, population: 6_600, note: 'The state capital, between the lakes.', ships: { grain: 80, livestock: 15, passengers: 20 }, west: true },
   { id: 'grand-rapids', town: true, industry: 'lumber', name: 'Grand Rapids', state: 'Michigan', lat: 42.96, lon: -85.67, population: 8_100, note: 'Sawmills and furniture factories on the Grand River.', ships: { merchandise: 60, passengers: 20 }, west: true },
+  { id: 'grand-haven', town: true, industry: 'lumber', name: 'Grand Haven', state: 'Michigan', lat: 43.06, lon: -86.23, population: 2_300, port: 'lake', note: 'Sawmills at the mouth of the Grand, where the Detroit and Milwaukee ends at the lake. Its steamers cross to Milwaukee every night, eighty miles of open water.', ships: { merchandise: 30, passengers: 20 }, west: true, water: 'lakes' },
   // Villages of the old map grown big enough to build to: Troy, and the hill country, Indiana, Illinois and Canada West.
   { id: 'troy', town: true, industry: 'iron', name: 'Troy', state: 'New York', lat: 42.73, lon: -73.69, population: 39_200, port: 'river', note: 'The collar city at the head of the Hudson tide, across from the Erie and Champlain canals. The Burden works make horseshoes by the million, and the first Bessemer steel in America is blown here this year.', ships: { merchandise: 60, iron: 40, passengers: 120 }, draws: { coal: 0.5, iron: 0.4 }, water: 'canal' },
   { id: 'pottsville', town: true, industry: 'coal', hilly: true, name: 'Pottsville', state: 'Pennsylvania', lat: 40.69, lon: -76.2, population: 9_400, note: 'The capital of the Schuylkill anthracite field. The Reading carries its coal down the valley to Philadelphia.', ships: { coal: 800, passengers: 25 } },
@@ -512,7 +513,10 @@ const lines1865: Railroad[] = [
   {
     id: 'detroit-milwaukee', name: 'Detroit and Milwaukee Railway', short: 'Detroit & Milwaukee', gauge: 'standard', chartered: 1855,
     control: 'The Great Western of Canada, its chief creditor', stock: 2.5 * M, bonds: 5.0 * M, insiders: 0.1, condition: 0.55,
-    segments: [{ from: 'detroit', to: 'grand-rapids', miles: 158, via: [[-83.29, 42.64], [-84.17, 43.0], [-85.07, 42.99]] }],
+    segments: [
+      { from: 'detroit', to: 'grand-rapids', miles: 158, via: [[-83.29, 42.64], [-84.17, 43.0], [-85.07, 42.99]] },
+      { from: 'grand-rapids', to: 'grand-haven', miles: 31, via: [[-85.95, 43.0]] },
+    ],
     blurb: 'Across Michigan to Grand Haven and the Milwaukee boats. Never out of debt.',
   },
 ];

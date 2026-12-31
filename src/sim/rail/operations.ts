@@ -1,3 +1,4 @@
+import { BOAT_COST, isBoats } from './lakeFerries';
 import { citiesServed, type Network } from './network';
 import { inLondon, LONDON_WORKING, londonTraffic, type LondonPower } from './underground';
 import { isBritain, isGermany, isInterest, isJapan } from './era';
@@ -566,6 +567,11 @@ export function operateMonth(input: OperateInput): MonthTraffic {
     rate: rates[rr.id] ?? rr.rateIndex ?? 1, factor: rr.costFactor ?? 1,
     cost: costMult(rr.id), disruption: input.disruption?.[rr.id] ?? 1, detail: !!input.detail?.has(rr.id),
   }]));
+  // A road's boats on the lakes earn for it and cost it, more cheaply a mile than its trains.
+  for (const b of network.beyond ?? []) {
+    const owner = isBoats(b) ? roadWork.get(b.boatsOf) : undefined;
+    if (owner && isBoats(b)) roadWork.set(b.id, { ...owner, factor: owner.factor * BOAT_COST[b.kind] });
+  }
   /** What it costs a road to work tons over a leg. */
   const working = (rr: { id: string; factor: number; cost: number }, leg: RouteLeg, f: Freight, tons: number, taper: number): number =>
     (tons * leg.miles * BASE_COST[f] * rr.factor * rr.cost * taper * costLevel * beyondRange(rr.id, leg.miles)) / 100;
