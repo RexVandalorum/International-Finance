@@ -3,8 +3,8 @@ import { INSTRUMENTS, ofScenario, exchangeOf } from './exchange';
 import { hash } from './executives';
 import { sellAssets } from './legal';
 import type { RailGameState, RailNews } from './railGame';
-import { coin } from './money';
-import { eraOf, inNation, isGermany, isBritain, isInterest, isSouth, nationOf, onEra, refill, isJapan } from './era';
+import { coin, localSums } from './money';
+import { eraOf, inNation, isGermany, isBritain, isInterest, isSouth, nationOf, onEra, refill, isJapan, isWorldMap } from './era';
 import { landIndex, lotRoom } from './townLots';
 import { worldOf, PAR } from './railGame';
 import { fortuneScale, roundFortune } from './fortune';
@@ -388,7 +388,8 @@ const baseYear = () => (isInterest(eraOf()) ? 1848 : inNation(eraOf(), 1865, 184
 export const backgroundScale = (year: number) => fortuneScale(baseYear(), year);
 
 /** Every sum of money in a sentence, scaled and put in round figures. */
-const rescale = (text: string, k: number) => (k === 1 ? text : text.replace(/([$£ℳ¥])([\d,]+)/g, (_, c: string, n: string) => `${c}${roundFortune(Number(n.replace(/,/g, '')) * k).toLocaleString('en-US')}`));
+const rescale = (text: string, k: number) => (isWorldMap(eraOf()) ? localSums(scaled(text, k)) : scaled(text, k));
+const scaled = (text: string, k: number) => (k === 1 ? text : text.replace(/([$£ℳ¥])([\d,]+)/g, (_, c: string, n: string) => `${c}${roundFortune(Number(n.replace(/,/g, '')) * k).toLocaleString('en-US')}`));
 
 /** The war a contractor made his money in, and the bonds a speculator won on, in an American year. */
 function americanEra(b: Background, year: number): Background {

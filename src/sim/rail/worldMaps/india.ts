@@ -6,6 +6,7 @@ import type { WorldMapSource } from './build';
 // 1890 and 1910.
 
 export const india: WorldMapSource = {
+  coin: 'rupee',
   id: 'world-india', prefix: 'in', region: 'India', startYear: 1880, endYear: 1910,
   freight: 'Cotton, jute and grain', passengers: 0.75,
   national: { name: 'The Viceroy\'s council', price: 250_000, base: 0.4 },

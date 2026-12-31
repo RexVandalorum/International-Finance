@@ -271,6 +271,8 @@ export interface RailScenario {
   coasters?: { over: number; share: Record<Freight, number> };
   /** The money the scenario counts in: '$' when missing. */
   currency?: string;
+  /** Where the books are kept in dollars and written in another money, as on the maps of the wider world: its sign and how many of it go to the dollar. */
+  coin?: { sign: string; rate: number; after?: boolean };
   /** A sentence on the state of things in the first January, for the opening report. */
   opening?: string;
   /** What a mile of new track costs against the usual road of the trunk line years: strap iron in the woods came cheaper. 1 when missing. */

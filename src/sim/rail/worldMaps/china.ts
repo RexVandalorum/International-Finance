@@ -5,6 +5,7 @@ import type { WorldMapSource } from './build';
 // 1850, 1870, 1890 and 1910, and are guesses more often than counts.
 
 export const china: WorldMapSource = {
+  coin: 'tael',
   id: 'world-china', prefix: 'cn', region: 'China', startYear: 1905, endYear: 1930,
   freight: 'Rice, tea and grain', passengers: 0.65,
   national: { name: 'The ministries at Peking', price: 250_000, base: 0.35 },

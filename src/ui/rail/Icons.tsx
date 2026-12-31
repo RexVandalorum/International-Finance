@@ -1,4 +1,5 @@
-import { eraOf, inNation, isGermany, isJapan, nationOf } from '../../sim/rail/era';
+import { eraOf, inNation, isGermany, isJapan, isWorldMap, nationOf } from '../../sim/rail/era';
+import { localSums } from '../../sim/rail/money';
 import { BRITISH_HELP } from './helpBritain';
 import { JAPANESE_HELP } from './helpJapan';
 import { GERMAN_HELP } from './helpGermany';
@@ -209,7 +210,7 @@ export function Help({ topic }: { topic: HelpTopic }) {
   // In a game of the Mania the notes speak of Britain, and in one of the German states of Germany, and in one of Japan of Japan; where none is written, the American history is left out.
   const entry: HelpEntry = noteIn(topic, nationOf(eraOf()), inNation(eraOf(), {}, BRITISH_HELP, GERMAN_HELP, JAPANESE_HELP));
   // The notes on the game give their sums in dollars; in Germany they are read in marks, and in Japan in yen.
-  const said = (t: string) => (isGermany(eraOf()) ? t.replace(/\$([\d,]+)(?: \(£[^)]*\))?/g, (_, n: string) => `ℳ${(Number(n.replace(/,/g, '')) * 3).toLocaleString('en-US')}`) : isJapan(eraOf()) ? t.replace(/\$([\d,]+)(?: \(£[^)]*\))?/g, '¥$1') : t);
+  const said = (t: string) => (isGermany(eraOf()) ? t.replace(/\$([\d,]+)(?: \(£[^)]*\))?/g, (_, n: string) => `ℳ${(Number(n.replace(/,/g, '')) * 3).toLocaleString('en-US')}`) : isJapan(eraOf()) ? t.replace(/\$([\d,]+)(?: \(£[^)]*\))?/g, '¥$1') : isWorldMap(eraOf()) ? localSums(t.replace(/ \(£[^)]*\)/g, '')) : t);
   // A long note moves up until all of it is on the page.
   useLayoutEffect(() => {
     const tall = pop.current?.offsetHeight;

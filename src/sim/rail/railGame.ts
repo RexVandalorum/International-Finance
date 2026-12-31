@@ -302,7 +302,7 @@ export const RAIL_SCENARIOS: RailScenario[] = Object.values(SCENARIOS);
 export function enterScenario(id: string, stage?: number): void {
   const s = SCENARIOS[id];
   if (!s) return;
-  setCurrency(s.currency);
+  setCurrency(s.coin ?? s.currency);
   setEra(id, stage);
 }
 

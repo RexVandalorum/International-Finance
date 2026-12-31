@@ -1,4 +1,5 @@
 import { TOKYO_INSTRUMENTS } from './exchangeTokyo';
+import { WORLD_INSTRUMENTS, WORLD_SHOCKS } from './worldMaps/exchanges';
 import { harvestPriceFactor } from './economy';
 import { noteIncome } from './yearbook';
 import { regionalFactor } from './regionMarkets';
@@ -117,7 +118,7 @@ const NEW_YORK: Instrument[] = [
 ];
 
 /** Every instrument of every scenario; a game deals only in its own (see instrumentsOf). */
-export const INSTRUMENTS: Instrument[] = [...NEW_YORK, ...LONDON_INSTRUMENTS, ...NEW_YORK_1853_INSTRUMENTS, ...INDIANA_INSTRUMENTS, ...BERLIN_INSTRUMENTS, ...TOKYO_INSTRUMENTS];
+export const INSTRUMENTS: Instrument[] = [...NEW_YORK, ...LONDON_INSTRUMENTS, ...NEW_YORK_1853_INSTRUMENTS, ...INDIANA_INSTRUMENTS, ...BERLIN_INSTRUMENTS, ...TOKYO_INSTRUMENTS, ...WORLD_INSTRUMENTS];
 
 const TRUNK = 'trunk-lines-1865';
 
@@ -390,6 +391,7 @@ const SHOCKS: { scenario?: string; year: number; month: number; day?: number; id
   { scenario: 'japan-1881', year: 1886, month: 1, day: 4, id: 'jp-silver', by: 0, text: 'From today the government\'s paper is paid in silver, yen for yen. Hardly anyone comes to the counter.' },
   { scenario: 'japan-1881', year: 1889, month: 3, day: 11, id: 'jp-copper', by: -0.25, text: 'The copper syndicate has failed in Paris and its bank with it. Osaka hears by cable and stops the furnaces.' },
   { scenario: 'japan-1881', year: 1890, month: 1, day: 20, kind: 'stock', by: -0.06, text: 'The new year brings calls on forty new companies at once. Everything in Kabutocho is offered to pay for something else.' },
+  ...WORLD_SHOCKS,
 ];
 
 const shockKey = (s: typeof SHOCKS[number]) => `exchange-shock:${s.id ?? s.kind}:${s.year}-${s.month}`;

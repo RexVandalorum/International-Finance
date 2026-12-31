@@ -18,7 +18,7 @@ export function formatDollarsCompact(n: number): string {
   const a = Math.abs(n);
   const said = inCoin(a);
   const sign = n < 0 ? '−' : '';
-  if (said >= 1_000_000) return `${sign}${coin(a / 1_000_000, 1)}m`;
-  if (said >= 10_000) return `${sign}${coin(a / 1000)}k`;
+  if (said >= 1_000_000) return `${sign}${coin(a / 1_000_000, 1, 'm')}`;
+  if (said >= 10_000) return `${sign}${coin(a / 1000, 0, 'k')}`;
   return `${sign}${coin(a)}`;
 }

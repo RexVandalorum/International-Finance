@@ -1,5 +1,6 @@
 import { bondOffer, type BondOffer } from './building';
 import { eraOf, nationOf, type Nation } from './era';
+import { WORLD_BANKS } from './worldMaps/banking';
 
 // The banking houses that will underwrite a railroad's bonds. Each has its
 // own buyers, so each prices the same issue differently: what it charges for
@@ -272,6 +273,7 @@ export const BANKS: Bank[] = [
     rate: -0.0075, cover: 0.75, commission: 0.035, term: 20, sinking: 0, construction: 0,
     from: ym(1883, 7),
   },
+  ...WORLD_BANKS,
 ];
 
 export function bankById(id: string): Bank | undefined {

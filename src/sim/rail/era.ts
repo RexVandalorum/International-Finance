@@ -87,8 +87,8 @@ export const isJapan = (scenarioId: string) => scenarioId === JAPAN;
 
 /**
  * The maps of the wider world, played only in the sandbox (worldMaps/). They
- * run on the American rules, money and market, with their own towns, rivers,
- * governments and railroads.
+ * run on the American rules, with their own towns, rivers, governments,
+ * railroads, money, exchanges, banks and men.
  */
 export const isWorldMap = (scenarioId: string) => scenarioId.startsWith('world-');
 
@@ -96,8 +96,8 @@ export const isWorldMap = (scenarioId: string) => scenarioId.startsWith('world-'
 export type Nation = 'us' | 'gb' | 'de' | 'jp';
 export const nationOf = (scenarioId: string): Nation => (isBritain(scenarioId) ? 'gb' : isGermany(scenarioId) ? 'de' : isJapan(scenarioId) ? 'jp' : 'us');
 
-/** The scenario whose exchange, banks and brokers a game trades with: the race to the Pacific, the South and the maps of the wider world share the trunk line market, the Gateway to Chicago Railroad Fever's, the Railway Interest the Mania's, and every other scenario keeps its own. */
-export const marketOf = (scenarioId: string) => (isPacific(scenarioId) || isSouth(scenarioId) || isWorldMap(scenarioId) ? 'trunk-lines-1865' : isGateway(scenarioId) ? INDIANA : isInterest(scenarioId) ? MANIA : scenarioId);
+/** The scenario whose exchange, banks and brokers a game trades with: the race to the Pacific and the South share the trunk line market, the Gateway to Chicago Railroad Fever's, the Railway Interest the Mania's, and every other scenario keeps its own. */
+export const marketOf = (scenarioId: string) => (isPacific(scenarioId) || isSouth(scenarioId) ? 'trunk-lines-1865' : isGateway(scenarioId) ? INDIANA : isInterest(scenarioId) ? MANIA : scenarioId);
 
 /** One of four wordings, or sums, by the country the scenario is set in. */
 export function inNation<T>(scenarioId: string, us: T, gb: T, de: T, jp: T): T {

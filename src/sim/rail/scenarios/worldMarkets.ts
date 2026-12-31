@@ -93,7 +93,7 @@ const SOUTH_AMERICA = onMap('sa', {
     { name: 'Paraíba', towns: ['campos', 'barra-mansa'] },
     { name: 'Magdalena', towns: ['honda', 'barranquilla'] },
   ],
-  exchange: { wheat: { good: 'grain', at: 'buenos-aires' }, corn: { good: 'grain', at: 'rosario' }, 'pig-iron': { good: 'iron', at: 'buenos-aires' } },
+  exchange: { 'sa-wheat': { good: 'grain', at: 'buenos-aires' }, 'sa-maize': { good: 'grain', at: 'rosario' } },
 });
 
 // ---- Europe, 1870 to 1900 ----
@@ -171,7 +171,7 @@ const EUROPE = onMap('eu', {
     { name: 'Vistula', towns: ['cracow', 'warsaw'], floods: [[1884, 6], [1888, 3]] },
     { name: 'Guadalquivir', towns: ['seville', 'cordoba'], floods: [[1876, 12], [1892, 3]] },
   ],
-  exchange: { wheat: { good: 'grain', at: 'london' }, corn: { good: 'grain', at: 'galatz' }, 'pig-iron': { good: 'iron', at: 'glasgow' } },
+  exchange: { 'eu-wheat': { good: 'grain', at: 'paris' }, 'eu-maize': { good: 'grain', at: 'galatz' }, 'eu-pig': { good: 'iron', at: 'glasgow' } },
 });
 
 // ---- Western Russia, 1870 to 1900 ----
@@ -229,7 +229,7 @@ const RUSSIA = onMap('ru', {
   ],
   // The snow of half a continent goes at once.
   floodMonths: [0, 0, 0.01, 0.07, 0.03, 0.005, 0, 0, 0, 0, 0, 0],
-  exchange: { wheat: { good: 'grain', at: 'odessa' }, corn: { good: 'grain', at: 'odessa' }, 'pig-iron': { good: 'iron', at: 'petersburg' } },
+  exchange: { 'ru-wheat': { good: 'grain', at: 'odessa' }, 'ru-rye': { good: 'grain', at: 'petersburg' } },
 });
 
 // ---- India, 1880 to 1910 ----
@@ -282,7 +282,7 @@ const INDIA = onMap('in', {
   ],
   // The rains break in June and are over by October.
   floodMonths: [0, 0, 0, 0, 0, 0.015, 0.05, 0.07, 0.05, 0.015, 0, 0],
-  exchange: { wheat: { good: 'grain', at: 'karachi' }, corn: { good: 'grain', at: 'calcutta' }, 'pig-iron': { good: 'iron', at: 'calcutta' } },
+  exchange: { 'ind-wheat': { good: 'grain', at: 'karachi' }, 'ind-rice': { good: 'grain', at: 'calcutta' } },
 });
 
 // ---- China, 1905 to 1930 ----
@@ -343,7 +343,7 @@ const CHINA = onMap('cn', {
     { name: 'Siang', towns: ['changsha', 'hengchow'], floods: [[1906, 5], [1924, 7]] },
   ],
   floodMonths: [0, 0, 0, 0, 0.01, 0.025, 0.06, 0.06, 0.03, 0.005, 0, 0],
-  exchange: { wheat: { good: 'grain', at: 'shanghai' }, corn: { good: 'grain', at: 'dairen' }, 'pig-iron': { good: 'iron', at: 'hankow' } },
+  exchange: { 'cn-rice': { good: 'grain', at: 'shanghai' }, 'cn-beans': { good: 'grain', at: 'dairen' } },
 });
 
 export const WORLD_MARKETS: Record<string, MarketMap> = {
