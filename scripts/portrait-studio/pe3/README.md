@@ -14,7 +14,7 @@ Serve from repository root with `python3 -m http.server 8765 --directory scripts
 
 ## Validation
 
-`node --test scripts/portrait-studio/pe3/*.test.mjs` covers positive local Jacobians and inverse accuracy at individual and combined extrema, normalization, unchanged clothing/borders, alpha and pigment masks. Browser smoke checks all four bases, 88 slider endpoints, 36 pigment choices, existing grooming combinations, transformed dragging, reset, mirroring, PNG export and offline review. The workflow retains PE1 and PE2 regression coverage. Optional review sheet can be rendered with `node scripts/portrait-studio/pe3/render-review.cjs` in an environment with Chromium and ImageMagick.
+`node --test scripts/portrait-studio/pe3/*.test.mjs` covers positive local Jacobians and inverse accuracy at individual and combined extrema, normalization, unchanged clothing/borders, alpha and pigment masks. Browser smoke checks all four bases, 88 slider endpoints, 36 pigment choices, existing grooming combinations, transformed dragging, reset, mirroring, PNG export and offline review. The workflow retains PE1 and PE2 regression coverage. Optional review sheet can be rendered with `node scripts/portrait-studio/pe3/render-review.cjs` in an environment with @napi-rs/canvas.
 
 ## Approval gate
 
