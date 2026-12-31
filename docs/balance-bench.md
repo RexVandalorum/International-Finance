@@ -30,7 +30,7 @@ once as the machine's cores and memory allow (`--jobs N` to choose).
 
 | Tier | Games | What for |
 | --- | --- | --- |
-| quick | 15 maps × seeds 1–2 × passive, first 20 years | After each balance change. About 40 minutes on four cores, about 15 on Actions. |
+| quick | 15 maps × seeds 1–2 × passive, first 20 years | After each balance change. About 30 minutes on four cores. On Actions about 20, since Gateway to Chicago, the slowest map, sets the pace. |
 | full | 15 maps × seeds 1–8 × all three players, whole games | Before a release, or to settle a question. Several hours of CPU, spread over 45 Actions jobs. |
 
 ## The stand-in players
