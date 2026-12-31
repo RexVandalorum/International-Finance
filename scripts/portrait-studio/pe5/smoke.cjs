@@ -35,7 +35,39 @@ const url=pathToFileURL(path.resolve('playtest/The Iron Barons - PE5.html')).hre
    await page.getByText('Accessory fit',{exact:true}).click();
    await page.getByLabel('Horizontal fit',{exact:true}).fill('3');
    await page.getByLabel('Face the other way',{exact:true}).check();
-   const selected=await ready();assert.notEqual(selected,first);
+   const beforeMesh=await ready();assert.notEqual(beforeMesh,first);
+   await page.getByRole('button',{name:'Adjust hair / beard',exact:true}).click();
+   const hairGrid=page.getByRole('group',{name:'Hair alignment grid'});
+   await hairGrid.waitFor();
+   const hairPoint=hairGrid.getByRole('button',{name:'Hair point 5: middle center'});
+   const hairDot=hairPoint.locator('.grooming-dot');
+   const startHair=Number(await hairDot.getAttribute('cx'));
+   // Keyboard works in mirrored display coordinates.
+   await hairPoint.focus();await hairPoint.press('Shift+ArrowRight');
+   const movedHair=Number(await hairDot.getAttribute('cx'));assert.ok(movedHair>startHair);
+   const hairFit=await ready();assert.notEqual(hairFit,beforeMesh);
+   await page.getByRole('button',{name:'Facial hair',exact:true}).click();
+   const beardGrid=page.getByRole('group',{name:'Facial hair alignment grid'});
+   const beardDot=beardGrid.locator('[data-mesh-point="4"] .grooming-dot');
+   await beardDot.scrollIntoViewIfNeeded();
+   const box=await beardDot.boundingBox(),startBeard=Number(await beardDot.getAttribute('cy'));
+   assert.ok(box);await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
+   await page.mouse.down();await page.mouse.move(box.x+box.width/2,box.y+box.height/2+7,{steps:4});await page.mouse.up();
+   assert.ok(Number(await beardDot.getAttribute('cy'))>startBeard);
+   const adjusted=await ready();assert.notEqual(adjusted,hairFit);
+   // Reset affects only the active layer, and a second adjustment persists.
+   await page.getByRole('button',{name:'Reset alignment',exact:true}).click();
+   assert.equal(await ready(),hairFit);
+   await page.getByRole('button',{name:'Hair',exact:true}).click();
+   assert.equal(Number(await hairDot.getAttribute('cx')),movedHair);
+   await page.getByRole('button',{name:'Facial hair',exact:true}).click();
+   const beardPoint=beardGrid.getByRole('button',{name:'Facial hair point 5: middle center'});
+   await beardPoint.focus();await beardPoint.press('Shift+ArrowDown');
+   const selected=await ready();assert.notEqual(selected,hairFit);
+   await page.screenshot({path:'playtest/PE5B-fitting-'+viewport.width+'.png',fullPage:true});
+   await page.getByRole('button',{name:'Done adjusting',exact:true}).click();
+   assert.equal(await page.locator('.grooming-overlay').count(),0);
+   assert.equal(await ready(),selected);
    // Mode switch must not lose the custom draft or affect catalog filters.
    await catalog.click();await page.locator('.studio-easel .painted-portrait-sitter').waitFor();
    await studio.click();assert.equal(await ready(),selected);
@@ -47,7 +79,7 @@ const url=pathToFileURL(path.resolve('playtest/The Iron Barons - PE5.html')).hre
    await page.getByRole('button',{name:'Private life',exact:true}).click();
    const live=page.locator('.studio-rendered-portrait').first();await live.waitFor();assert.equal(await live.getAttribute('src'),selected);
    assert.deepEqual(errors,[]);
-   await ctx.close();console.log('PASS: PE5 offline custom baron, '+viewport.width+'px, catalog switch, age/gender and in-game portrait');
+   await ctx.close();console.log('PASS: PE5 offline custom baron, '+viewport.width+'px, catalog switch, age/gender, independent grooming overlay and in-game portrait');
   }
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

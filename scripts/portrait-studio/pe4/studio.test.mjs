@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
-import {SITTERS,OPTIONS,FACE_FIELDS,defaultStudioRecipe,readStudioRecipe,studioBaseFor,randomStudioRecipe,studioAssetIds} from './studio.mjs';
+import {SITTERS,OPTIONS,FACE_FIELDS,defaultStudioRecipe,readStudioRecipe,studioBaseFor,randomStudioRecipe,studioAssetIds,studioDisplayMesh,moveStudioMeshPoint} from './studio.mjs';
 test('calibrated age and gender coverage is explicit',()=>{
  assert.deepEqual(['young','mature','senior'].map(a=>studioBaseFor(a,'male')),['base-0','base-1','base-2']);
  assert.deepEqual(['young','mature','senior'].map(a=>studioBaseFor(a,'female')),[undefined,'base-3',undefined]);
@@ -39,4 +39,49 @@ test('seeded NPC-ready art helper is stable, varied and independent of Math.rand
    for(const p of variants){assert.deepEqual(readStudioRecipe(p),p);if(id==='base-3')assert.equal(p.facial,'none')}
   }
  }finally{Math.random=old}
+});
+
+test('full beard source aperture is registered to each sitter lip line',async()=>{
+ const {BASES,sourceMesh,targetMesh}=await import('./calibration.mjs');
+ const {FACE_CALIBRATION}=await import('./face.mjs');
+ assert.equal(sourceMesh('beard',320,283)[4][1],120);
+ for(let i=0;i<3;i++){
+  const anchor=targetMesh(BASES[i],'beard')[4],lip=FACE_CALIBRATION[i].mouth;
+  assert.ok(Math.hypot(anchor[0]-lip[0],anchor[1]-lip[1])<3);
+ }
+});
+test('independent grooming controls survive serialization and display morph/reflection',()=>{
+ let p={...defaultStudioRecipe('base-1'),facial:'beard',mirror:true,face:{faceWidth:.55,jawWidth:-.3,mouthWidth:.3}};
+ p=readStudioRecipe(p);
+ const hair=studioDisplayMesh(p,'hair'),facial=studioDisplayMesh(p,'facial');
+ const target=[hair[4][0]+7,hair[4][1]+4];
+ const moved=moveStudioMeshPoint(p,'hair',4,target);
+ assert.ok(moved.hairMesh);
+ assert.equal(moved.facialMesh,undefined);
+ const actual=studioDisplayMesh(moved,'hair')[4];
+ assert.ok(Math.hypot(actual[0]-target[0],actual[1]-target[1])<1);
+ assert.deepEqual(studioDisplayMesh(moved,'facial'),facial);
+ const adjusted=moveStudioMeshPoint(moved,'facial',4,[facial[4][0]+5,facial[4][1]+3]);
+ assert.ok(adjusted.facialMesh);
+ assert.deepEqual(adjusted.hairMesh,moved.hairMesh);
+ assert.deepEqual(readStudioRecipe(JSON.parse(JSON.stringify(adjusted))),adjusted);
+ assert.deepEqual(studioDisplayMesh(readStudioRecipe({...adjusted,mirror:false}),'hair').map(([x,y])=>[360-x,y]),studioDisplayMesh(adjusted,'hair'));
+ assert.equal(readStudioRecipe({...adjusted,hair:'swept'}).hairMesh,undefined);
+ assert.equal(readStudioRecipe({...adjusted,facial:'none'}).facialMesh,undefined);
+ assert.equal(studioDisplayMesh({...adjusted,facial:'none'},'facial'),undefined);
+ assert.equal(studioDisplayMesh(defaultStudioRecipe('base-3'),'facial'),undefined);
+});
+test('invalid or folded custom meshes fail safely; extreme drags stay bounded',()=>{
+ const p={...defaultStudioRecipe('base-0'),facial:'mustache'};
+ const bogus={style:'mustache',offsets:Array.from({length:9},()=>[0,0])};
+ bogus.offsets[4]=[0,28]; // collapses a narrow mustache cell
+ assert.equal(readStudioRecipe({...p,facialMesh:bogus}).facialMesh,undefined);
+ assert.equal(readStudioRecipe({...p,hairMesh:{style:p.hair,offsets:Array(9)}}).hairMesh,undefined);
+ const start=studioDisplayMesh(p,'facial');
+ const bad=moveStudioMeshPoint(p,'facial',4,[start[4][0],start[4][1]+1000]);
+ assert.deepEqual(bad,p);
+ const hair=studioDisplayMesh(p,'hair');
+ const clamped=moveStudioMeshPoint(p,'hair',0,[hair[0][0]-1000,hair[0][1]]);
+ assert.ok(clamped.hairMesh.offsets[0][0]===-28);
+ assert.deepEqual(readStudioRecipe(clamped),clamped);
 });

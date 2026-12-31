@@ -23,7 +23,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
   return out;
  }
 
- const {defaultStudioRecipe,renderStudioPortrait}=await import('../pe4/studio.mjs');
+ const {defaultStudioRecipe,renderStudioPortrait,studioDisplayMesh,moveStudioMeshPoint}=await import('../pe4/studio.mjs');
  let count=0;
  for(let i=0;i<4;i++)for(const opts of [
   {},{cloth:'navy',backdrop:'office',eyewear:'gold',ornament:'rosette'},
@@ -38,4 +38,19 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
   assert.deepEqual(actual,reference,'Pixel mismatch '+JSON.stringify([i,opts]));count++;
  }
  console.log('PASS: '+count+' native render comparisons against the existing PE4C reference compositor');
+ const {FACE_CALIBRATION}=await import('../pe4/face.mjs');
+ for(let i=0;i<3;i++){
+  const p={...defaultStudioRecipe('base-'+i),hair:'none',facial:'beard',facialColor:'original'};
+  const beard=renderStudioPortrait(p,images,createCanvas).getContext('2d').getImageData(0,0,360,480).data;
+  const bare=renderStudioPortrait({...p,facial:'none'},images,createCanvas).getContext('2d').getImageData(0,0,360,480).data;
+  const [cx,cy]=FACE_CALIBRATION[i].mouth;
+  for(let dy=-2;dy<=2;dy++)for(let dx=-8;dx<=8;dx++){
+   const k=((cy+dy)*360+cx+dx)*4;assert.deepEqual(beard.slice(k,k+4),bare.slice(k,k+4),'Beard should not paint over the central lip line');
+  }
+  const [x,y]=studioDisplayMesh(p,'facial')[4];
+  const fitted=moveStudioMeshPoint(p,'facial',4,[x+6,y+3]);
+  assert.ok(fitted.facialMesh);
+  assert.notDeepEqual(renderStudioPortrait(fitted,images,createCanvas).getContext('2d').getImageData(0,0,360,480).data,beard);
+ }
+ console.log('PASS: 255 central lip pixels remain unobstructed; independent fitting modifies rendered beard artwork');
 })().catch(e=>{console.error(e);process.exitCode=1});

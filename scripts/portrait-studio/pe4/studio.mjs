@@ -1,6 +1,6 @@
 // PE5: versioned, JSON-only portrait recipe and production compositor.
 // The PE4C calibration/math and raster assets remain the source of truth.
-import {drawWarp} from './mesh.mjs';
+import {drawWarp,validMesh,triangleArea,TRIANGLES} from './mesh.mjs';
 import {BASES,STYLES,sourceMesh,targetMesh,HAIR_STYLES,FACIAL_STYLES} from './calibration.mjs';
 import {PALETTE,groomImage} from './grooming.mjs';
 import {FACE_FIELDS,DEFAULT_FACE,SKIN_TONES,EYE_COLORS,normalizeFace,makeFaceTransform,buildWarpMap,warpPixels,pigmentPixels} from './face.mjs';
@@ -15,6 +15,7 @@ export const OPTIONS=Object.freeze({
  backdrop:labelOptions(BACKDROPS),eyewear:labelOptions(EYEWEAR),ornament:labelOptions(ORNAMENTS),
 });
 export {FACE_FIELDS};
+export const MESH_TRIANGLES=TRIANGLES;
 export const SITTERS=BASES.map(b=>({id:b.id,label:b.label}));
 const record=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
 export function studioBaseFor(age,gender){
@@ -28,6 +29,54 @@ export function defaultStudioRecipe(base){
  return {version:1,base,hair:woman?'bun':elder?'silver':'parted',facial:woman?'none':elder?'beard':'mustache',
   hairColor:elder?'grey':'original',facialColor:elder?'grey':'original',mirror:false,face:{...DEFAULT_FACE},skin:'original',eyes:'original',...defaultFinish()};
 }
+// Store only bounded offsets relative to the calibrated geometry, not screen
+// coordinates. This keeps saved adjustments independent of resizing, mirror
+// and face morphs, and prevents applying one hairstyle's fit to another.
+const MESH_LIMIT=28;
+const layers=['hair','facial'];
+const meshKey=layer=>layer==='hair'?'hairMesh':'facialMesh';
+const baseMesh=(s,layer)=>s[layer]==='none'?undefined:targetMesh(BASES.find(b=>b.id===s.base),s[layer]);
+const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+const withOffsets=(points,offsets)=>points.map(([x,y],i)=>[x+offsets[i][0],y+offsets[i][1]]);
+function safeMesh(original,adjusted){
+ return validMesh(adjusted)&&TRIANGLES.every(tri=>triangleArea(tri.map(i=>adjusted[i]))>=.15*triangleArea(tri.map(i=>original[i])));
+}
+function normalizeMesh(s,layer,raw){
+ const original=baseMesh(s,layer);
+ if(!original||!record(raw)||raw.style!==s[layer]||!Array.isArray(raw.offsets)||raw.offsets.length!==9)return undefined;
+ if(!Array.from(raw.offsets).every(p=>Array.isArray(p)&&p.length===2&&Number.isFinite(p[0])&&Number.isFinite(p[1])))return undefined;
+ const offsets=raw.offsets.map(([dx,dy],i)=>[Math.round(clamp(dx,Math.max(-MESH_LIMIT,-original[i][0]),Math.min(MESH_LIMIT,360-original[i][0]))),Math.round(clamp(dy,Math.max(-MESH_LIMIT,-original[i][1]),Math.min(MESH_LIMIT,480-original[i][1])))]);
+ if(!offsets.some(p=>p[0]||p[1])||!safeMesh(original,withOffsets(original,offsets)))return undefined;
+ return {style:s[layer],offsets};
+}
+function adjustedMesh(s,layer){
+ const original=baseMesh(s,layer),fit=s[meshKey(layer)];
+ return original&&fit?withOffsets(original,fit.offsets):original;
+}
+// Same coordinates used by the renderer, transformed into the final portrait
+// for the player's overlay; never include this diagnostic geometry in the art.
+export function studioDisplayMesh(raw,layer){
+ const s=readStudioRecipe(raw);if(!s||!layers.includes(layer))return undefined;
+ const points=adjustedMesh(s,layer);if(!points)return undefined;
+ const t=makeFaceTransform(BASES.findIndex(b=>b.id===s.base),s.face);
+ return points.map(p=>{const [x,y]=t.forward(p);return [s.mirror?360-x:x,y]});
+}
+// Move one vertex in *visible portrait* coordinates. Invert reflection/morph
+// before storing offsets. A folded or nearly collapsed triangle is rejected,
+// leaving the last accepted fit intact instead of corrupting the recipe.
+export function moveStudioMeshPoint(raw,layer,index,point){
+ const s=readStudioRecipe(raw);if(!s||!layers.includes(layer)||!Number.isInteger(index)||index<0||index>8||!Array.isArray(point)||point.length!==2||!Number.isFinite(point[0])||!Number.isFinite(point[1]))return s;
+ const original=baseMesh(s,layer);if(!original)return s;
+ const t=makeFaceTransform(BASES.findIndex(b=>b.id===s.base),s.face);
+ const [x,y]=t.inverse([s.mirror?360-point[0]:point[0],point[1]]);
+ const offsets=(s[meshKey(layer)]?.offsets??original.map(()=>[0,0])).map(p=>[...p]);
+ const [ox,oy]=original[index];
+ offsets[index]=[Math.round(clamp(x-ox,Math.max(-MESH_LIMIT,-ox),Math.min(MESH_LIMIT,360-ox))),Math.round(clamp(y-oy,Math.max(-MESH_LIMIT,-oy),Math.min(MESH_LIMIT,480-oy)))];
+ if(!safeMesh(original,withOffsets(original,offsets)))return s;
+ const key=meshKey(layer);
+ if(offsets.some(p=>p[0]||p[1]))s[key]={style:s[layer],offsets};else delete s[key];
+ return s;
+}
 /** Reject unknown bases/versions; clamp numeric fields and ignore arbitrary paths/fields. */
 export function readStudioRecipe(raw){
  if(!record(raw)||raw.version!==1||!SITTERS.some(b=>b.id===raw.base))return undefined;
@@ -38,6 +87,7 @@ export function readStudioRecipe(raw){
  result.eyeFit=normalizeFit(record(raw.eyeFit)?raw.eyeFit:{});
  result.ornamentFit=normalizeFit(record(raw.ornamentFit)?raw.ornamentFit:{});
  result.mirror=raw.mirror===true;
+ for(const layer of layers){const fit=normalizeMesh(result,layer,raw[meshKey(layer)]);if(fit)result[meshKey(layer)]=fit;}
  return result;
 }
 // Stable independent art-only RNG. No gameplay random stream is consumed.
@@ -67,7 +117,7 @@ export function studioAssetIds(recipe){
 // creation so production and headless tests use exactly the same compositor.
 export function renderStudioPortrait(raw,images,makeCanvas){
  const s=readStudioRecipe(raw);if(!s)throw Error('Unsupported portrait recipe');
- const i=BASES.findIndex(b=>b.id===s.base),base=BASES[i],w=360,h=480;
+ const i=BASES.findIndex(b=>b.id===s.base),w=360,h=480;
  for(const id of studioAssetIds(s))if(!images[id])throw Error('Missing portrait asset: '+id);
  const composed=makeCanvas(w,h),cc=composed.getContext('2d',{willReadFrequently:true});
  cc.drawImage(images[s.base],0,0,w,h);
@@ -79,10 +129,11 @@ export function renderStudioPortrait(raw,images,makeCanvas){
   cc.putImageData(pixels,0,0);
  }
  let hairMask=null;
- for(const [layer,color] of [[s.hair,s.hairColor],[s.facial,s.facialColor]]){
+ for(const kind of layers){
+  const layer=s[kind],color=s[kind==='hair'?'hairColor':'facialColor'];
   if(layer==='none')continue;
   const im=groomImage(images[layer],color,makeCanvas,STYLES[layer].kind==='hair'?.25:.65);
-  const mesh=targetMesh(base,layer);if(!mesh)continue;
+  const mesh=adjustedMesh(s,kind);if(!mesh)continue;
   const work=makeCanvas(w,h);drawWarp(work.getContext('2d'),im,sourceMesh(layer,im.width,im.height),mesh);cc.drawImage(work,0,0);
   if(STYLES[layer].kind==='hair'&&EYEWEAR[s.eyewear].hinges)hairMask=work;
  }

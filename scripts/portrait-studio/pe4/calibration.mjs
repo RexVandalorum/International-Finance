@@ -13,7 +13,7 @@ export const STYLES={
  silver:{label:'Silver waves',kind:'hair',mid:.37},
  bun:{label:'Pinned curls',kind:'hair',mid:.42},
  mustache:{label:'Mustache',kind:'mouth',mid:.47},
- beard:{label:'Full beard',kind:'beard',mid:.47},
+ beard:{label:'Full beard',kind:'beard',mid:120/283},
 };
 export function sourceMesh(style,w,h){
  const mid=STYLES[style].mid*h;
@@ -31,7 +31,10 @@ const FITS={
  swept:[[6,1],[0,0],[-6,1],[13,0],[0,0],[-13,0],[12,0],[0,0],[-12,0]],
  silver:[[0,0],[0,0],[0,0],[10,0],[0,0],[-10,0],[7,3],[0,0],[-7,3]],
  bun:[[3,0],[0,0],[-3,0],[10,0],[0,0],[-10,0],[12,0],[0,0],[-12,0]],
- beard:[[3,0],[0,3],[-3,0],[5,0],[0,0],[-5,0],[5,-2],[0,-2],[-5,-2]],
+ // The transparent lip opening is centered at source y=120, not 47% of
+ // the cropped art. Anchor that row to the actual lip line and keep the
+ // sides full at the jaw instead of narrowing them toward the chin.
+ beard:[[3,0],[0,3],[-3,0],[0,0],[0,0],[0,0],[-6,-2],[0,-2],[6,-2]],
 };
 Object.assign(STYLES,{
  curls:{label:'Short curls',kind:'hair',mid:.40},

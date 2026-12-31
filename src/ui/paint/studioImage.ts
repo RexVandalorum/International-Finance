@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { readStudioRecipe, renderStudioPortrait, studioAssetIds } from '../../../scripts/portrait-studio/pe4/studio.mjs';
 
 // Vite handles the same assets for web, desktop and single-file offline builds.
@@ -25,16 +25,32 @@ async function paint(key:string):Promise<string>{
  cache.set(key,src);if(cache.size>24){const first=cache.keys().next().value;if(first!==undefined)cache.delete(first);}
  return src;
 }
-/** Unknown recipe or asset/render failure is non-fatal: callers retain the catalog fallback. */
-export function useStudioImage(raw:unknown){
+/** Unknown recipe or asset/render failure is non-fatal: callers retain the catalog fallback.
+ * Only the editor opts into a throttled, non-flickering preview while dragging.
+ */
+export function useStudioImage(raw:unknown,live=false){
  const recipe=readStudioRecipe(raw),key=recipe?JSON.stringify(recipe):'';
- const [result,setResult]=useState<{key:string;src?:string;failed:boolean}>();
+ const [sample,setSample]=useState(key);
+ const latest=useRef(key);
+ const timer=useRef<number|undefined>(undefined);
  useEffect(()=>{
-  if(!key)return;
+  latest.current=key;
+  if(!live||key===sample||timer.current!==undefined)return;
+  // Sample the latest drag position rather than restarting a debounce on
+  // every pointer event. This lets the artwork track sustained drags.
+  timer.current=window.setTimeout(()=>{timer.current=undefined;setSample(latest.current);},45);
+ },[key,sample,live]);
+ useEffect(()=>()=>{if(timer.current!==undefined)window.clearTimeout(timer.current);timer.current=undefined;},[]);
+ const renderKey=live?sample:key;
+ const [result,setResult]=useState<{key:string;base?:string;src?:string;failed:boolean}>();
+ useEffect(()=>{
+  if(!renderKey)return;
   let valid=true;
-  const timer=window.setTimeout(()=>{void paint(key).then(src=>{if(valid)setResult({key,src,failed:false});}).catch(()=>{if(valid)setResult({key,failed:true});});},70);
-  return ()=>{valid=false;window.clearTimeout(timer);};
- },[key]);
+  const base=readStudioRecipe(JSON.parse(renderKey))?.base;
+  const delay=window.setTimeout(()=>{void paint(renderKey).then(src=>{if(valid)setResult({key:renderKey,base,src,failed:false});}).catch(()=>{if(valid)setResult({key:renderKey,base,failed:true});});},live?0:70);
+  return ()=>{valid=false;window.clearTimeout(delay);};
+ },[renderKey,live]);
  if(!key)return {src:undefined,pending:false,failed:false};
- return {src:result?.key===key?result.src:undefined,pending:result?.key!==key,failed:result?.key===key&&result.failed};
+ const current=result?.key===key;
+ return {src:current?result?.src:live&&result?.base===recipe?.base?result?.src:undefined,pending:!current,failed:current&&!!result?.failed};
 }

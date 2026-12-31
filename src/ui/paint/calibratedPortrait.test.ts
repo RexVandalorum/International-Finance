@@ -5,13 +5,17 @@ import { DEFAULT_PORTRAIT } from '../../sim/rail/player';
 import { DEFAULT_P2_PAINTED_PORTRAIT } from '../../sim/rail/portraitDesign';
 import { newRailGame } from '../../sim/rail/railGame';
 import { parseSave, stringifySave } from '../../sim/rail/saveGame';
-import { defaultStudioRecipe, randomStudioRecipe } from '../../../scripts/portrait-studio/pe4/studio.mjs';
+import { defaultStudioRecipe, randomStudioRecipe, studioDisplayMesh, moveStudioMeshPoint } from '../../../scripts/portrait-studio/pe4/studio.mjs';
 import { portraitCode, readCode } from './PortraitStudio';
 import { Likeness } from './Likeness';
 
 describe('PE5 calibrated portrait persistence',()=>{
  const studio={...defaultStudioRecipe('base-1'),eyewear:'gold',eyeFit:{x:-3,y:2,scale:105},ornament:'stickpin',cloth:'navy',backdrop:'office',mirror:true,face:{...defaultStudioRecipe('base-1').face,eyeSpacing:.5}};
- const portrait={...DEFAULT_PORTRAIT,painted:DEFAULT_P2_PAINTED_PORTRAIT,studio};
+ const hair=studioDisplayMesh(studio,'hair')![4]!;
+ const facial=studioDisplayMesh(studio,'facial')![4]!;
+ const hairAdjusted=moveStudioMeshPoint(studio,'hair',4,[hair[0]+4,hair[1]+3])!;
+ const fitted=moveStudioMeshPoint(hairAdjusted,'facial',4,[facial[0]+2,facial[1]+1])!;
+ const portrait={...DEFAULT_PORTRAIT,painted:DEFAULT_P2_PAINTED_PORTRAIT,studio:fitted};
  it('persists exact custom recipes alongside existing catalog fallback without altering seed',()=>{
   const game=newRailGame('trunk-lines-1865',271,{name:'Test Baron',portrait});
   const legacy=newRailGame('trunk-lines-1865',271,{name:'Test Baron',portrait:{...DEFAULT_PORTRAIT,painted:DEFAULT_P2_PAINTED_PORTRAIT}});
@@ -23,7 +27,9 @@ describe('PE5 calibrated portrait persistence',()=>{
   expect(randomStudioRecipe(game.player!.portrait.studio!.base,game.seed,'agent:x')).toEqual(randomStudioRecipe('base-1',game.seed,'agent:x'));
  });
  it('preserves portrait codes and safely handles a future recipe version',()=>{
-  expect(readCode(portraitCode(portrait),DEFAULT_PORTRAIT)?.studio).toEqual(studio);
+  expect(readCode(portraitCode(portrait),DEFAULT_PORTRAIT)?.studio).toEqual(fitted);
+  expect(fitted.hairMesh).toBeDefined();
+  expect(fitted.facialMesh).toBeDefined();
   const unknown={...portrait,studio:{...studio,version:99 as 1}};
   const decoded=readCode(portraitCode(unknown),DEFAULT_PORTRAIT);
   expect(decoded?.studio).toBeUndefined();

@@ -1,19 +1,27 @@
 import { useState } from 'react';
-import { FACE_FIELDS, OPTIONS, SITTERS, defaultStudioRecipe, randomStudioRecipe, type StudioFit, type StudioOption, type StudioRecipe } from '../../../scripts/portrait-studio/pe4/studio.mjs';
+import { FACE_FIELDS, OPTIONS, SITTERS, defaultStudioRecipe, randomStudioRecipe, type StudioFit, type StudioOption, type StudioRecipe, type StudioLayer } from '../../../scripts/portrait-studio/pe4/studio.mjs';
 import { AGE_LABELS, type CatalogAge, type CatalogGender } from '../../sim/rail/portraitCatalog';
 import { useStudioImage } from './studioImage';
+import { GroomingOverlay } from './GroomingOverlay';
 import './calibratedPortrait.css';
 
 type Props={value?:StudioRecipe;onChange:(recipe:StudioRecipe)=>void;age:CatalogAge;years:number;gender:CatalogGender;onGender:(gender:CatalogGender)=>void;name:string;onCatalog:()=>void};
 export function CalibratedPortraitControls({value,onChange,age,years,gender,onGender,name,onCatalog}:Props){
- const preview=useStudioImage(value);
+ const preview=useStudioImage(value,true);
+ const [showMesh,setShowMesh]=useState(false);
+ const [meshLayer,setMeshLayer]=useState<StudioLayer>('hair');
  const [fitTarget,setFitTarget]=useState<'eyeFit'|'ornamentFit'>('eyeFit');
  const update=(change:Partial<StudioRecipe>)=>{if(value)onChange({...value,...change});};
  const select=(key:StudioOption,label:string,disabled=false)=><label><span>{label}</span><select aria-label={label} value={value?.[key]??''} disabled={disabled} onChange={e=>{
   if(key==='eyewear')update({eyewear:e.target.value,eyeFit:{x:0,y:0,scale:100}});
   else if(key==='ornament')update({ornament:e.target.value,ornamentFit:{x:0,y:0,scale:100}});
+  else if(key==='hair')update({hair:e.target.value,hairMesh:undefined});
+  else if(key==='facial')update({facial:e.target.value,facialMesh:undefined});
   else update({[key]:e.target.value});
  }}>{OPTIONS[key].map(([id,text])=><option key={id} value={id}>{text}</option>)}</select></label>;
+ const activeLayer=value?.[meshLayer]!=='none'?meshLayer:meshLayer==='hair'?'facial':'hair';
+ const hasMesh=!!value&&(value.hair!=='none'||value.facial!=='none');
+ const meshOpen=showMesh&&hasMesh;
  const fit=value?.[fitTarget];
  const available=!!value&&(fitTarget==='eyeFit'?value.eyewear!=='none':value.ornament!=='none');
  return <section className="calibrated-studio" aria-label="Custom portrait studio">
@@ -21,13 +29,23 @@ export function CalibratedPortraitControls({value,onChange,age,years,gender,onGe
    <div className="catalog-age"><span>Portrait age</span><output aria-label="Portrait age">{AGE_LABELS[age]} ({years} years)</output></div>
    <label><span>Gender</span><select aria-label="Gender" value={gender} onChange={e=>onGender(e.target.value as CatalogGender)}><option value="male">Male</option><option value="female">Female</option></select></label>
   </div>
-  {!value?<p role="status">No calibrated sitter for this age and gender yet. <button type="button" className="link" onClick={onCatalog}>Choose from the painted catalog</button>.</p>:<div className="calibrated-layout">
+  {!value?<p role="status">No calibrated sitter for this age and gender yet. <button type="button" className="link" onClick={onCatalog}>Choose from the painted catalog</button>.</p>:<div className={`calibrated-layout${meshOpen?' mesh-open':''}`}>
    <div className="calibrated-easel">
     <div className="calibrated-frame" aria-busy={preview.pending}>
      {preview.src?<img src={preview.src} alt={name?'Portrait of '+name:'Your custom painted portrait'}/>:<span role="status">{preview.failed?'Portrait unavailable':'Painting…'}</span>}
+     {meshOpen&&preview.src&&<GroomingOverlay recipe={value} layer={activeLayer} onChange={onChange}/>}
     </div>
     <p className="quiet small">{SITTERS.find(b=>b.id===value.base)?.label}</p>
     <div className="calibrated-buttons"><button type="button" className="secondary small" onClick={()=>onChange(randomStudioRecipe(value.base,Date.now(),String(Math.random())))}>Random</button><button type="button" className="secondary small" onClick={()=>onChange(defaultStudioRecipe(value.base))}>Reset</button></div>
+    <div className="calibrated-buttons grooming-toggle"><button type="button" className="secondary small" aria-pressed={meshOpen} disabled={!hasMesh} onClick={()=>setShowMesh(!meshOpen)}>{meshOpen?'Done adjusting':'Adjust hair / beard'}</button></div>
+    {meshOpen&&<div className="grooming-panel">
+     <div className="calibrated-buttons" role="group" aria-label="Grooming layer">
+      <button type="button" className="secondary small" aria-pressed={activeLayer==='hair'} disabled={value.hair==='none'} onClick={()=>setMeshLayer('hair')}>Hair</button>
+      <button type="button" className="secondary small" aria-pressed={activeLayer==='facial'} disabled={value.facial==='none'} onClick={()=>setMeshLayer('facial')}>Facial hair</button>
+      <button type="button" className="secondary small" onClick={()=>update(activeLayer==='hair'?{hairMesh:undefined}:{facialMesh:undefined})}>Reset alignment</button>
+     </div>
+     <p className="quiet small">Drag a gold point to fit the selected layer. Focus a point and use arrow keys (Shift for larger steps).</p>
+    </div>}
     {preview.failed&&<p role="alert">Unable to draw this portrait. <button type="button" className="link" onClick={onCatalog}>Use painted catalog</button>.</p>}
    </div>
    <div className="calibrated-controls">
