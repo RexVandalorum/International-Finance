@@ -23,9 +23,6 @@ export interface BaronPurse {
 
 type Purses = Pick<RailGameState, 'baronPurse'>;
 
-/** Whether the rivals live by your money rules here. The Trunk Line Wars try them first. */
-export const baronPursed = (state: Pick<RailGameState, 'scenarioId'>): boolean => state.scenarioId === 'trunk-lines-1865';
-
 export function purseFor(state: Purses, id: string): BaronPurse {
   return ((state.baronPurse ??= {})[id] ??= { loan: 0 });
 }

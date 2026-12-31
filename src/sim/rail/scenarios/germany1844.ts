@@ -335,6 +335,10 @@ const barons: Baron[] = [
   },
   {
     id: 'strousberg', name: 'Bethel Henry Strousberg', born: 1823, color: '#c2551d', cash: 300_000, arrives: 1862, arrivesMonth: 6, debut: 'found', leaves: 1875, leavesMonth: 10, heir: 'adolph',
+    broke: {
+      spared: 'A Moscow bank that had lent millions to Dr. Strousberg has failed, and the Russians wished to have him locked up. He has paid them. Every window of the palace in the Wilhelmstrasse is lit tonight, so that Berlin may see who is at home.',
+      dies: 1884, month: 5, text: 'Dr. Bethel Henry Strousberg dies in Berlin at sixty, in the middle of a plan. His railroads go to Adolph von Hansemann, who had been expecting them since 1875.',
+    },
     leavesText: 'Dr. Strousberg is bankrupt. A Moscow bank that had lent him millions has failed, the Russians have locked him up, and his palace in the Wilhelmstrasse, his pictures and his ironworks are for sale. Adolph von Hansemann takes his railroads for a small part of what they cost.',
     arrivesText: 'Dr. Bethel Henry Strousberg, lately an insurance agent and editor in London, has got English builders a concession for a railroad in East Prussia. He says he can build any line in Germany without money.',
     blurb: 'Born in East Prussia, bred in London, and back with a doctorate nobody can trace. He pays his builders in shares at par, and lets them sell for what they can get.',
@@ -346,7 +350,7 @@ const barons: Baron[] = [
     },
   },
   {
-    id: 'adolph', name: 'Adolph von Hansemann', born: 1826, color: '#0b8f8a', cash: 700_000, heirOf: 'hansemann', leaves: 1903, leavesMonth: 12,
+    id: 'adolph', name: 'Adolph von Hansemann', born: 1826, color: '#0b8f8a', cash: 700_000, heirOf: 'hansemann', arrives: 1864, arrivesMonth: 8, leaves: 1903, leavesMonth: 12,
     leavesText: 'Adolph von Hansemann dies in Berlin after thirty-nine years at the head of the Disconto-Gesellschaft. The bank will go on without him. It is said that it was hard to tell the two apart.',
     blurb: 'David Hansemann\'s son, and head of the Disconto-Gesellschaft. Cold, quick and thorough, he likes to buy when others have to sell.',
     aims: {

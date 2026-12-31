@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { PLAYER } from '../../sim/rail/control';
 import { evenerFor, dealFor, type Evener, type FreightAsk, type FreightDeal } from '../../sim/rail/freightTerms';
 import {
-  asksOf, askTerms, evenOutOdds, evenPlan, evenProblem, evenGain, evenWith, EVEN_CUT, EVEN_DRAWBACK, freightHere, ownerOf, roadsFor, TERM, tradeOfKind, TRADES, worksBy, worksSaid, outOdds, yoursIn,
+  asksOf, askTerms, evenOutOdds, evenPlan, evenProblem, evenGain, evenWith, EVEN_CUT, EVEN_DRAWBACK, ownerOf, roadsFor, TERM, tradeOfKind, TRADES, worksBy, worksSaid, outOdds, yoursIn,
 } from '../../sim/rail/freightSchemes';
 import type { Works } from '../../sim/rail/industry';
 import type { Network } from '../../sim/rail/network';
@@ -154,7 +154,7 @@ export function WorksFreight({ network, game, act, works: w }: Props & { works: 
   const got = useMemo(() => roadsFor(game, w.id), [game, w.id]);
   const trade = tradeOfKind(w.kind);
   const plan = useMemo(() => (trade ? evenPlan(game, trade) : null), [game, trade]);
-  if (!freightHere(game) || !got) return null;
+  if (!got) return null;
   const deal = dealFor(game, w.id);
   const evener = evenerFor(game, w.id);
   const { rows, look } = got;

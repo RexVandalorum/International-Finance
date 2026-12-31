@@ -1,6 +1,5 @@
 import type { Rng } from '../rng';
 import { assigneesHold, assigneesSold } from './bankBooks';
-import { housesHere } from './bankHouses';
 import { BANKS, bankById, type Bank } from './banks';
 import { isDirectorLoan } from './directorLoans';
 import { marketOf } from './era';
@@ -69,7 +68,6 @@ export const RIVAL_PURSE = 0.2;
 const money = (x: number) => `${coin(Math.abs(x))}`;
 const lot = (x: number) => Math.floor(x / BOND_LOT) * BOND_LOT;
 const half = (x: number) => Math.round(x * 200) / 200;
-const ym = (year: number, month: number) => year * 12 + month;
 const short = (state: RailGameState, id: string) => worldOf(state).network.railroads.get(id)?.short ?? id;
 
 /** Take a parcel off a block, dropping the block when too little is left to sell. */
@@ -170,17 +168,6 @@ function houses(state: RailGameState): Bank[] {
   return BANKS.filter((b) => (b.scenario ?? 'trunk-lines-1865') === market);
 }
 
-/** A failed house with the road's bonds still on its books: by those books where the houses keep them, and otherwise one that went last month. */
-function failedHolder(state: RailGameState, id: string): { name: string; face?: number } | undefined {
-  if (housesHere(state)) return assigneesHold(state, id);
-  const now = ym(state.year, state.month);
-  const c = state.companies[id]!;
-  return (c.issues ?? [])
-    .filter((i) => !isDirectorLoan(i) && !i.lender)
-    .map((i) => bankById(i.bank))
-    .find((b): b is Bank => !!b && b.until !== undefined && now === b.until + 1);
-}
-
 /** The house that would sell: one that underwrote the road's bonds if it can, else any house in the market that is open. */
 function seller(state: RailGameState, rng: Rng, id: string): Bank | undefined {
   const c = state.companies[id]!;
@@ -256,7 +243,7 @@ export function bondBlocksMonth(state: RailGameState, rng: Rng, news: RailNews[]
     if (state.bondBlocks.length >= MAX_BLOCKS) break;
     if (state.bondBlocks.some((b) => b.railroad === id)) continue;
     const c = state.companies[id]!;
-    const failed = failedHolder(state, id);
+    const failed = assigneesHold(state, id);
     const cover = interestCover(c);
     const weak = cover < 1.2;
     const crunch = state.creditCrunch > 0;

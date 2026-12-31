@@ -10,7 +10,8 @@ import { coin } from './money';
 import { control, houseOf, leanOn, nowOf, seatFromRecord, seatHouse } from './parties';
 import { effectiveMood, LEGISLATURES, roadStates } from './politics';
 import { priced } from './prices';
-import { baronActive, startPlan } from './rivals';
+import { beginLine } from './rivalMind';
+import { baronActive } from './rivals';
 import type { Rng } from '../rng';
 import { upsetPrice, writeDownBonds } from './wrecking';
 import { canManage, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
@@ -302,7 +303,7 @@ function votes(state: RailGameState, news: RailNews[]): void {
       grantEndorsement(state, id, st, news);
       // Money in sight, a baron lets his contracts.
       const b = worldOf(state).scenario.barons.find((x) => x.id === state.companies[id]!.controller);
-      if (b && baronActive(state, b)) startPlan(state, b, news);
+      if (b && baronActive(state, b)) beginLine(state, b, news);
     } else {
       (state.endorseRefused ??= {})[key] = monthsOf(state) + ENDORSE_RETRY_MONTHS;
       news.push({ kind: 'politics', railroad: id, text: `The ${st} legislature refuses to endorse the ${shortOf(state, id)}'s bonds.` });

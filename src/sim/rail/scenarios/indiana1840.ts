@@ -258,6 +258,11 @@ const barons: Baron[] = [
   {
     id: 'hartpence', name: 'Abel Hartpence', born: 1796, color: '#6d2f5e', cash: 160_000,
     leaves: 1857, leavesMonth: 11,
+    broke: {
+      house: 'ohio-life',
+      spared: 'Abel Hartpence comes through the panic with his stills running. A man drinks more in hard times, he says, and pays cash.',
+      dies: 1866, month: 10, text: 'Abel Hartpence dies at Lawrenceburg at seventy, in the middle of a story. His railroad stock goes to be sold, and the stills go to his foreman.',
+    },
     leavesText: 'Abel Hartpence, ruined in the panic, sells his stills and his railroad stock and leaves Lawrenceburg for Kansas.',
     blurb: 'A Lawrenceburg distiller and river merchant, a loud, open-handed man who has paid twice for grading on the Lawrenceburg road and seen it washed out both times. He means to have his line to the capital at last.',
     aims: {

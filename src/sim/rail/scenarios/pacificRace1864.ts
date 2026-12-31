@@ -233,6 +233,11 @@ const barons: Baron[] = [
   {
     id: 'cooke', arrives: 1869, name: 'Jay Cooke', born: 1821, color: '#9a7b12', cash: 5_000_000,
     leaves: 1873, leavesMonth: 9,
+    broke: {
+      house: 'cooke',
+      spared: 'Jay Cooke has come through September with his house open and the Northern Pacific still his. He gives thanks for it on Sunday. On Monday he is selling its bonds again.',
+      dies: 1905, month: 2, text: 'Jay Cooke dies near Philadelphia at eighty-three. He sold the war loans, and after them the Northern Pacific, to people who had never owned a bond before.',
+    },
     leavesText: 'Jay Cooke and Company closes its doors. The Northern Pacific bonds would not sell, and the banker who sold the war bonds to the whole North is ruined.',
     takesOver: { railroad: 'northern-pacific', from: 'board', year: 1870, month: 1, text: 'Jay Cooke and Company become the Northern Pacific\'s bankers, and Cooke its master. He will sell its bonds as he sold the war loans, to every schoolteacher and minister in the North.' },
     blurb: 'The Philadelphia banker who sold the Union\'s war loans door to door. He means to sell the Northern Pacific the same way.',

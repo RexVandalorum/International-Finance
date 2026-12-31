@@ -10,7 +10,6 @@ import { businessWord, moodWord, TOPIC_LABEL, type MarketTopic } from './MarketD
 import { ShareList } from './ShareList';
 import { ExchangePanel } from './ExchangePanel';
 import { heldFirms, type CompanyPick } from './FirmStocks';
-import { housesHere } from '../../sim/rail/bankHouses';
 import { BrokerPanel } from './BrokerPanel';
 import { HouseTiles } from './HouseTiles';
 import { StreetPanel } from './StreetPanel';
@@ -83,7 +82,7 @@ export function MarketsDrawer({ network, selection, onSelect, game, act, top, on
     { id: 'commodities', label: 'Commodities', icon: 'wheat', tip: 'Grain, metals and fuel, priced every week' },
     ...(hasRegionMarkets(game) ? [{ id: 'goods' as const, label: 'Goods', icon: 'depot' as const, tip: 'What grain, coal, iron and a day\'s work fetch in each part of the country' }] : []),
     { id: 'street', label: 'The Street', icon: 'mask', tip: 'The plungers who trade beside you, the pools they ask you into, and the companies floated on nothing' },
-    ...(housesHere(game) ? [{ id: 'banks' as const, label: 'Banks', icon: 'bank' as const, tip: 'The banking houses, how each stands, and what you have with it' }] : []),
+    { id: 'banks', label: 'Banks', icon: 'bank', tip: 'The banking houses, how each stands, and what you have with it' },
     { id: 'broker', label: 'Broker', icon: 'ledger', tip: 'A house to manage money for you' },
   ];
   const [tab, setTabState] = useState<MarketTab>(() => {

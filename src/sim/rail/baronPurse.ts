@@ -1,14 +1,15 @@
 import { notYetArrived } from './arrival';
 import { bondQuote } from './wrecking';
 import { DEFENSE_TRIGGER, outsideBlock, publicShares } from './control';
-import { housesSaid } from './bankBooks';
+import { housesSaid, houseShut, onDates } from './bankBooks';
 import { hash } from './executives';
 import { hurt } from './grudges';
 import { baronFirmsWorth } from './firmMarket';
 import { MARGIN_DOWN, callRate, marginMaint, tightDown } from './margin';
 import { coin } from './money';
 import { priced } from './prices';
-import { baronPursed, leavesAt, purseFor } from './purse';
+import { leavesAt, purseFor } from './purse';
+import { TRUNK_LINES } from './towns';
 import { buyCost, fairPrice, printTrade, sellProceeds, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
 import { SHORT_FEE, SHORT_MAINTAIN, SHORT_MARGIN } from './street';
 import type { Baron } from './types';
@@ -19,8 +20,8 @@ import type { Baron } from './types';
 // everything and still owes is ruined, whatever the calendar had in mind for
 // him. One the calendar would have ruined goes on if his books are sound.
 
-/** A house he is building: so much a month until the month it is done, counted from the year nought. */
-interface Building { monthly: number; until: number }
+/** A house he is building: so much a month from the first month to the one it is done, counted from the year nought. */
+interface Building { monthly: number; from?: number; until: number }
 interface Habits {
   /** What his household costs a month beside its part of his dividends. */
   living?: number;
@@ -43,8 +44,15 @@ const HABITS: Record<string, Habits> = {
   gould: { living: 1_000, bear: true },
   fisk: { living: 2_500 },
   'wh-vanderbilt': { living: 8_000 },
+  // The palace at 70 Wilhelmstrasse, two years building. He pays for everything in shares, and borrows on what he keeps.
+  strousberg: { living: 6_000, gear: 0.7, carries: 0.45, mansion: { monthly: 12_000, from: 1867 * 12, until: 1868 * 12 + 11 } },
 };
 const LIVING = 1_500;
+/** The sums here were set for the men of the Trunk Line Wars, who are worth about so much. A smaller man counts in smaller sums, and a greater one in greater. */
+const RICH = 6_000_000;
+const SIZES = [0.015, 6] as const;
+/** His house does not grow as fast as his fortune. */
+const LIVING_GROWS = 0.6;
 /** The most of his shares' value the boldest man borrows, well inside what a broker allows. */
 const GEAR = 0.5;
 /** The share a raider buys in a month, which he wants the money in hand for. */
@@ -70,6 +78,13 @@ export function baronShares(state: RailGameState, id: string): number {
   return Object.values(state.companies).reduce((s, c) => s + (c.stakes[id] ?? 0) * c.price, 0);
 }
 
+/** How large a man's affairs are, against the men of the Trunk Line Wars. */
+export function sizeOf(state: RailGameState, b: Baron): number {
+  if (state.scenarioId === TRUNK_LINES) return 1;
+  const own = (state.baronCash[b.id] ?? 0) + baronShares(state, b.id) + baronShortEquity(state, b.id) + baronFirmsWorth(state, b.id) - loanOf(state, b.id);
+  return Math.max(SIZES[0], Math.min(SIZES[1], Math.max(own, b.cash ?? 0) / RICH));
+}
+
 /** How much of his shares' value he is ready to borrow: more for a bold man, less as brokers draw in. */
 export function gearOf(state: RailGameState, b: Baron): number {
   const bold = Math.max(b.aims?.raiding ?? 0, b.aims?.aggression ?? 0);
@@ -79,15 +94,15 @@ export function gearOf(state: RailGameState, b: Baron): number {
 /** What his house and his loan cost him a month. */
 export function billsOf(state: RailGameState, b: Baron): number {
   const h = habitsOf(b);
-  return priced(state, (h.living ?? LIVING) + (h.mansion && monthOf(state) <= h.mansion.until ? h.mansion.monthly : 0)) + (loanOf(state, b.id) * callRate(state)) / 12;
+  return priced(state, (h.living ?? LIVING) * sizeOf(state, b) ** LIVING_GROWS + (h.mansion && monthOf(state) >= (h.mansion.from ?? 0) && monthOf(state) <= h.mansion.until ? h.mansion.monthly : 0)) + (loanOf(state, b.id) * callRate(state)) / 12;
 }
 
 /** Ready money he does not touch: the usual float, or most of a year of his bills. */
-export const keepsOf = (state: RailGameState, b: Baron): number => Math.max(KEEPS, billsOf(state, b) * 8);
+export const keepsOf = (state: RailGameState, b: Baron): number => Math.max(KEEPS * sizeOf(state, b), billsOf(state, b) * 8);
 
 function borrow(state: RailGameState, b: Baron, want: number): void {
   const sum = Math.min(want, baronShares(state, b.id) * gearOf(state, b) - loanOf(state, b.id));
-  if (sum < 1_000) return;
+  if (sum < 1_000 * sizeOf(state, b)) return;
   purseFor(state, b.id).loan = loanOf(state, b.id) + sum;
   state.baronCash[b.id] = (state.baronCash[b.id] ?? 0) + sum;
 }
@@ -157,7 +172,7 @@ function bearMonth(state: RailGameState, b: Baron, news: RailNews[]): void {
     if (c && !forced && value > p.proceeds * 0.82 && monthOf(state) - p.since < SHORT_MONTHS) return;
     const road = roadShort(state, p.road);
     const made = cover(state, b.id);
-    if (Math.abs(made) < 10_000) return;
+    if (Math.abs(made) < 10_000 * sizeOf(state, b)) return;
     if (c && made > 0) hurt(state, c.controller, b.id, 'bear', p.road);
     news.push({ kind: 'rivals', railroad: p.road, barons: [b.id], text: forced
       ? `${b.name} was short of the ${road} and it ran against him. His broker buys him in, at a loss of ${coin(-made)}.`
@@ -165,7 +180,7 @@ function bearMonth(state: RailGameState, b: Baron, news: RailNews[]): void {
     return;
   }
   const cash = state.baronCash[b.id] ?? 0;
-  if (cash < 100_000 || hash(`${state.seed}|bear|${b.id}|${monthOf(state)}`) >= BEAR_CHANCE) return;
+  if (cash < 100_000 * sizeOf(state, b) || hash(`${state.seed}|bear|${b.id}|${monthOf(state)}`) >= BEAR_CHANCE) return;
   const road = tooHigh(state, b);
   if (!road) return;
   const c = state.companies[road]!;
@@ -199,6 +214,9 @@ function ruin(state: RailGameState, b: Baron, news: RailNews[], part: (b: Baron)
 
 /** Whether a man's books would carry the ruin the calendar has down for him. */
 export function booksBad(state: RailGameState, b: Baron): boolean {
+  // A banker goes with his bank, and a contractor with the house that held his paper. Off history's calendar there is only his own account to go by.
+  const house = b.broke?.house && onDates(state) ? houseShut(state, b.broke.house) : undefined;
+  if (house !== undefined) return house !== null;
   const shares = baronShares(state, b.id);
   const own = (state.baronCash[b.id] ?? 0) + shares + baronShortEquity(state, b.id) - loanOf(state, b.id);
   const loan = loanOf(state, b.id);
@@ -207,7 +225,6 @@ export function booksBad(state: RailGameState, b: Baron): boolean {
 
 /** The barons' month at their brokers. `part` settles a ruined man's roads and works. Mutates the state. */
 export function baronPursesMonth(state: RailGameState, news: RailNews[], part: (b: Baron) => void): void {
-  if (!baronPursed(state)) return;
   for (const b of worldOf(state).scenario.barons) {
     if (b.firm || b.id === state.playingAs || notYetArrived(b, state.year, state.month) || state.baronPurse?.[b.id]?.ruined) continue;
     const gone = leavesAt(state, b);
@@ -225,7 +242,7 @@ export function baronPursesMonth(state: RailGameState, news: RailNews[], part: (
     // He borrows for a purchase he is in the middle of, and pays down what he has no use for.
     const raid = state.raids[id];
     const target = raid && state.companies[raid.target];
-    const want = target ? target.shares * LOT * target.price * 1.1 : Object.entries(state.companies).some(([r, c]) => c.controller === id && outsideBlock(state, r).shares >= c.shares * DEFENSE_TRIGGER) ? 1_000_000 : 0;
+    const want = target ? target.shares * LOT * target.price * 1.1 : Object.entries(state.companies).some(([r, c]) => c.controller === id && outsideBlock(state, r).shares >= c.shares * DEFENSE_TRIGGER) ? 1_000_000 * sizeOf(state, b) : 0;
     const wants = want + keepsOf(state, b);
     if (want && cash() < wants) borrow(state, b, wants - cash());
     else if (!h.carries) repay(state, id, cash() - wants);

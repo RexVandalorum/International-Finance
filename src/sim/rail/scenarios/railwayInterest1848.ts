@@ -677,6 +677,11 @@ const barons: Baron[] = [
   },
   {
     id: 'peto', name: 'Samuel Morton Peto', born: 1809, color: '#7a3db0', cash: 420_000, leaves: 1866, leavesMonth: 5,
+    broke: {
+      house: 'overend',
+      spared: 'Peto and Betts are still paying. Half the contractors in England have gone under with the finance companies, and it was said that the partners would be next. Sir Morton Peto is in his place in the House on Monday, and speaks on the drains.',
+      dies: 1889, month: 11, text: 'Sir Samuel Morton Peto is dead at Tunbridge Wells at eighty. He built railways from Norfolk to Canada, the one at Balaclava at cost, and Nelson\'s Column. His shares go to be sold for a large family.',
+    },
     leavesText: 'Peto and Betts have stopped payment. Overend, Gurney and Company failed on Thursday, and the contractors\' paper went with it. Sir Morton Peto had built the Chatham line for its own shares and then borrowed on them. His debts are four millions. He tells the House he will resign his seat, and Mr. Gladstone and Mr. Disraeli both say they are sorry to see him go.',
     blurb: 'A Baptist building contractor, Member for Norwich, who put up Nelson\'s Column and employs more men than the Army has in Ireland. He pays them in money and not in beer. He is paid in shares.',
     aims: {

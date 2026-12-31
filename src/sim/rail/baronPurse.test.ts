@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { baronPursesMonth, baronShares, baronShortEquity } from './baronPurse';
+import { booksOf } from './bankBooks';
+import { baronPursesMonth, baronShares, baronShortEquity, billsOf } from './baronPurse';
 import { baronWorth } from './ending';
 import { baronDividend } from './baronInterests';
 import { purseFor } from './purse';
@@ -88,15 +89,42 @@ describe('the rivals at their brokers', () => {
     expect(g.baronPurse!.drew!.short).toBeUndefined();
   });
 
-  it('lets each man live in his own style, and leaves other maps alone', () => {
+  it('ruins a banker with his bank, on whatever map he is', () => {
+    const men: [scenario: string, who: string, year: number, month: number, house: string | null][] = [
+      ['pacific-race-1864', 'cooke', 1873, 9, 'cooke'], ['railway-interest-1848', 'peto', 1866, 5, 'overend'], ['japan-1881', 'matsumoto', 1904, 6, 'jp-130'], ['indiana-1840', 'hartpence', 1857, 11, 'ohio-life'], ['germany-1844', 'strousberg', 1875, 10, null],
+    ];
+    for (const [scenario, who, year, m, house] of men) {
+      const start = newRailGame(scenario, 1);
+      for (const bad of [true, false]) {
+        const g = structuredClone(start);
+        Object.assign(g, { year, month: m - 1 });
+        g.bankBooks = structuredClone(booksOf(g));
+        month(g);
+        g.month = m;
+        // The man himself could pay everybody, and it does not help him if his bank cannot.
+        g.baronCash[who] = house || !bad ? 3_000_000 : 100;
+        const b = house && g.bankBooks.houses[house]!;
+        if (b) delete b.shut;
+        if (b && bad) b.shut = { at: year * 12 + m - 1, pays: 0.5 };
+        const news = month(g);
+        expect(!!g.baronPurse![who]!.stays, `${who} ${bad}`).toBe(!bad);
+        expect(news.some((n) => n.text === man(g, who).broke!.spared), who).toBe(!bad);
+        g.month = m + 1;
+        expect(baronActive(g, man(g, who)), who).toBe(!bad);
+      }
+    }
+  }, 60_000);
+
+  it('lets each man live in his own style, and no grander than his fortune', () => {
     const g = game();
     g.baronCash.fisk = g.baronCash.forbes = 0;
     baronDividend(g, 'fisk', 100);
     baronDividend(g, 'forbes', 100);
     expect(g.baronCash.fisk).toBeLessThan(g.baronCash.forbes!);
-    const other = structuredClone(newRailGame('pacific-race-1864', 1));
-    month(other);
-    expect(other.baronPurse).toBeUndefined();
+    // A Hoosier with a hundred thousand dollars does not keep house like the Commodore.
+    const west = structuredClone(newRailGame('indiana-1840', 1));
+    const poor = worldOf(west).scenario.barons.find((b) => b.aims && baronActive(west, b))!;
+    expect(billsOf(west, poor)).toBeLessThan(billsOf(g, man(g, 'forbes')) / 4);
   });
 
   it('keeps the accounts through a save', () => {

@@ -1,6 +1,6 @@
 import { BOARD, CROWN, PLAYER } from './control';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
-import { minded, wantsOf } from './rivalMind';
+import { wantsOf } from './rivalMind';
 import { baronActive, competitors, lawfulStandard, relativeRate, WAR_LEVEL } from './rivals';
 import type { Baron } from './types';
 
@@ -85,7 +85,7 @@ const weightNow = (state: RailGameState, h: Hurt): number => {
 
 /** Write down what was done to a baron. Counts once a year for the same thing over the same road. Mutates the state. */
 export function hurt(state: RailGameState, id: string, by: string, kind: HurtKind, road?: string): void {
-  if (!minded(state) || id === by || by === BOARD || by === CROWN) return;
+  if (id === by || by === BOARD || by === CROWN) return;
   const b = manOf(state, id);
   if (!b?.aims || !baronActive(state, b) || (by !== PLAYER && !manOf(state, by))) return;
   const m = ((state.baronGrudges ??= {})[id] ??= { hurts: [] });
@@ -124,7 +124,6 @@ export function unforgiven(state: RailGameState, men: string[]): { b: Baron; who
 
 /** Whether a setback has him drawing in, and what it was: his broker sold him out, or a careful man lost a road. */
 export function drawsIn(state: RailGameState, b: Baron): string | undefined {
-  if (!minded(state)) return undefined;
   const now = monthOf(state);
   const called = state.baronPurse?.[b.id]?.called;
   if (called !== undefined && now - called < DRAWS_IN) return 'the margin call';
@@ -146,7 +145,6 @@ export function poolBroken(state: RailGameState, roads: string[], breaker: strin
 
 /** What has been done to whom since last month. Mutates the state. */
 export function grudgesMonth(state: RailGameState, news: RailNews[]): void {
-  if (!minded(state)) return;
   const { scenario } = worldOf(state);
   const before = state.baronWatch;
   const watch: Watch = { chairs: {}, blocks: {}, rates: {} };

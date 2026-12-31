@@ -10,8 +10,7 @@ import { closelyHeld, fairPrice, recordDeal, type RailGameState, type RailNews }
 import { coin } from './money';
 import { holdFloor, noiseScale } from './prospects';
 import { marketOf } from './era';
-import { housesHere } from './bankHouses';
-import { houseShut, shutThisMonth } from './bankBooks';
+import { houseShut, onDates, shutThisMonth } from './bankBooks';
 import { firmsWeek } from './firmMarket';
 
 // The wider market: what a man on Wall Street could buy besides railroad
@@ -150,7 +149,7 @@ export function listed(state: RailGameState, i: Instrument): boolean {
 }
 
 /** While Jay Cooke's house is open it finds the Northern Pacific's interest, and buys what bonds are offered. */
-const cookeStands = (state: RailGameState, i: Instrument) => i.id === 'np-73' && houseShut(state, 'cooke') === null && onHistory(state);
+const cookeStands = (state: RailGameState, i: Instrument) => i.id === 'np-73' && houseShut(state, 'cooke') === null && onDates(state);
 const COOKE_BUYS = 70;
 
 /** Whether it has stopped paying its coupons or dividends. */
@@ -360,8 +359,8 @@ function assetIncomes(state: RailGameState): [id: string, amount: number][] {
   });
 }
 
-/** Whether Jay Cooke went down this month: always on his day in history, but by his books where the houses keep them. */
-const cookeFell = (state: RailGameState) => !housesHere(state) || shutThisMonth(state, 'cooke');
+/** Whether Jay Cooke went down this month, by his books. On a map of another part of the world he always goes on his day. */
+const cookeFell = (state: RailGameState) => !onDates(state) || shutThisMonth(state, 'cooke');
 /** Whether other houses went down this month in a run that did not take him. */
 const othersFell = (state: RailGameState) => !cookeFell(state) && state.bankBooks?.run?.at === state.year * 12 + state.month - 1;
 

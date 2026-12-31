@@ -37,11 +37,6 @@ export function strategicReviewDue(g: RailGameState): boolean {
     strategicCount(g.clock.day) === (g.strategicLedger?.reviews ?? 0) + 1;
 }
 
-/** Equivalent cumulative monthly probability under four independent reviews. */
-export function reviewChance(monthly: number): number {
-  return 1 - Math.pow(1 - Math.min(1, Math.max(0, monthly)), 1 / STRATEGIC_DAYS.length);
-}
-
 export function newStrategicLedger(g: RailGameState, active: ReadonlySet<string>): StrategicLedger {
   return { year: g.year, month: g.month, reviews: 0,
     accounts: Object.fromEntries([...active].map(id => [id, {

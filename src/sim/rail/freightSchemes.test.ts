@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { hurt } from './grudges';
 import {
-  asksOf, askTerms, auction, bargainOut, bidOf, EVEN_CUT, evenOut, evenPlan, evenProblem, freightHere, freightMonth, LETTER_MONTHS, lookAt, MOST_BACK, mostFor, ownerOf, roadsFor, runnersFor, shortOfTraffic, STEP, TERM, worksBy, type Look,
+  asksOf, askTerms, auction, bargainOut, bidOf, EVEN_CUT, evenOut, evenPlan, evenProblem, freightMonth, LETTER_MONTHS, lookAt, MOST_BACK, mostFor, ownerOf, roadsFor, runnersFor, shortOfTraffic, STEP, TERM, worksBy, type Look,
 } from './freightSchemes';
 import { dealFor, evenerFor, evenTogether, type FreightAsk } from './freightTerms';
 import type { RivalWorks } from './capitalists';
@@ -356,15 +356,12 @@ describe('the books', () => {
     expect(() => parseSave(stringifySave(bad))).toThrow();
   });
 
-  it('open by themselves in an old save, and are not kept on another map', () => {
-    const g = game();
-    delete g.freight;
-    freightMonth(g, []);
-    expect(g.freight).toBeDefined();
-    expect(freightHere(g)).toBe(true);
-    const other = { ...g, scenarioId: 'japan-1881' };
-    freightMonth(other, []);
-    expect(other.freight).toBeUndefined();
-    expect(freightHere(other)).toBe(false);
+  it('open by themselves in an old save, on any map', () => {
+    for (const id of ['trunk-lines-1865', 'japan-1881']) {
+      const g = structuredClone(newRailGame(id, 3));
+      delete g.freight;
+      freightMonth(g, []);
+      expect(g.freight).toBeDefined();
+    }
   });
 });

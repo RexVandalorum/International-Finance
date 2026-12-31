@@ -137,11 +137,21 @@ export interface Baron {
   /** What the papers say when they go. */
   leavesText?: string;
   /** He leaves by ruin, where the rivals keep real accounts only if his books are bad by then (baronPurse.ts). Otherwise the papers say he came through, and he dies in his own year. */
-  broke?: { spared: string; dies: number; month: number; text: string };
+  broke?: Ruin;
   /** A line the baron takes over from another in a given year, if it is still theirs; or several, each in its year. */
   takesOver?: TakeOver | TakeOver[];
   /** A holding company and not a man: how it raises its money and what it buys (holding.ts). */
   firm?: HoldingRules;
+}
+
+/** The ruin history has down for a man, and what becomes of him if it passes him by. */
+export interface Ruin {
+  spared: string;
+  dies: number;
+  month: number;
+  text: string;
+  /** The bank he stands or falls with (bankHouses.ts), where it was not his own shares that ruined him. */
+  house?: string;
 }
 
 /** How a holding company lives and dies. Its founding is the arrival of the baron it stands for. */

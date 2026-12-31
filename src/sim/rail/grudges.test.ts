@@ -65,7 +65,7 @@ describe('what a rival remembers', () => {
     expect(scoresOf(g, man(g, 'forbes'))).toEqual([]);
   });
 
-  it('is nothing against himself or a board, and nothing on the maps that have not come to it', () => {
+  it('is nothing against himself or a board, and is kept on every map', () => {
     const g = game();
     hurt(g, 'garrett', 'garrett', 'war', 'baltimore-ohio');
     hurt(g, 'garrett', 'board', 'war', 'baltimore-ohio');
@@ -74,8 +74,8 @@ describe('what a rival remembers', () => {
     const b = worldOf(other).scenario.barons.find((x) => x.aims && !x.firm)!;
     hurt(other, b.id, PLAYER, 'papers');
     grudgesMonth(other, []);
-    expect(other.baronGrudges).toBeUndefined();
-    expect(other.baronWatch).toBeUndefined();
+    expect(other.baronGrudges![b.id]!.hurts[0]!.by).toBe(PLAYER);
+    expect(other.baronWatch).toBeDefined();
   });
 
   it('takes in the loss of a road, to you or to another baron, and the papers say so once', () => {

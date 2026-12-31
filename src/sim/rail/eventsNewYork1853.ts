@@ -1,4 +1,5 @@
 import { PLAYER } from './control';
+import { houseDay, peabody1857, shaken } from './houseDays';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 
 // New York, 1853 to 1869: the Erie gauge war, the Schuyler frauds, the panic
@@ -57,6 +58,7 @@ export const NEW_YORK_TIMELINE: NewYorkEvent[] = [
       s.market *= 0.93;
       s.creditCrunch = Math.max(s.creditCrunch, 3);
       news.push({ pop: 'panic', kind: 'event', text: 'The Schuyler frauds. The New Haven\'s own president, keeping its transfer book, has issued nearly two millions of its stock to himself and borrowed on it all over Wall Street. The courts will have to say which shares are good. The same week the Harlem\'s secretary is found to have done the same thing on a smaller scale. Every railroad share in New York is suspect, and the banks call their loans.' });
+      shaken(s, 0.1, news);
     },
   },
   {
@@ -83,22 +85,13 @@ export const NEW_YORK_TIMELINE: NewYorkEvent[] = [
   },
   {
     scenario: NYC, id: 'ohio-life', year: 1857, month: 8,
-    run: (s, news) => {
-      s.market *= 0.75;
-      s.economy = Math.max(0.78, s.economy - 0.07);
-      s.creditCrunch = 14;
-      trend(s, 0.86, 0.85, 20);
-      if (s.cycle) Object.assign(s.cycle, { strain: 0.05, warned: -1 });
-      news.push({ pop: 'panic', kind: 'event', text: 'Panic. The New York office of the Ohio Life Insurance and Trust Company stops payment. Its cashier has lent the whole of its capital on railroad bonds. The Illinois Central, the Michigan Central and the Erie cannot pay their floating debts. The ship Central America goes down off Hatteras with a year\'s gold from California, and western land is unsaleable at any price.' });
-    },
+    run: (s, news) => void houseDay(s, 'ohio-life', news),
   },
   {
     scenario: NYC, id: 'suspension-1857', year: 1857, month: 10,
-    run: (s, news) => {
-      s.market *= 0.92;
-      news.push({ kind: 'event', text: 'The New York banks suspend specie payments, all but the Chemical. Eighteen of them stop in a single day, and there are crowds in Wall Street from morning to night. Thirty thousand men are out of work in the city by winter.' });
-    },
+    run: (s, news) => void houseDay(s, 'suspension-1857', news),
   },
+  { scenario: NYC, id: 'peabody-1857', year: 1857, month: 11, run: peabody1857 },
   {
     scenario: NYC, id: 'trunk-convention', year: 1858, month: 4,
     run: (s, news) => {
@@ -113,6 +106,7 @@ export const NEW_YORK_TIMELINE: NewYorkEvent[] = [
       s.economy = Math.max(0.85, s.economy - 0.04);
       trend(s, 0.92, 0.9, 6);
       news.push({ pop: 'panic', kind: 'event', text: 'South Carolina secedes from the Union. Southern merchants will not pay their New York debts, the banks stop discounting, and stocks have their worst week since 1857.' });
+      shaken(s, 0.1, news);
     },
   },
   {
@@ -155,6 +149,7 @@ export const NEW_YORK_TIMELINE: NewYorkEvent[] = [
     run: (s, news) => {
       s.market *= 0.85;
       news.push({ pop: 'panic', kind: 'event', text: 'The stock panic of April. Anthony Morse, who has been buying everything on margin for a year, fails, and the Street falls with him. Mr. Chase sells gold to break the speculators in the Gold Room, and the bulls are carried out.' });
+      shaken(s, 0.12, news);
     },
   },
   {

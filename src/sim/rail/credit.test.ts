@@ -8,7 +8,7 @@ import { cycleMonth } from './cycle';
 import { marginBuy, marginDown, marginMaint, MARGIN_MAINT } from './margin';
 import { marginDownTrait } from './traits';
 import { endTurn } from './month';
-import { startPlan } from './rivals';
+import { beginLine } from './rivalMind';
 import { parseSave, stringifySave } from './saveGame';
 import { bondQuote, bondWorth } from './wrecking';
 import { marketMapOf } from './scenarios/marketRegions';
@@ -163,7 +163,7 @@ describe('railroad earnings and the money market', () => {
       for (const id of mine) if (s.companies[id]) { books(s, id, k); s.companies[id]!.treasury = 100_000; }
       s.projects = [];
       const news: RailNews[] = [];
-      return { began: startPlan(s, b, news), news };
+      return { began: beginLine(s, b, news), news };
     };
     expect(plan(0, 1.2).began).toBe(true);
     const held = plan(0.9, 0.3);

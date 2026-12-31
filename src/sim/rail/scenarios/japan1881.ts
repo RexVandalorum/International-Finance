@@ -77,7 +77,7 @@ const barons: Baron[] = [
     },
   },
   {
-    id: 'yanosuke', name: 'Iwasaki Yanosuke', born: 1851, color: '#8c1d2a', heirOf: 'iwasaki', leaves: 1908, leavesMonth: 3, heir: 'koyata',
+    id: 'yanosuke', name: 'Iwasaki Yanosuke', born: 1851, color: '#8c1d2a', cash: 300_000, heirOf: 'iwasaki', arrives: 1885, arrivesMonth: 2, leaves: 1908, leavesMonth: 3, heir: 'koyata',
     leavesText: 'Iwasaki Yanosuke is dead at fifty-seven of a cancer of the jaw. He leaves two hundred thousand Chinese books, a field in front of the palace with London going up on it, and a son who has just come down from Cambridge.',
     blurb: 'Yataro\'s brother, sixteen years younger, with a year of school in Connecticut. He gave the ships away to make peace and kept the shares, and is buying mines, a shipyard and an empty parade ground in front of the palace.',
     aims: {
@@ -108,6 +108,11 @@ const barons: Baron[] = [
   },
   {
     id: 'matsumoto', name: 'Matsumoto Jutaro', born: 1844, color: '#7a3fa0', cash: 300_000, leaves: 1904, leavesMonth: 6,
+    broke: {
+      house: 'jp-130',
+      spared: 'Matsumoto Jutaro has carried the Hundred and Thirtieth Bank through the month, and tells the reporters that he was never worried. His clerks say that he has not been home since the third.',
+      dies: 1913, month: 6, text: 'Matsumoto Jutaro is dead in Osaka at sixty-eight. He had founded so many companies that the wreaths filled a freight car, and one of the companies had built it.',
+    },
     leavesText: 'The Hundred and Thirtieth National Bank has shut its doors, and Matsumoto Jutaro with it. He had lent to every company he was president of, and he was president of nearly all of them. He has given the creditors his house, his pictures and the clothes he was not wearing.',
     blurb: 'He came to Osaka from a poor village on the Japan Sea and guessed right about cloth when the samurai cut their hair. He has the Hundred and Thirtieth National Bank, and is president of whatever will be founded next. He says he has never looked back, and his auditors say so too.',
     aims: {
@@ -175,7 +180,7 @@ const barons: Baron[] = [
     },
   },
   {
-    id: 'koyata', name: 'Iwasaki Koyata', born: 1879, color: '#8c1d2a', heirOf: 'yanosuke',
+    id: 'koyata', name: 'Iwasaki Koyata', born: 1879, color: '#8c1d2a', cash: 400_000, heirOf: 'yanosuke', arrives: 1908, arrivesMonth: 3,
     blurb: 'Yanosuke\'s son, a very large man in an English suit. He read history at Cambridge and came home with ideas about labor and a cello. He is founding an orchestra. The coal is still sold by the ton.',
     aims: {
       aggression: 0.35, raiding: 0.5, building: 0.55, pooling: 0.6,

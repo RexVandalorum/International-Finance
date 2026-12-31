@@ -17,7 +17,7 @@ import { saleBeaten, salePassed } from './theSale';
 import { agendaOn, control, divided, houseOf } from './parties';
 import { hasBlocs, minds } from './blocs';
 import { keepsOf } from './baronPurse';
-import { minded, quarrel } from './rivalMind';
+import { quarrel } from './rivalMind';
 import { billStage, buriedInCommittee, chairmanOf, chairmanProblem, seeChairman, tallyWords } from './billCount';
 import { noteGovernor, noteRivalPay, noteRollCall } from './politicians';
 import { governorFeels, membersPush } from './politicalMemory';
@@ -757,7 +757,7 @@ function rivalBills(state: RailGameState, rng: Rng, news: RailNews[]): void {
       const kind: RoadLawKind = rng.chance(0.5) ? 'roadTax' : 'roadRates';
       if ((state.roadLaws ?? []).some((l) => l.body === st && l.kind === kind && l.railroad === target.id) || sb.waiting[key(st, kind)]) continue;
       // Where the rivals choose their moves he does it the sooner, the more he has against your road.
-      const cause = minded(state) ? quarrel(state, baron, target.id, his) : undefined;
+      const cause = quarrel(state, baron, target.id, his);
       if (cause && state.baronCash[baron.id]! < keepsOf(state, baron)) continue;
       if (!rng.chance(RIVAL_BILL_CHANCE * (cause?.score ?? 1) * (1 + state.notoriety / 50 + heatIn(state, st)))) continue;
       const road = network.railroads.get(target.id)?.short ?? target.id;

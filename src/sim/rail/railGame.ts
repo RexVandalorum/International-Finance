@@ -38,6 +38,7 @@ import { loansOutWorth, type LoanOut, type LoanRequest } from './lending';
 import type { BaronPurse } from './purse';
 import type { Memory, Watch } from './grudges';
 import type { Goal } from './secondBest';
+import type { Objective } from './objectivesBook';
 import type { League } from './league';
 import { railShortDividend, railShortsWorth, type RailShort } from './railShort';
 import { capitaliseAtStart } from './scrip';
@@ -1214,6 +1215,8 @@ export interface RailGameState {
   baronWatch?: Watch;
   /** Objectives the rivals have had to give up, and what they are after instead (secondBest.ts). */
   baronGoals?: Record<string, Goal[]>;
+  /** What the men of no history have settled on (madeAims.ts). */
+  baronAims?: Record<string, Objective[]>;
   /** Barons acting together against one man, and who had it done to him last (league.ts). */
   league?: League;
   leagueRest?: { who: string; until: number };

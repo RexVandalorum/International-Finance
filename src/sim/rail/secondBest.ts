@@ -2,8 +2,8 @@ import { BOARD, CROWN, PLAYER } from './control';
 import { baronWorth } from './ending';
 import { routeMiles } from './network';
 import { heirOf, objectivesOf, progressOn, runs, throughWay, writtenFor, type Objective } from './objectives';
+import { NEXT } from './objectivesBook';
 import { trailing, worldOf, type RailGameState, type RailNews } from './railGame';
-import { minded } from './rivalMind';
 import { baronActive } from './rivals';
 import type { Baron } from './types';
 import { whoName } from './grudges';
@@ -25,17 +25,6 @@ export interface Goal {
 /** Months the way must be shut before he gives it up, and open before he takes it up again. */
 export const SHUT_MONTHS = 24;
 export const OPEN_MONTHS = 12;
-
-/** What the men of history would have settled for, the best first. */
-const NEXT: Record<string, Objective[]> = {
-  vanderbilt: [
-    { kind: 'through', label: 'One road New York to Buffalo', from: 'new-york', to: 'buffalo' },
-    { kind: 'dividends', label: 'Eight percent on his roads', target: 0.08 },
-  ],
-  thomson: [{ kind: 'dividends', label: 'Ten percent for Philadelphia', target: 0.1 }],
-  scott: [{ kind: 'dividends', label: 'Ten percent for Philadelphia', target: 0.1 }],
-  garrett: [{ kind: 'dividends', label: 'Ten percent for Baltimore', target: 0.1 }],
-};
 
 const monthOf = (state: RailGameState) => state.year * 12 + state.month - 1;
 
@@ -84,14 +73,13 @@ export function secondBest(state: RailGameState, b: Baron): Objective | undefine
   const had = objectivesOf(state, b);
   const road = (b.aims?.raiding ?? 0) >= 0.6 ? bestLeft(state, b) : undefined;
   // A man with no road to run has only his money to look after.
-  const last: Objective = Object.values(state.companies).some((c) => c.controller === b.id) ? { kind: 'dividends', label: 'Steady dividends', target: 0.07 } : { kind: 'fortune', label: 'Double what he has left', target: Math.max(1_000_000, Math.round(2 * baronWorth(state, b.id))) };
-  const all: Objective[] = [...(NEXT[b.id] ?? []), ...(road ? [road] : []), last];
+  const last: Objective = Object.values(state.companies).some((c) => c.controller === b.id) ? { kind: 'dividends', label: 'Steady dividends', target: 0.07 } : { kind: 'fortune', label: 'Double what he has left', target: Math.max(b.cash || 100_000, Math.round(2 * baronWorth(state, b.id))) };
+  const all: Objective[] = [...(NEXT[state.scenarioId]?.[b.id] ?? []), ...(road ? [road] : []), last];
   return all.find((o) => !had.some((h) => h.label === o.label || (h.kind === o.kind && (o.kind === 'dividends' || o.kind === 'fortune'))) && progressOn(state, b, o).value < 1 && !shutBy(state, b, o));
 }
 
 /** The barons look again at what they are after. Mutates the state. */
 export function goalsMonth(state: RailGameState, news: RailNews[]): void {
-  if (!minded(state)) return;
   const short = (id: string) => worldOf(state).network.railroads.get(id)?.short ?? id;
   const lower = (s: string) => s.replace(/^./, (m) => m.toLowerCase());
   for (const b of worldOf(state).scenario.barons) {
