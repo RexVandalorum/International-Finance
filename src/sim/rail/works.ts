@@ -14,6 +14,7 @@ import { cashDue, payContract, receivershipLimit, takeUpWork, worldOf, type Rail
 import type { Network } from './network';
 import type { City, Industry, Railroad } from './types';
 import { coin } from './money';
+import { ferriedTo } from './bridges';
 import { carFerryFactor, CAR_FERRY_YEAR, crossingFrom, isFerryKind } from './lakeFerries';
 
 // Works along a line: stations, yards, elevators, docks and housing.
@@ -392,6 +393,8 @@ export function workProblem(state: RailGameState, railroad: string, city: string
   const max = WORKS[kind].max;
   if (max && all.filter((f) => f.kind === kind).length >= max) return `A road needs no more than ${max} of these.`;
   if (kind === 'ferry' && all.some((f) => f.city === city && f.kind === 'carferry')) return 'The car ferry carries it all already.';
+  // A yard is where the trains are made up, and they stop on the far bank of the river.
+  if (kind === 'yard' && ferriedTo(state, railroad, city, network)) return `The road reaches ${c.name} only by ferry. Its yards belong on its own side of the river.`;
   return null;
 }
 
