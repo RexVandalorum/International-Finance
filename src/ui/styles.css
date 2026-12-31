@@ -3220,3 +3220,7 @@ button.office-bar-row:hover { background: var(--paper-row); }
   .tab-row .map-tools { overflow-x: auto; flex: 0 1 auto; flex-wrap: nowrap; min-width: 0; }
   .tab-row .map-tools button { width: 34px; height: 34px; }
 }
+
+/* Portfolio City Lots: the sell chips sit under each town's name. */
+.city-lots-sell { display: flex; gap: 4px; margin-top: 3px; }
+.city-lots-sell .chip { font-size: 0.75rem; padding: 0 6px; }
