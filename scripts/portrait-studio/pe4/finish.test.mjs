@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {FACE_CALIBRATION,FACE_FIELDS,makeFaceTransform} from './face.mjs';
-import {CLOTH_TONES,BACKDROPS,EYEWEAR,ORNAMENTS,FINISH_ASSETS,FINISH_CALIBRATION,defaultFinish,normalizeFit,applyFinishPixels,eyewearPose,ornamentPose,mapAccessoryPoint} from './finish.mjs';
+import {CLOTH_TONES,BACKDROPS,EYEWEAR,ORNAMENTS,FINISH_ASSETS,FINISH_CALIBRATION,EAR_ANCHORS,defaultFinish,normalizeFit,applyFinishPixels,eyewearPose,ornamentPose,mapAccessoryPoint} from './finish.mjs';
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 test('finish options, independent defaults and bounded fit',()=>{
  assert.equal(Object.keys(CLOTH_TONES).length,6);assert.equal(Object.keys(BACKDROPS).length,5);assert.equal(FINISH_ASSETS.length,10);
@@ -39,5 +39,24 @@ test('ornaments maintain individual anchors and bounded fit independently of fac
   assert.deepEqual(p,anchor);
   const q=ornamentPose(b,style,w,h,{x:100,y:-100,scale:300});assert.ok(distance(mapAccessoryPoint(q,[info.pivot[0]*w,info.pivot[1]*h]),[anchor[0]+12,anchor[1]-12])<1e-8);assert.ok(Math.abs(q.scale/pose.scale-1.15)<1e-8);
   assert.ok(anchor[1]>330&&anchor[1]<400);
+ }
+});
+
+test('temples attach to both physical hinges and independently transformed ear roots',()=>{
+ const keys=Object.keys(FACE_FIELDS),configs=[{},Object.fromEntries(keys.map(k=>[k,1])),Object.fromEntries(keys.map(k=>[k,-1])),...keys.flatMap(k=>[{[k]:1},{[k]:-1}])];
+ for(let b=0;b<4;b++)for(const style of ['gold','steel','pince'])for(const raw of configs)for(const fit of [{},{x:12,y:-12,scale:115},{x:-12,y:12,scale:85}]){
+  const w=320,h=style==='pince'?111:style==='gold'?122:125,t=makeFaceTransform(b,raw),pose=eyewearPose(b,style,t,w,h,fit);
+  if(style==='pince'){assert.equal(pose.temples,undefined);assert.equal(pose.frontClip,undefined);continue}
+  const info=EYEWEAR[style];assert.equal(pose.temples.length,2);assert.ok(pose.frontClip);
+  for(let side=0;side<2;side++){
+   const arm=pose.temples[side],hinge=info.hinges[side].map((v,k)=>v*(k?h:w));
+   assert.ok(distance(arm.from,mapAccessoryPoint(pose,hinge))<1e-8,'Arm must start at physical hinge');
+   assert.ok(distance(arm.to,t.forward(EAR_ANCHORS[b][side]))<1e-8,'Arm must end at ear, independent of front fit');
+   for(const point of [arm.from,arm.to,arm.c1,arm.c2])assert.ok(point.every(Number.isFinite));
+   // The same mirror applies to eye, hinge and ear together.
+   const mirror=p=>[360-p[0],p[1]];
+   assert.ok(Math.abs(distance(mirror(arm.from),mirror(arm.to))-distance(arm.from,arm.to))<1e-8);
+   assert.ok(distance(arm.from,arm.to)<80);
+  }
  }
 });

@@ -50,15 +50,16 @@ const composed=makeCanvas(360,480),cc=composed.getContext('2d',{willReadFrequent
 function displayPoints(layer){const p=points(layer);return p?.map(x=>transform().forward(x))}
 function draw(){
  if(!ready)return;
- const t=transform();cc.clearRect(0,0,360,480);cc.drawImage(baseImage(),0,0,360,480);
+ const t=transform();let hairMask=null;cc.clearRect(0,0,360,480);cc.drawImage(baseImage(),0,0,360,480);
  for(const layer of ['hair','facial']){
   const s=state[layer],p=points(layer);if(!p||!available(layer,s))continue;
   const im=tinted(s,state[layer+'Color']); const work=makeCanvas(360,480);
   drawWarp(work.getContext('2d'),im,sourceMesh(s,im.width,im.height),p);cc.drawImage(work,0,0);
+  if(layer==='hair'&&EYEWEAR[state.eyewear].hinges)hairMask=work;
  }
- if(t.active){const pixels=cc.getImageData(0,0,360,480);pixels.data.set(warpPixels(pixels.data,warpMap));cc.putImageData(pixels,0,0)}
+ if(t.active){const pixels=cc.getImageData(0,0,360,480);pixels.data.set(warpPixels(pixels.data,warpMap));cc.putImageData(pixels,0,0);if(hairMask){const h=hairMask.getContext('2d'),hp=h.getImageData(0,0,360,480);hp.data.set(warpPixels(hp.data,warpMap));h.putImageData(hp,0,0)}}
  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,360,480);ctx.save();if(state.mirror){ctx.translate(360,0);ctx.scale(-1,1)}if(state.backdrop!=='original')ctx.drawImage(images['bg-'+state.backdrop],0,0,360,480);ctx.drawImage(composed,0,0);
- for(const {im,pose} of Object.values(accessoryPoses(t)))drawAccessory(ctx,im,pose);
+ for(const {im,pose} of Object.values(accessoryPoses(t)))drawAccessory(ctx,im,pose,{hairMask,makeCanvas});
  if($('debug').checked){
   const p=displayPoints($('active').value);
   if(p){ctx.strokeStyle='#e7c66c';ctx.lineWidth=1.3;ctx.fillStyle='#e7c66c';

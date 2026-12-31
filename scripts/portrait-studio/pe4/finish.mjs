@@ -12,10 +12,13 @@ export const CLOTH_TONES={
 export const BACKDROPS={original:'Original painted studio',office:'Industrial office',drapery:'Olive drapery',slate:'Slate studio',library:'Private library'};
 export const EYEWEAR={
  none:{label:'None'},
- gold:{label:'Gold wire spectacles',left:[.258,.46],right:[.748,.46]},
- steel:{label:'Steel wire spectacles',left:[.246,.46],right:[.749,.46]},
+ gold:{label:'Gold wire spectacles',left:[.258,.46],right:[.748,.46],hinges:[[.067,.45],[.934,.45]],frontClip:{y:.49,left:.081,right:.919},metal:['#70512a','#ad8952','#d9bd83']},
+ steel:{label:'Steel wire spectacles',left:[.246,.46],right:[.749,.46],hinges:[[.049,.445],[.943,.445]],frontClip:{y:.49,left:.073,right:.928},metal:['#38332e','#73716b','#aaa49b']},
  pince:{label:'Gold oval pince-nez',left:[.219,.56],right:[.765,.56]},
 };
+// Where a temple enters the upper ear in each original painting. These are
+// measured separately from the eye landmarks and transformed with the face.
+export const EAR_ANCHORS=[[[91,164],[270,163]],[[91,157],[270,157]],[[93,159],[269,158]],[[94,161],[269,160]]];
 export const ORNAMENTS={
  none:{label:'None'},
  rosette:{label:'Burgundy lapel rosette',height:25,pivot:[.5,.5]},
@@ -111,7 +114,19 @@ export function eyewearPose(baseIndex,style,transform,imageWidth,imageHeight,fit
  const [a,b]=eyes,s=info.left.map((v,i)=>v*(i?imageHeight:imageWidth)),t=info.right.map((v,i)=>v*(i?imageHeight:imageWidth));
  const srcAngle=Math.atan2(t[1]-s[1],t[0]-s[0]),dstAngle=Math.atan2(b[1]-a[1],b[0]-a[0]);
  const scale=Math.hypot(b[0]-a[0],b[1]-a[1])/Math.hypot(t[0]-s[0],t[1]-s[1])*manual.scale/100;
- return {x:(a[0]+b[0])/2+manual.x,y:(a[1]+b[1])/2+manual.y,angle:dstAngle-srcAngle,scale,px:(s[0]+t[0])/2,py:(s[1]+t[1])/2};
+ const pose={x:(a[0]+b[0])/2+manual.x,y:(a[1]+b[1])/2+manual.y,angle:dstAngle-srcAngle,scale,px:(s[0]+t[0])/2,py:(s[1]+t[1])/2};
+ // The fronts remain rigid, while the temples run independently from their
+ // actual hinges to calibrated ear roots. Pince-nez is intentionally armless.
+ if(info.hinges){
+  pose.frontClip=info.frontClip;pose.metal=info.metal;
+  pose.temples=info.hinges.map((h,j)=>{
+   const from=mapAccessoryPoint(pose,[h[0]*imageWidth,h[1]*imageHeight]),to=transform.forward(EAR_ANCHORS[baseIndex][j]);
+   const dx=to[0]-from[0],dy=to[1]-from[1];
+   // Slight curve at the back of the temple, not a downward hook over the cheek.
+   return {from,to,c1:[from[0]+dx*.35,from[1]+dy*.20-.5],c2:[from[0]+dx*.83,to[1]-1.5]};
+  });
+ }
+ return pose;
 }
 export function ornamentPose(baseIndex,style,imageWidth,imageHeight,fit={}){
  const info=ORNAMENTS[style];if(!info?.pivot)return null;
@@ -121,4 +136,50 @@ export function ornamentPose(baseIndex,style,imageWidth,imageHeight,fit={}){
 export function mapAccessoryPoint(pose,[x,y]){
  const u=(x-pose.px)*pose.scale,v=(y-pose.py)*pose.scale,c=Math.cos(pose.angle),s=Math.sin(pose.angle);return [pose.x+u*c-v*s,pose.y+u*s+v*c];
 }
-export function drawAccessory(ctx,image,pose){if(!pose)return;ctx.save();ctx.translate(pose.x,pose.y);ctx.rotate(pose.angle);ctx.scale(pose.scale,pose.scale);ctx.drawImage(image,-pose.px,-pose.py);ctx.restore()}
+function drawTemples(ctx,pose){
+ const [dark,mid,light]=pose.metal;
+ // The small wire arms are painterly shaded in the same metal tones as the
+ // original front. Taper/darken at the ear where the end turns out of sight.
+ ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+ const stroke=(arm,dy,width,color)=>{
+  ctx.beginPath();ctx.moveTo(arm.from[0],arm.from[1]+dy);
+  ctx.bezierCurveTo(arm.c1[0],arm.c1[1]+dy,arm.c2[0],arm.c2[1]+dy,arm.to[0],arm.to[1]+dy);
+  ctx.lineWidth=width;ctx.strokeStyle=color;ctx.stroke();
+ };
+ for(const arm of pose.temples){
+  const length=Math.hypot(arm.to[0]-arm.from[0],arm.to[1]-arm.from[1]);
+  if(length<.25)continue;
+  const w=bound(pose.scale*5.3,1.5,2.6,2);
+  // The far end is subdued to read as going away from the camera.
+  const gradient=ctx.createLinearGradient(...arm.from,...arm.to);
+  gradient.addColorStop(0,mid);gradient.addColorStop(.48,mid);gradient.addColorStop(1,dark);
+  const highlight=ctx.createLinearGradient(...arm.from,...arm.to);
+  highlight.addColorStop(0,light);highlight.addColorStop(.64,mid);highlight.addColorStop(1,dark);
+  stroke(arm,.35,w+.5,'rgba(35,24,18,.40)');stroke(arm,0,w,dark);stroke(arm,-.12,w*.64,gradient);
+  stroke(arm,-.35,w*.25,highlight);
+ }
+ ctx.restore();
+}
+export function drawAccessory(ctx,image,pose,{hairMask,makeCanvas}={}){
+ if(!pose)return;
+ if(pose.temples?.length){
+  // Render only the flexible arm layer behind visible hair. The front still
+  // sits over the face; the arm can legitimately disappear beneath a lock.
+  if(hairMask&&makeCanvas){
+   const arms=makeCanvas(360,480),a=arms.getContext('2d');drawTemples(a,pose);
+   a.globalCompositeOperation='destination-out';a.drawImage(hairMask,0,0);a.globalCompositeOperation='source-over';
+   ctx.drawImage(arms,0,0);
+  }else drawTemples(ctx,pose);
+ }
+ ctx.save();ctx.translate(pose.x,pose.y);ctx.rotate(pose.angle);ctx.scale(pose.scale,pose.scale);
+ if(pose.frontClip){
+  // Discard the source art's old, too-short downward arms only. Preserve
+  // both lenses, the bridge and painted hinge hardware in the rigid front.
+  const {y,left,right}=pose.frontClip,w=image.width,h=image.height;
+  ctx.beginPath();ctx.moveTo(-pose.px,-pose.py);ctx.lineTo(w-pose.px,-pose.py);
+  ctx.lineTo(w-pose.px,y*h-pose.py);ctx.lineTo(right*w-pose.px,y*h-pose.py);
+  ctx.lineTo(right*w-pose.px,h-pose.py);ctx.lineTo(left*w-pose.px,h-pose.py);
+  ctx.lineTo(left*w-pose.px,y*h-pose.py);ctx.lineTo(-pose.px,y*h-pose.py);ctx.closePath();ctx.clip();
+ }
+ ctx.drawImage(image,-pose.px,-pose.py);ctx.restore();
+}
