@@ -261,7 +261,7 @@ export function actionCashLabel(a: RailAction, names: (railroad: string) => stri
     case 'foundLine': case 'linePayIn': case 'sellLine': case 'orderVessel': case 'sellVessel': case 'lineCalls': case 'lineLevers': case 'lineBonds': case 'retireLineBonds': return 'Your shipping lines';
     case 'firmShares': case 'firmShort': case 'firmCover': case 'firmMove': return 'Shares in industry';
     case 'firmDividend': return a.firm === 'line' ? 'Your shipping lines' : 'Your works';
-    case 'buyLots': case 'buyLot': case 'buildHouses': case 'sellLots': return 'Town lots';
+    case 'buyLots': case 'buyLot': case 'buildHouses': case 'sellLots': case 'sellLot': case 'sellAllLots': return 'Town lots';
     case 'charter': case 'charterSpur': case 'charterRoute': case 'startProject': case 'upgrade': case 'orderWork': case 'shareStation': case 'regauge': case 'fundWork': case 'buildCrossing': return 'Building and charters';
     case 'charity': case 'riceRiot': case 'quakeAnswer': return 'Gifts to charity';
     case 'raidAnswer': return 'Shelters for your people';

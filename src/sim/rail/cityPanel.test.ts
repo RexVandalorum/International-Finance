@@ -4,7 +4,7 @@ import { handsOf } from './industry';
 import { townPeopleFromWorks } from './capitalists';
 import { localWorksAt } from './localWorks';
 import { censusRecord, governmentOf, occupationsOf, originsOf, wealthOf } from './cityPeople';
-import { blockPrice, heldBlocks, houseRent, housesPrice, lotBlocks, lotPlaces, lotsMonth, lotValue, openBlocks } from './townLots';
+import { blockPrice, heldBlocks, houseRent, housesPrice, lotBlocks, lotPlaces, lotsMonth, lotValue, oneBlockValue, openBlocks } from './townLots';
 import { parseSave, stringifySave } from './saveGame';
 
 const TRUNK = 'trunk-lines-1865';
@@ -115,6 +115,51 @@ describe('lots by the block', () => {
     expect(lotPlaces(heldBlocks(g, h), h.spots, 10)).toEqual([1, 3]);
     expect(h.houses).toBe(1);
     expect(parseSave(stringifySave(g)).lots).toEqual(g.lots);
+  });
+
+  it('sells one lot where the player clicked, with its houses, and keeps the rest in place', () => {
+    let g = newRailGame(TRUNK, 4);
+    g = { ...g, cash: 2_000_000 };
+    for (const spot of [0, 1, 2]) g = railStep(g, { type: 'buyLot', city: 'albany', spot });
+    g = railStep(g, { type: 'buildHouses', city: 'albany', spot: 1 });
+    let h = g.lots!.find((x) => x.city === 'albany')!;
+    expect(lotPlaces(heldBlocks(g, h), h.spots, 10)).toEqual([1, 0, 2]);
+    const all = lotValue(g, h);
+    // The bare lot on the plan.
+    const bare = oneBlockValue(g, 'albany', 2);
+    let cash = g.cash;
+    g = railStep(g, { type: 'sellLot', city: 'albany', spot: 2 });
+    h = g.lots!.find((x) => x.city === 'albany')!;
+    expect(g.cash - cash).toBe(bare);
+    expect(heldBlocks(g, h)).toBe(2);
+    expect(h.houses).toBe(1);
+    expect(lotPlaces(heldBlocks(g, h), h.spots, 10)).toEqual([1, 0]);
+    // The lot with the houses brings more than a bare one.
+    const built = oneBlockValue(g, 'albany', 1);
+    expect(built).toBeGreaterThan(bare * 1.5);
+    cash = g.cash;
+    g = railStep(g, { type: 'sellLot', city: 'albany', spot: 1 });
+    h = g.lots!.find((x) => x.city === 'albany')!;
+    expect(g.cash - cash).toBe(built);
+    expect(h.houses).toBeUndefined();
+    expect(lotPlaces(heldBlocks(g, h), h.spots, 10)).toEqual([0]);
+    expect(Math.abs(bare + built + lotValue(g, h) - all)).toBeLessThan(5);
+    // The last lot sells the holding.
+    g = railStep(g, { type: 'sellLot', city: 'albany' });
+    expect(g.lots).toBeUndefined();
+    expect(railStep(g, { type: 'sellLot', city: 'albany' })).toBe(g);
+  });
+
+  it('sells every lot in every town at once', () => {
+    let g = newRailGame(TRUNK, 4);
+    g = { ...g, cash: 2_000_000 };
+    g = railStep(g, { type: 'buyLot', city: 'albany' });
+    g = railStep(g, { type: 'buyLot', city: 'pittsburgh' });
+    const worth = g.lots!.reduce((s, h) => s + lotValue(g, h), 0);
+    const cash = g.cash;
+    g = railStep(g, { type: 'sellAllLots' });
+    expect(g.lots).toBeUndefined();
+    expect(g.cash - cash).toBe(worth);
   });
 
   it('places blocks bought without a place on the first free lots', () => {

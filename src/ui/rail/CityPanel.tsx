@@ -16,7 +16,7 @@ import { firmAt, firmKey } from '../../sim/rail/firmMarket';
 import { blockMen } from '../../sim/rail/worksCompany';
 import { buyLocalProblem, localWorksAt } from '../../sim/rail/localWorks';
 import {
-  blockPrice, buildHousesProblem, buyLotsProblem, heldBlocks, houseRent, housesPrice, landIndex, lotBlocks, lotsOf, lotRoom, lotValue, openBlocks,
+  blockPrice, buildHousesProblem, buyLotsProblem, heldBlocks, houseRent, housesPrice, landIndex, lotBlocks, lotsOf, lotRoom, lotValue, oneBlockValue, openBlocks,
 } from '../../sim/rail/townLots';
 import { priceTip } from './whyView';
 import { GOODS, GOOD_LABEL, marketsNow, ordinaryPrice, regionOf } from '../../sim/rail/regionMarkets';
@@ -322,6 +322,12 @@ function LotPick({ network, game, city, use, spot, act, close }: { network: Netw
         </button>
       )}
       {use === 'houses' && held && <p className="small">All your houses here let for about {formatDollars(houseRent(game, held) * 12)} a year.</p>}
+      {(use === 'yours' || use === 'houses') && held && (
+        <button type="button" className="secondary" disabled={game.finished} data-tip={use === 'houses' ? 'The lot and the houses on it, less 4% to the land agent' : 'Less 4% to the land agent'}
+          onClick={() => { act({ type: 'sellLot', city: city.id, spot }); close(); }}>
+          Sell this lot, {formatDollars(oneBlockValue(game, city.id, spot))}
+        </button>
+      )}
       {use !== 'houses' && (
         <div className="found-row">
           <select aria-label="Kind of works" value={chosen} onChange={(e) => setKind(e.target.value as WorksKind)}>
@@ -475,7 +481,10 @@ function LandSheet({ game, city, act }: { game: RailGameState; city: City; act: 
         </tbody>
       </table>
       {held ? (
-        <button type="button" className="secondary" disabled={game.finished} onClick={() => act({ type: 'sellLots', city: city.id })}>Sell all your lots here, {formatDollarsCompact(lotValue(game, held))}</button>
+        <div className="chips">
+          {heldBlocks(game, held) > 1 && <button type="button" className="secondary" disabled={game.finished} data-tip="The last bare lot, or click a lot on the plan to pick one" onClick={() => act({ type: 'sellLot', city: city.id })}>Sell one lot, {formatDollarsCompact(oneBlockValue(game, city.id))}</button>}
+          <button type="button" className="secondary" disabled={game.finished} onClick={() => act({ type: 'sellLots', city: city.id })}>Sell all your lots here, {formatDollarsCompact(lotValue(game, held))}</button>
+        </div>
       ) : (
         <p className="quiet small">Click an open lot on the plan to buy it.</p>
       )}

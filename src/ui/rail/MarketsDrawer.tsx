@@ -15,6 +15,7 @@ import { HouseTiles } from './HouseTiles';
 import { StreetPanel } from './StreetPanel';
 import { StandingOrders } from './Orders';
 import { LendingDesk } from './LendingDesk';
+import { CityLots } from './CityLots';
 import { heldRoadBonds } from './RailBonds';
 import { TradeSizeBar } from './TradeSize';
 import { SchemesList } from './SchemeDesk';
@@ -128,6 +129,7 @@ export function MarketsDrawer({ network, selection, onSelect, game, act, top, on
         <ShareList flat mineOnly network={network} game={game} act={act} selection={selection} onSelect={onSelect} onCover={onCover} onWide={onWide} />
         {(exchangeWorth(game) > 0 || Object.keys(exchangeOf(game).short ?? {}).length > 0 || heldRoadBonds(game).length > 0 || heldFirms(game).length > 0) && <ExchangePanel game={game} act={act} mineOnly title="On the Exchange" onRoad={(id) => onSelect({ kind: 'railroad', id })} onCity={(id) => onSelect({ kind: 'city', id })} onCompany={onCompany} />}
         {(game.loansOut?.length ?? 0) > 0 && <LendingDesk game={game} act={act} notesOnly />}
+        <CityLots game={game} act={act} onCity={(id) => onSelect({ kind: 'city', id })} />
       </>}
       {tab === 'stocks' && <>
         <ShareList flat noFold network={network} game={game} act={act} selection={selection} onSelect={onSelect} onCover={onCover} onWide={onWide} />

@@ -1644,6 +1644,8 @@ export type RailAction =
   | { type: 'combineCompanies'; id: number; into: number; name?: string; keep?: Partial<Record<'president' | 'treasurer' | 'counsel', 'from' | 'into'>> }
   | { type: 'buyLots'; city: string; amount: number }
   | { type: 'sellLots'; city: string }
+  | { type: 'sellLot'; city: string; spot?: number }
+  | { type: 'sellAllLots' }
   | { type: 'buyLot'; city: string; spot?: number }
   | { type: 'buildHouses'; city: string; spot?: number }
   | { type: 'buyLocalWorks'; city: string; kind: WorksKind; co?: number }

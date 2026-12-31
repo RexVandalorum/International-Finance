@@ -4,7 +4,7 @@ import {
 } from '../shell';
 import { coin } from '../money';
 import { buyOut as buyRivalWorks } from '../capitalists';
-import { buildHouses, buyLot, buyLots, sellLots } from '../townLots';
+import { buildHouses, buyLot, buyLots, sellAllLots, sellLot, sellLots } from '../townLots';
 import { buyLocal } from '../localWorks';
 import { combineCompanies, dealShares, extraDividend, lineDemand, payInto, setCompanyPayout, worksDemand } from '../companyShares';
 import { hasCompanies } from '../worksCompany';
@@ -241,6 +241,16 @@ export function industryStep(state: RailGameState, action: RailAction): RailGame
       const next = structuredClone(state);
       sellLots(next, action.city);
       return next;
+    }
+    case 'sellLot': {
+      if (!state.lots?.some((h) => h.city === action.city)) return state;
+      const next = structuredClone(state);
+      return sellLot(next, action.city, action.spot) ? next : state;
+    }
+    case 'sellAllLots': {
+      if (!state.lots?.length) return state;
+      const next = structuredClone(state);
+      return sellAllLots(next) ? next : state;
     }
   }
   return null;

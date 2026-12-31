@@ -239,6 +239,67 @@ export function sellLots(state: RailGameState, cityId: string): number {
   return got;
 }
 
+/** What one of your blocks in a town would fetch now, after the agent's commission, with its houses if it has them. */
+export function blockValue(state: RailGameState, h: LotHolding, withHouses: boolean): number {
+  const blocks = Math.max(1, heldBlocks(state, h));
+  const land = (h.units / blocks) * landIndex(state, h.city) * state.costLevel;
+  const houses = withHouses && h.houses ? housesValue(state, h) / h.houses : 0;
+  return Math.round((land + houses) * (1 - LOT_FEE));
+}
+
+/** Where a holding's blocks stand on the town plan, as places counted from its first outer lot. Houses stand on the first of them. */
+export function holdingPlaces(state: RailGameState, h: LotHolding): number[] {
+  return lotPlaces(heldBlocks(state, h), h.spots, Number.MAX_SAFE_INTEGER);
+}
+
+/** Which block a sale of one would take: the one chosen on the plan if it is yours, or else the last bare one, or else the last with houses. */
+function blockToSell(state: RailGameState, h: LotHolding, spot?: number): number {
+  const places = holdingPlaces(state, h);
+  if (spot !== undefined && places.includes(spot)) return spot;
+  return places[places.length - 1]!;
+}
+
+/** What selling one block would bring, the one chosen on the plan or the last bare one. */
+export function oneBlockValue(state: RailGameState, cityId: string, spot?: number): number {
+  const h = lotsOf(state).find((x) => x.city === cityId);
+  if (!h) return 0;
+  const at = holdingPlaces(state, h).indexOf(blockToSell(state, h, spot));
+  return blockValue(state, h, at < (h.houses ?? 0));
+}
+
+/** Sell one block of your lots in a town, the one chosen on the plan, with any houses on it. Mutates the state; returns what it fetched. */
+export function sellLot(state: RailGameState, cityId: string, spot?: number): number {
+  if (state.finished) return 0;
+  const h = lotsOf(state).find((x) => x.city === cityId);
+  if (!h) return 0;
+  const blocks = heldBlocks(state, h);
+  if (blocks <= 1) return sellLots(state, cityId);
+  const places = holdingPlaces(state, h);
+  const sold = blockToSell(state, h, spot);
+  const houses = h.houses ?? 0;
+  const built = places.indexOf(sold) < houses;
+  const got = blockValue(state, h, built);
+  state.cash += got;
+  const share = 1 / blocks;
+  h.units *= 1 - share;
+  h.paid = Math.round(h.paid * (1 - share));
+  h.blocks = blocks - 1;
+  // The rest keep their places on the plan, and the houses stay where they stood.
+  h.spots = places.filter((s) => s !== sold);
+  if (built) {
+    h.housesCost = (h.housesCost ?? 0) * ((houses - 1) / houses);
+    h.houses = houses - 1;
+    if (!h.houses) { delete h.houses; delete h.housesCost; }
+  }
+  return got;
+}
+
+/** Sell every lot you hold in every town. Mutates the state; returns what they fetched. */
+export function sellAllLots(state: RailGameState): number {
+  if (state.finished) return 0;
+  return lotsOf(state).map((h) => h.city).reduce((s, city) => s + sellLots(state, city), 0);
+}
+
 /** What a holding of lots and the houses on it bring in a month. */
 export function lotRent(state: RailGameState, h: LotHolding): number {
   const land = h.units * landIndex(state, h.city) * state.costLevel;
