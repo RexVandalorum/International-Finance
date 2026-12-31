@@ -56,12 +56,13 @@ out.push('Rival, bank, economy and politics figures come from the passive games,
 
 // ── At a glance ────────────────────────────────────────────────
 out.push('## At a glance', '');
-out.push(table(['Map', 'Games', 'Years', 'Takeovers a game', 'Leases', 'Receiverships', 'Banks shut', 'Barons ruined', 'Idle cash, richest baron at end', 'Minutes a game'],
+out.push('A takeover is a road\'s chair passing to a baron or the player. Won counts only those taken by buying votes or by a meeting, leaving out roads that pass to an heir and leased lines that follow the road that rents them.', '');
+out.push(table(['Map', 'Games', 'Years', 'Takeovers a game', 'Won', 'Leases', 'Receiverships', 'Banks shut', 'Barons ruined', 'Idle cash, richest baron at end', 'Minutes a game'],
   maps.map((m) => {
     const gs = rivalGames(m);
     const t = (k: string) => gs.map((g) => g.totals[k] ?? 0);
     return [titleOf(m), gs.length, gs.length ? `${gs[0]!.startYear}–${Math.max(...gs.map((g) => g.endYear))}` : '',
-      `${median(t('takeovers'))} (${range(t('takeovers'))})`, median(t('leases')), median(t('receiverships')), median(t('bankShut')), median(t('baronsRuined')),
+      `${median(t('takeovers'))} (${range(t('takeovers'))})`, `${median(t('won'))} (${range(t('won'))})`, median(t('leases')), median(t('receiverships')), median(t('bankShut')), median(t('baronsRuined')),
       money(median(gs.map((g) => g.years.at(-1)?.baronCashMax ?? 0))), one(median(of(m).map((g) => g.seconds / 60)))];
   })));
 out.push('');

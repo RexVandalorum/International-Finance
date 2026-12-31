@@ -28,10 +28,11 @@ let g: RailGameState = newRailGame(map, seed, options);
 const startYear = g.year;
 const lastYear = yearsText ? startYear + Number(yearsText) - 1 : (g.sandbox?.endYear ?? scenario.endYear ?? startYear + 39);
 const player = STYLES[style](map);
+const heirs: Record<string, string> = Object.fromEntries(scenario.barons.filter((b) => b.heir).map((b) => [b.id, b.heir!]));
 
 type Year = Record<string, unknown>;
 const years: Year[] = [];
-const tally = { takeovers: 0, toPlayer: 0, fromPlayer: 0, toBoard: 0, leases: 0, receiverships: 0, bankShut: 0, baronsRuined: 0 };
+const tally = { won: 0, heir: 0, lessee: 0, takeovers: 0, toPlayer: 0, fromPlayer: 0, toBoard: 0, leases: 0, receiverships: 0, bankShut: 0, baronsRuined: 0 };
 const takeoversBy: Record<string, number> = {};
 const news: Record<string, number> = {};
 const pops: Record<string, number> = {};
@@ -57,6 +58,9 @@ function compare(before: RailGameState, after: RailGameState) {
     if (isBaron(c.controller) || c.controller === 'player') {
       tally.takeovers++; yearTally.takeovers++;
       takeoversBy[c.controller] = (takeoversBy[c.controller] ?? 0) + 1;
+      // How it changed hands: to the heir of the man who had it, with the road that leases it, or by a fight for it.
+      const how = heirs[from] === c.controller ? 'heir' : c.lease && after.companies[c.lease.to]?.controller === c.controller ? 'lessee' : 'won';
+      tally[how]++; yearTally[how]++;
     } else if (c.controller === 'board') { tally.toBoard++; yearTally.toBoard++; }
   }
   for (const [id, c] of Object.entries(after.companies)) {
@@ -137,7 +141,7 @@ function snapshot(s: RailGameState): Year {
     saveKB: Math.round(Buffer.byteLength(encoded) / 1024),
     heapMB: Math.round(process.memoryUsage().heapUsed / 1048576),
   };
-  yearTally = { ...tally, takeovers: 0, toPlayer: 0, fromPlayer: 0, toBoard: 0, leases: 0, receiverships: 0, bankShut: 0, baronsRuined: 0 };
+  yearTally = { ...tally, won: 0, heir: 0, lessee: 0, takeovers: 0, toPlayer: 0, fromPlayer: 0, toBoard: 0, leases: 0, receiverships: 0, bankShut: 0, baronsRuined: 0 };
   yearNews = {};
   closeMs = []; dayMs = 0; days = 0;
   return row;
