@@ -3,7 +3,7 @@ import {EXPANDED_SITTERS} from './expanded-sitters.mjs';
 // Every calibration belongs to the original 360x480 fictional painting.
 import {FACE_CALIBRATION} from './face.mjs';
 export const CLOTH_TONES={
- original:{label:'Natural garment shade',swatch:'#38312e',d:[0,0,0]},
+ original:{label:'Painted garment shade',swatch:'#38312e',d:[0,0,0]},
  charcoal:{label:'Charcoal',swatch:'#343938',d:[-5,2,5]},
  navy:{label:'Midnight navy',swatch:'#303b4b',d:[-3,9,23]},
  tobacco:{label:'Tobacco brown',swatch:'#514033',d:[21,11,1]},
@@ -16,6 +16,8 @@ export const EYEWEAR={
  gold:{label:'Gold wire spectacles',left:[.258,.46],right:[.748,.46],hinges:[[.067,.45],[.934,.45]],frontClip:{y:.49,left:.081,right:.919},metal:['#70512a','#ad8952','#d9bd83']},
  steel:{label:'Steel wire spectacles',left:[.246,.46],right:[.749,.46],hinges:[[.049,.445],[.943,.445]],frontClip:{y:.49,left:.073,right:.928},metal:['#38332e','#73716b','#aaa49b']},
  pince:{label:'Gold oval pince-nez',left:[.219,.56],right:[.765,.56]},
+ monocle:{label:'Gold monocle',single:[.424,.504],eye:1,diameter:.84},
+ tortoise:{label:'Oval tortoiseshell spectacles',left:[.236,.485],right:[.763,.490],hinges:[[.029,.465],[.969,.465]],metal:['#38251b','#71503b','#a28059']},
 };
 // The visible arm ends at the INNER upper ear ridge (nearest the face).
 // A second landmark locates the portion behind the ear: that part must
@@ -29,6 +31,10 @@ export const ORNAMENTS={
  rosette:{label:'Burgundy lapel rosette',height:25,pivot:[.5,.5]},
  stickpin:{label:'Ruby stickpin',height:38,pivot:[.5,.19]},
  cameo:{label:'Cameo brooch',height:28,pivot:[.5,.5]},
+ 'pearl-pin':{label:'Pearl stickpin',height:38,pivot:[.496,.194],anchor:'pin'},
+ carnation:{label:'White carnation boutonniere',height:35,pivot:[.55,.48],anchor:'lapel'},
+ 'watch-chain':{label:'Gold Albert watch chain',width:110,pivot:[.491,.279],anchor:'watch'},
+ 'navy-ribbon':{label:'Navy silk lapel ribbon',height:31,pivot:[.512,.406],anchor:'lapel'},
 };
 export const FINISH_ASSETS=[
  ...Object.keys(BACKDROPS).filter(id=>id!=='original').map(id=>'bg-'+id),
@@ -115,8 +121,14 @@ export function applyFinishPixels(data,masks,tone='original',cutout=false){
 // Similarity transform, never warp the metal frames themselves. Centers
 // of the two empty lenses map to transformed eye centers by default.
 export function eyewearPose(baseIndex,style,transform,imageWidth,imageHeight,fit={}){
- const info=EYEWEAR[style];if(!info?.left)return null;
+ const info=EYEWEAR[style];if(!info?.left&&!info?.single)return null;
  const manual=normalizeFit(fit),eyes=FACE_CALIBRATION[baseIndex].eye.map(([x,y])=>transform.forward([x,y+3]));
+ if(info.single){
+  // One lens fits the sitter's eye, not a fictitious second lens. Maintain
+  // a rigid painted ring, and scale relative to the warped inter-eye span.
+  const a=eyes[info.eye],span=Math.hypot(eyes[1][0]-eyes[0][0],eyes[1][1]-eyes[0][1]);
+  return {x:a[0]+manual.x,y:a[1]+manual.y,angle:0,scale:(span*.49)/(info.diameter*imageWidth)*manual.scale/100,px:info.single[0]*imageWidth,py:info.single[1]*imageHeight};
+ }
  const [a,b]=eyes,s=info.left.map((v,i)=>v*(i?imageHeight:imageWidth)),t=info.right.map((v,i)=>v*(i?imageHeight:imageWidth));
  const srcAngle=Math.atan2(t[1]-s[1],t[0]-s[0]),dstAngle=Math.atan2(b[1]-a[1],b[0]-a[0]);
  const scale=Math.hypot(b[0]-a[0],b[1]-a[1])/Math.hypot(t[0]-s[0],t[1]-s[1])*manual.scale/100;
@@ -136,8 +148,8 @@ export function eyewearPose(baseIndex,style,transform,imageWidth,imageHeight,fit
 }
 export function ornamentPose(baseIndex,style,imageWidth,imageHeight,fit={}){
  const info=ORNAMENTS[style];if(!info?.pivot)return null;
- const manual=normalizeFit(fit),cal=FINISH_CALIBRATION[baseIndex],anchor=style==='stickpin'?cal.pin:style==='cameo'?cal.cameo:cal.lapel;
- return {x:anchor[0]+manual.x,y:anchor[1]+manual.y,angle:0,scale:info.height/imageHeight*manual.scale/100,px:info.pivot[0]*imageWidth,py:info.pivot[1]*imageHeight};
+ const manual=normalizeFit(fit),cal=FINISH_CALIBRATION[baseIndex],key=info.anchor??(style==='stickpin'?'pin':style==='cameo'?'cameo':'lapel'),anchor=cal[key]??(key==='watch'?[180,425]:cal.lapel);
+ return {x:anchor[0]+manual.x,y:anchor[1]+manual.y,angle:0,scale:(info.width?info.width/imageWidth:info.height/imageHeight)*manual.scale/100,px:info.pivot[0]*imageWidth,py:info.pivot[1]*imageHeight};
 }
 export function mapAccessoryPoint(pose,[x,y]){
  const u=(x-pose.px)*pose.scale,v=(y-pose.py)*pose.scale,c=Math.cos(pose.angle),s=Math.sin(pose.angle);return [pose.x+u*c-v*s,pose.y+u*s+v*c];

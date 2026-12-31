@@ -94,3 +94,7 @@ The PE5 workflow exercises sex-specific menus, color labels, new hairstyles,
 linked beard fitting and in-game rendering, and includes a hairstyle review
 sheet in the standalone playtest artifact. No changes to gameplay, historical
 portraits or NPC portrait assignment.
+
+### PE5E — expanded male library and accessories
+
+Fifteen additional fictional painted male sitters (two European and one African, South Asian, East Asian per age) bring the studio to 43 faces. Each has individually measured grooming, face and finish anchors. Female library unchanged. Six new transparent painted accessories: gold monocle, tortoiseshell spectacles, pearl stickpin, white carnation, Albert watch chain and navy ribbon. All are optional; color label changes preserve established serialized IDs. No game rules or historical portraits changed. The PE5E review sheet is generated alongside the offline playtest.

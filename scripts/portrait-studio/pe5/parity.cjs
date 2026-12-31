@@ -35,7 +35,7 @@ const root=path.resolve(__dirname,'../pe4');
    }
    // Exercise all new art and a second full finish recipe, using real browser decoding.
    const expanded=SITTERS.filter(s=>!/^base-[0-3]$/.test(s.id)),images={};
-   const sheet=create(1080,1920),g=sheet.getContext('2d');
+   const sheet=create(1080,Math.ceil(expanded.length/3)*240),g=sheet.getContext('2d');
    for(let i=0;i<expanded.length;i++){
     const s=expanded[i],d=defaultStudioRecipe(s.id);
     for(const [j,r] of [d,{...d,facial:s.gender==='male'?'beard':'none',eyewear:'gold',ornament:'rosette',cloth:'navy',backdrop:'slate',face:{...d.face,eyeSpacing:.3}}].entries()){
@@ -73,12 +73,24 @@ const root=path.resolve(__dirname,'../pe4');
     const c=renderStudioPortrait(r,images,create),x=i%4*270,y=Math.floor(i/4)*376;
     hc.drawImage(c,x,y,270,360);hc.fillStyle='#382b20';hc.font='13px serif';hc.fillText(hair,x+5,y+373);
    }
-   return {cases,expanded:expanded.length,protectedPixels,review:sheet.toDataURL('image/png'),hairReview:hairReview.toDataURL('image/png')};
+   const newcomers=expanded.filter(s=>/-[23]$/.test(s.id));
+   const extra=create(1080,Math.ceil(newcomers.length/5)*306),ec=extra.getContext('2d');
+   ec.fillStyle='#e5d7bd';ec.fillRect(0,0,extra.width,extra.height);
+   const finishPairs=[['monocle','carnation'],['tortoise','pearl-pin'],['monocle','watch-chain'],['tortoise','navy-ribbon']];
+   for(let i=0;i<newcomers.length;i++){
+    const sitter=newcomers[i],d=defaultStudioRecipe(sitter.id),[eyewear,ornament]=finishPairs[i%4];
+    const r={...d,eyewear,ornament,facial:i%3===1?'beard':'none'};
+    for(const id of studioAssetIds(r))if(!images[id]){const im=new Image();im.src='/assets/'+id+'.webp';await im.decode();images[id]=im;}
+    const c=renderStudioPortrait(r,images,create),x=i%5*216,y=Math.floor(i/5)*306;
+    ec.drawImage(c,x,y,216,288);ec.fillStyle='#382b20';ec.font='13px serif';ec.fillText(sitter.id+' · '+ornament,x+3,y+302);
+   }
+   return {extraReview:extra.toDataURL('image/png'),cases,expanded:expanded.length,protectedPixels,review:sheet.toDataURL('image/png'),hairReview:hairReview.toDataURL('image/png')};
   });
   for(const c of results.cases)assert.equal(c.differences,0,JSON.stringify(c));
-  assert.equal(results.expanded,24);assert.equal(results.protectedPixels,1950);
+  assert.equal(results.expanded,39);assert.equal(results.protectedPixels,3900);
   fs.mkdirSync("playtest",{recursive:true});fs.writeFileSync("playtest/PE5C expanded sitter review.png",Buffer.from(results.review.split(",")[1],"base64"));
   fs.writeFileSync("playtest/PE5D hairstyle review.png",Buffer.from(results.hairReview.split(",")[1],"base64"));
+  fs.writeFileSync("playtest/PE5E new male faces and accessories.png",Buffer.from(results.extraReview.split(",")[1],"base64"));
   console.log('PASS: '+results.cases.length+' production renders pixel-identical to PE4C, across all four original sitters; '+results.expanded+' new sitters render with two finishes.');
  }finally{await browser?.close();server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -25,7 +25,7 @@ export function studioColorLabel(key,id,style){
  if(id==='original'&&(key==='hairColor'||key==='facialColor')){
   if(key==='hairColor'&&style==='silver')return 'Silver grey (painted)';
   if(key==='hairColor'&&['coils-close','coils-full','straight-side','straight-center','coiled-updo','braided-updo','smooth-low-bun','smooth-chignon'].includes(style))return 'Deep brown-black (painted)';
-  return 'Natural brown (painted)';
+  return 'Warm brown (painted)';
  }
  return OPTIONS[key]?.find(([value])=>value===id)?.[1]??id;
 }

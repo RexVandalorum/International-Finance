@@ -86,14 +86,17 @@ test('invalid or folded custom meshes fail safely; extreme drags stay bounded',(
  assert.deepEqual(readStudioRecipe(clamped),clamped);
 });
 
-test('24 new sitters cover all requested ancestries, ages and genders with valid independent grooming meshes',async()=>{
+test('39 additional sitters cover all requested ancestries, ages and genders with valid independent grooming meshes',async()=>{
  const {ALL_BASES,targetMesh,HAIR_STYLES,FACIAL_STYLES}=await import('./calibration.mjs');
  const {FACE_CALIBRATION}=await import('./face.mjs');
  const {FINISH_CALIBRATION,EAR_ANCHORS,EAR_BEHIND}=await import('./finish.mjs');
  const {validMesh}=await import('./mesh.mjs');
- assert.equal(SITTERS.length,28);
+ assert.equal(SITTERS.length,43);
+ assert.equal(SITTERS.filter(s=>s.gender==='male').length,30);
+ assert.equal(SITTERS.filter(s=>s.gender==='female').length,13);
  for(const ancestry of ['European','African','South Asian','East Asian'])for(const age of ['young','mature','senior'])for(const gender of ['male','female']){
   const sitters=studioBasesFor(age,gender,ancestry);
+  assert.equal(sitters.length,gender==='male'?(ancestry==='European'?4:2):(ancestry==='European'&&age==='mature'?2:1));
   assert.ok(sitters.some(b=>!/^base-[0-3]$/.test(b.id)));
   for(const b of sitters){const i=ALL_BASES.findIndex(x=>x.id===b.id);
    assert.ok(FACE_CALIBRATION[i]&&FINISH_CALIBRATION[i]&&EAR_ANCHORS[i]&&EAR_BEHIND[i]);
@@ -119,7 +122,7 @@ test('gender-specific hairstyle menus, randomizer and meaningful labels preserve
  assert.equal(readStudioRecipe(legacy).hairColor,'original');
  assert.ok(studioHairOptions('female','parted').some(([id])=>id==='parted'));
  assert.equal(studioColorLabel('hairColor','original','silver'),'Silver grey (painted)');
- for(const key of ['hairColor','facialColor','skin','eyes','cloth'])assert.notEqual(studioColorLabel(key,'original','parted'),'Original');
+ for(const key of ['hairColor','facialColor','skin','eyes','cloth'])assert.doesNotMatch(studioColorLabel(key,'original','parted'),/natural|original/i);
 });
 test('all full beard meshes stay level and mouth-centered under linked adjustments',()=>{
  for(const s of SITTERS.filter(s=>s.gender==='male')){

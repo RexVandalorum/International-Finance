@@ -31,15 +31,18 @@ const url=pathToFileURL(path.resolve('playtest/The Iron Barons - PE5.html')).hre
    await page.getByLabel('Hairstyle',{exact:true}).selectOption('smooth-chignon');await ready();
    await page.getByLabel('Gender',{exact:true}).selectOption('male');
    await birth.selectOption(String(arrival-40));await ready();
-   await page.getByLabel('Studio ancestry').selectOption('African');await ready();
+   for(const [ancestry,count] of [['European',4],['African',2],['South Asian',2],['East Asian',2]]){
+    await page.getByLabel('Studio ancestry').selectOption(ancestry);await ready();
+    assert.equal(await page.getByRole('group',{name:'Base face'}).getByRole('button').count(),count);
+   }
    await page.getByLabel('Studio ancestry').selectOption('');await ready();
-   await page.getByRole('button',{name:/South Asian · Middle-aged man/}).click();await ready();
+   await page.getByRole('button',{name:/South Asian · Middle-aged man/}).last().click();await ready();
    const select=(label,value)=>page.getByLabel(label,{exact:true}).selectOption(value);
    assert.ok((await styles()).includes('straight-center'));assert.ok(!(await styles()).includes('smooth-chignon'));
    await select('Hairstyle','straight-center');await ready();
    assert.match(await page.getByLabel('Hair color',{exact:true}).locator('option[value="original"]').textContent(),/Deep brown-black/);
    await select('Facial hair','beard');await select('Hair color','auburn');
-   await select('Eyewear','gold');await select('Ornament','stickpin');await select('Cloth tone','navy');await select('Backdrop','office');
+   await select('Eyewear','tortoise');await select('Ornament','watch-chain');await select('Cloth tone','navy');await select('Backdrop','office');
    await page.getByText('Face and complexion',{exact:true}).click();
    await select('Skin tone','olive');await select('Eye color','green');
    await page.getByLabel('Eye spacing',{exact:true}).fill('60');

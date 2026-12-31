@@ -59,8 +59,8 @@ async function main(){
     const glasses=['none','gold','steel','pince'],pins=['none','rosette','stickpin','cameo'];
     assert.equal(await page.locator('#cloth option').count(),6);
     assert.equal(await page.locator('#backdrop option').count(),5);
-    assert.equal(await page.locator('#eyewear option').count(),4);
-    assert.equal(await page.locator('#ornament option').count(),4);
+    assert.equal(await page.locator('#eyewear option').count(),6);
+    assert.equal(await page.locator('#ornament option').count(),8);
     const region=async(x,y,w,h)=>page.locator('#portrait').evaluate((c,box)=>Array.from(c.getContext('2d').getImageData(...box).data).reduce((a,b)=>Math.imul(a^b,16777619)>>>0,2166136261),[x,y,w,h]);
     const range=async(id,v)=>page.locator('#'+id).evaluate((e,v)=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))},v);
     let count=0,accessoryCount=0;
@@ -171,3 +171,4 @@ async function main(){
   }
 }
 main().catch(e=>{console.error(e);process.exitCode=1});
+

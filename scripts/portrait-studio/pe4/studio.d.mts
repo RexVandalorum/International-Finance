@@ -1,4 +1,4 @@
-export type StudioBase='base-0'|'base-1'|'base-2'|'base-3'|`base-${'eur'|'afr'|'ind'|'eas'}-${'m'|'f'}-${'y'|'m'|'s'}`;
+export type StudioBase='base-0'|'base-1'|'base-2'|'base-3'|`base-${'eur'|'afr'|'ind'|'eas'}-${'m'|'f'}-${'y'|'m'|'s'}`|`base-${'eur'|'afr'|'ind'|'eas'}-m-${'y'|'m'|'s'}-${2|3}`;
 export type StudioOption='hair'|'facial'|'hairColor'|'facialColor'|'skin'|'eyes'|'cloth'|'backdrop'|'eyewear'|'ornament';
 export type StudioPoint=[number,number];
 export type StudioLayer='hair'|'facial';

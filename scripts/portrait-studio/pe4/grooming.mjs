@@ -2,7 +2,7 @@
 // opaque hair (never the background or face) maps to natural shadow/highlight
 // pigments. Alpha is handled separately so a tint cannot affect the sitter.
 export const PALETTE={
- original:{label:'Painted natural shade',swatch:'#776254'},
+ original:{label:'Painted brown',swatch:'#776254'},
  black:{label:'Black',swatch:'#312d2a',shades:[[16,15,14],[38,34,31],[79,72,66]]},
  'dark-brown':{label:'Dark brown',swatch:'#503b2c',shades:[[23,17,14],[59,44,34],[108,89,72]]},
  brown:{label:'Brown',swatch:'#775238',shades:[[31,23,18],[84,63,48],[140,112,86]]},

@@ -37,8 +37,8 @@ describe('PE5 calibrated portrait persistence',()=>{
   expect(renderToStaticMarkup(createElement(Likeness,{p:unknown}))).toContain('painted-portrait-sitter');
  });
  it('round-trips an expanded South Asian sitter and calibrated grooming',()=>{
-  const base=defaultStudioRecipe('base-ind-m-m');
-  const recipe={...base,facial:'beard',eyewear:'steel'};
+  const base=defaultStudioRecipe('base-ind-m-m-2');
+  const recipe={...base,facial:'beard',eyewear:'tortoise',ornament:'watch-chain'};
   const lip=studioDisplayMesh(recipe,'facial')![4]!;
   const adjusted=moveStudioMeshPoint(recipe,'facial',4,[lip[0]+3,lip[1]+2])!;
   const custom={...portrait,studio:adjusted};
