@@ -19,7 +19,7 @@ import { formatDollars } from '../format';
 import { MIN_CHARTER_CASH, MIN_FOUNDING_CAPITAL, MIN_OWNERSHIP } from '../../sim/rail/building';
 import { PortraitStudio } from '../paint/PortraitStudio';
 import { CalibratedPortraitControls } from '../paint/CalibratedPortraitControls';
-import { defaultStudioRecipe, studioBaseFor, type StudioRecipe } from '../../../scripts/portrait-studio/pe4/studio.mjs';
+import { defaultStudioRecipe, studioBasesFor, type StudioAncestry, type StudioRecipe } from '../../../scripts/portrait-studio/pe4/studio.mjs';
 import { DEFAULT_P2_PAINTED_PORTRAIT } from '../../sim/rail/portraitDesign';
 import { DEFAULT_CATALOG_FILTERS, filterPortraitCatalog, portraitAgeAt, selectCatalogPortrait, type CatalogFilters } from '../../sim/rail/portraitCatalog';
 import { BaronPortrait } from '../paint/BaronPortrait';
@@ -166,14 +166,18 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
   const [face, setFace] = useState<P>(() => ({ ...DEFAULT_PORTRAIT, painted: { ...DEFAULT_P2_PAINTED_PORTRAIT } }));
   const [portraitMethod, setPortraitMethod] = useState<'catalog' | 'studio'>('catalog');
   const [studioDraft, setStudioDraft] = useState<StudioRecipe>();
+  const [studioAncestry, setStudioAncestry] = useState<StudioAncestry | ''>(nationOf(scenario.id) === 'jp' ? 'East Asian' : '');
   const age = portraitAgeAt(arrival, born);
   const matches = filterPortraitCatalog({ ...filters, age });
   const selectedDesign = selectCatalogPortrait(face.painted ?? DEFAULT_P2_PAINTED_PORTRAIT, matches);
   const catalogFace = selectedDesign ? { ...face, painted: selectedDesign, studio: undefined, photo: undefined, sitter: undefined } : undefined;
-  const studioBase = studioBaseFor(age, filters.gender ?? 'male');
+  const studioChoices = studioBasesFor(age, filters.gender ?? 'male', studioAncestry || undefined);
+  const studioBase = studioChoices.find(s => s.id === studioDraft?.base)?.id ?? studioChoices[0]?.id;
   const studioRecipe = studioBase ? (studioDraft?.base === studioBase ? studioDraft : defaultStudioRecipe(studioBase)) : undefined;
   // Keep an age/gender-compatible catalog fallback for older builds and failed art loads.
-  const studioFallback = selectCatalogPortrait(face.painted ?? DEFAULT_P2_PAINTED_PORTRAIT, filterPortraitCatalog({ age, gender: filters.gender ?? 'male' }));
+  const fallbackFilters = { age, gender: filters.gender ?? 'male' as const };
+  const matchingFallbacks = filterPortraitCatalog({ ...fallbackFilters, ancestry: studioChoices.find(s => s.id === studioBase)?.ancestry });
+  const studioFallback = selectCatalogPortrait(face.painted ?? DEFAULT_P2_PAINTED_PORTRAIT, matchingFallbacks.length ? matchingFallbacks : filterPortraitCatalog(fallbackFilters));
   const selectedFace = portraitMethod === 'catalog' ? catalogFace
     : studioRecipe ? { ...DEFAULT_PORTRAIT, painted: studioFallback, studio: studioRecipe } : undefined;
   const begin = () => {
@@ -259,6 +263,7 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
               filters={filters} onFiltersChange={setFilters} matches={matches} />
               : <CalibratedPortraitControls value={studioRecipe} onChange={setStudioDraft} name={name} age={age} years={arrival-born}
                   gender={filters.gender??'male'} onGender={gender=>setFilters({...filters,gender,facialHair:undefined,hairStyle:undefined})}
+                  choices={studioChoices} ancestry={studioAncestry} onAncestry={setStudioAncestry} onBase={id=>setStudioDraft(defaultStudioRecipe(id))}
                   onCatalog={()=>setPortraitMethod('catalog')} />}
             <p className="small">Where did your money come from?</p>
             <ul className="plain background-cards" role="radiogroup" aria-label="Background">

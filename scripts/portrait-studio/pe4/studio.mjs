@@ -1,7 +1,7 @@
 // PE5: versioned, JSON-only portrait recipe and production compositor.
 // The PE4C calibration/math and raster assets remain the source of truth.
 import {drawWarp,validMesh,triangleArea,TRIANGLES} from './mesh.mjs';
-import {BASES,STYLES,sourceMesh,targetMesh,HAIR_STYLES,FACIAL_STYLES} from './calibration.mjs';
+import {ALL_BASES as BASES,STYLES,sourceMesh,targetMesh,HAIR_STYLES,FACIAL_STYLES} from './calibration.mjs';
 import {PALETTE,groomImage} from './grooming.mjs';
 import {FACE_FIELDS,DEFAULT_FACE,SKIN_TONES,EYE_COLORS,normalizeFace,makeFaceTransform,buildWarpMap,warpPixels,pigmentPixels} from './face.mjs';
 import {CLOTH_TONES,BACKDROPS,EYEWEAR,ORNAMENTS,defaultFinish,normalizeFit,masksFor,applyFinishPixels,eyewearPose,ornamentPose,drawAccessory} from './finish.mjs';
@@ -16,18 +16,20 @@ export const OPTIONS=Object.freeze({
 });
 export {FACE_FIELDS};
 export const MESH_TRIANGLES=TRIANGLES;
-export const SITTERS=BASES.map(b=>({id:b.id,label:b.label}));
+export const SITTERS=BASES.map(({id,label,ancestry,gender,age})=>({id,label,ancestry,gender,age}));
 const record=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
-export function studioBaseFor(age,gender){
- if(gender==='female')return age==='mature'?'base-3':undefined;
- if(gender!=='male')return undefined;
- return age==='young'?'base-0':age==='mature'?'base-1':age==='senior'?'base-2':undefined;
+export function studioBasesFor(age,gender,ancestry){
+ return SITTERS.filter(b=>b.age===age&&b.gender===gender&&(!ancestry||b.ancestry===ancestry));
 }
+export function studioBaseFor(age,gender){return studioBasesFor(age,gender)[0]?.id;}
 export function defaultStudioRecipe(base){
- if(!SITTERS.some(b=>b.id===base))throw Error('Unknown studio sitter');
- const woman=base==='base-3',elder=base==='base-2';
- return {version:1,base,hair:woman?'bun':elder?'silver':'parted',facial:woman?'none':elder?'beard':'mustache',
-  hairColor:elder?'grey':'original',facialColor:elder?'grey':'original',mirror:false,face:{...DEFAULT_FACE},skin:'original',eyes:'original',...defaultFinish()};
+ const sitter=SITTERS.find(b=>b.id===base);
+ if(!sitter)throw Error('Unknown studio sitter');
+ const woman=sitter.gender==='female',elder=sitter.age==='senior',legacy=/^base-[0-3]$/.test(base);
+ const african=!legacy&&sitter.ancestry==='African';
+ const color=elder?'grey':!legacy&&sitter.ancestry!=='European'?'black':'original';
+ return {version:1,base,hair:woman?'bun':african?'curls':elder?'silver':'parted',facial:woman||!legacy?'none':elder?'beard':'mustache',
+  hairColor:color,facialColor:color,mirror:false,face:{...DEFAULT_FACE},skin:'original',eyes:'original',...defaultFinish()};
 }
 // Store only bounded offsets relative to the calibrated geometry, not screen
 // coordinates. This keeps saved adjustments independent of resizing, mirror
@@ -82,7 +84,7 @@ export function readStudioRecipe(raw){
  if(!record(raw)||raw.version!==1||!SITTERS.some(b=>b.id===raw.base))return undefined;
  const result=defaultStudioRecipe(raw.base);
  for(const key of Object.keys(OPTIONS))if(OPTIONS[key].some(([id])=>id===raw[key]))result[key]=raw[key];
- if(raw.base==='base-3')result.facial='none';
+ if(SITTERS.find(b=>b.id===raw.base)?.gender==='female')result.facial='none';
  result.face=normalizeFace(record(raw.face)?raw.face:{});
  result.eyeFit=normalizeFit(record(raw.eyeFit)?raw.eyeFit:{});
  result.ornamentFit=normalizeFit(record(raw.ornamentFit)?raw.ornamentFit:{});

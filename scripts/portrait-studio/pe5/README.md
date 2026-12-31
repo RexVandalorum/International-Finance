@@ -44,3 +44,26 @@ Changing a style resets that layer's fit. Version-1 recipes without the
 optional fields continue to work; adjustments are preserved in save files
 and portrait codes, including mirrored and morphed faces. The grid is
 never included in the final portrait.
+
+## PE5C expanded fictional sitter library
+
+Twenty-four new original generated 360×480 WebP base paintings (six per group:
+European, African, Indian/South Asian and East Asian) provide every combination
+of young, middle-aged and elderly adults, male and female. The four previous
+bases remain supported, with identical geometry and default recipes. These are
+fictional concepts, not reconstructions or references to historical people.
+Bald/shaved base art deliberately avoids baked-in grooming. Each painting has
+individually measured feature, scalp, mouth, ear and garment landmarks; the
+existing face morph, hair/beard mesh overlay, color and finish tools apply.
+
+Choose ancestry and then a face thumbnail. Age continues to derive exclusively
+from birth year and campaign entry. Selecting a new base resets the recipe so
+another sitter's manual fit is never transferred. Choosing the catalog remains
+available. The stock fallback prefers matching ancestry where possible.
+No simulation, NPC assignment, save schema or historical asset changes.
+The existing seeded art-only generator accepts all 28 IDs; use in NPC selection
+remains a separate phase.
+
+CI tests all 24 additional age/gender slots, asset IDs, geometry, persistence
+and the integrated desktop/mobile editor. The native review checks default
+and alternate grooming, background, clothing, ornaments and eyewear.

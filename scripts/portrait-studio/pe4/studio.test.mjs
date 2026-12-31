@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
-import {SITTERS,OPTIONS,FACE_FIELDS,defaultStudioRecipe,readStudioRecipe,studioBaseFor,randomStudioRecipe,studioAssetIds,studioDisplayMesh,moveStudioMeshPoint} from './studio.mjs';
+import {SITTERS,OPTIONS,FACE_FIELDS,defaultStudioRecipe,readStudioRecipe,studioBaseFor,studioBasesFor,randomStudioRecipe,studioAssetIds,studioDisplayMesh,moveStudioMeshPoint} from './studio.mjs';
 test('calibrated age and gender coverage is explicit',()=>{
  assert.deepEqual(['young','mature','senior'].map(a=>studioBaseFor(a,'male')),['base-0','base-1','base-2']);
- assert.deepEqual(['young','mature','senior'].map(a=>studioBaseFor(a,'female')),[undefined,'base-3',undefined]);
+ assert.deepEqual(['young','mature','senior'].map(a=>studioBaseFor(a,'female')),['base-eur-f-y','base-3','base-eur-f-s']);
  assert.equal(studioBaseFor('constructor','male'),undefined);
 });
 test('versioned recipe is compact, canonical and JSON round-trippable',()=>{
@@ -32,11 +32,11 @@ test('every supported art option resolves to an approved asset or no layer',()=>
 test('seeded NPC-ready art helper is stable, varied and independent of Math.random',()=>{
  const old=Math.random;Math.random=()=>{throw Error('simulation random stream accessed')};
  try{
-  for(const {id} of SITTERS){
+  for(const {id,gender} of SITTERS){
    const variants=Array.from({length:60},(_,i)=>randomStudioRecipe(id,100,'npc:'+i));
    assert.equal(new Set(variants.map(JSON.stringify)).size,60);
    assert.deepEqual(variants[0],randomStudioRecipe(id,100,'npc:0'));assert.notDeepEqual(variants[0],randomStudioRecipe(id,101,'npc:0'));
-   for(const p of variants){assert.deepEqual(readStudioRecipe(p),p);if(id==='base-3')assert.equal(p.facial,'none')}
+   for(const p of variants){assert.deepEqual(readStudioRecipe(p),p);if(gender==='female')assert.equal(p.facial,'none')}
   }
  }finally{Math.random=old}
 });
@@ -84,4 +84,22 @@ test('invalid or folded custom meshes fail safely; extreme drags stay bounded',(
  const clamped=moveStudioMeshPoint(p,'hair',0,[hair[0][0]-1000,hair[0][1]]);
  assert.ok(clamped.hairMesh.offsets[0][0]===-28);
  assert.deepEqual(readStudioRecipe(clamped),clamped);
+});
+
+test('24 new sitters cover all requested ancestries, ages and genders with valid independent grooming meshes',async()=>{
+ const {ALL_BASES,targetMesh,HAIR_STYLES,FACIAL_STYLES}=await import('./calibration.mjs');
+ const {FACE_CALIBRATION}=await import('./face.mjs');
+ const {FINISH_CALIBRATION,EAR_ANCHORS,EAR_BEHIND}=await import('./finish.mjs');
+ const {validMesh}=await import('./mesh.mjs');
+ assert.equal(SITTERS.length,28);
+ for(const ancestry of ['European','African','South Asian','East Asian'])for(const age of ['young','mature','senior'])for(const gender of ['male','female']){
+  const sitters=studioBasesFor(age,gender,ancestry);
+  assert.ok(sitters.some(b=>!/^base-[0-3]$/.test(b.id)));
+  for(const b of sitters){const i=ALL_BASES.findIndex(x=>x.id===b.id);
+   assert.ok(FACE_CALIBRATION[i]&&FINISH_CALIBRATION[i]&&EAR_ANCHORS[i]&&EAR_BEHIND[i]);
+   for(const style of [...HAIR_STYLES,...(gender==='male'?FACIAL_STYLES:[])].filter(x=>x!=='none'))assert.ok(validMesh(targetMesh(ALL_BASES[i],style)),b.id+' '+style);
+   if(gender==='female')assert.equal(readStudioRecipe({...defaultStudioRecipe(b.id),facial:'beard'}).facial,'none');
+   else assert.ok(Math.hypot(...targetMesh(ALL_BASES[i],'beard')[4].map((v,j)=>v-FACE_CALIBRATION[i].mouth[j]))<3);
+  }
+ }
 });

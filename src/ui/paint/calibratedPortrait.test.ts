@@ -36,6 +36,16 @@ describe('PE5 calibrated portrait persistence',()=>{
   expect(decoded?.painted).toEqual(portrait.painted);
   expect(renderToStaticMarkup(createElement(Likeness,{p:unknown}))).toContain('painted-portrait-sitter');
  });
+ it('round-trips an expanded South Asian sitter and calibrated grooming',()=>{
+  const base=defaultStudioRecipe('base-ind-m-m');
+  const recipe={...base,facial:'beard',eyewear:'steel'};
+  const lip=studioDisplayMesh(recipe,'facial')![4]!;
+  const adjusted=moveStudioMeshPoint(recipe,'facial',4,[lip[0]+3,lip[1]+2])!;
+  const custom={...portrait,studio:adjusted};
+  const game=newRailGame('trunk-lines-1865',271,{name:'Expanded sitter',portrait:custom});
+  expect(parseSave(stringifySave(game)).player?.portrait.studio).toEqual(adjusted);
+  expect(readCode(portraitCode(custom),DEFAULT_PORTRAIT)?.studio).toEqual(adjusted);
+ });
  it('uses the legacy painted likeness until rendering is available',()=>{
   expect(renderToStaticMarkup(createElement(Likeness,{p:portrait}))).toContain('painted-portrait-sitter');
  });

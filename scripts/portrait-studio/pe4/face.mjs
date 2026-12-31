@@ -1,3 +1,4 @@
+import {EXPANDED_SITTERS} from './expanded-sitters.mjs';
 // PE3: calibrated frontal facial editing. Geometry and pigment are separate;
 // all decisions refer to the original unmirrored 360x480 artwork.
 export const FACE_FIELDS={
@@ -31,6 +32,7 @@ export const FACE_CALIBRATION=[
  {cx:180,eye:[[143,150],[218,150]],brow:[[142,131],[217,131]],nose:[181,188],mouth:[181,220],chin:[181,271],cheeks:[[133,190],[231,190]],jaw:[[137,246],[232,246]],
  skin:[[180,47],[210,51],[236,66],[254,90],[261,122],[263,155],[272,155],[277,170],[273,190],[266,206],[258,213],[253,238],[245,258],[239,273],[234,287],[223,296],[203,303],[181,309],[158,301],[135,295],[121,284],[123,270],[116,251],[109,230],[103,214],[93,209],[88,191],[85,169],[89,156],[99,157],[101,117],[109,88],[132,64],[155,51]]}
 ];
+FACE_CALIBRATION.push(...EXPANDED_SITTERS.map(s=>s.face));
 const limit=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function normalizeFace(input={}){
  return Object.fromEntries(Object.keys(FACE_FIELDS).map(k=>[k,Number.isFinite(input[k])?limit(input[k],-1,1):0]));

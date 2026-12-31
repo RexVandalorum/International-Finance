@@ -1,3 +1,4 @@
+import {EXPANDED_SITTERS} from './expanded-sitters.mjs';
 // PE4: fixed reference-space sitter silhouettes, garment masks and rigid accessories.
 // Every calibration belongs to the original 360x480 fictional painting.
 import {FACE_CALIBRATION} from './face.mjs';
@@ -21,6 +22,8 @@ export const EYEWEAR={
 // remain concealed, not painted over the helix. Both follow the face warp.
 export const EAR_ANCHORS=[[[100,162],[261,161]],[[99,157],[262,155]],[[100,158],[262,158]],[[101,161],[263,159]]];
 export const EAR_BEHIND=[[[91,164],[270,163]],[[91,157],[270,157]],[[93,159],[269,158]],[[94,161],[269,160]]];
+EAR_ANCHORS.push(...EXPANDED_SITTERS.map(s=>s.ear));
+EAR_BEHIND.push(...EXPANDED_SITTERS.map(s=>s.behind));
 export const ORNAMENTS={
  none:{label:'None'},
  rosette:{label:'Burgundy lapel rosette',height:25,pivot:[.5,.5]},
@@ -72,6 +75,7 @@ export const FINISH_CALIBRATION=[
   cloth:[[[0,285],[113,285],[132,306],[157,322],[182,326],[206,317],[228,303],[246,282],[360,285],[360,480],[0,480]]],
   lapel:[253,374],pin:[252,377],cameo:[182,337]},
 ];
+FINISH_CALIBRATION.push(...EXPANDED_SITTERS.map(s=>s.finish));
 function trace(ctx,outline){ctx.beginPath();for(const [op,...args] of outline){if(op==='M')ctx.moveTo(...args);else if(op==='L')ctx.lineTo(...args);else ctx.bezierCurveTo(...args)}ctx.closePath()}
 function polygon(ctx,points){ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.closePath()}
 // Canvas rasterization yields anti-aliased boundaries. Small edge-only

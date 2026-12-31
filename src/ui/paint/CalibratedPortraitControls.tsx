@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { FACE_FIELDS, OPTIONS, SITTERS, defaultStudioRecipe, randomStudioRecipe, type StudioFit, type StudioOption, type StudioRecipe, type StudioLayer } from '../../../scripts/portrait-studio/pe4/studio.mjs';
+import { FACE_FIELDS, OPTIONS, SITTERS, defaultStudioRecipe, randomStudioRecipe, type StudioFit, type StudioOption, type StudioRecipe, type StudioLayer, type StudioSitter, type StudioAncestry, type StudioBase } from '../../../scripts/portrait-studio/pe4/studio.mjs';
 import { AGE_LABELS, type CatalogAge, type CatalogGender } from '../../sim/rail/portraitCatalog';
-import { useStudioImage } from './studioImage';
+import { useStudioImage, studioBaseImage } from './studioImage';
 import { GroomingOverlay } from './GroomingOverlay';
 import './calibratedPortrait.css';
 
-type Props={value?:StudioRecipe;onChange:(recipe:StudioRecipe)=>void;age:CatalogAge;years:number;gender:CatalogGender;onGender:(gender:CatalogGender)=>void;name:string;onCatalog:()=>void};
-export function CalibratedPortraitControls({value,onChange,age,years,gender,onGender,name,onCatalog}:Props){
+type Props={value?:StudioRecipe;onChange:(recipe:StudioRecipe)=>void;age:CatalogAge;years:number;gender:CatalogGender;onGender:(gender:CatalogGender)=>void;name:string;choices:StudioSitter[];ancestry:StudioAncestry|'';onAncestry:(a:StudioAncestry|'')=>void;onBase:(id:StudioBase)=>void;onCatalog:()=>void};
+export function CalibratedPortraitControls({value,onChange,age,years,gender,onGender,name,choices,ancestry,onAncestry,onBase,onCatalog}:Props){
  const preview=useStudioImage(value,true);
  const [showMesh,setShowMesh]=useState(false);
  const [meshLayer,setMeshLayer]=useState<StudioLayer>('hair');
@@ -28,7 +28,11 @@ export function CalibratedPortraitControls({value,onChange,age,years,gender,onGe
   <div className="catalog-filters catalog-main">
    <div className="catalog-age"><span>Portrait age</span><output aria-label="Portrait age">{AGE_LABELS[age]} ({years} years)</output></div>
    <label><span>Gender</span><select aria-label="Gender" value={gender} onChange={e=>onGender(e.target.value as CatalogGender)}><option value="male">Male</option><option value="female">Female</option></select></label>
+   <label><span>Ancestry</span><select aria-label="Studio ancestry" value={ancestry} onChange={e=>onAncestry(e.target.value as StudioAncestry|'')}><option value="">Any</option><option value="European">European</option><option value="African">African</option><option value="South Asian">Indian / South Asian</option><option value="East Asian">East Asian</option></select></label>
   </div>
+  {choices.length>0&&<div className="calibrated-base-picker" role="group" aria-label="Base face">
+   {choices.map((s,i)=><button key={s.id} type="button" aria-pressed={value?.base===s.id} aria-label={s.label+' (face '+(i+1)+')'} onClick={()=>onBase(s.id)}><img src={studioBaseImage(s.id)} alt=""/><span>{s.ancestry==='South Asian'?'Indian':s.ancestry}{choices.filter(x=>x.ancestry===s.ancestry).length>1?' '+(choices.filter(x=>x.ancestry===s.ancestry).findIndex(x=>x.id===s.id)+1):''}</span></button>)}
+  </div>}
   {!value?<p role="status">No calibrated sitter for this age and gender yet. <button type="button" className="link" onClick={onCatalog}>Choose from the painted catalog</button>.</p>:<div className={`calibrated-layout${meshOpen?' mesh-open':''}`}>
    <div className="calibrated-easel">
     <div className="calibrated-frame" aria-busy={preview.pending}>
@@ -66,6 +70,6 @@ export function CalibratedPortraitControls({value,onChange,age,years,gender,onGe
     </div><button type="button" className="secondary small" disabled={!available} onClick={()=>update({[fitTarget]:{x:0,y:0,scale:100}})}>Reset fit</button></details>
    </div>
   </div>}
-  <p className="quiet small">Four calibrated sitters in this release. For a wider choice of ancestry and age, use the painted catalog.</p>
+
  </section>;
 }

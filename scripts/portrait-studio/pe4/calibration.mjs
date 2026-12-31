@@ -1,3 +1,4 @@
+import {EXPANDED_SITTERS} from './expanded-sitters.mjs';
 // All target anchors are reference-space pixels on the 360x480 original.
 // Three rows = crown, hairline/temple, ear ends. Beard rows track sideburns,
 // mouth opening and jaw rather than the scalp. Sitter-specific geometry only.
@@ -7,6 +8,7 @@ export const BASES=[
  {id:'base-2',label:'Elderly man',hair:[[55,10],[179,12],[305,10],[54,101],[179,95],[305,101],[70,154],[179,162],[292,154]],mouth:[[143,203],[178,199],[213,203],[138,216],[178,212],[218,216],[142,230],[178,228],[214,230]],beard:[[93,151],[179,175],[270,151],[100,225],[178,226],[262,225],[117,286],[178,307],[248,286]]},
  {id:'base-3',label:'Middle-aged woman',hair:[[51,8],[180,9],[309,8],[52,105],[180,106],[309,105],[69,159],[180,162],[296,159]]},
 ];
+export const ALL_BASES=[...BASES.map((b,i)=>({...b,ancestry:'European',gender:i===3?'female':'male',age:['young','mature','senior','mature'][i]})),...EXPANDED_SITTERS.map(s=>s.base)];
 export const STYLES={
  parted:{label:'Side-parted',kind:'hair',mid:.37},
  swept:{label:'Swept back',kind:'hair',mid:.36},

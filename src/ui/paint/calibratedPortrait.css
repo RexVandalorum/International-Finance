@@ -30,3 +30,8 @@
 .grooming-panel { padding-top:.35rem; }
 .grooming-panel button[aria-pressed=true],.grooming-toggle button[aria-pressed=true] { border-color:#c4a65b; box-shadow:inset 0 0 0 1px #c4a65b; }
 @media(max-width:650px) { .calibrated-layout.mesh-open { grid-template-columns:1fr; } .calibrated-layout.mesh-open .calibrated-easel { width:min(300px,100%); margin:auto; } }
+
+.calibrated-base-picker { display:flex; flex-wrap:wrap; gap:5px; margin:6px 0 10px; }
+.calibrated-base-picker button { width:76px; min-width:0; padding:3px; display:flex; flex-direction:column; align-items:center; gap:2px; font-size:11px; line-height:1.2; }
+.calibrated-base-picker button img { width:50px; height:62px; object-fit:cover; object-position:center 20%; }
+.calibrated-base-picker button[aria-pressed="true"] { outline:2px solid var(--gold,#b59b62); outline-offset:-2px; }

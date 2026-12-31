@@ -21,11 +21,16 @@ const url=pathToFileURL(path.resolve('playtest/The Iron Barons - PE5.html')).hre
    const first=await ready();assert.ok(first.startsWith('data:image/png'));
    await birth.selectOption(String(arrival-20));assert.notEqual(await ready(),first);
    await page.getByLabel('Gender',{exact:true}).selectOption('female');
-   assert.equal(await page.getByRole('button',{name:'Begin',exact:true}).isDisabled(),true);
+   await ready();assert.equal(await page.getByRole('button',{name:'Begin',exact:true}).isDisabled(),false);
+   await page.getByLabel('Studio ancestry').selectOption('East Asian');await ready();
+   assert.equal(await page.getByRole('group',{name:'Base face'}).getByRole('button').count(),1);
    await birth.selectOption(String(arrival-40));await ready();
    assert.equal(await page.getByLabel('Facial hair',{exact:true}).isDisabled(),true);
    await page.getByLabel('Gender',{exact:true}).selectOption('male');
    await birth.selectOption(String(arrival-40));await ready();
+   await page.getByLabel('Studio ancestry').selectOption('African');await ready();
+   await page.getByLabel('Studio ancestry').selectOption('');await ready();
+   await page.getByRole('button',{name:/South Asian · Middle-aged man/}).click();await ready();
    const select=(label,value)=>page.getByLabel(label,{exact:true}).selectOption(value);
    await select('Hairstyle','swept');await select('Facial hair','beard');await select('Hair color','auburn');
    await select('Eyewear','gold');await select('Ornament','stickpin');await select('Cloth tone','navy');await select('Backdrop','office');

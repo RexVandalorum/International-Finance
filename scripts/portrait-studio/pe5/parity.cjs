@@ -15,7 +15,7 @@ const root=path.resolve(__dirname,'../pe4');
   const page=await browser.newPage();await page.goto('http://127.0.0.1:'+server.address().port+'/index.html');
   await page.waitForFunction(()=>document.documentElement.dataset.ready==='true');
   const results=await page.evaluate(async()=>{
-   const {defaultStudioRecipe,studioAssetIds,renderStudioPortrait}=await import('/studio.mjs');
+   const {SITTERS,defaultStudioRecipe,studioAssetIds,renderStudioPortrait,studioDisplayMesh}=await import('/studio.mjs');
    const {state,selectBase,update}=window.pe4;
    const create=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
    const cases=[];
@@ -33,9 +33,24 @@ const root=path.resolve(__dirname,'../pe4');
     let differences=0,max=0;for(let k=0;k<actual.length;k++){const diff=Math.abs(actual[k]-expected[k]);if(diff){differences++;max=Math.max(max,diff)}}
     cases.push({base:i,eyewear:recipe.eyewear,differences,max});
    }
-   return cases;
+   // Exercise all new art and a second full finish recipe, using real browser decoding.
+   const expanded=SITTERS.filter(s=>!/^base-[0-3]$/.test(s.id)),images={};
+   const sheet=create(1080,1920),g=sheet.getContext('2d');
+   for(let i=0;i<expanded.length;i++){
+    const s=expanded[i],d=defaultStudioRecipe(s.id);
+    for(const [j,r] of [d,{...d,facial:s.gender==='male'?'beard':'none',eyewear:'gold',ornament:'rosette',cloth:'navy',backdrop:'slate',face:{...d.face,eyeSpacing:.3}}].entries()){
+     for(const id of studioAssetIds(r))if(!images[id]){const im=new Image();im.src='/assets/'+id+'.webp';await im.decode();images[id]=im;}
+     const c=renderStudioPortrait(r,images,create),data=c.getContext('2d').getImageData(0,0,360,480).data;
+     if(data.length!==360*480*4||data.some((v,k)=>k%4===3&&v!==255))throw Error('Invalid expanded render '+s.id);
+     if(!studioDisplayMesh(r,'hair'))throw Error('Missing hair mesh '+s.id);
+     g.drawImage(c,(i%3)*360+j*180,Math.floor(i/3)*240,180,240);
+    }
+   }
+   return {cases,expanded:expanded.length,review:sheet.toDataURL('image/png')};
   });
-  for(const c of results)assert.equal(c.differences,0,JSON.stringify(c));
-  console.log('PASS: '+results.length+' production renders pixel-identical to PE4C, across all four sitters.');
+  for(const c of results.cases)assert.equal(c.differences,0,JSON.stringify(c));
+  assert.equal(results.expanded,24);
+  fs.mkdirSync("playtest",{recursive:true});fs.writeFileSync("playtest/PE5C expanded sitter review.png",Buffer.from(results.review.split(",")[1],"base64"));
+  console.log('PASS: '+results.cases.length+' production renders pixel-identical to PE4C, across all four original sitters; '+results.expanded+' new sitters render with two finishes.');
  }finally{await browser?.close();server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

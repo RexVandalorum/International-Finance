@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { readStudioRecipe, renderStudioPortrait, studioAssetIds } from '../../../scripts/portrait-studio/pe4/studio.mjs';
+import { readStudioRecipe, renderStudioPortrait, studioAssetIds, type StudioBase } from '../../../scripts/portrait-studio/pe4/studio.mjs';
 
 // Vite handles the same assets for web, desktop and single-file offline builds.
 // URL modules are bundled; the browser decodes only the images selected by the recipe.
 const urls=import.meta.glob<string>('../../../scripts/portrait-studio/pe4/assets/*.webp',{eager:true,import:'default'});
+export const studioBaseImage=(id:StudioBase)=>urls[`../../../scripts/portrait-studio/pe4/assets/${id}.webp`];
 const images=new Map<string,Promise<HTMLImageElement>>();
 const cache=new Map<string,string>();
 const makeCanvas=(w:number,h:number)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
