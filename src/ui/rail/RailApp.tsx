@@ -108,6 +108,7 @@ export function RailApp() {
   const { network, flows } = worldOf(game);
   const scenario = network.scenario;
   const [selection, setSelection] = useState<Selection>(null);
+  const showDetail = !!selection && selection.kind !== 'railroad';
   /** A road the share list should open out, when its window's Shares button sends you there. */
   const [shareOpen, setShareOpen] = useState<{ id: string; at: number } | null>(null);
   // The desk is the first left drawer; the map remains mounted and interactive.
@@ -373,11 +374,14 @@ export function RailApp() {
   // Up to three road windows stay open at once; the last one picked lies on top.
   const [roads, setRoads] = useState<RoadWin[]>([]);
   const wakes = useRef(1000);
+  // The city, baron or state window takes its place in the same stack, so one picked after a road window lies over it.
+  const [detailTop, setDetailTop] = useState(0);
   const select = (s: Selection) => {
     setSelection(s);
     if (!s) return;
     if (s.kind !== 'railroad') {
       setWake((n) => n + 1);
+      setDetailTop(++wakes.current);
       return;
     }
     const w = ++wakes.current;
@@ -394,9 +398,13 @@ export function RailApp() {
     // Raised by its place in the stack, not by moving it, so a drag that starts here carries on.
     setRoads((list) => {
       const most = Math.max(...list.map((x) => x.top));
-      return list.find((x) => x.id === id)?.top === most ? list : list.map((x) => (x.id === id ? { ...x, top: ++wakes.current } : x));
+      return list.find((x) => x.id === id)?.top === most && most > detailTop ? list : list.map((x) => (x.id === id ? { ...x, top: ++wakes.current } : x));
     });
-    if (selection?.kind !== 'railroad' || selection.id !== id) setSelection({ kind: 'railroad', id });
+    // A click in a road window leaves an open city window open behind it.
+    if (!selection || (selection.kind === 'railroad' && selection.id !== id)) setSelection({ kind: 'railroad', id });
+  };
+  const frontDetail = () => {
+    if (roads.some((x) => x.top > detailTop)) setDetailTop(++wakes.current);
   };
   const closeRoad = (id: string) => {
     const rest = roads.filter((x) => x.id !== id);
@@ -633,8 +641,9 @@ export function RailApp() {
       if (primaryPause === 'shortcuts') setKeys(false);
       else if (primaryPause === 'report-window') dismissReport();
       else if (primaryPause && primaryPause !== 'report' && primaryPause !== 'gazette' && primaryPause !== 'share-cover') return;
+      else if (showDetail && (roads.find((x) => x.id === topRoad())?.top ?? 0) < detailTop) setSelection(null);
       else if (topRoad()) closeRoad(topRoad()!);
-      else if (selection && selection.kind !== 'railroad') setSelection(null);
+      else if (showDetail) setSelection(null);
       else if (drawer === 'desk' || drawer === 'report') setDrawer(null);
       else return;
       e.preventDefault();
@@ -717,7 +726,6 @@ export function RailApp() {
     gazette: () => <Gazette game={game} network={network} day={clock.day} prefs={gazettePrefs} setPrefs={setGazettePrefs} onSelect={select} />,
   };
 
-  const showDetail = !!selection && selection.kind !== 'railroad';
   const compare = useCompare();
   const mania = isBritain(game.scenarioId);
   const jumps = drawer ? jumpsFor(drawer, game.scenarioId) : undefined;
@@ -953,7 +961,8 @@ export function RailApp() {
           </FloatWindow>
         )}
         {showDetail && (
-          <FloatWindow title={selectionTitle(network, selection)} onClose={() => setSelection(null)} wake={wake} domId="detail-win">
+          <FloatWindow title={selectionTitle(network, selection)} onClose={() => setSelection(null)} wake={wake} domId="detail-win"
+            z={7 + roads.filter((x) => x.top < detailTop).length} onFront={frontDetail}>
             {selection?.kind === 'state' ? (
               <StateDetail network={network} game={game} name={selection.id} act={act} onSelect={select} controllers={controllers} />
             ) : <RailDetail network={network} game={game} selection={selection} onSelect={select} act={act} onBuild={(r, t) => goTo('construction', r, t)} onShares={(key) => askMarket('companies', key)} />}
@@ -962,7 +971,7 @@ export function RailApp() {
         {roads.filter((w) => network.railroads.has(w.id)).map((w) => (
           <FloatWindow key={w.id} title={network.railroads.get(w.id)!.name} onClose={() => closeRoad(w.id)} wake={w.wake}
             storeKey={w.slot ? `road${w.slot + 1}` : undefined} start={w.slot ? { x: -1, y: 12 + 44 * w.slot } : undefined}
-            z={7 + roads.filter((x) => x.top < w.top).length} domId={`road-win-${w.id}`} onFront={() => frontRoad(w.id)}
+            z={7 + roads.filter((x) => x.top < w.top).length + (showDetail && detailTop < w.top ? 1 : 0)} domId={`road-win-${w.id}`} onFront={() => frontRoad(w.id)}
             tools={<RoadTools network={network} game={game} railroad={w.id} goTo={goTo} openBooks={openBooks} />}>
             <RailDetail network={network} game={game} selection={{ kind: 'railroad', id: w.id }} requestedTab={roadRequest?.id===w.id ? roadRequest : undefined} onSelect={select} act={act} onBuild={(r, t) => goTo('construction', r, t)} />
           </FloatWindow>
