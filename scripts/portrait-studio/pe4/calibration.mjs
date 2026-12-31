@@ -26,6 +26,14 @@ export function sourceMesh(style,w,h){
 // original base calibration remains unchanged, and each style has its own fit.
 const shift=(points,deltas)=>points?.map(([x,y],i)=>[x+(deltas[i]?.[0]||0),y+(deltas[i]?.[1]||0)]);
 const FITS={
+ 'coils-close':[[15,20],[0,22],[-15,20],[15,0],[0,-4],[-15,0],[8,0],[0,0],[-8,0]],
+ 'coils-full':[[5,7],[0,8],[-5,7],[9,0],[0,-2],[-9,0],[8,1],[0,0],[-8,1]],
+ 'straight-side':[[7,9],[0,10],[-7,9],[11,0],[0,-4],[-11,0],[8,0],[0,0],[-8,0]],
+ 'straight-center':[[6,9],[0,10],[-6,9],[9,0],[0,-4],[-9,0],[7,0],[0,0],[-7,0]],
+ 'coiled-updo':[[3,0],[0,0],[-3,0],[8,0],[0,2],[-8,0],[7,0],[0,0],[-7,0]],
+ 'braided-updo':[[3,0],[0,0],[-3,0],[8,0],[0,1],[-8,0],[7,0],[0,0],[-7,0]],
+ 'smooth-low-bun':[[9,15],[0,15],[-9,15],[10,0],[0,-4],[-10,0],[9,0],[0,0],[-9,0]],
+ 'smooth-chignon':[[3,0],[0,0],[-3,0],[8,0],[0,-1],[-8,0],[7,0],[0,0],[-7,0]],
  curls:[[10,1],[0,0],[-10,1],[13,0],[0,0],[-13,0],[10,1],[0,0],[-10,1]],
  receding:[[7,2],[0,2],[-7,2],[11,0],[0,0],[-11,0],[10,1],[0,0],[-10,1]],
  braid:[[9,0],[0,0],[-9,0],[12,0],[0,0],[-12,0],[14,0],[0,0],[-14,0]],
@@ -39,6 +47,15 @@ const FITS={
  beard:[[3,0],[0,3],[-3,0],[0,0],[0,0],[0,0],[-6,-2],[0,-2],[6,-2]],
 };
 Object.assign(STYLES,{
+ 'coils-close':{label:'Close-cropped tight coils',kind:'hair',mid:.407,gender:'male'},
+ 'coils-full':{label:'Full natural curls',kind:'hair',mid:.429,gender:'male'},
+ 'straight-side':{label:'Sleek straight side part',kind:'hair',mid:.372,gender:'male'},
+ 'straight-center':{label:'Straight center part',kind:'hair',mid:.385,gender:'male'},
+ 'coiled-updo':{label:'Natural coiled updo',kind:'hair',mid:.415,gender:'female'},
+ 'braided-updo':{label:'Small-braid crown updo',kind:'hair',mid:.435,gender:'female'},
+ 'smooth-low-bun':{label:'Sleek center-parted low bun',kind:'hair',mid:.404,gender:'female'},
+ 'smooth-chignon':{label:'Sleek side-parted chignon',kind:'hair',mid:.494,gender:'female'},
+
  curls:{label:'Short curls',kind:'hair',mid:.40},
  receding:{label:'Receding',kind:'hair',mid:.40},
  braid:{label:'Braided crown',kind:'hair',mid:.40},
@@ -57,7 +74,21 @@ export function targetMesh(base,id){
   return [[b[0][0]-3,b[0][1]],[b[1][0],b[0][1]],[b[2][0]+3,b[2][1]],[b[3][0]+2,b[3][1]-13],[b[4][0],b[4][1]-13],[b[5][0]-2,b[5][1]-13],[b[6][0]-9,b[6][1]-13],[b[7][0],b[7][1]-13],[b[8][0]+9,b[8][1]-13]];
  }
  const p=base[style.kind];if(!p)return undefined;
+ if(id==='beard'){
+  // The brushwork already has a U-shaped jaw and curved mustache. The old
+  // sloped top and bottom mesh rows added that curvature a second time,
+  // shearing triangles across the mouth. Keep straight columns and level
+  // rows; the source image supplies the shape, its aperture follows the lip.
+  const xs=[Math.min(p[0][0],p[3][0])+2,p[4][0],Math.max(p[2][0],p[5][0])-2];
+  const ys=[Math.round((p[0][1]+p[2][1])/2),p[4][1],p[7][1]-2];
+  return ys.flatMap(y=>xs.map(x=>[x,y]));
+ }
  return shift(p,FITS[id]??[]);
 }
 export const HAIR_STYLES=['none',...Object.keys(STYLES).filter(x=>STYLES[x].kind==='hair')];
+// Legacy styles retain IDs. New choices are grouped by period styling,
+ // not ancestry restrictions: every face of the selected gender can use them.
+export function hairStylesFor(gender){
+ return HAIR_STYLES.filter(id=>id==='none'||(STYLES[id].gender??(['bun','braid'].includes(id)?'female':'male'))===gender);
+}
 export const FACIAL_STYLES=['none',...Object.keys(STYLES).filter(x=>STYLES[x].kind!=='hair')];

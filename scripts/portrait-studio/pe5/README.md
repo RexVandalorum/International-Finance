@@ -67,3 +67,30 @@ remains a separate phase.
 CI tests all 24 additional age/gender slots, asset IDs, geometry, persistence
 and the integrated desktop/mobile editor. The native review checks default
 and alternate grooming, background, clothing, ornaments and eyewear.
+
+## PE5D beard angle and period grooming
+
+Eight new original painted transparent hair layers: close-cropped tight coils,
+full natural curls, sleek straight side part, straight center part, natural
+coiled updo, small-braid crown updo, sleek center-parted low bun, and sleek
+side-parted chignon. Four men's and four women's new styles supplement the
+existing choices. The game and seeded art-only randomizer offer separate
+gender-specific lists; ancestry does not restrict available hair textures.
+Newly selected expanded faces have suitable initial hairstyles, and existing
+explicit version-1 recipes retain their IDs (including legacy cross-category
+hair selections). Art generated for this project, cropped to transparent
+WebP, no external likenesses. Each style has its own hairline/temple fit.
+
+Full beard geometry uses level rows and straight columns; a smooth central
+upper-beard compression clears the nose without distorting the mouth aperture
+or sideburns. Beard adjustment points link by row/column rather than rotating
+individual triangles. Side columns resize, center column translates, rows
+adjust height. Previously stored skewed beard offsets are projected to the
+linked grid; hair and other facial-hair meshes retain individual adjustment.
+Color labels describe the natural painted shade rather than “Original”;
+internal IDs and pigment treatment remain unchanged.
+
+The PE5 workflow exercises sex-specific menus, color labels, new hairstyles,
+linked beard fitting and in-game rendering, and includes a hairstyle review
+sheet in the standalone playtest artifact. No changes to gameplay, historical
+portraits or NPC portrait assignment.

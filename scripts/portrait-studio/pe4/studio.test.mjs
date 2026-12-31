@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
-import {SITTERS,OPTIONS,FACE_FIELDS,defaultStudioRecipe,readStudioRecipe,studioBaseFor,studioBasesFor,randomStudioRecipe,studioAssetIds,studioDisplayMesh,moveStudioMeshPoint} from './studio.mjs';
+import {SITTERS,OPTIONS,FACE_FIELDS,defaultStudioRecipe,readStudioRecipe,studioBaseFor,studioBasesFor,studioHairOptions,studioColorLabel,randomStudioRecipe,studioAssetIds,studioDisplayMesh,moveStudioMeshPoint} from './studio.mjs';
 test('calibrated age and gender coverage is explicit',()=>{
  assert.deepEqual(['young','mature','senior'].map(a=>studioBaseFor(a,'male')),['base-0','base-1','base-2']);
  assert.deepEqual(['young','mature','senior'].map(a=>studioBaseFor(a,'female')),['base-eur-f-y','base-3','base-eur-f-s']);
@@ -101,5 +101,45 @@ test('24 new sitters cover all requested ancestries, ages and genders with valid
    if(gender==='female')assert.equal(readStudioRecipe({...defaultStudioRecipe(b.id),facial:'beard'}).facial,'none');
    else assert.ok(Math.hypot(...targetMesh(ALL_BASES[i],'beard')[4].map((v,j)=>v-FACE_CALIBRATION[i].mouth[j]))<3);
   }
+ }
+});
+
+test('gender-specific hairstyle menus, randomizer and meaningful labels preserve saved IDs',()=>{
+ const men=studioHairOptions('male').map(([id])=>id),women=studioHairOptions('female').map(([id])=>id);
+ assert.deepEqual(men.filter(s=>women.includes(s)),['none']);
+ for(const id of ['coils-close','coils-full','straight-side','straight-center'])assert.ok(men.includes(id));
+ for(const id of ['coiled-updo','braided-updo','smooth-low-bun','smooth-chignon'])assert.ok(women.includes(id));
+ for(const s of SITTERS){
+  const allowed=s.gender==='female'?women:men;
+  assert.ok(allowed.includes(defaultStudioRecipe(s.id).hair));
+  for(let i=0;i<32;i++)assert.ok(allowed.includes(randomStudioRecipe(s.id,i,'npc').hair));
+ }
+ const legacy={...defaultStudioRecipe('base-3'),hair:'parted',hairColor:'original'};
+ assert.equal(readStudioRecipe(legacy).hair,'parted');
+ assert.equal(readStudioRecipe(legacy).hairColor,'original');
+ assert.ok(studioHairOptions('female','parted').some(([id])=>id==='parted'));
+ assert.equal(studioColorLabel('hairColor','original','silver'),'Silver grey (painted)');
+ for(const key of ['hairColor','facialColor','skin','eyes','cloth'])assert.notEqual(studioColorLabel(key,'original','parted'),'Original');
+});
+test('all full beard meshes stay level and mouth-centered under linked adjustments',()=>{
+ for(const s of SITTERS.filter(s=>s.gender==='male')){
+  const r={...defaultStudioRecipe(s.id),facial:'beard'};
+  const untouched=studioDisplayMesh(r,'facial');
+  function level(points){for(let i=0;i<3;i++){
+   assert.equal(points[i*3][1],points[i*3+1][1]);assert.equal(points[i*3+1][1],points[i*3+2][1]);
+   assert.equal(points[i][0],points[i+3][0]);assert.equal(points[i+3][0],points[i+6][0]);
+  }}
+  level(untouched);
+  const adjusted=moveStudioMeshPoint(r,'facial',0,[untouched[0][0]-6,untouched[0][1]+5]);
+  const next=studioDisplayMesh(adjusted,'facial');level(next);
+  assert.equal(next[4][0],untouched[4][0]);assert.equal(next[4][1],untouched[4][1]);
+  assert.equal(next[0][1],untouched[0][1]+5);assert.equal(next[6][0],untouched[6][0]-6);
+  const translated=moveStudioMeshPoint(adjusted,'facial',4,[next[4][0]+3,next[4][1]+4]);
+  const translatedPoints=studioDisplayMesh(translated,'facial');level(translatedPoints);
+  assert.equal(translatedPoints[0][0],next[0][0]+3);
+  assert.equal(translatedPoints[4][1],next[4][1]+4);
+  assert.deepEqual(readStudioRecipe(JSON.parse(JSON.stringify(translated))),translated);
+  const legacy={...r,facialMesh:{style:'beard',offsets:Array.from({length:9},(_,i)=>[i%3===0?4:0,i===0?15:0])}};
+  level(studioDisplayMesh(legacy,'facial'));
  }
 });

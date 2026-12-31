@@ -1,7 +1,7 @@
 const {createCanvas,loadImage}=require('@napi-rs/canvas');
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 (async()=>{
- const {BASES,STYLES,sourceMesh,targetMesh}=await import('../pe4/calibration.mjs'),{drawWarp}=await import('../pe4/mesh.mjs'),{groomImage}=await import('../pe4/grooming.mjs'),{DEFAULT_FACE,makeFaceTransform,buildWarpMap,warpPixels,pigmentPixels}=await import('../pe4/face.mjs'),{CLOTH_TONES,BACKDROPS,EYEWEAR,ORNAMENTS,FINISH_ASSETS,masksFor,applyFinishPixels,eyewearPose,ornamentPose,drawAccessory}=await import('../pe4/finish.mjs');
+ const {BASES,STYLES,sourceMesh,targetMesh}=await import('../pe4/calibration.mjs'),{drawGroomingWarp}=await import('../pe4/mesh.mjs'),{groomImage}=await import('../pe4/grooming.mjs'),{FACE_CALIBRATION,DEFAULT_FACE,makeFaceTransform,buildWarpMap,warpPixels,pigmentPixels}=await import('../pe4/face.mjs'),{CLOTH_TONES,BACKDROPS,EYEWEAR,ORNAMENTS,FINISH_ASSETS,masksFor,applyFinishPixels,eyewearPose,ornamentPose,drawAccessory}=await import('../pe4/finish.mjs');
  const images={},cache=new Map();for(const id of [...BASES.map(b=>b.id),...Object.keys(STYLES),...FINISH_ASSETS])images[id]=await loadImage(path.join(__dirname,'../pe4/assets',id+'.webp'));
  const masks=BASES.map((_,i)=>masksFor(i,createCanvas));
  const choices=[['parted','mustache'],['swept','beard'],['silver','chops'],['braid','none']];
@@ -12,7 +12,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
   const color=i===2?'grey':'original';let hairMask=null;
   if(groom)for(const s of choices[i]){
    if(s==='none')continue;const key=s+':'+color;if(!cache.has(key))cache.set(key,groomImage(images[s],color,createCanvas,STYLES[s].kind==='hair'?.25:.65));
-   const im=cache.get(key),layer=createCanvas(360,480);drawWarp(layer.getContext('2d'),im,sourceMesh(s,im.width,im.height),targetMesh(BASES[i],s));ctx.drawImage(layer,0,0);if(STYLES[s].kind==='hair'&&EYEWEAR[eyewear].hinges)hairMask=layer;
+   const im=cache.get(key),layer=createCanvas(360,480);drawGroomingWarp(layer.getContext('2d'),im,sourceMesh(s,im.width,im.height),targetMesh(BASES[i],s),s,FACE_CALIBRATION[i].nose[1]);ctx.drawImage(layer,0,0);if(STYLES[s].kind==='hair'&&EYEWEAR[eyewear].hinges)hairMask=layer;
   }
   const t=makeFaceTransform(i,shape),map=buildWarpMap(t);if(map){const p=ctx.getImageData(0,0,360,480);p.data.set(warpPixels(p.data,map));ctx.putImageData(p,0,0);if(hairMask){const hc=hairMask.getContext('2d'),hp=hc.getImageData(0,0,360,480);hp.data.set(warpPixels(hp.data,map));hc.putImageData(hp,0,0)}}
   const out=createCanvas(360,480),g=out.getContext('2d');if(mirror){g.translate(360,0);g.scale(-1,1)}
@@ -38,7 +38,6 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
   assert.deepEqual(actual,reference,'Pixel mismatch '+JSON.stringify([i,opts]));count++;
  }
  console.log('PASS: '+count+' native render comparisons against the existing PE4C reference compositor');
- const {FACE_CALIBRATION}=await import('../pe4/face.mjs');
  for(let i=0;i<3;i++){
   const p={...defaultStudioRecipe('base-'+i),hair:'none',facial:'beard',facialColor:'original'};
   const beard=renderStudioPortrait(p,images,createCanvas).getContext('2d').getImageData(0,0,360,480).data;

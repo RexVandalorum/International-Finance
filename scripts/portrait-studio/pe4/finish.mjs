@@ -3,14 +3,14 @@ import {EXPANDED_SITTERS} from './expanded-sitters.mjs';
 // Every calibration belongs to the original 360x480 fictional painting.
 import {FACE_CALIBRATION} from './face.mjs';
 export const CLOTH_TONES={
- original:{label:'Original',swatch:'#38312e',d:[0,0,0]},
+ original:{label:'Natural garment shade',swatch:'#38312e',d:[0,0,0]},
  charcoal:{label:'Charcoal',swatch:'#343938',d:[-5,2,5]},
  navy:{label:'Midnight navy',swatch:'#303b4b',d:[-3,9,23]},
  tobacco:{label:'Tobacco brown',swatch:'#514033',d:[21,11,1]},
  olive:{label:'Dark olive',swatch:'#3b4432',d:[8,16,0]},
  burgundy:{label:'Oxblood',swatch:'#4d3037',d:[24,1,8]},
 };
-export const BACKDROPS={original:'Original painted studio',office:'Industrial office',drapery:'Olive drapery',slate:'Slate studio',library:'Private library'};
+export const BACKDROPS={original:'Warm painted studio',office:'Industrial office',drapery:'Olive drapery',slate:'Slate studio',library:'Private library'};
 export const EYEWEAR={
  none:{label:'None'},
  gold:{label:'Gold wire spectacles',left:[.258,.46],right:[.748,.46],hinges:[[.067,.45],[.934,.45]],frontClip:{y:.49,left:.081,right:.919},metal:['#70512a','#ad8952','#d9bd83']},

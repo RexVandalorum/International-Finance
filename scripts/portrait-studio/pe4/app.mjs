@@ -1,7 +1,7 @@
-import {drawWarp,validMesh,TRIANGLES} from './mesh.mjs';
+import {drawGroomingWarp,validMesh,TRIANGLES} from './mesh.mjs';
 import {BASES,STYLES,sourceMesh,targetMesh,HAIR_STYLES,FACIAL_STYLES} from './calibration.mjs';
 import {PALETTE,groomImage} from './grooming.mjs';
-import {FACE_FIELDS,DEFAULT_FACE,SKIN_TONES,EYE_COLORS,makeFaceTransform,buildWarpMap,warpPixels,pigmentPixels} from './face.mjs';
+import {FACE_CALIBRATION,FACE_FIELDS,DEFAULT_FACE,SKIN_TONES,EYE_COLORS,makeFaceTransform,buildWarpMap,warpPixels,pigmentPixels} from './face.mjs';
 import {CLOTH_TONES,BACKDROPS,EYEWEAR,ORNAMENTS,FINISH_ASSETS,EMPTY_FIT,defaultFinish,normalizeFit,masksFor,applyFinishPixels,eyewearPose,ornamentPose,drawAccessory} from './finish.mjs';
 const $=id=>document.getElementById(id);
 const canvas=$('portrait'),ctx=canvas.getContext('2d');
@@ -54,7 +54,7 @@ function draw(){
  for(const layer of ['hair','facial']){
   const s=state[layer],p=points(layer);if(!p||!available(layer,s))continue;
   const im=tinted(s,state[layer+'Color']); const work=makeCanvas(360,480);
-  drawWarp(work.getContext('2d'),im,sourceMesh(s,im.width,im.height),p);cc.drawImage(work,0,0);
+  drawGroomingWarp(work.getContext('2d'),im,sourceMesh(s,im.width,im.height),p,s,FACE_CALIBRATION[state.base].nose[1]);cc.drawImage(work,0,0);
   if(layer==='hair'&&EYEWEAR[state.eyewear].hinges)hairMask=work;
  }
  if(t.active){const pixels=cc.getImageData(0,0,360,480);pixels.data.set(warpPixels(pixels.data,warpMap));cc.putImageData(pixels,0,0);if(hairMask){const h=hairMask.getContext('2d'),hp=h.getImageData(0,0,360,480);hp.data.set(warpPixels(hp.data,warpMap));h.putImageData(hp,0,0)}}

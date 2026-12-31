@@ -1,9 +1,9 @@
 // PE5: versioned, JSON-only portrait recipe and production compositor.
 // The PE4C calibration/math and raster assets remain the source of truth.
-import {drawWarp,validMesh,triangleArea,TRIANGLES} from './mesh.mjs';
-import {ALL_BASES as BASES,STYLES,sourceMesh,targetMesh,HAIR_STYLES,FACIAL_STYLES} from './calibration.mjs';
+import {drawGroomingWarp,validMesh,triangleArea,TRIANGLES} from './mesh.mjs';
+import {ALL_BASES as BASES,STYLES,sourceMesh,targetMesh,HAIR_STYLES,FACIAL_STYLES,hairStylesFor} from './calibration.mjs';
 import {PALETTE,groomImage} from './grooming.mjs';
-import {FACE_FIELDS,DEFAULT_FACE,SKIN_TONES,EYE_COLORS,normalizeFace,makeFaceTransform,buildWarpMap,warpPixels,pigmentPixels} from './face.mjs';
+import {FACE_CALIBRATION,FACE_FIELDS,DEFAULT_FACE,SKIN_TONES,EYE_COLORS,normalizeFace,makeFaceTransform,buildWarpMap,warpPixels,pigmentPixels} from './face.mjs';
 import {CLOTH_TONES,BACKDROPS,EYEWEAR,ORNAMENTS,defaultFinish,normalizeFit,masksFor,applyFinishPixels,eyewearPose,ornamentPose,drawAccessory} from './finish.mjs';
 
 const labelOptions=group=>Object.entries(group).map(([id,v])=>[id,typeof v==='string'?v:v.label]);
@@ -15,6 +15,20 @@ export const OPTIONS=Object.freeze({
  backdrop:labelOptions(BACKDROPS),eyewear:labelOptions(EYEWEAR),ornament:labelOptions(ORNAMENTS),
 });
 export {FACE_FIELDS};
+export function studioHairOptions(gender,selected){
+ const allowed=hairStylesFor(gender);
+ // Already-saved cross-category legacy styles remain selectable so a
+ // previously authored portrait is never silently changed.
+ return OPTIONS.hair.filter(([id])=>allowed.includes(id)||id===selected);
+}
+export function studioColorLabel(key,id,style){
+ if(id==='original'&&(key==='hairColor'||key==='facialColor')){
+  if(key==='hairColor'&&style==='silver')return 'Silver grey (painted)';
+  if(key==='hairColor'&&['coils-close','coils-full','straight-side','straight-center','coiled-updo','braided-updo','smooth-low-bun','smooth-chignon'].includes(style))return 'Deep brown-black (painted)';
+  return 'Natural brown (painted)';
+ }
+ return OPTIONS[key]?.find(([value])=>value===id)?.[1]??id;
+}
 export const MESH_TRIANGLES=TRIANGLES;
 export const SITTERS=BASES.map(({id,label,ancestry,gender,age})=>({id,label,ancestry,gender,age}));
 const record=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
@@ -26,9 +40,13 @@ export function defaultStudioRecipe(base){
  const sitter=SITTERS.find(b=>b.id===base);
  if(!sitter)throw Error('Unknown studio sitter');
  const woman=sitter.gender==='female',elder=sitter.age==='senior',legacy=/^base-[0-3]$/.test(base);
- const african=!legacy&&sitter.ancestry==='African';
+ const preferred=!legacy&&({
+  African:woman?'coiled-updo':elder?'coils-close':'coils-full',
+  'South Asian':woman?'smooth-low-bun':'straight-center',
+  'East Asian':woman?'smooth-chignon':'straight-side',
+ }[sitter.ancestry]);
  const color=elder?'grey':!legacy&&sitter.ancestry!=='European'?'black':'original';
- return {version:1,base,hair:woman?'bun':african?'curls':elder?'silver':'parted',facial:woman||!legacy?'none':elder?'beard':'mustache',
+ return {version:1,base,hair:preferred||(woman?'bun':elder?'silver':'parted'),facial:woman||!legacy?'none':elder?'beard':'mustache',
   hairColor:color,facialColor:color,mirror:false,face:{...DEFAULT_FACE},skin:'original',eyes:'original',...defaultFinish()};
 }
 // Store only bounded offsets relative to the calibrated geometry, not screen
@@ -43,11 +61,18 @@ const withOffsets=(points,offsets)=>points.map(([x,y],i)=>[x+offsets[i][0],y+off
 function safeMesh(original,adjusted){
  return validMesh(adjusted)&&TRIANGLES.every(tri=>triangleArea(tri.map(i=>adjusted[i]))>=.15*triangleArea(tri.map(i=>original[i])));
 }
+// Old manual beard edits can contain skew. Canonicalize them to linked
+// vertical columns and horizontal rows; existing offsets remain readable.
+const linkedOffsets=offsets=>offsets.map((_,i)=>[
+ Math.round((offsets[i%3][0]+offsets[i%3+3][0]+offsets[i%3+6][0])/3),
+ Math.round((offsets[Math.floor(i/3)*3][1]+offsets[Math.floor(i/3)*3+1][1]+offsets[Math.floor(i/3)*3+2][1])/3),
+]);
 function normalizeMesh(s,layer,raw){
  const original=baseMesh(s,layer);
  if(!original||!record(raw)||raw.style!==s[layer]||!Array.isArray(raw.offsets)||raw.offsets.length!==9)return undefined;
  if(!Array.from(raw.offsets).every(p=>Array.isArray(p)&&p.length===2&&Number.isFinite(p[0])&&Number.isFinite(p[1])))return undefined;
- const offsets=raw.offsets.map(([dx,dy],i)=>[Math.round(clamp(dx,Math.max(-MESH_LIMIT,-original[i][0]),Math.min(MESH_LIMIT,360-original[i][0]))),Math.round(clamp(dy,Math.max(-MESH_LIMIT,-original[i][1]),Math.min(MESH_LIMIT,480-original[i][1])))]);
+ let offsets=raw.offsets.map(([dx,dy],i)=>[Math.round(clamp(dx,Math.max(-MESH_LIMIT,-original[i][0]),Math.min(MESH_LIMIT,360-original[i][0]))),Math.round(clamp(dy,Math.max(-MESH_LIMIT,-original[i][1]),Math.min(MESH_LIMIT,480-original[i][1])))]);
+ if(layer==='facial'&&s.facial==='beard')offsets=linkedOffsets(offsets);
  if(!offsets.some(p=>p[0]||p[1])||!safeMesh(original,withOffsets(original,offsets)))return undefined;
  return {style:s[layer],offsets};
 }
@@ -73,7 +98,21 @@ export function moveStudioMeshPoint(raw,layer,index,point){
  const [x,y]=t.inverse([s.mirror?360-point[0]:point[0],point[1]]);
  const offsets=(s[meshKey(layer)]?.offsets??original.map(()=>[0,0])).map(p=>[...p]);
  const [ox,oy]=original[index];
- offsets[index]=[Math.round(clamp(x-ox,Math.max(-MESH_LIMIT,-ox),Math.min(MESH_LIMIT,360-ox))),Math.round(clamp(y-oy,Math.max(-MESH_LIMIT,-oy),Math.min(MESH_LIMIT,480-oy)))];
+ if(layer==='facial'&&s.facial==='beard'){
+  // Level rows are resized vertically together. The center column moves
+  // the entire beard left/right; side columns adjust width without shifting
+  // the mustache opening. Never allow a corner to rotate individual patches.
+  const row=Math.floor(index/3),col=index%3;
+  const nextX=Math.round(clamp(x-ox,-MESH_LIMIT,MESH_LIMIT));
+  const nextY=Math.round(clamp(y-oy,-MESH_LIMIT,MESH_LIMIT));
+  const dx=nextX-offsets[index][0];
+  if(col===1){
+   const lo=Math.max(...offsets.map((p,i)=>Math.max(-MESH_LIMIT,-original[i][0])-p[0]));
+   const hi=Math.min(...offsets.map((p,i)=>Math.min(MESH_LIMIT,360-original[i][0])-p[0]));
+   const d=clamp(dx,lo,hi);for(const p of offsets)p[0]+=d;
+  }else for(let i=col;i<9;i+=3)offsets[i][0]=Math.round(clamp(nextX,Math.max(-MESH_LIMIT,-original[i][0]),Math.min(MESH_LIMIT,360-original[i][0])));
+  for(let i=row*3;i<row*3+3;i++)offsets[i][1]=Math.round(clamp(nextY,Math.max(-MESH_LIMIT,-original[i][1]),Math.min(MESH_LIMIT,480-original[i][1])));
+ }else offsets[index]=[Math.round(clamp(x-ox,Math.max(-MESH_LIMIT,-ox),Math.min(MESH_LIMIT,360-ox))),Math.round(clamp(y-oy,Math.max(-MESH_LIMIT,-oy),Math.min(MESH_LIMIT,480-oy)))];
  if(!safeMesh(original,withOffsets(original,offsets)))return s;
  const key=meshKey(layer);
  if(offsets.some(p=>p[0]||p[1]))s[key]={style:s[layer],offsets};else delete s[key];
@@ -99,7 +138,8 @@ export function randomStudioRecipe(base,seed,identity=''){
  let n=2166136261;
  for(const c of String(seed)+'\0'+identity){n=Math.imul(n^c.charCodeAt(0),16777619)>>>0}
  const random=()=>{n=(n+0x6d2b79f5)>>>0;let t=n;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296};
- const pick=key=>OPTIONS[key][Math.floor(random()*OPTIONS[key].length)][0];
+ const gender=SITTERS.find(s=>s.id===base).gender;
+ const pick=key=>{const options=key==='hair'?studioHairOptions(gender):OPTIONS[key];return options[Math.floor(random()*options.length)][0]};
  for(const key of ['hair','facial','hairColor','skin','eyes','cloth','backdrop'])recipe[key]=pick(key);
  recipe.facialColor=recipe.hairColor;
  recipe.eyewear=random()<.3?pick('eyewear'):'none';
@@ -136,7 +176,7 @@ export function renderStudioPortrait(raw,images,makeCanvas){
   if(layer==='none')continue;
   const im=groomImage(images[layer],color,makeCanvas,STYLES[layer].kind==='hair'?.25:.65);
   const mesh=adjustedMesh(s,kind);if(!mesh)continue;
-  const work=makeCanvas(w,h);drawWarp(work.getContext('2d'),im,sourceMesh(layer,im.width,im.height),mesh);cc.drawImage(work,0,0);
+  const work=makeCanvas(w,h);drawGroomingWarp(work.getContext('2d'),im,sourceMesh(layer,im.width,im.height),mesh,layer,FACE_CALIBRATION[i].nose[1]);cc.drawImage(work,0,0);
   if(STYLES[layer].kind==='hair'&&EYEWEAR[s.eyewear].hinges)hairMask=work;
  }
  const t=makeFaceTransform(i,s.face);

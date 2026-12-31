@@ -8,14 +8,14 @@ export const FACE_FIELDS={
 };
 export const DEFAULT_FACE=Object.freeze(Object.fromEntries(Object.keys(FACE_FIELDS).map(k=>[k,0])));
 export const SKIN_TONES={
- original:{label:'Original',swatch:'#b58a6b',d:[0,0,0]},
+ original:{label:'Natural complexion',swatch:'#b58a6b',d:[0,0,0]},
  lighter:{label:'Light warm',swatch:'#c6a383',d:[10,9,8]},
  warm:{label:'Warm',swatch:'#b98767',d:[5,0,-3]},
  olive:{label:'Olive',swatch:'#a18a6b',d:[-4,2,-4]},
  deeper:{label:'Deeper warm',swatch:'#967557',d:[-11,-12,-13]},
 };
 export const EYE_COLORS={
- original:{label:'Original',swatch:'#665747',d:null},
+ original:{label:'Natural eye color',swatch:'#665747',d:null},
  brown:{label:'Brown',swatch:'#71543b',d:[13,2,-12]},
  amber:{label:'Amber',swatch:'#a27e47',d:[21,7,-16]},
  green:{label:'Green',swatch:'#68775e',d:[-6,14,-3]},

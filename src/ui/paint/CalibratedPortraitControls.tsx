@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { FACE_FIELDS, OPTIONS, SITTERS, defaultStudioRecipe, randomStudioRecipe, type StudioFit, type StudioOption, type StudioRecipe, type StudioLayer, type StudioSitter, type StudioAncestry, type StudioBase } from '../../../scripts/portrait-studio/pe4/studio.mjs';
+import { FACE_FIELDS, OPTIONS, SITTERS, defaultStudioRecipe, randomStudioRecipe, studioHairOptions, studioColorLabel, type StudioFit, type StudioOption, type StudioRecipe, type StudioLayer, type StudioSitter, type StudioAncestry, type StudioBase } from '../../../scripts/portrait-studio/pe4/studio.mjs';
 import { AGE_LABELS, type CatalogAge, type CatalogGender } from '../../sim/rail/portraitCatalog';
 import { useStudioImage, studioBaseImage } from './studioImage';
 import { GroomingOverlay } from './GroomingOverlay';
@@ -18,7 +18,7 @@ export function CalibratedPortraitControls({value,onChange,age,years,gender,onGe
   else if(key==='hair')update({hair:e.target.value,hairMesh:undefined});
   else if(key==='facial')update({facial:e.target.value,facialMesh:undefined});
   else update({[key]:e.target.value});
- }}>{OPTIONS[key].map(([id,text])=><option key={id} value={id}>{text}</option>)}</select></label>;
+ }}>{(key==='hair'?studioHairOptions(gender,value?.hair):OPTIONS[key]).map(([id,text])=><option key={id} value={id}>{key==='hairColor'||key==='facialColor'?studioColorLabel(key,id,key==='hairColor'?value?.hair:value?.facial):text}</option>)}</select></label>;
  const activeLayer=value?.[meshLayer]!=='none'?meshLayer:meshLayer==='hair'?'facial':'hair';
  const hasMesh=!!value&&(value.hair!=='none'||value.facial!=='none');
  const meshOpen=showMesh&&hasMesh;
@@ -48,7 +48,7 @@ export function CalibratedPortraitControls({value,onChange,age,years,gender,onGe
       <button type="button" className="secondary small" aria-pressed={activeLayer==='facial'} disabled={value.facial==='none'} onClick={()=>setMeshLayer('facial')}>Facial hair</button>
       <button type="button" className="secondary small" onClick={()=>update(activeLayer==='hair'?{hairMesh:undefined}:{facialMesh:undefined})}>Reset alignment</button>
      </div>
-     <p className="quiet small">Drag a gold point to fit the selected layer. Focus a point and use arrow keys (Shift for larger steps).</p>
+     <p className="quiet small">{activeLayer==='facial'&&value.facial==='beard'?'Beard rows stay level. Drag a side to adjust width, the center to reposition, or a row to adjust height.':'Drag a gold point to fit the selected layer.'} Use arrow keys on a point (Shift for larger steps).</p>
     </div>}
     {preview.failed&&<p role="alert">Unable to draw this portrait. <button type="button" className="link" onClick={onCatalog}>Use painted catalog</button>.</p>}
    </div>

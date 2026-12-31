@@ -35,3 +35,37 @@ export function drawWarp(ctx,img,source,target) {
   }
 }
 export const mapPoint=(m,p)=>[m[0]*p[0]+m[2]*p[1]+m[4],m[1]*p[0]+m[3]*p[1]+m[5]];
+
+// Full-beard art has tall sideburns and a thick central mustache in the same
+// raster. A sloped triangular top row distorted the mustache into a V.
+// Use a level grid, then smoothly compress only the upper central brushwork
+// toward the calibrated lip line. This preserves the open mouth and sideburns
+// without slanting/rotating either half or touching the lower jaw.
+export function drawGroomingWarp(ctx,img,source,target,style,noseY){
+ drawWarp(ctx,img,source,target);
+ if(style!=='beard')return;
+ const w=ctx.canvas.width,h=ctx.canvas.height;
+ const [cx,lip]=target[4],top=target[1][1],left=target[3][0],right=target[5][0];
+ if(lip<=top||cx<=left||right<=cx)return;
+ // Smaller nose-to-mouth gaps need a tighter upper fit. Bound this to
+ // retain the painted mustache even if a player deliberately shifts it.
+ const strength=Number.isFinite(noseY)?Math.max(.50,Math.min(.78,1-(lip-noseY-4)/((lip-top)*.72))):.50;
+ const pixels=ctx.getImageData(0,0,w,h),src=new Uint8ClampedArray(pixels.data),out=pixels.data;
+ for(let x=Math.max(0,Math.floor(left));x<Math.min(w,Math.ceil(right));x++){
+  const distance=Math.abs(x-cx)/(x<cx?cx-left:right-cx);
+  const t=Math.max(0,Math.min(1,(distance-.30)/.57)),weight=1-t*t*(3-2*t);
+  const compress=strength*weight;
+  if(compress<.001)continue;
+  // Continuous monotone mapping, anchored exactly at the lip. Clear any
+  // vacated area; premultiplied interpolation avoids a dark alpha fringe.
+  for(let y=Math.max(0,Math.floor(top));y<Math.min(h,Math.ceil(lip));y++){
+   const from=lip+(y-lip)/(1-compress),dst=(y*w+x)*4;
+   if(from<top||from<0){out.fill(0,dst,dst+4);continue;}
+   const y0=Math.floor(from),y1=Math.min(h-1,y0+1),f=from-y0,a=(y0*w+x)*4,b=(y1*w+x)*4;
+   const a0=src[a+3]*(1-f),a1=src[b+3]*f,alpha=a0+a1;
+   out[dst+3]=alpha;
+   for(let k=0;k<3;k++)out[dst+k]=alpha?(src[a+k]*a0+src[b+k]*a1)/alpha:0;
+  }
+ }
+ ctx.putImageData(pixels,0,0);
+}
