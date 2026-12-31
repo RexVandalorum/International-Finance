@@ -16,6 +16,7 @@ import { roll } from './street';
 import { pointMiles } from './towns';
 import { allied } from './treaties';
 import type { Baron } from './types';
+import { GATEWAY, INDIANA } from './era';
 import { interestCover } from './wrecking';
 
 // How a rival makes up his mind. Each month he looks over the moves open to
@@ -62,6 +63,9 @@ const HOLDING = 100_000;
 const NOTICED = 500_000;
 /** A chance a month for a move worth one to a man whose whole temper is for it. */
 const PACE: Record<Deed, number> = { buy: 0.13, lease: 0.05, build: 0.12, war: 0.022, suit: 0.15, hold: 0.7, invest: 0.35, sell: 0.4, dividend: 0.2 };
+/** How much more slowly men buy and lease roads on the crowded maps of the West, where every little road is there for the taking. Others go at 1. */
+const UNHURRIED: Record<string, number> = { [INDIANA]: 0.75, [GATEWAY]: 0.6 };
+const unhurried = (state: RailGameState, deed: Deed): number => (deed === 'buy' || deed === 'lease' ? UNHURRIED[state.scenarioId] ?? 1 : 1);
 /** Months before he does the same thing to the same road again. */
 const REST: Record<Deed, number> = { buy: 18, lease: 12, build: 10, war: 12, suit: 18, hold: 0, invest: 0, sell: 0, dividend: 12 };
 /** How much sooner a man goes after somebody he has a score to settle with. */
@@ -536,7 +540,7 @@ export function mindsMonth(state: RailGameState, news: RailNews[]): void {
     for (const m of choicesOf(state, b)) {
       if (done.size >= DEEDS) break;
       if (done.has(m.deed)) continue;
-      if (roll(state, `mind-${b.id}-${m.deed}`) >= PACE[m.deed] * temper(b, m.deed) * m.score * (m.spite ? SOONER : 1)) continue;
+      if (roll(state, `mind-${b.id}-${m.deed}`) >= PACE[m.deed] * unhurried(state, m.deed) * temper(b, m.deed) * m.score * (m.spite ? SOONER : 1)) continue;
       if (!act(state, b, m, news)) {
         // A line put off is not asked about again for most of a year.
         if (m.deed === 'build') note(state, b, 'build:');

@@ -53,7 +53,7 @@ gets on, and how the rivals answer it.
 ## What it measures
 
 Counted at each month's close against the last (`scripts/bench/game.ts`):
-takeovers (a road's chair passing to a baron or the player), roads put back to
+takeovers (a road's chair passing to a baron or the player, split into roads won by buying votes or at a meeting, roads passed to an heir, and leased lines that follow the road renting them), roads put back to
 their boards, leases, receiverships, banking houses that shut and when, barons
 ruined and when, and every Gazette item by kind and by picture.
 

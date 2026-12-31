@@ -36,8 +36,10 @@ jobs:
           TIER: ${{ inputs.tier || 'quick' }}
           MAPS: ${{ inputs.maps }}
         run: |
-          all=$(grep -o "BENCH_MAPS = \[[^]]*\]" scripts/bench/maps.ts | grep -o "'[^']*'" | tr -d "'" | paste -sd, -)
+          # The list runs over several lines, so read it whole.
+          all=$(node -e "const s=require('fs').readFileSync('scripts/bench/maps.ts','utf8');console.log(s.match(/BENCH_MAPS = \[([^\]]*)\]/)[1].match(/'[^']+'/g).map(x=>x.slice(1,-1)).join(','))")
           pick=${MAPS:-$all}
+          [ -n "$pick" ] || { echo "No maps found in scripts/bench/maps.ts"; exit 1; }
           echo "maps=$(echo "$pick" | tr -d ' ' | jq -Rc 'split(",")')" >> "$GITHUB_OUTPUT"
           if [ "$TIER" = full ]; then echo 'styles=["passive","builder","raider"]' >> "$GITHUB_OUTPUT"; else echo 'styles=["passive"]' >> "$GITHUB_OUTPUT"; fi
           echo "tier=$TIER" >> "$GITHUB_OUTPUT"
