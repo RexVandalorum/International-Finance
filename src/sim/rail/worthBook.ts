@@ -280,7 +280,7 @@ export function actionCashLabel(a: RailAction, names: (railroad: string) => stri
     case 'startScheme': case 'endScheme': case 'callCorner': case 'tradeBogus': case 'startSqueeze': case 'lockUp': case 'treasuryMan': return 'Schemes on the Street';
     case 'cookBooks': case 'sabotage': case 'breakStrike': case 'enjoinDividend': case 'milkRoad': case 'passCoupon': case 'setWages': return 'The dark arts';
     case 'hireAgent': case 'story': return 'Your press men and detectives';
-    case 'rebate': case 'endRebate': return 'Rebates';
+    case 'rebate': case 'endRebate': case 'freightAsk': case 'freightSign': case 'freightEnd': case 'freightAnswer': case 'evenAsk': case 'evenAnswer': case 'evenLeave': return 'Rebates';
     case 'holdingStock': return 'Holding company shares';
     case 'holdingTender': return `Sold shares in the ${names(a.railroad)}`;
     case 'holdingOutbid': case 'holdingBlock': return 'Bought control of a road';

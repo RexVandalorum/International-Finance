@@ -5,7 +5,7 @@ export const SPEEDS: Speed[] = [0.5, 1, 2, 4];
 /** One frontmost interruption. The others stay pending until it is dealt with. */
 export const PAUSE_PRIORITY = [
   'setup', 'ending', 'picture-settings', 'biographies', 'shortcuts', 'banker', 'shortfall', 'report-window', 'report',
-  'picture', 'agent', 'staffing', 'meeting', 'works', 'bridge', 'offer',
+  'picture', 'agent', 'staffing', 'meeting', 'works', 'bridge', 'freight', 'offer',
   'claim', 'receiver', 'wages', 'gazette', 'share-cover',
 ] as const;
 export type PauseReason = typeof PAUSE_PRIORITY[number];
@@ -14,7 +14,7 @@ export const PAUSE_LABEL: Record<PauseReason, string> = {
   setup: 'Game menu', ending: 'End of game', 'picture-settings': 'Event preferences', biographies: 'Biographies', shortcuts: 'Keyboard shortcuts', banker: 'Banker requires payment',
   shortfall: 'Household bills', 'report-window': 'Report', report: 'Report',
   picture: 'Event notice', agent: 'Agent report', staffing: 'New officers', meeting: 'Board meeting',
-  works: 'Works request', bridge: 'Bridge request', offer: 'Merger offer', claim: 'Claim',
+  works: 'Works request', bridge: 'Bridge request', freight: 'Freight terms', offer: 'Merger offer', claim: 'Claim',
   receiver: 'Receivership warning', wages: 'Wage warning', gazette: 'Gazette news',
   'share-cover': 'Expanded share list',
 };

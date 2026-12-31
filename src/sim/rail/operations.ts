@@ -87,6 +87,8 @@ export interface Shipment {
   /** Tons this month. */
   volume: number;
   options: RouteOption[];
+  /** The works it belongs to, once any works ships on private terms (freightTerms.ts). */
+  by?: number;
 }
 
 /** A secret rate agreement between a road and a big shipper: see rebates.ts. */
@@ -103,6 +105,12 @@ export interface RebateDeal {
   works?: boolean;
   /** Share of everyone else's charges on the same freight from the town, on this road, also paid to the shipper. */
   drawback?: number;
+  /** The works whose own shipments go on these terms, in and out, by their numbers (freightTerms.ts). */
+  by?: number[];
+  /** Those shipments make full trains. */
+  steady?: boolean;
+  /** The share goes by this road by agreement, though nothing is paid back on it. */
+  even?: boolean;
 }
 
 /** A great shipper under contract sends full trainloads every day, and they cost this much less to work than odd cars. */
@@ -710,10 +718,10 @@ export function operateMonth(input: OperateInput): MonthTraffic {
       for (let i = 0; i < deals.length; i++) {
         const d = deals[i]!;
         if (d.city !== flow.from || d.freight !== f) continue;
-        if (!d.works && d.share > 0 && d.cut > 0) {
+        if (!d.works && d.share > 0 && (d.cut > 0 || d.even)) {
           // The big shipper routes his own freight by the price he really pays, which is the road's tariff less his rebate.
           const his = volume * d.share;
-          send(shipperShares(network, flow.routes, f, routeRates, d.railroad, d.cut), his, [{ idx: i, cut: d.cut, kept: true, steady: true }]);
+          send(shipperShares(network, flow.routes, f, routeRates, d.railroad, d.cut), his, [{ idx: i, cut: d.cut, kept: true, steady: !d.even }]);
           volume -= his;
         }
         if (d.drawback) (rest ??= []).push({ idx: i, cut: d.drawback });
@@ -723,7 +731,9 @@ export function operateMonth(input: OperateInput): MonthTraffic {
   }
   for (const s of input.shipments ?? []) {
     if (s.volume <= 0) continue;
-    const slices = deals.flatMap((d, idx) => (d.works && d.city === s.from && d.freight === s.freight && d.cut > 0 ? [{ idx, cut: d.cut, kept: true }] : []));
+    const slices = deals.flatMap((d, idx) => (d.by
+      ? s.by !== undefined && d.by.includes(s.by) ? [{ idx, cut: d.cut, kept: true, ...(d.steady ? { steady: true } : {}) }] : []
+      : d.works && d.city === s.from && d.freight === s.freight && d.cut > 0 ? [{ idx, cut: d.cut, kept: true }] : []));
     carry(s.from, s.to, s.freight, s.options, s.volume, slices.length ? slices : undefined);
   }
 

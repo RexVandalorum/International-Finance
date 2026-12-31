@@ -28,6 +28,7 @@ import { railShortMonth } from './railShort';
 import { scripHalf } from './scrip';
 import { pressMonth } from './press';
 import { rebateOut, rebatesMonth } from './rebates';
+import { freightMonth } from './freightSchemes';
 import { meetHousehold, checkRuin } from './shortfall';
 import { socialMonth } from './social';
 import { backgroundMonth } from './backgrounds';
@@ -299,6 +300,7 @@ export const MONTH_STAGES: readonly MonthStage[] = [
   { name: 'reckoning', run: ({ next, rng, news }) => reckoning(next, rng, news), book: 'Other business' },
   { name: 'association', run: ({ next, news }) => associationMonth(next, news) },
   { name: 'rebates', run: ({ next, rng, news }) => rebatesMonth(next, rng, news) },
+  { name: 'freight', run: ({ next, news }) => freightMonth(next, news) },
   {
     name: 'complicity',
     run: ({ next, news }) => {

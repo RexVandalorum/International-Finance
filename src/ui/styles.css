@@ -3174,3 +3174,15 @@ button.office-bar-row:hover { background: var(--paper-row); }
 .trait-tile { display: flex; flex-direction: column; gap: 1px; padding: 5px 8px; border: 1px solid var(--rule); border-radius: 4px; background: var(--paper-deep); line-height: 1.25; cursor: help; }
 .trait-tile .up, .trait-tile .down { font-size: 0.74rem; }
 .baron-life-link { font: inherit; font-weight: 700; padding: 0; text-align: left; }
+
+/* Private terms on freight: an owner's asks, and a works' letters from the roads. */
+.freight-cuts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 8px 0; }
+.freight-cuts button { display: grid; gap: 1px; justify-items: center; padding: 6px 4px; }
+.freight-cuts button strong { font-size: 1.1em; }
+.works-freight { margin-top: 14px; border-top: 1px solid var(--rule); padding-top: 8px; }
+.works-freight .art { display: grid; gap: 4px; justify-items: start; }
+.works-freight .art p { margin: 0; }
+.freight-roads td { vertical-align: middle; }
+.freight-roads .freight-act { width: 1%; white-space: nowrap; }
+.freight-roads .freight-act button { display: block; width: 100%; margin: 2px 0; padding: 3px 9px; font-size: 0.82rem; }
+.freight-even { display: grid; gap: 6px; justify-items: start; margin-top: 10px; }

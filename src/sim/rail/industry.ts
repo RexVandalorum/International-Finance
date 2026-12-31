@@ -4,6 +4,7 @@ import { cottonTown } from './cotton';
 import { noteIncome, noteSales, type Sales } from './yearbook';
 import { cityNumber, milesFrom, railroadsAt, roadIn, type Network } from './network';
 import { isBeyond, onMapCities } from './edgeTowns';
+import { ratesUnder, sharesUnder, termsOf, type ShipTerms } from './freightTerms';
 import { haulTaper, type Shipment } from './operations';
 import { pointMiles } from './towns';
 import { coin } from './money';
@@ -1115,6 +1116,8 @@ export interface PlanContext {
   cartel?: Map<number, CartelTerms>;
   /** What the trusts add to the price of a trade's goods, 0.1 for a tenth (monopolies.ts). */
   lift?: Partial<Record<WorksKind, number>>;
+  /** The private terms works ship on, by their numbers (freightTerms.ts). */
+  terms?: Map<number, ShipTerms>;
 }
 
 /** The regional goods whose price a works lives by: what it makes, then what it buys. */
@@ -1158,6 +1161,8 @@ export function planContext(state: RailGameState, world: Pick<World, 'network'>)
   const cartel = cartelTerms(state);
   if (cartel) ctx.cartel = cartel;
   if (state.trusts?.length) ctx.lift = trustLift(state);
+  const terms = termsOf(state);
+  if (terms) ctx.terms = terms;
   integrate(ctx, worksOf(state));
   return ctx;
 }
@@ -1349,9 +1354,13 @@ export function forfeitPerTon(price: number, market: number): number {
 }
 
 /** One month of a works: what it makes and sells, what it pays, and the freight it puts on the railroads. */
-export function planWorks(ctx: PlanContext, w: PlanWorks): WorksPlan {
+export function planWorks(base: PlanContext, w: PlanWorks): WorksPlan {
   const s = WORKS_SPECS[w.kind];
-  const { network } = ctx;
+  const { network } = base;
+  // On private terms it pays less than the tariff, and sends its freight by the road it has promised it to.
+  const terms = w.id !== undefined ? base.terms?.get(w.id) : undefined;
+  const ctx = terms ? { ...base, rates: ratesUnder(base.rates, terms) } : base;
+  const send = (routes: Route[], f: Freight) => (terms ? sharesUnder(network, routes, f, ctx.rates, terms) : routeShares(network, routes, f, ctx.rates, w.shipping, ctx.mine));
   const city = network.cities.get(w.city)!;
   const people = ctx.people?.(w.city) ?? city.population;
   const scale = SIZES[w.size]!.scale;
@@ -1364,6 +1373,8 @@ export function planWorks(ctx: PlanContext, w: PlanWorks): WorksPlan {
   const cartel = w.id !== undefined ? ctx.cartel?.get(w.id) : undefined;
   const price = marketPrice(cartel?.tons !== undefined ? { ...ctx, others: {} } : ctx, w.kind, scale, w.city) * worth * (cartel?.price ?? 1);
   const freight = worksFreight(w.kind, ctx.scenarioId);
+  // Once anybody has terms, every works' freight is known by whose it is: a drawback is paid on other men's.
+  const tag = base.terms && w.id !== undefined ? { by: w.id } : {};
   const now = monthIndex(ctx.year, ctx.month);
   const plan: WorksPlan = {
     capacity: 0, tons: 0, revenue: 0, freight: 0, inputs: 0, wages: 0, upkeep: (w.invested * UPKEEP * SAFETY_RULES[w.safety ?? 'ordinary'].upkeep) / 12,
@@ -1423,7 +1434,7 @@ export function planWorks(ctx: PlanContext, w: PlanWorks): WorksPlan {
     const own = captiveIn.filter((c) => c.label === input.label);
     const supplier = supplierFor(network, w.city, input);
     const by = inputFreight(input, ctx.scenarioId);
-    const options = supplier?.routes.length ? routeShares(network, supplier.routes, by, ctx.rates, w.shipping, ctx.mine) : [];
+    const options = supplier?.routes.length ? send(supplier.routes, by) : [];
     const charge = options.reduce((t, o) => t + o.share * chargePerTon(network, o.route, by, ctx.rates), 0);
     const tooDear = !!supplier && charge > input.price * ctx.costLevel * INPUT_CEILING;
     if (!supplier || tooDear) {
@@ -1447,7 +1458,7 @@ export function planWorks(ctx: PlanContext, w: PlanWorks): WorksPlan {
     const tons = Math.min(want, left);
     left -= tons;
     const link = roadLink(network, w.city, c.railroad);
-    const options = link?.routes.length ? routeShares(network, link.routes, freight, ctx.rates, w.shipping, ctx.mine) : [];
+    const options = link?.routes.length ? send(link.routes, freight) : [];
     const charge = options.reduce((t, o) => t + o.share * chargePerTon(network, o.route, freight, ctx.rates), 0);
     const short = want - tons;
     const forfeit = short * forfeitPerTon(c.price, coverPrice);
@@ -1457,7 +1468,7 @@ export function planWorks(ctx: PlanContext, w: PlanWorks): WorksPlan {
     plan.tons += tons;
     if (options.length && tons > 0) {
       payCarriers(plan, ctx, options, tons, freight);
-      plan.shipments.push({ from: w.city, to: link!.to, freight: freight, volume: tons, options });
+      plan.shipments.push({ ...tag, from: w.city, to: link!.to, freight: freight, volume: tons, options });
     }
     plan.contracts.push({ id: c.id, railroad: c.railroad, tons, short, revenue: tons * c.price, charge, forfeit });
   }
@@ -1483,7 +1494,7 @@ export function planWorks(ctx: PlanContext, w: PlanWorks): WorksPlan {
   const markets: { m: Market; options: RouteOption[]; charge: number; weight: number; at: number }[] = [];
   if (head) {
     for (const m of marketsFor(network, head.city, freight)) {
-      const options = routeShares(network, m.routes, freight, ctx.rates, w.shipping, ctx.mine);
+      const options = send(m.routes, freight);
       const charge = options.reduce((t, o) => t + o.share * chargePerTon(network, o.route, freight, ctx.rates), 0) + driveCost;
       // Freight that eats most of the price is not worth sending: the works sells nearer home.
       const at = ctx.goods ? marketPrice(ctx, w.kind, scale, m.to) * worth : price;
@@ -1521,7 +1532,7 @@ export function planWorks(ctx: PlanContext, w: PlanWorks): WorksPlan {
     payCarriers(plan, ctx, options, v, freight);
     plan.freight += v * charge;
     plan.markets.push({ to: m.to, share: weight, charge, price: at });
-    if (v > 0) plan.shipments.push({ from: head!.city, to: m.to, freight: freight, volume: v, options });
+    if (v > 0) plan.shipments.push({ ...tag, from: head!.city, to: m.to, freight: freight, volume: v, options });
   }
   if (head && head.city !== w.city) plan.drive = { to: head.city, miles: Math.round(head.miles) };
   const tons = plan.tons;
@@ -1532,13 +1543,13 @@ export function planWorks(ctx: PlanContext, w: PlanWorks): WorksPlan {
     let ownTons = 0;
     for (const o of sp.own) {
       // What a works of yours sends is paid for at the market price, so each keeps honest books; the money stays yours.
-      const options = o.routes.length ? routeShares(network, o.routes, by, ctx.rates, w.shipping, ctx.mine) : [];
+      const options = o.routes.length ? send(o.routes, by) : [];
       const charge = options.reduce((t, x) => t + x.share * chargePerTon(network, x.route, by, ctx.rates), 0);
       ownTons += o.tons;
       plan.inputs += o.tons * o.price;
       plan.freight += o.tons * charge;
       payCarriers(plan, ctx, options, o.tons, by);
-      if (options.length && o.tons > 0) plan.shipments.push({ from: o.city, to: w.city, freight: by, volume: o.tons, options });
+      if (options.length && o.tons > 0) plan.shipments.push({ ...tag, from: o.city, to: w.city, freight: by, volume: o.tons, options });
       plan.suppliers.push({ label: sp.input.label, city: o.city, charge, works: o.from, tons: o.tons, price: o.price });
     }
     if (!sp.supplier) continue;
@@ -1547,7 +1558,7 @@ export function planWorks(ctx: PlanContext, w: PlanWorks): WorksPlan {
     plan.inputs += bought * inputPrice(ctx, sp.input, sp.supplier.city);
     plan.freight += bought * sp.charge;
     payCarriers(plan, ctx, sp.options, bought, by);
-    if (sp.options.length && bought > 0) plan.shipments.push({ from: sp.supplier.city, to: w.city, freight: by, volume: bought, options: sp.options });
+    if (sp.options.length && bought > 0) plan.shipments.push({ ...tag, from: sp.supplier.city, to: w.city, freight: by, volume: bought, options: sp.options });
     plan.suppliers.push({ label: sp.input.label, city: sp.supplier.city, charge: sp.charge, price: inputPrice(ctx, sp.input, sp.supplier.city) });
   }
   const used = capacity > 0 ? Math.min(1, tons / capacity) : 0;
