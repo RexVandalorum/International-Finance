@@ -2,6 +2,7 @@ import { WIRES } from './agents';
 import { baronShares, gearOf, keepsOf } from './baronPurse';
 import { BOARD, blockHeld, CROWN, DEFENSE_TRIGGER, inTrust, MANAGEMENT_LOYALTY, outsideBlock, partedFrom, PLAYER, POOR_RESULTS_PENALTY, poorResults, publicShares, PUBLIC_TURNOUT } from './control';
 import { peaceWith } from './greatBanks';
+import { evenTogether } from './freightTerms';
 import { drawsIn, grudge, hurt, revengeWhy, SORE, whoName } from './grudges';
 import { leaseAsk, leaseBar, leaseRental, signLease } from './leases';
 import { against, COMMON_CAUSE, friendsVotes, together } from './league';
@@ -294,7 +295,7 @@ function warChoices(state: RailGameState, b: Baron, wants: Map<string, Want>, mi
   for (const id of mine) {
     const c = state.companies[id]!;
     if (poolOf(state, id) || c.receivership > 0 || relativeRate(state, id) < 0.95 || lately(state, b, `war:${id}`, REST.war)) continue;
-    const foe = competitors(state, id).filter((k) => state.companies[k.id]!.controller !== b.id && !state.companies[k.id]!.receivership && !allied(state, id, k.id) && !together(state, b.id, state.companies[k.id]!.controller))
+    const foe = competitors(state, id).filter((k) => state.companies[k.id]!.controller !== b.id && !state.companies[k.id]!.receivership && !allied(state, id, k.id) && !evenTogether(state, id, k.id) && !together(state, b.id, state.companies[k.id]!.controller))
       .map((k) => {
         const who = state.companies[k.id]!.controller;
         return { ...k, who, want: wants.get(k.id)?.value ?? 0, sore: Math.max(0, grudge(state, b, who)), sworn: against(state, b.id, who) };

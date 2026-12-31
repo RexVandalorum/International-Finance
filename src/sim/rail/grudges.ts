@@ -11,7 +11,7 @@ import type { Baron } from './types';
 // rate war or goes after the other man's road, a careful one draws in, and
 // either may go to law. Kindnesses count too, and fade sooner.
 
-export type HurtKind = 'chair' | 'first' | 'beaten' | 'raid' | 'war' | 'pool' | 'order' | 'papers' | 'bear' | 'refused' | 'sold' | 'settled';
+export type HurtKind = 'chair' | 'first' | 'beaten' | 'raid' | 'war' | 'pool' | 'order' | 'papers' | 'bear' | 'refused' | 'freight' | 'sold' | 'settled';
 
 export interface Hurt {
   /** Who did it: you, or a baron. */
@@ -42,6 +42,7 @@ export const HURTS: Record<HurtKind, { weight: number; text: (road: string) => s
   papers: { weight: 0.45, text: () => 'what the papers were paid to say about him' },
   bear: { weight: 0.3, text: (r) => `selling his ${r} short` },
   refused: { weight: 0.15, text: (r) => `refusing him the ${r}` },
+  freight: { weight: 0.3, text: (r) => `taking freight from his ${r} with secret rebates` },
   sold: { weight: -0.6, text: (r) => `selling him the ${r}` },
   settled: { weight: -0.2, text: (r) => `making peace with his ${r}` },
 };

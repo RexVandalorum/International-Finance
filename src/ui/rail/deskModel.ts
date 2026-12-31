@@ -13,7 +13,8 @@ import { billTitle } from '../../sim/rail/stateBills';
 import { grainWord, moneyWord } from '../../sim/rail/cycle';
 import type { Network } from '../../sim/rail/network';
 import { formatDate, formatDollars, formatPct } from '../format';
-import { hasArrived, offerDay, warningDay } from './arrivals';
+import { freightAskDay, hasArrived, offerDay, warningDay } from './arrivals';
+import { TRADES, worksBy, worksSaid } from '../../sim/rail/freightSchemes';
 import { arrivedNews } from './pauseNews';
 import { bondBlocks } from '../../sim/rail/bondBlocks';
 import { cashOutlook } from './cashOutlook';
@@ -26,7 +27,7 @@ import type { OfficeView } from '../../sim/rail/officeBooks';
 
 /** Display-only projection. Commands stay in the existing drawers and windows. */
 /** A tab of a road's window. Management opens at the rates, among the president's choices. */
-export type RoadTab = 'finances' | 'labor' | 'traffic' | 'management';
+export type RoadTab = 'finances' | 'labor' | 'traffic' | 'management' | 'backroom';
 export type DeskTarget = { drawer: Drawer; road?: string; section?: 'banker' | 'spending'; good?: Good; company?: NonNullable<IndustryPick['company']>; found?: { kind: WorksKind; city: string } } | { road: string; tab?: RoadTab }
   /** A page of the Statistician's Office. */
   | { office: OfficeView };
@@ -125,6 +126,14 @@ export function buildDeskModel(game: RailGameState, network: Network, worth = ra
     for (const a of game.worksAsks ?? []) {
       if (game.companies[a.railroad]?.controller !== PLAYER || !network.railroads.has(a.railroad)) continue;
       notices.push({id:`worksask:${a.railroad}:${a.city}:${a.kind}`,priority:1,context:name(a.railroad),title:'Works proposal waiting',detail:`${a.by} asks ${money(a.cost)} for works at ${network.cities.get(a.city)?.name ?? a.city}, reckoned to bring ${money(a.gain)} a year.`,action:'Review construction',target:{drawer:'construction',road:a.railroad}});
+    }
+    for (const a of game.freight?.asks ?? []) {
+      const w = worksBy(game, a.works);
+      if (!w || !hasArrived(game, freightAskDay(game,a), game.clock.day)) continue;
+      const who = worksSaid(game, w);
+      const road = a.railroad && network.railroads.has(a.railroad) ? a.railroad : undefined;
+      if (a.even) notices.push({id:`even:${a.id}`,priority:1,context:road?name(road):'Your works',title:'An agreement waits for you',detail:`${sentence(who)} asks you into an agreement of the ${TRADES[a.even.trade].men} with the railroads. No answer is a refusal.`,action:road?'Review the road':'Review your works',target:road?{road}:{drawer:'industry'}});
+      else if (road) notices.push({id:`freight:${a.id}`,priority:1,context:name(road),title:'A works owner wants a rebate',detail:`${sentence(who)} asks for ${Math.round(a.cut*100)}% of its charges back. No answer is a refusal.`,action:'Review the back room',target:{road,tab:'backroom'}});
     }
     for (const [id, o] of Object.entries(game.germany?.sale?.offers ?? {})) {
       if (o.answer || !network.railroads.has(id) || !blocks(game, id)) continue;

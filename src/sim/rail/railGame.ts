@@ -176,6 +176,8 @@ import { repayFromSale } from './margin';
 import { grantCharters, besideState, jealous, voteCharter, type OfficialMove } from './charters';
 import { bankById, bankOffer, bankOpen, BANKS, type BankOffer, type BondIssue } from './banks';
 import { houseShut, type BankBooks } from './bankBooks';
+import type { FreightBooks } from './freightTerms';
+import { freightDeals, recordFreight } from './freightSchemes';
 import { FREIGHTS, planFlows, routesStillGood, type Flow, type Rates, type RouteBook } from './traffic';
 import { iceNews, openShare, usualOpen, variableWinters, type WinterGame } from './winter';
 import { WORLD_SEASONS } from './worldMaps/seasons';
@@ -1215,6 +1217,8 @@ export interface RailGameState {
   /** Barons acting together against one man, and who had it done to him last (league.ts). */
   league?: League;
   leagueRest?: { who: string; until: number };
+  /** The private terms works ship on, and what is being asked for (freightTerms.ts). */
+  freight?: FreightBooks;
   /** What the banking houses have, owe and hold (bankBooks.ts). */
   bankBooks?: BankBooks;
   /** The house that had lent on your shares and shut, until your broker has called for a full margin. */
@@ -1550,6 +1554,15 @@ export type RailAction =
   | { type: 'story'; story: Story; target?: string }
   | ({ type: 'rebate' } & RebateOffer)
   | { type: 'endRebate'; id: number }
+  /** A works' freight and the roads: ask one for part of its charges back, take its letter, break a bargain off, or answer an owner who asks your road. */
+  | { type: 'freightAsk'; works: number; railroad: string }
+  | { type: 'freightSign'; works: number; railroad: string }
+  | { type: 'freightEnd'; id: number }
+  | { type: 'freightAnswer'; id: number; cut: number }
+  /** An agreement of a whole trade with the roads: get one up, answer another man's, or leave it. */
+  | { type: 'evenAsk'; works: number; drawback?: boolean }
+  | { type: 'evenAnswer'; id: number; yes: boolean }
+  | { type: 'evenLeave'; id: number }
   | { type: 'hireAgent'; kind: AgentKind; id: string | null }
   | DropMatter
   | { type: 'agentJob'; job: JobId; target?: string }
@@ -2355,7 +2368,7 @@ export function monthInput(state: RailGameState, world: World, plants: Record<st
     // Floating debt and bonds stand as they did before this month's earnings and building.
     interest: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, (Math.max(0, c.bondInterest - postedPaper(state, id).interest) + Math.max(0, -(c.treasury - postedLocal(state, id) - postedConstruction(state, id))) * FLOATING_RATE * interestLevel(state)) / 12])),
     shipments: state.industries?.length || state.rivalWorks?.length ? [...(state.industries?.length ? industryShipments(state, world) : []), ...rivalShipments(state, world)] : undefined,
-    rebates: state.rebates?.deals.length ? rebateDeals(state) : undefined,
+    rebates: state.rebates?.deals.length || state.freight?.deals.length || state.freight?.eveners.length ? [...rebateDeals(state), ...freightDeals(state)] : undefined,
     tolls: tollRates(state),
     water: usual && bulk ? usualOpen(state.scenarioId, state.month) : openShare(state),
   };
@@ -2379,6 +2392,7 @@ export function operate(state: RailGameState, rng: Rng, usual = false): void {
   const accrued = state.operatingAccrual;
   if (accrued && (accrued.year !== state.year || accrued.month !== state.month || accrued.days !== daysIn(state.year, state.month))) throw new Error('Cannot settle an incomplete daily operating ledger.');
   recordRebates(state, traffic.rebates);
+  if (state.freight && traffic.rebates) recordFreight(state, traffic.rebates.slice(state.rebates?.deals.length ?? 0));
   if (traffic.tolls && !usual) keepTolls(state, traffic.tolls);
   if (markets && traffic.bulk) for (const good of GOODS) {
     // The markets settle later in the month, and find what the roads could not move still waiting.

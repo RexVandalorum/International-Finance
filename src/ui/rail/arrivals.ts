@@ -1,5 +1,6 @@
 import type { RailGameState, RailNews } from '../../sim/rail/railGame';
 import type { WorkAsk } from '../../sim/rail/worksOfficer';
+import type { FreightAsk } from '../../sim/rail/freightTerms';
 import type { BridgeAsk } from '../../sim/rail/bridges';
 import type { MergerOffer } from '../../sim/rail/baronMergers';
 import type { Claim } from '../../sim/rail/claims';
@@ -33,6 +34,12 @@ const has = (n: RailNews, railroad: string, text: RegExp | string) =>
 export function workAskDay(game: Game, a: WorkAsk): number {
   if (!fresh(game, a.made)) return 1;
   return dayOfWord(game, `works:${a.railroad}:${a.city}:${a.kind}`, (n) => n.kind === 'advice' && n.tab === 'construction' && n.railroad === a.railroad);
+}
+
+/** The day a works owner comes to you: his asks are kept by the month counted from nought. */
+export function freightAskDay(game: Game, a: FreightAsk): number {
+  if (!fresh(game, a.made + 1)) return 1;
+  return dayOfWord(game, `freight:${a.id}`, (n) => n.kind === 'personal' && (a.even ? /is getting up an agreement/.test(n.text) : has(n, a.railroad, /part of its freight charges back, in private/)));
 }
 
 export function bridgeAskDay(game: Game, a: BridgeAsk): number {

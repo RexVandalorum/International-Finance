@@ -31,6 +31,7 @@ import { isBeyond } from './edgeTowns';
 import { passBlocks } from './worksCompany';
 import { baronPursesMonth, baronShortEquity, keepsOf } from './baronPurse';
 import { departed, leavesAt, purseFor } from './purse';
+import { evenTogether } from './freightTerms';
 import { comesOut, minded, mindsMonth, peaceMind, tookBonds, watched, whyBuy, whyPeace } from './rivalMind';
 import { allied } from './treaties';
 import { grudgesMonth, hurt, poolBroken, revengeWhy, settled, unforgiven } from './grudges';
@@ -347,7 +348,7 @@ function setRates(state: RailGameState, scenario: RailScenario, rng: Rng, news: 
     const holding = (c.warHold ?? 0) > 0;
     if (holding) c.warHold! -= 1;
     const under = competitors(state, id)
-      .filter((k) => state.companies[k.id]!.controller !== c.controller && !allied(state, id, k.id))
+      .filter((k) => state.companies[k.id]!.controller !== c.controller && !allied(state, id, k.id) && !evenTogether(state, id, k.id))
       .map((k) => ({ id: k.id, rel: relativeRate(state, k.id) }))
       .filter((k) => k.rel < rel * UNDERCUT)
       .sort((a, b) => a.rel - b.rel)[0];

@@ -29,6 +29,7 @@ import { CoinInput } from './CoinInput';
 import { Tile } from './FinanceTab';
 import { WorksPlant } from './WorksPlant';
 import { SyndicateSection } from './VenturesPanel';
+import { WorksFreight } from './FreightTerms';
 import { improvementOf, improvementsFor } from '../../sim/rail/worksPlant';
 import { companyOf, fundsFor, hasCompanies, worksIn } from '../../sim/rail/worksCompany';
 import { officersOf } from '../../sim/rail/corpOfficers';
@@ -368,6 +369,7 @@ export function IndustryWorksDesk({ network, game, act, works, open }: { network
               <span className="label">Pays the roads</span> {carriers.slice(0, 4).map(([id, v]) => `${roadName(id)}${mine(id) ? ' (yours)' : ''} ${formatDollarsCompact(v)}`).join(', ')} a month
             </p>
           )}
+          <WorksFreight network={network} game={game} act={act} works={w} />
         </>
       )}
 

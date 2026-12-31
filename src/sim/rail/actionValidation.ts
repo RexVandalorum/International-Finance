@@ -136,6 +136,8 @@ export function validAction(action: RailAction): boolean {
     case 'setLabor': return record(action.policy) && (action.policy.kind !== 'payScale' || n(action.policy.value));
     case 'milkRoad': return optional(action.rate, fraction);
     case 'rebate': return fraction(action.cut) && optional(action.works, count);
+    case 'freightAsk': case 'freightSign': case 'evenAsk': return count(action.works);
+    case 'freightAnswer': return count(action.id) && fraction(action.cut);
     case 'federal': case 'stateBill': case 'seeChairman': case 'routeBillMove': case 'endorseMove': case 'commissionMove': return action.side === 1 || action.side === -1;
     case 'endorseCut': return fraction(action.cut);
     case 'holdingStock': return integer(action.shares) && action.shares !== 0;
@@ -147,7 +149,7 @@ export function validAction(action: RailAction): boolean {
     case 'shellHire': return count(action.pick);
     case 'sellVessel': return count(action.id) && count(action.vessel);
     case 'backRace': case 'payJudgment': case 'refuseJudgment': return count(action.index);
-    case 'endRebate': case 'endScheme': case 'decideClaim': case 'favour': case 'fireCorpOfficer': case 'corpBoardHire': case 'worksLevers': case 'expandWorks': case 'sellWorks': case 'orderVessel': case 'lineCalls': case 'lineLevers': case 'sellLine': case 'answerMergerOffer':
+    case 'endRebate': case 'endScheme': case 'decideClaim': case 'favour': case 'fireCorpOfficer': case 'corpBoardHire': case 'worksLevers': case 'expandWorks': case 'sellWorks': case 'orderVessel': case 'lineCalls': case 'lineLevers': case 'sellLine': case 'answerMergerOffer': case 'freightEnd': case 'evenAnswer': case 'evenLeave':
       return count(action.id);
     // Works and crossings under way carry string ids.
     case 'cancelWork': case 'cancelCrossing': return typeof action.id === 'string';

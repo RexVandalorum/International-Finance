@@ -18,6 +18,7 @@ import { coin } from './money';
 import { companyOf, yourPart } from './worksCompany';
 import { cover } from './complicity';
 import { ratesSeen } from './shippers';
+import { dealFor, evenerFor } from './freightTerms';
 
 // Secret rebates. A road agrees privately to hand a big shipper back part of
 // what he pays, and in return he sends everything he ships over it, whatever
@@ -144,7 +145,7 @@ export function recordRebates(state: RailGameState, months: RebateMonth[] | unde
 }
 
 /** Thousands of tons a year of a freight the town sends by rail. */
-function townTons(state: RailGameState, city: string, freight: Freight): number {
+export function townTons(state: RailGameState, city: string, freight: Freight): number {
   const { flows } = worldOf(state);
   const g = trafficGrowth(state);
   const water = inNation(state.scenarioId, 8, 12, 10, 10) / 12;
@@ -278,6 +279,7 @@ export function rebateProblem(state: RailGameState, o: RebateOffer): string | nu
     const w = worksFor(state, o.railroad).find((x) => x.id === o.works);
     if (!w || w.city !== o.city || w.freight !== o.freight) return 'The road does not carry for that works.';
     if (dealsOf(state).some((d) => d.works === o.works)) return 'The works has a deal already.';
+    if (dealFor(state, o.works) || evenerFor(state, o.works)) return 'Its freight is promised to another road.';
   } else {
     if (o.drawback) return 'Only your own works can be paid a drawback.';
     if (!shippersFor(state, o.railroad, 99).some((s) => s.city === o.city && s.freight === o.freight)) return 'There is no great shipper of that freight in the town.';
@@ -313,8 +315,11 @@ export function endRebate(state: RailGameState, id: number): boolean {
   return true;
 }
 
+/** What makes a secret bargain with a shipper easy or hard to keep. */
+export type Secret = Pick<Rebate, 'railroad' | 'cut' | 'drawback' | 'since'>;
+
 /** Monthly odds that a deal comes out. */
-export function exposureOdds(state: RailGameState, d: Rebate): number {
+export function exposureOdds(state: RailGameState, d: Secret): number {
   const years = Math.max(0, state.year - d.since[0] + (state.month - d.since[1]) / 12);
   let p = EXPOSE_BASE + EXPOSE_PER_CUT * d.cut + (d.drawback ? EXPOSE_DRAWBACK : 0) + EXPOSE_PER_YEAR * Math.min(5, years);
   if (rebatesUnlawful(state)) p *= EXPOSE_UNDER_LAW;
@@ -350,12 +355,16 @@ export function rebatesMonth(state: RailGameState, rng: Rng, news: RailNews[]): 
 
 /** A deal comes out. Mutates the state. */
 export function expose(state: RailGameState, d: Rebate, rng: Rng, news: RailNews[]): void {
+  const who = dealShipper(state, d);
+  endRebate(state, d.id);
+  outOnYou(state, d, who, d.works !== undefined, rng, news);
+}
+
+/** What it does to you when a road of yours is found paying a shipper back in secret, `self` where the shipper is your own works. The deal is ended already. Mutates the state. */
+export function outOnYou(state: RailGameState, d: Pick<Rebate, 'railroad' | 'city' | 'cut' | 'paid' | 'drawback'>, who: string, self: boolean, rng: Rng, news: RailNews[]): void {
   const { network } = worldOf(state);
   const short = network.railroads.get(d.railroad)?.short ?? d.railroad;
-  const who = dealShipper(state, d);
   const town = network.cities.get(d.city)?.name ?? d.city;
-  const self = d.works !== undefined;
-  endRebate(state, d.id);
   // A trifle makes a paragraph; a fortune makes a hearing.
   const weight = stakesWeight(state, [d.railroad], d.paid);
   const hearing = rng.chance(inquiryChance(state, [d.railroad], d.paid));

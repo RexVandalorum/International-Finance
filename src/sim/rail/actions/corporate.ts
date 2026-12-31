@@ -1,4 +1,5 @@
 import { endRebate, makeRebate, rebateProblem } from '../rebates';
+import { answerEven, answerFreight, askFreight, askProblem, endFreight, evenProblem, leaveEven, proposeEven, signFreight } from '../freightSchemes';
 import { buyOwnTerminal, ownTerminalProblem } from '../terminals';
 import { armyLotProblem, buyArmyLot, rushProblem, setRush } from '../reconstruction';
 import { outbid, outbidFor, saleOf, steerProblem, stockDeal, takeBlock, tenderFor, tenderShares, tradeStock } from '../holding';
@@ -223,6 +224,38 @@ export function corporateStep(state: RailGameState, action: RailAction): RailGam
     case 'endRebate': {
       const next = structuredClone(state);
       return endRebate(next, action.id) ? next : state;
+    }
+    case 'freightAsk': {
+      if (askProblem(state, action.works, action.railroad)) return state;
+      const next = structuredClone(state);
+      askFreight(next, action.works, action.railroad, next.news);
+      return next;
+    }
+    case 'freightSign': {
+      const next = structuredClone(state);
+      return signFreight(next, action.works, action.railroad, next.news) ? next : state;
+    }
+    case 'freightEnd': {
+      const next = structuredClone(state);
+      return endFreight(next, action.id, next.news) ? next : state;
+    }
+    case 'freightAnswer': {
+      const next = structuredClone(state);
+      return answerFreight(next, action.id, action.cut, next.news) ? next : state;
+    }
+    case 'evenAsk': {
+      if (evenProblem(state, action.works)) return state;
+      const next = structuredClone(state);
+      proposeEven(next, action.works, action.drawback === true, next.news);
+      return next;
+    }
+    case 'evenAnswer': {
+      const next = structuredClone(state);
+      return answerEven(next, action.id, action.yes === true, next.news) ? next : state;
+    }
+    case 'evenLeave': {
+      const next = structuredClone(state);
+      return leaveEven(next, action.id, next.news) ? next : state;
     }
   }
   return null;

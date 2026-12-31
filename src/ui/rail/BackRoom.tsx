@@ -14,6 +14,8 @@ import { ActionTiles, bullets, type ActionTile } from './ActionTiles';
 import { associationOf, associationRules, caughtOdds } from '../../sim/rail/association';
 import type { IconName } from './Icons';
 import { useState } from 'react';
+import { asksOf } from '../../sim/rail/freightSchemes';
+import { RoadFreight } from './FreightTerms';
 import { FREIGHT_LABEL } from '../../sim/rail/traffic';
 import {
   DRAWBACK, dealsOf, estimateRebate, exposureOdds, REBATE_CUTS, rebateLine, rebateProblem, rebatesUnlawful, shippersFor, worksFor, type RebateOffer,
@@ -61,6 +63,7 @@ function Rebates({ network, game, railroad, act }: Props) {
   );
   return (
     <div className="rebates">
+      <RoadFreight network={network} game={game} act={act} railroad={railroad} />
       {deals.map((d) => (
         <div className="art" key={d.id}>
           <p className="small"><strong>{rebateLine(game, d)}</strong></p>
@@ -177,9 +180,10 @@ export function BackRoom({ network, game, railroad, act }: Props) {
       tip: bullets('Buy or sell the staple on the Exchange first', 'Squeeze, with rates up threefold and the staple rising', 'Flood, carrying it for nothing so the staple falls', 'The road loses its earnings on it meanwhile', 'The Grange may take you to law'),
       body: <Squeeze game={game} railroad={railroad} act={act} />,
     });
-    const deals = dealsOf(game).filter((d) => d.railroad === railroad).length;
+    const deals = dealsOf(game).filter((d) => d.railroad === railroad).length + (game.freight?.deals ?? []).filter((d) => d.railroad === railroad).length;
+    const asked = asksOf(game, railroad).filter((a) => !a.even).length;
     tiles.push({
-      id: 'rebates', icon: 'pay', title: 'Secret rebates', done: deals > 0, sub: deals ? `${deals} deal${deals === 1 ? '' : 's'}` : 'None',
+      id: 'rebates', icon: 'pay', title: 'Secret rebates', done: deals > 0, sub: asked ? `${asked} asking` : deals ? `${deals} deal${deals === 1 ? '' : 's'}` : 'None',
       tip: bullets('Pay a great shipper back part of what he pays, in cash and in private', 'He sends his freight by your road wherever it goes his way', 'The posted tariff stays the same for everyone else', 'If it comes out, the papers and the Grange will have it', rebatesUnlawful(game) && 'Since the Interstate Commerce Act it is a crime',
         associationOf(game)?.members.includes(railroad) && `The pool's inspectors read the waybills. ${deals ? `The odds they find you out are ${pct(caughtOdds(game, railroad))} a month` : 'If they find you out, you are put out of it'}`),
       flag: deals && associationOf(game)?.members.includes(railroad) ? `Cheating the ${associationRules(game)?.short ?? 'pool'}` : null,

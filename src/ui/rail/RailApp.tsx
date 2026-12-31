@@ -23,7 +23,7 @@ import { ClockControls, useClock, type Speed } from './Clock';
 import { orderedReasons, type PauseReason } from './pauseGate';
 import { arrivalDay, collectNewsPauses } from './pauseNews';
 import { EventPopup, PopupSettings, popsUp, usePopPrefs } from './EventPopup';
-import { bridgeAskDay, claimDay, hasArrived, meetingDay, offerDay, wagesDay, warningDay, workAskDay } from './arrivals';
+import { bridgeAskDay, claimDay, freightAskDay, hasArrived, meetingDay, offerDay, wagesDay, warningDay, workAskDay } from './arrivals';
 import { AgentWordPopup, loadAgentWord } from './AgentWord';
 import { closesMonth, nextDay, SimulationSession, type SettlementActivity } from '../../sim/rail/scheduler';
 import { settleMonth } from './settleMonth';
@@ -54,6 +54,7 @@ import { openClaims } from '../../sim/rail/claims';
 import { BankerNotice } from './BankerNotice';
 import { overdrawn } from '../../sim/rail/shortfall';
 import { WorksAskModal } from './WorksAsk';
+import { FreightAskModal } from './FreightTerms';
 import { BridgeAskModal } from './Crossings';
 import { MeetingModal } from './MeetingModal';
 import { adjourned, boardOpen, callsYou } from '../../sim/rail/board';
@@ -467,6 +468,7 @@ export function RailApp() {
   const bridgeId = (a: NonNullable<RailGameState['bridgeAsks']>[number]) => `bridge:${a.railroad}:${a.from}:${a.to}:${a.river}`;
   const workAsk = !game.finished ? game.worksAsks?.find(a => !deferredThisTurn(worksId(a)) && here(workAskDay(game, a))) : undefined;
   const bridgeAsk = !game.finished ? game.bridgeAsks?.find(a => !deferredThisTurn(bridgeId(a)) && here(bridgeAskDay(game, a))) : undefined;
+  const freightAsk = !game.finished ? game.freight?.asks.find(a => !deferredThisTurn(`freight:${a.id}`) && here(freightAskDay(game, a))) : undefined;
   const mergerOffer = !game.finished ? game.mergerOffers?.find(o => !deferredThisTurn(`offer:${o.id}`) && here(offerDay(game, o))) : undefined;
   const claimDue = !game.finished ? openClaims(game).find(c => !deferredThisTurn(`claim:${c.id}`) && here(claimDay(game, c))) : undefined;
   // A claim you opened yourself from the Attorney tile.
@@ -503,6 +505,7 @@ export function RailApp() {
     if (meeting) reasons.push('meeting');
     if (workAsk) reasons.push('works');
     if (bridgeAsk) reasons.push('bridge');
+    if (freightAsk) reasons.push('freight');
     if (mergerOffer) reasons.push('offer');
     if (claimNow) reasons.push('claim');
     if (receiverWarn) reasons.push('receiver');
@@ -847,6 +850,7 @@ export function RailApp() {
       {primaryPause === 'bridge' && bridgeAsk && (
         <BridgeAskModal key={bridgeKey} network={network} game={game} ask={bridgeAsk} act={act} onLater={() => defer(bridgeKey)} />
       )}
+      {primaryPause === 'freight' && freightAsk && <FreightAskModal key={freightAsk.id} network={network} game={game} act={act} ask={freightAsk} onLater={() => defer(`freight:${freightAsk.id}`)} />}
       {primaryPause === 'offer' && mergerOffer && <MergerOfferModal key={mergerOffer.id} game={game} offer={mergerOffer} act={act} onLater={() => defer(`offer:${mergerOffer.id}`)} />}
       {primaryPause === 'receiver' && receiverWarn && (
         <ReceiverWarningModal key={warnKey} game={game} warning={receiverWarn} act={act} onBuild={() => { doneWarn(receiverWarn.railroad); goTo('construction', receiverWarn.railroad); }} onLater={() => doneWarn(receiverWarn.railroad)} />

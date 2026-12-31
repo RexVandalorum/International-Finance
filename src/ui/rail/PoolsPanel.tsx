@@ -5,6 +5,7 @@ import { bullets } from './ActionTiles';
 import { Help, IconButton } from './Icons';
 import type { Network } from '../../sim/rail/network';
 import { MONTH_NAMES, type RailAction, type RailGameState } from '../../sim/rail/railGame';
+import { EvenerCard } from './FreightTerms';
 import type { Selection } from './selection';
 
 interface Props {
@@ -16,7 +17,8 @@ interface Props {
 
 /** Pools holding rates up, and your invitations to join them. */
 export function PoolsPanel({ network, game, act, onSelect }: Props) {
-  if (game.pools.length === 0) return null;
+  const agreed = (game.freight?.eveners ?? []).filter((e) => e.known);
+  if (game.pools.length === 0 && !agreed.length) return null;
   const name = (id: string) => network.railroads.get(id)!.short;
   const link = (id: string) => <button className="link" onClick={() => onSelect({ kind: 'railroad', id })}>{name(id)}</button>;
   const join = (ids: string[]) => ids.map((id, i) => <span key={id}>{i > 0 && (i === ids.length - 1 ? ' and ' : ', ')}{link(id)}</span>);
@@ -46,6 +48,7 @@ export function PoolsPanel({ network, game, act, onSelect }: Props) {
           </div>
         );
       })}
+      {agreed.map((e) => <EvenerCard key={`e${e.id}`} network={network} game={game} act={act} evener={e} />)}
     </section>
   );
 }
