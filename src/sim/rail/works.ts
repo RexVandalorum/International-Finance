@@ -14,6 +14,7 @@ import { cashDue, payContract, receivershipLimit, takeUpWork, worldOf, type Rail
 import type { Network } from './network';
 import type { City, Industry, Railroad } from './types';
 import { coin } from './money';
+import { carFerryFactor, CAR_FERRY_YEAR, crossingFrom, isFerryKind } from './lakeFerries';
 
 // Works along a line: stations, yards, elevators, docks and housing.
 // Each is built in one city the railroad reaches, paid from the treasury over
@@ -22,7 +23,7 @@ import { coin } from './money';
 // that serves a dozen cities. The price is set by the business it will bring,
 // so most works pay for themselves in three to five years.
 
-export type WorkKind = 'station' | 'yard' | 'elevator' | 'docks' | 'mills' | 'housing' | 'colliery' | 'furnace' | 'sawmill' | 'oiltanks' | 'saltworks' | 'stockpens';
+export type WorkKind = 'station' | 'yard' | 'elevator' | 'docks' | 'mills' | 'housing' | 'colliery' | 'furnace' | 'sawmill' | 'oiltanks' | 'saltworks' | 'stockpens' | 'ferry' | 'carferry';
 
 export interface WorkInfo {
   label: string;
@@ -55,6 +56,9 @@ export const WORKS: Record<WorkKind, WorkInfo> = {
   saltworks: { label: 'Salt works', needs: 'salt', blurb: 'Evaporating blocks and a cooperage on your own ground. Salt goes west by the carload to every packing house.', months: 6, floor: 35_000, boost: { merchandise: 0.12, local: 0.06 }, payback: 4 },
   stockpens: { label: 'Stock pens and packing house', needs: 'stockyards', blurb: 'Pens, chutes and a packing house on the line. Drovers bring their cattle to the road that can feed, water and sell them.', months: 7, floor: 50_000, boost: { livestock: 0.35 }, payback: 4 },
   housing: { label: 'Worker housing', blurb: 'Company cottages near the shops. The men stay on, work steadier, and are slower to strike.', months: 4, floor: 30_000, saving: 0.01, payback: 3, max: 2 },
+  // Boats across a lake to a port on the far shore (lakeFerries.ts). They join the road to it as a line of its own would.
+  ferry: { label: 'Lake steamers', blurb: 'Two propellers and a dock at each end, to carry the road\'s freight and passengers across the lake. Every car is unloaded at one shore and loaded again at the other.', months: 6, floor: 150_000, payback: 5 },
+  carferry: { label: 'Car ferry', blurb: 'A great steel boat with rails on her deck and a slip at each shore. Whole trains of cars go over the lake without breaking bulk, winter and summer.', months: 12, floor: 400_000, payback: 5 },
 };
 // The same works as the forties built and named them.
 const AMERICAN_WORKS = Object.fromEntries(Object.entries(WORKS).map(([k, v]) => [k, { label: v.label, blurb: v.blurb }])) as Record<WorkKind, { label: string; blurb: string }>;
@@ -147,6 +151,7 @@ export function siteProblem(city: City, kind: WorkKind, people = city.population
   if (kind === 'elevator' && !(city.port === 'lake' || city.port === 'river' || (city.ships?.grain ?? 0) > 0 || (city.draws?.grain ?? 0) > 0)) return 'No grain trade here to speak of.';
   if (kind === 'docks' && !city.port) return 'Not on navigable water.';
   if (kind === 'mills') return 'Railroads do not build mills and factories.';
+  if (isFerryKind(kind) && !crossingFrom(eraOf(), city.id)) return city.port === 'lake' ? 'No run across the lake from here.' : 'Not on a lake.';
   return null;
 }
 
@@ -363,7 +368,9 @@ export function worksGain(state: RailGameState, railroad: string, city: string, 
 
 export function workCost(state: RailGameState, railroad: string, city: string, kind: WorkKind): number {
   const info = WORKS[kind];
-  const cost = Math.max(info.floor, worksGain(state, railroad, city, kind) * info.payback) * state.costLevel * (state.companies[railroad]?.controller === PLAYER ? difficultyOf(state).build : 1);
+  // Boats cost what the yards ask for them, and a car ferry more before anyone has built one.
+  const base = isFerryKind(kind) ? info.floor * (kind === 'carferry' ? carFerryFactor(state.year) : 1) : Math.max(info.floor, worksGain(state, railroad, city, kind) * info.payback);
+  const cost = base * state.costLevel * (state.companies[railroad]?.controller === PLAYER ? difficultyOf(state).build : 1);
   return Math.round(cost / 1000) * 1000;
 }
 
@@ -384,6 +391,7 @@ export function workProblem(state: RailGameState, railroad: string, city: string
   if (kind === 'station' && stationOrderAt(state, city)) return 'Another road is building the union station here. Join it instead.';
   const max = WORKS[kind].max;
   if (max && all.filter((f) => f.kind === kind).length >= max) return `A road needs no more than ${max} of these.`;
+  if (kind === 'ferry' && all.some((f) => f.city === city && f.kind === 'carferry')) return 'The car ferry carries it all already.';
   return null;
 }
 
@@ -524,6 +532,8 @@ export function rivalWorks(state: RailGameState, rng: Rng, news: RailNews[]): vo
     const city = cities[Math.floor(rng.next() * cities.length)];
     const kind = WORK_KINDS[Math.floor(rng.next() * WORK_KINDS.length)]!;
     if (!city || workProblem(state, id, city, kind)) continue;
+    // No board tries a car ferry before the first one has crossed.
+    if (kind === 'carferry' && state.year < CAR_FERRY_YEAR) continue;
     if (c.treasury < workCost(state, id, city, kind) * 2) continue;
     orderWork(state, id, city, kind, news);
     state.works!.at(-1)!.owner = c.controller;

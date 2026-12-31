@@ -87,12 +87,13 @@ export function pathOn(road: Railroad, from: string, to: string): { segment: Seg
   return out;
 }
 
-export function buildNetwork(scenario: RailScenario, interchange?: Record<string, number>, gaugeShut = false, agreed: Agreements = {}): Network {
+export function buildNetwork(scenario: RailScenario, interchange?: Record<string, number>, gaugeShut = false, agreed: Agreements = {}, boats: readonly Railroad[] = []): Network {
   const cities = new Map(scenario.cities.map((c) => [c.id, c]));
   const railroads = new Map(scenario.railroads.map((r) => [r.id, r]));
   const edges = new Map<string, Edge[]>(scenario.cities.map((c) => [c.id, []]));
   // Lines beyond the map that no road on it owns carry freight to the edge towns, as a road of their own that is no company.
-  const beyond = (scenario.edgeLines ?? []).filter((l) => !l.road && !l.opens).map(beyondRoad);
+  // Boats a road runs across a lake (lakeFerries.ts) go the same way: in the edges, worked on the road's account.
+  const beyond = [...(scenario.edgeLines ?? []).filter((l) => !l.road && !l.opens).map(beyondRoad), ...boats];
   for (const railroad of [...scenario.railroads, ...beyond]) {
     for (const segment of railroad.segments) {
       const j = segment.junction;

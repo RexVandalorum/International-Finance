@@ -1,3 +1,4 @@
+import { CAR_FERRY_YEAR, crossingFrom, isFerryKind } from '../../sim/rail/lakeFerries';
 import { populationNow } from '../../sim/rail/growth';
 import { FoldHead, useFold } from './Controls';
 import { useState } from 'react';
@@ -276,7 +277,7 @@ function WorksDesk({ network, game, railroad, act, markup, city, setCity }: { ne
                     <IconButton icon="shovel" disabled={!!problem} label={`Build the ${WORKS[k].label.toLowerCase()}`} text={formatDollars(Math.round(workCost(game, railroad, here, k) * factor))}
                       tip={problem ?? `Build it for ${formatDollars(Math.round(workCost(game, railroad, here, k) * factor))}, ${WORKS[k].months} months, paid from the treasury`}
                       onClick={() => act({ type: 'orderWork', railroad, city: here, kind: k, ...(markup ? { markup } : {}) })} />
-                    <span className="quiet small">{problem ?? (gain > 0 ? `worth about ${formatDollars(Math.round(gain / 1000) * 1000)} a year${WORKS[k].saving ? ' in savings' : ''}` : 'little business yet to judge by')}</span>
+                    <span className="quiet small">{problem ?? (isFerryKind(k) ? ferryNote(game, here, k, name) : gain > 0 ? `worth about ${formatDollars(Math.round(gain / 1000) * 1000)} a year${WORKS[k].saving ? ' in savings' : ''}` : 'little business yet to judge by')}</span>
                   </div>
                 )}
               </li>
@@ -290,4 +291,12 @@ function WorksDesk({ network, game, railroad, act, markup, city, setCity }: { ne
       <CrossingsDesk network={network} game={game} railroad={railroad} act={act} />
     </div>
   );
+}
+
+/** Where a road's boats would run from this port, and when a car ferry is ahead of its day. */
+function ferryNote(game: RailGameState, city: string, kind: 'ferry' | 'carferry', name: (id: string) => string): string {
+  const x = crossingFrom(game.scenarioId, city);
+  if (!x) return '';
+  const early = kind === 'carferry' && game.year < CAR_FERRY_YEAR ? `, years ahead of the first car ferry of ${CAR_FERRY_YEAR}` : '';
+  return `to ${name(x.to)}, ${x.miles} miles over ${x.water}${early}`;
 }

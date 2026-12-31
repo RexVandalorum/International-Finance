@@ -1,3 +1,4 @@
+import { isBoats } from '../../sim/rail/lakeFerries';
 import { placeKind, townByName } from '../../sim/rail/towns';
 import { inFrame, LONDON_FRAME, THAMES } from '../../sim/rail/scenarios/londonStops';
 import { londonStop } from '../../sim/rail/underground';
@@ -796,6 +797,13 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
           if (!a || !b) return null;
           const [ax, ay] = project(a.lon, a.lat);
           const [bx, by] = project(b.lon, b.lat);
+          // A road's boats on a lake go in its own ink, in longer dashes, and open the road.
+          if (isBoats(rr)) return (
+            <line key={rr.id} className="boat-line" x1={ax} y1={ay} x2={bx} y2={by} stroke={baronColor(network, ctl(rr.boatsOf))} strokeWidth={2 * ink} strokeDasharray={`${7 * ink} ${6 * ink}`} strokeLinecap="round" opacity="0.85"
+              pointerEvents="stroke" style={{ cursor: 'pointer' }} onClick={(e) => { e.stopPropagation(); onSelect({ kind: 'railroad', id: rr.boatsOf }); }}>
+              <title>{rr.name}</title>
+            </line>
+          );
           return <line key={rr.id} x1={ax} y1={ay} x2={bx} y2={by} stroke="var(--ink)" strokeWidth={1.4 * ink} strokeDasharray={`${5 * ink} ${4 * ink}`} opacity="0.55" />;
         })}
       </g>
@@ -1076,6 +1084,12 @@ export function mapLabelInput(network: Network, { ink, zoom, grown, resources = 
     fixed.push({ key: `state:${i}`, text: st.name, style: 'state', x, y, anchor: 'middle', movable: true });
   }
   const tracks = drawnLines(network).map((l) => [...l.d.matchAll(/(-?[\d.]+)[ ,](-?[\d.]+)/g)].map((m): [number, number] => [Number(m[1]), Number(m[2])]));
+  // Names keep off a road's boats on the lakes as off its track.
+  for (const b of network.beyond ?? []) {
+    if (!isBoats(b)) continue;
+    const ends = [b.segments[0]!.from, b.segments[0]!.to].map((id) => network.cities.get(id));
+    if (ends[0] && ends[1]) tracks.push(ends.map((c) => project(c!.lon, c!.lat)) as [number, number][]);
+  }
   return { towns, places, fixed, ink, tracks };
 }
 
