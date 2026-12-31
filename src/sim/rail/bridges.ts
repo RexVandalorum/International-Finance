@@ -246,10 +246,18 @@ export function bridgeTerms(w: BridgeWork): ContractTerms {
 const money = (n: number) => `${coin(Math.round(n / 1000) * 1000)}`;
 const lower = (t: BridgeType) => BRIDGE_TYPES[t].label.toLowerCase();
 
+/** The road's stretch of track between two towns, or the stretch it has become since it was broken at a station. */
+function stretchOf(state: RailGameState, railroad: string, from: string, to: string): Segment | undefined {
+  const segs = worldOf(state).network.railroads.get(railroad)?.segments ?? [];
+  return segs.find((s) => samePair(s, from, to)) ?? segs.find((s) => (s.whole ?? []).some(([a, b]) => samePair({ from: a, to: b }, from, to)));
+}
+
 /** Let the contract for a crossing. Mutates the state; the caller checks crossingProblem first. */
 export function orderCrossing(state: RailGameState, railroad: string, from: string, to: string, river: string, type: BridgeType, terms: ContractTerms, news: RailNews[], opts: { repair?: boolean; owner?: string } = {}): void {
   const { network } = worldOf(state);
-  const seg = network.railroads.get(railroad)!.segments.find((s) => samePair(s, from, to))!;
+  const seg = stretchOf(state, railroad, from, to);
+  // The line it was on is gone, sold off or pulled up: there is nothing left to put a bridge on.
+  if (!seg) return;
   const now = crossingAt(state, railroad, seg, river);
   const damage = opts.repair && now.out ? now.out.damage : 1;
   const q = crossingQuote(state, river, type, damage, terms);
@@ -440,6 +448,8 @@ function disasters(state: RailGameState, news: RailNews[]): void {
     const type = x.out.damage < 1 ? x.type : x.type === 'wood' && bridgeTypeOpen('iron', state.year) ? 'iron' : x.type;
     const q = crossingQuote(state, x.river, type, x.out.damage < 1 ? x.out.damage : 1);
     if (c.treasury < q.cost * 0.5) continue;
+    // Only where the stretch still runs between the same two towns, so the works are found again next month.
+    if (!worldOf(state).network.railroads.get(id)?.segments.some((s) => samePair(s, x.from, x.to))) continue;
     orderCrossing(state, id, x.from, x.to, x.river, type, { contractor: 'local' }, [], { repair: x.out.damage < 1 && type === x.type, owner: c.controller });
   }
 }
