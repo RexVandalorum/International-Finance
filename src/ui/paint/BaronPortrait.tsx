@@ -94,8 +94,9 @@ export function unresolvedBaronIdentity(id: string, scenarioId?: string) {
  */
 export function baronSitter(id: string, scenarioId?: string): Portrait | undefined {
   if (/^rival-\d+$/.test(id)) {
-    // A made-up man in Japan is a Japanese one.
-    const painted = generateCatalogPortrait('sandbox-baron', id, 'baron', { gender: 'male', ...(scenarioId && nationOf(scenarioId) === 'jp' ? { ancestry: 'East Asian' as const } : {}) });
+    // A made-up man in Japan is a Japanese one, and in India or China a man of the country.
+    const face = ancestryOf(scenarioId);
+    const painted = generateCatalogPortrait('sandbox-baron', id, 'baron', { gender: 'male', ...(face !== 'European' ? { ancestry: face } : {}) });
     return painted ? { ...DEFAULT_PORTRAIT, painted } : undefined;
   }
   // A man with his own painting here needs no stand-in.
@@ -105,7 +106,10 @@ export function baronSitter(id: string, scenarioId?: string): Portrait | undefin
   return BARON_PORTRAITS[id]?.painted ? BARON_PORTRAITS[id] : standIn(id, scenarioId, new Set());
 }
 
-const ancestryOf = (scenarioId?: string): Ancestry => scenarioId && nationOf(scenarioId) === 'jp' ? 'East Asian' : 'European';
+/** The faces of the maps of the wider world that are not European, and the men on them who are not of the country. */
+const WORLD_FACES: Record<string, Ancestry> = { 'world-india': 'South Asian', 'world-china': 'East Asian' };
+const ABROAD: Record<string, Ancestry> = { sassoon: 'Middle Eastern', keswick: 'European' };
+const ancestryOf = (scenarioId?: string, id?: string): Ancestry => (id && ABROAD[id] && scenarioId?.startsWith('world-') ? ABROAD[id]! : scenarioId && nationOf(scenarioId) === 'jp' ? 'East Asian' : WORLD_FACES[scenarioId ?? ''] ?? 'European');
 
 /** A catalog face for a man, the same for the same man, passing over faces already worn. */
 function standIn(id: string, scenarioId: string | undefined, worn: Set<string>): Portrait | undefined {
@@ -114,7 +118,7 @@ function standIn(id: string, scenarioId: string | undefined, worn: Set<string>):
   let hash = 2166136261;
   for (const c of id) hash = Math.imul(hash ^ c.charCodeAt(0), 16777619);
   // Men of his country first, then any man, before a face is worn twice.
-  const pools = [filterPortraitCatalog({ gender: 'male', ancestry: ancestryOf(scenarioId) }), filterPortraitCatalog({ gender: 'male' })];
+  const pools = [filterPortraitCatalog({ gender: 'male', ancestry: ancestryOf(scenarioId, id) }), filterPortraitCatalog({ gender: 'male' })];
   for (const pool of pools) {
     if (!pool.length) continue;
     const start = (hash >>> 0) % pool.length;
