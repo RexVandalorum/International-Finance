@@ -27,8 +27,8 @@ describe('Grand Haven and the Lake Michigan boats', () => {
 
   it('earn for the road that runs them, and are kept in a saved game', () => {
     const g = newRailGame('trunk-lines-1865', 5);
-    const without = { ...g, facilities: (g.facilities ?? []).filter((f) => f.kind !== 'ferry') };
-    let a = g, b = without;
+    const without: RailGameState = { ...g, facilities: (g.facilities ?? []).filter((f) => f.kind !== 'ferry') };
+    let a: RailGameState = g, b: RailGameState = without;
     for (let i = 0; i < 6; i++) { a = endTurn(a); b = endTurn(b); }
     expect(yearRevenue(a, 'detroit-milwaukee')).toBeGreaterThan(yearRevenue(b, 'detroit-milwaukee'));
     const loaded = parseSave(stringifySave(a));

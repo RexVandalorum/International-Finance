@@ -318,6 +318,8 @@ describe('barons who act together', () => {
 
   it('do so against a man whose roads take far more than the rest, you among them', () => {
     const g = strong();
+    // Thomson has lost the Pennsylvania to you. (Since the Detroit and Milwaukee's boats took the Michigan Central's Milwaukee trade, Forbes alone fights you too little to join.)
+    hurt(g, 'thomson', PLAYER, 'chair', 'pennsylvania');
     const p = Object.entries(powers(g)).sort((a, b) => b[1] - a[1]);
     expect(p[0]![0]).toBe(PLAYER);
     expect(p[0]![1]).toBeGreaterThan(TOO_STRONG);

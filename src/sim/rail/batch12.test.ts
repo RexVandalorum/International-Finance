@@ -1,3 +1,4 @@
+import { isBoats } from './lakeFerries';
 import { describe, expect, it } from 'vitest';
 import { newRailGame, oneLinePerPair, railStep, upgradeQuote, worldOf, type RailGameState } from './railGame';
 import { difficultyOf, legalChance, type Difficulty } from './difficulty';
@@ -24,7 +25,7 @@ describe('re-plotting the routes when a line opens', () => {
       const quick = worldOf({ ...g, built });
       const quickMs = performance.now() - t0;
       const t1 = performance.now();
-      const full = planFlows(buildNetwork(quick.scenario)).flows;
+      const full = planFlows(buildNetwork(quick.scenario, quick.network.interchange, false, {}, (quick.network.beyond ?? []).filter(isBoats))).flows;
       const fullMs = performance.now() - t1;
       expect(summary(quick.flows)).toEqual(summary(full));
       void quickMs;
