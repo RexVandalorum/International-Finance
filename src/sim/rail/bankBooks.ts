@@ -1,8 +1,9 @@
 import { brokerWorth, freezeAccount } from './broker';
-import { AGENTS, BANK_HOUSES, bankHouse, CARRIERS, housesHere, type BankHouse, type Venture } from './bankHouses';
+import { bankHouse, houseMarket, isHouse, type BankHouse, type Fall, type Venture } from './bankHouses';
 import { PLAYER } from './control';
 import { historyOn } from './datedHistory';
 import { couponShare } from './endorsements';
+import { inNation, isWorldMap } from './era';
 import { hash } from './executives';
 import { callRate, marginLoan } from './margin';
 import { coin } from './money';
@@ -40,7 +41,7 @@ export interface HouseBook {
   /** Sunk in its venture, at cost. */
   sunk?: number;
   /** It has shut its doors: when, what it will pay on the dollar, and the month it opens them again, if it will. */
-  shut?: { at: number; pays: number; back?: number };
+  shut?: Fall;
   /** When the Street last talked about it. */
   told?: number;
 }
@@ -55,14 +56,12 @@ export interface BankBooks {
   scarce?: number;
 }
 
-/** Deposits, and everything with them, grow about so much a year. */
-const GROWTH = 1.035;
 /** Of a road's bonds, what the house that sells them keeps on its shelf, and what it is left with of a new issue. */
 const SHELF = 0.05;
 const UNSOLD = 0.25;
 /** No house has more than this part of its assets in railroad bonds when the books open. */
 const PAPER_PART = 0.3;
-/** What it pays on deposits, and what it costs to run, on its capital. */
+/** What it pays on deposits, and what it costs to run, on its capital, where money earns what it does in New York. */
 const PAYS = 0.04;
 const RUNNING = 0.05;
 /** What it can raise in a week on its call loans and its bonds, when everyone wants money. */
@@ -95,11 +94,16 @@ const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x
 const sum = (r: Record<string, number>) => Object.values(r).reduce((s, x) => s + x, 0);
 const monthOf = (state: Pick<RailGameState, 'year' | 'month'>) => state.year * 12 + state.month - 1;
 const cap = (s: string) => s.replace(/^./, (c) => c.toUpperCase());
-/** Dates in a house's story hold only while history keeps its own calendar. */
-const dated = (state: RailGameState) => historyOn(state) && !(state.sandbox?.shift ?? 0);
+/** Dates in a house's story hold only while history keeps its own calendar, and in its own country. */
+export const onDates = (state: RailGameState): boolean => historyOn(state) && !(state.sandbox?.shift ?? 0) && !isWorldMap(state.scenarioId);
 
-/** How big the country's banking is against 1865. */
-const levelOf = (state: RailGameState) => clamp(GROWTH ** (state.year + (state.month - 1) / 12 - 1865.25), 0.3, 6);
+const housesOf = (state: RailGameState) => houseMarket(state.scenarioId).houses;
+
+/** How big the country's banking is against the year the houses' sums are for. */
+function levelOf(state: RailGameState, back = 0): number {
+  const { base, growth, span } = houseMarket(state.scenarioId);
+  return clamp(growth ** (state.year + (state.month - 1 - back) / 12 - base), span[0], span[1]);
+}
 
 // ─── What a house has staked itself on ───────────────────────────
 
@@ -111,12 +115,12 @@ function wildcat(state: RailGameState, h: BankHouse): Venture | undefined {
   if (roll('go') > 0.4) return undefined;
   const from = turn * WILDCAT + Math.floor(roll('from') * 24);
   const until = from + 24 + Math.floor(roll('long') * 24);
-  const names = ['a railroad through the pine woods', 'a silver mine in the mountains', 'land along a road not yet built', 'a canal nobody has finished', 'the bonds of a western state'];
+  const names = houseMarket(state.scenarioId).wild;
   return { name: names[Math.floor(roll('name') * names.length)]!, from, until, part: 0.65, play: 0.35, worth: [[from, 0.95], [until - 6, 0.75], [until + 6, 0.35], [(turn + 1) * WILDCAT, 0.3]] };
 }
 
 export function ventureOf(state: RailGameState, h: BankHouse): Venture | undefined {
-  if (!dated(state)) return wildcat(state, h);
+  if (!onDates(state)) return wildcat(state, h);
   // It stays on the books until long after the last money has gone in.
   return h.ventures?.find((v) => monthOf(state) >= v.from);
 }
@@ -143,7 +147,7 @@ export function ventureWorth(state: RailGameState, h: BankHouse, ahead = 0): num
 
 // ─── Reading the books ───────────────────────────────────────────
 
-const inBusiness = (state: RailGameState, h: BankHouse) => h.from === undefined || monthOf(state) >= h.from;
+const inBusiness = (state: RailGameState, h: BankHouse) => (h.from === undefined || monthOf(state) >= h.from) && (h.until === undefined || monthOf(state) < h.until);
 const isOpen = (b: HouseBook | undefined) => !!b && !b.shut;
 
 /** What a house's bonds would fetch at the quotes. */
@@ -177,6 +181,12 @@ export function standing(state: RailGameState, h: BankHouse, b: HouseBook): { wo
   return { word: meets < 0.24 ? 'Weak' : meets < 0.36 ? 'Stretched' : meets < 0.55 ? 'Fair' : 'Sound', bar: clamp(meets / 0.9, 0.03, 1) };
 }
 
+/** Whether your broker is this house. */
+function keepsAccount(state: RailGameState, id: string): boolean {
+  const h = bankHouse(id);
+  return !!h && !!state.broker && isHouse(h, state.broker.house);
+}
+
 /** What is your business with a house: your margin loan, your account, bonds of yours it sells and of your roads it holds. */
 export interface Yours { loan: number; account: number; bonds: number; roads: number }
 
@@ -185,7 +195,7 @@ export function yoursWith(state: RailGameState, id: string, books = booksOf(stat
   const sold = (road: string) => agentOf(state, road, books) === id || !!state.companies[road]?.issues?.some((i) => i.bank === id);
   return {
     loan: b?.lent[PLAYER] ?? 0,
-    account: state.broker?.house === id ? Math.max(1, brokerWorth(state)) : 0,
+    account: keepsAccount(state, id) ? Math.max(1, brokerWorth(state)) : 0,
     bonds: Object.entries(state.bondsHeld ?? {}).filter(([road]) => sold(road)).reduce((s, [, x]) => s + x.face, 0),
     roads: Object.entries(b?.paper ?? {}).filter(([road]) => state.companies[road]?.controller === PLAYER).reduce((s, [, face]) => s + face, 0),
   };
@@ -193,7 +203,6 @@ export function yoursWith(state: RailGameState, id: string, books = booksOf(stat
 
 /** The houses that have lent to a man on his shares, the largest first. */
 export function lendersTo(state: RailGameState, who: string): { h: BankHouse; owed: number }[] {
-  if (!housesHere(state)) return [];
   return openHouses(state).map(({ h, b }) => ({ h, owed: b.lent[who] ?? 0 })).filter((x) => x.owed > 1).sort((a, z) => z.owed - a.owed);
 }
 
@@ -224,32 +233,25 @@ const sinkBy = (state: RailGameState, h: BankHouse, v: Venture) => v.part * dept
 function drawUp(state: RailGameState): BankBooks {
   const books: BankBooks = { houses: {}, seen: {} };
   const now = monthOf(state);
+  const { houses, agents, great, greatFrom, fell: falls } = houseMarket(state.scenarioId);
   const shelves: Record<string, Record<string, number>> = {};
   for (const [id, c] of Object.entries(state.companies)) {
     books.seen[id] = c.bonds;
     if (c.bonds <= 0) continue;
-    const agent = AGENTS[id] ?? anyAgent(state, id, books);
+    const agent = agents[id] ?? anyAgent(state, id, books);
     (shelves[agent] ??= {})[id] = Math.round(c.bonds * SHELF);
     // The great banks lend on the bonds of every road, and are left with some.
-    if (c.bonds >= 4_000_000) for (const bank of ['fourth', 'union-trust']) if (bank !== agent) (shelves[bank] ??= {})[id] = Math.round(c.bonds * 0.008);
+    if (c.bonds >= greatFrom) for (const bank of great) if (bank !== agent) (shelves[bank] ??= {})[id] = Math.round(c.bonds * 0.008);
   }
-  for (const h of BANK_HOUSES) {
+  for (const h of houses) {
     if (!inBusiness(state, h)) continue;
     books.houses[h.id] = openBook(state, h, shelves[h.id] ?? {});
     // A game already past the day a house went down in history finds it gone.
-    const fell = dated(state) ? FELL[h.id] : undefined;
+    const fell = onDates(state) ? falls[h.id] : undefined;
     if (fell && now > fell.at && (!fell.back || now < fell.back)) Object.assign(books.houses[h.id]!, { calls: 0, paper: {}, shut: { ...fell } });
   }
   return books;
 }
-
-/** When the houses went down in history, for games saved before they kept books. */
-const at = (year: number, month: number) => year * 12 + month - 1;
-const FELL: Record<string, { at: number; pays: number; back?: number }> = {
-  overend: { at: at(1866, 5), pays: 0.7 }, lockwood: { at: at(1869, 9), pays: 0.5 }, cooke: { at: at(1873, 9), pays: 0.35 }, clews: { at: at(1873, 9), pays: 0.7 },
-  fisk: { at: at(1873, 9), pays: 1, back: at(1873, 12) }, kenyon: { at: at(1873, 9), pays: 1, back: at(1874, 1) }, 'union-trust': { at: at(1873, 9), pays: 1, back: at(1873, 12) },
-  'grant-ward': { at: at(1884, 5), pays: 0.2 }, marine: { at: at(1884, 5), pays: 0.6 },
-};
 
 const drawn = new WeakMap<object, { at: number; books: BankBooks }>();
 /** The books as they stand, kept or drawn up for the look. Changes nothing. */
@@ -268,7 +270,7 @@ const keep = (state: RailGameState): BankBooks => (state.bankBooks ??= drawUp(st
 
 /** Houses in business today, with their books. */
 export function openHouses(state: RailGameState, books = booksOf(state)): { h: BankHouse; b: HouseBook }[] {
-  return BANK_HOUSES.flatMap((h) => {
+  return housesOf(state).flatMap((h) => {
     const b = books.houses[h.id];
     return b && isOpen(b) ? [{ h, b }] : [];
   });
@@ -276,20 +278,31 @@ export function openHouses(state: RailGameState, books = booksOf(state)): { h: B
 
 /** A house that sells bonds, for a road nobody has a claim on. */
 function anyAgent(state: RailGameState, road: string, books: BankBooks): string {
-  const list = BANK_HOUSES.filter((h) => h.sells && !h.abroad && inBusiness(state, h) && !books.houses[h.id]?.shut);
-  return list.length ? list[Math.floor(hash(`${state.seed}|agent|${road}`) * list.length)]!.id : 'brown';
+  const houses = housesOf(state);
+  const list = houses.filter((h) => h.sells && !h.abroad && inBusiness(state, h) && !books.houses[h.id]?.shut);
+  return list.length ? list[Math.floor(hash(`${state.seed}|agent|${road}`) * list.length)]!.id : houses[0]!.id;
 }
+
+/** The house itself, or the one that has its business since it was wound up. */
+function today(state: RailGameState, id: string | undefined): string | undefined {
+  const h = id ? bankHouse(id) : undefined;
+  return h?.heir && h.until !== undefined && monthOf(state) >= h.until ? h.heir : h?.id;
+}
+
+/** The house that has the first claim on a road's bonds. */
+const agentFor = (state: RailGameState, road: string) => today(state, houseMarket(state.scenarioId).agents[road]);
 
 /** The house that sells a road's bonds: its own, or another when that has shut. */
 export function agentOf(state: RailGameState, road: string, books = booksOf(state)): string {
-  const own = AGENTS[road];
+  const own = agentFor(state, road);
   return own && isOpen(books.houses[own]) ? own : anyAgent(state, road, books);
 }
 
-/** Whether a bond house or a broker is shut by its books today, or undefined where nobody keeps any. */
+/** Whether a bond house or a broker is shut by its books today, or undefined where it keeps none. */
 export function houseShut(state: RailGameState, id: string): HouseBook['shut'] | null | undefined {
-  if (!housesHere(state) || !bankHouse(id)) return undefined;
-  return booksOf(state).houses[id]?.shut ?? null;
+  const h = bankHouse(id);
+  const b = h && booksOf(state).houses[h.id];
+  return b ? b.shut ?? null : undefined;
 }
 
 /** What a run on the houses leaves on the price of call money, a year. */
@@ -340,10 +353,11 @@ function shutDoors(state: RailGameState, h: BankHouse, b: HouseBook): void {
   }
   // Creditors who can see nearly all of their money give a house time.
   const found = has / Math.max(1, b.deposits);
-  const pays = h.saved || found >= GIVEN_TIME ? 1 : Math.round(Math.max(0.15, found) * 100) / 100;
+  const time = !!h.saved || (found >= GIVEN_TIME && !h.ends && !h.unlimited);
+  const pays = time || h.unlimited ? 1 : Math.round(clamp(found, 0.15, 0.97) * 100) / 100;
   const [few, many] = SHUT_MONTHS;
-  b.shut = { at: now, pays, ...(pays >= 1 ? { back: now + few + Math.floor(hash(`${state.seed}|shut|${h.id}|${now}`) * (many - few + 1)) } : {}) };
-  freezeAccount(state, h.id, pays, b.shut.back ? b.shut.back - now : 6);
+  b.shut = { at: now, pays, ...(time ? { back: now + few + Math.floor(hash(`${state.seed}|shut|${h.id}|${now}`) * (many - few + 1)) } : {}) };
+  if (keepsAccount(state, h.id)) freezeAccount(state, state.broker!.house, pays, b.shut.back ? b.shut.back - now : 6);
   for (const who of Object.keys(b.lent)) {
     if (who === PLAYER) state.marginPressed = h.id;
     else if (state.baronPurse?.[who]) state.baronPurse[who]!.pressed = h.id;
@@ -356,7 +370,7 @@ function shutDoors(state: RailGameState, h: BankHouse, b: HouseBook): void {
   for (const [road, c] of Object.entries(state.companies)) {
     if (c.bonds <= 0) continue;
     const sold = (c.issues ?? []).filter((i) => i.bank === h.id).reduce((s, i) => s + i.amount, 0) / c.bonds;
-    const own = AGENTS[road] === h.id ? 0.5 : 0;
+    const own = agentFor(state, road) === h.id ? 0.5 : 0;
     const part = Math.min(1, Math.max(sold, own) + (b.paper[road] ?? 0) / c.bonds);
     if (part > 0.02) (state.bondTone ??= {})[road] = clamp((state.bondTone[road] ?? 0) - 0.12 * part * (b.shut.back ? 0.5 : 1), -0.15, 0.15);
   }
@@ -459,12 +473,23 @@ export function yoursWithAll(state: RailGameState): Record<string, Yours> {
   return Object.fromEntries(Object.keys(books.houses).map((id) => [id, yoursWith(state, id, books)]));
 }
 
+/** A part of what is owed, as people there say it. */
+export function partSaid(state: Pick<RailGameState, 'scenarioId'>, part: number): string {
+  const [hundredth, twentieth] = [Math.round(part * 100), Math.round(part * 20)];
+  return inNation(state.scenarioId, `${hundredth} cents on the dollar`, `${twentieth} shilling${twentieth === 1 ? '' : 's'} in the pound`, `${hundredth} marks in the hundred`, `${hundredth} sen on the yen`);
+}
+
+/** Where the men who deal in money stand about. */
+const onTheStreet = (state: RailGameState) => inNation(state.scenarioId, 'on the Street', 'in the City', 'on the Exchange', 'in Kabutocho');
+
 /** What a house will pay and when, in a sentence for the papers. */
 export function paysSaid(state: RailGameState, id: string): string {
   const s = state.bankBooks?.houses[id]?.shut;
   if (!s) return '';
-  const name = cap(bankHouse(id)?.said ?? id);
-  return s.back ? `${name} is given time by its creditors, and means to pay everyone and open again` : `${name} will pay about ${Math.round(s.pays * 100)} cents on the dollar`;
+  const h = bankHouse(id);
+  const name = cap(h?.said ?? id);
+  if (s.back) return h?.saved ? `${name} will pay everyone. ${h.saved.replace(/\.$/, '')}` : `${name} is given time by its creditors, and means to pay everyone and open again`;
+  return h?.unlimited ? `${name} will pay everyone to the last penny, out of the pockets of its shareholders, and most of them will be ruined by it` : `${name} will pay about ${partSaid(state, s.pays)}`;
 }
 
 // ─── The month ───────────────────────────────────────────────────
@@ -493,10 +518,12 @@ function lendersMonth(state: RailGameState, books: BankBooks, news: RailNews[]):
     }
   }
   for (const p of Object.values(state.baronPurse ?? {})) delete p.left;
+  const { carriers, lead: leads } = houseMarket(state.scenarioId);
+  const usual = leads.find((id) => isOpen(books.houses[id])) ?? leads[0]!;
   for (const [who, sumOwed] of Object.entries(owes)) {
     let more = sumOwed - open.reduce((s, x) => s + (x.b.lent[who] ?? 0), 0);
     if (more <= 1) continue;
-    const lead = who === PLAYER ? state.broker?.house ?? 'fourth' : CARRIERS[who] ?? 'fourth';
+    const lead = today(state, who === PLAYER ? state.broker?.house : carriers[who]) ?? usual;
     const spare = (b: HouseBook) => Math.max(0, b.cash * 0.5 + b.calls * 0.6);
     const list = [...open].sort((a, z) => Number(z.h.id === lead) - Number(a.h.id === lead) || spare(z.b) - spare(a.b));
     for (const { b } of list) {
@@ -581,7 +608,7 @@ function houseMonth(state: RailGameState, h: BankHouse, b: HouseBook): void {
     const c = state.companies[id];
     return s + (c && c.bonds > 0 ? couponShare(state, id) * face * (c.bondInterest / c.bonds) : 0);
   }, 0);
-  b.cash += ((b.calls + sum(b.lent)) * rate + coupons - b.deposits * PAYS - h.capital * k * RUNNING) / 12;
+  b.cash += ((b.calls + sum(b.lent)) * rate + coupons - (b.deposits * PAYS + h.capital * k * RUNNING) * houseMarket(state.scenarioId).money) / 12;
 
   // Depositors: a sound house in good times draws them, and one they doubt loses them.
   const own = ownPart(state, h, b);
@@ -593,7 +620,7 @@ function houseMonth(state: RailGameState, h: BankHouse, b: HouseBook): void {
   // What it means to have in its venture, until the last of the money has gone in. After that it lets go a little when it can.
   const v = ventureOf(state, h);
   // Where history keeps no dates one venture is settled before the next is thought of.
-  if (b.sunk && (!v || (!dated(state) && monthOf(state) % WILDCAT === 0))) {
+  if (b.sunk && (!v || (!onDates(state) && monthOf(state) % WILDCAT === 0))) {
     b.cash += b.sunk * 0.3;
     delete b.sunk;
   }
@@ -610,6 +637,7 @@ function houseMonth(state: RailGameState, h: BankHouse, b: HouseBook): void {
       b.cash += sold * ventureWorth(state, h);
     }
   }
+  if (own > 0.1 && houseMarket(state.scenarioId).fresh) b.cash += h.capital * Math.max(0, k - levelOf(state, 1));
   // Partners take out what they do not need, and leave it in when the house is thin.
   const extra = assetsOf(state, h, b) - b.deposits - h.capital * k;
   if (extra > 0) b.cash -= extra * 0.2;
@@ -634,19 +662,39 @@ function talk(state: RailGameState, h: BankHouse, b: HouseBook, news: RailNews[]
   const own = ownPart(state, h, b);
   const v = ventureOf(state, h);
   const deep = !!v && (b.sunk ?? 0) > b.deposits * DEEP;
-  if ((own > TALKED && !deep) || (b.told !== undefined && (h.abroad || now - b.told < TALK_AGAIN))) return;
+  // Once the last of the money has gone in, it is old news.
+  if ((own > TALKED && !(deep && (b.told === undefined || now < v!.until))) || (b.told !== undefined && (h.abroad || now - b.told < TALK_AGAIN))) return;
   b.told = now;
+  const where = onTheStreet(state);
+  const round = 10 ** Math.max(3, Math.floor(Math.log10(Math.max(1, b.sunk ?? 0))) - 1);
   news.push({ kind: 'finance', text: v && (b.sunk ?? 0) > b.deposits * 0.25
-    ? `They are asking on the Street how much of its depositors' money ${h.said} has put into ${v.name}. The figure most often heard is ${coin(Math.round(b.sunk! / 1e5) * 1e5)}, and it could not be got out in a hurry.`
-    : `They are asking on the Street about ${h.said}. It has lost money this year, and there is not much of the partners' own left behind its deposits.` });
+    ? `They are asking ${where} how much of its depositors' money ${h.said} has put into ${v.name}. The figure most often heard is ${coin(Math.round(b.sunk! / round) * round)}, and it could not be got out in a hurry.`
+    : `They are asking ${where} about ${h.said}. It has lost money this year, and there is not much of its own left behind its deposits.` });
+}
+
+/** A house comes to its last day. Its heir has what it was owed, unless it has failed and there is nothing left to have. Mutates the state. */
+function windUp(state: RailGameState, books: BankBooks, h: BankHouse, news: RailNews[]): void {
+  const b = books.houses[h.id]!;
+  delete books.houses[h.id];
+  const heir = h.heir ? bankHouse(h.heir) : undefined;
+  if (heir && !books.houses[heir.id] && inBusiness(state, heir)) {
+    // What the old house had sunk in its venture is written off, and the new one starts with fresh money.
+    const next = openBook(state, heir, b.shut ? {} : b.paper);
+    next.lent = b.shut ? {} : b.lent;
+    next.calls = Math.max(0, next.calls - sum(next.lent));
+    books.houses[heir.id] = next;
+  }
+  if (h.passes && onDates(state)) news.push({ kind: 'finance', text: h.passes });
 }
 
 /** The houses' month. Mutates the state. */
 export function housesMonth(state: RailGameState, news: RailNews[]): void {
-  if (!housesHere(state) || state.finished) return;
+  if (state.finished) return;
   const books = keep(state);
   const now = monthOf(state);
-  for (const h of BANK_HOUSES) if (!books.houses[h.id] && inBusiness(state, h)) books.houses[h.id] = openBook(state, h, {});
+  const houses = housesOf(state);
+  for (const h of houses) if (h.until !== undefined && now >= h.until && books.houses[h.id]) windUp(state, books, h, news);
+  for (const h of houses) if (!books.houses[h.id] && inBusiness(state, h)) books.houses[h.id] = openBook(state, h, {});
   lendersMonth(state, books, news);
   shelvesMonth(state, books);
   if (books.scarce) {
@@ -654,7 +702,7 @@ export function housesMonth(state: RailGameState, news: RailNews[]): void {
     if (books.scarce < 0.02) delete books.scarce;
   }
   const was = yoursWithAll(state);
-  for (const h of BANK_HOUSES) {
+  for (const h of houses) {
     const b = books.houses[h.id];
     if (!b) continue;
     if (b.shut) {
@@ -671,7 +719,7 @@ export function housesMonth(state: RailGameState, news: RailNews[]): void {
     talk(state, h, b, news);
   }
   // A partner's ruin is his house's, and half of what was his in it goes to his own creditors.
-  const ruined = BANK_HOUSES.filter((h) => h.partner && isOpen(books.houses[h.id]) && partnerGone(state, h.partner));
+  const ruined = houses.filter((h) => h.partner && isOpen(books.houses[h.id]) && partnerGone(state, h.partner));
   const fell: string[] = [];
   for (const h of ruined) {
     books.houses[h.id]!.cash -= h.capital * levelOf(state) * 0.5;
@@ -692,7 +740,7 @@ function partnerGone(state: RailGameState, id: string): boolean {
   if (!b || state.playingAs === id) return false;
   const p = state.baronPurse?.[id];
   if (p?.ruined !== undefined) return monthOf(state) - p.ruined <= 1;
-  return !!b.broke && !p?.stays && dated(state) && departed(state, b) && monthOf(state) - (b.leaves! * 12 + (b.leavesMonth ?? 8) - 1) <= 1;
+  return !!b.broke && !p?.stays && onDates(state) && departed(state, b) && monthOf(state) - (b.leaves! * 12 + (b.leavesMonth ?? 8) - 1) <= 1;
 }
 
 /** Houses shut in a month with no panic about: who, what they will pay, and what of yours was with them. */
@@ -707,7 +755,7 @@ export function shutNews(state: RailGameState, ids: string[], was: Record<string
 
 /** Bonds a failed house left behind, for its assignees to offer: the house and the face it held of this road's. */
 export function assigneesHold(state: RailGameState, road: string): { name: string; face: number } | undefined {
-  for (const h of BANK_HOUSES) {
+  for (const h of housesOf(state)) {
     const b = state.bankBooks?.houses[h.id];
     if (b?.shut && !b.shut.back && (b.paper[road] ?? 0) > 0) return { name: h.name, face: b.paper[road]! };
   }

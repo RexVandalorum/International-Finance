@@ -12,7 +12,7 @@ import { trailing, worldOf, type RailGameState, type RailNews } from './railGame
 import { roll } from './street';
 import type { Railroad } from './types';
 import { joiningBarred } from './monopolies';
-import { minded, wantsOf, whyJoin, type Want } from './rivalMind';
+import { wantsOf, whyJoin, type Want } from './rivalMind';
 
 // The barons consolidate. A baron who runs two roads that meet folds the
 // smaller into the larger; one whose road meets a weak independent offers its
@@ -83,7 +83,6 @@ function deals(state: RailGameState): Deal[] {
   const minds = new Map<string, Map<string, Want>>();
   /** What the road would do for his objectives, 0 to 1. Nothing where the rivals do not choose their moves. */
   const worthTo = (id: string, road: string): number => {
-    if (!minded(state)) return 0;
     if (!minds.has(id)) minds.set(id, wantsOf(state, scenario.barons.find((b) => b.id === id)!));
     return minds.get(id)!.get(road)?.value ?? 0;
   };
@@ -103,7 +102,7 @@ function deals(state: RailGameState): Deal[] {
         const weak = t.price < 45 || net <= 0 || !!t.distress;
         const wanted = worthTo(b.controller, z.id);
         // A man who knows what he is after does not take in a road that loses money and leads nowhere he is going.
-        if (minded(state) && !wanted && net <= 0) continue;
+        if (!wanted && net <= 0) continue;
         out.push({ baron: b.controller, buyer: a, target: z, kind: 'board', score: (weak ? 1.5 : 0.6) + wanted * WANTED + roll(state, `bm-${a.id}-${z.id}`) });
       } else if (t.controller === PLAYER) {
         const asked = state.mergerAsked?.[z.id];

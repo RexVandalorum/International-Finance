@@ -1,7 +1,6 @@
 import { JAPANESE_FAILED } from './japaneseWords';
 import { PLAYER } from './control';
 import { cautionMonth } from './credit';
-import { housesHere } from './bankHouses';
 import { boomBreaks } from './housePanics';
 import { hash } from './executives';
 import type { RailGameState, RailNews } from './railGame';
@@ -203,9 +202,10 @@ function panic(state: RailGameState, c: Cycle, news: RailNews[]): void {
   const depth = clamp(c.strain, PANIC_STRAIN, 1);
   const city = isBritain(state.scenarioId);
   const failed = inNation(state.scenarioId, FAILED, CITY_FAILED, BERLIN_FAILED, JAPANESE_FAILED);
-  // Where the houses keep books, it is the weakest of them that goes, and whoever cannot stand it goes too.
-  const broke = housesHere(state) ? boomBreaks(state, depth) : null;
+  // It is the weakest of the houses that goes, and whoever cannot stand it goes too.
+  const broke = boomBreaks(state, depth);
   const house = broke?.first ?? failed[Math.floor(hash(`${state.seed}|failed|${state.year}|${state.month}`) * failed.length)]!;
+  const rest = broke?.rest ? ` ${broke.rest}` : '';
   state.market *= 0.86 - 0.14 * depth;
   state.economy = Math.max(0.72, state.economy - 0.03 - 0.05 * depth);
   state.creditCrunch = Math.max(state.creditCrunch, Math.round(6 + 10 * depth));
@@ -214,10 +214,10 @@ function panic(state: RailGameState, c: Cycle, news: RailNews[]): void {
   c.warned = -1;
   // With the freight gone, the other roads cut wages to meet their interest, as they did in 1874.
   for (const co of Object.values(state.companies)) if (co.controller !== PLAYER) co.wages = 'cut';
-  if (isGermany(state.scenarioId)) news.push({ pop: 'panic', kind: 'event', text: `Panic on the Exchanges of Berlin, Frankfurt and Hamburg. ${house[0]!.toUpperCase()}${house.slice(1)} stops payment, and the run spreads to every house that lent on railroad shares. The Royal Bank discounts only the best bills, priority bonds cannot be placed for any road but the strongest, and the companies cut wages to meet their interest.` });
-  else if (isJapan(state.scenarioId)) news.push({ pop: 'panic', kind: 'event', text: `Panic in Tokyo and Osaka. ${house[0]!.toUpperCase()}${house.slice(1)} stops payment, and the run spreads to every bank that lent on railroad shares. Nobody can pay his next call, bonds cannot be placed for any road but the strongest, and the companies cut wages to meet their interest.` });
-  else if (city) news.push({ pop: 'panic', kind: 'event', text: `Panic in the City. ${house[0]!.toUpperCase()}${house.slice(1)} stops payment, and the run spreads to every house that lent on railway scrip. The Bank will discount nothing, debentures cannot be placed for any line but the strongest, and the companies cut wages to meet their interest.` });
-  else news.push({ pop: 'panic', kind: 'event', text: `Panic in Wall Street. ${house[0]!.toUpperCase()}${house.slice(1)} cannot meet its engagements and closes its doors, and the run spreads to every house that lent on railroad paper.${broke?.rest ? ` ${broke.rest}` : ''} Call money is not to be had at any price, the bond market is shut to all but the strongest roads, and the trunk lines cut wages by a tenth to meet their interest.` });
+  if (isGermany(state.scenarioId)) news.push({ pop: 'panic', kind: 'event', text: `Panic on the Exchanges of Berlin, Frankfurt and Hamburg. ${house[0]!.toUpperCase()}${house.slice(1)} stops payment, and the run spreads to every house that lent on railroad shares.${rest} The Royal Bank discounts only the best bills, priority bonds cannot be placed for any road but the strongest, and the companies cut wages to meet their interest.` });
+  else if (isJapan(state.scenarioId)) news.push({ pop: 'panic', kind: 'event', text: `Panic in Tokyo and Osaka. ${house[0]!.toUpperCase()}${house.slice(1)} stops payment, and the run spreads to every bank that lent on railroad shares.${rest} Nobody can pay his next call, bonds cannot be placed for any road but the strongest, and the companies cut wages to meet their interest.` });
+  else if (city) news.push({ pop: 'panic', kind: 'event', text: `Panic in the City. ${house[0]!.toUpperCase()}${house.slice(1)} stops payment, and the run spreads to every house that lent on railway scrip.${rest} The Bank will discount nothing, debentures cannot be placed for any line but the strongest, and the companies cut wages to meet their interest.` });
+  else news.push({ pop: 'panic', kind: 'event', text: `Panic in Wall Street. ${house[0]!.toUpperCase()}${house.slice(1)} cannot meet its engagements and closes its doors, and the run spreads to every house that lent on railroad paper.${rest} Call money is not to be had at any price, the bond market is shut to all but the strongest roads, and the trunk lines cut wages by a tenth to meet their interest.` });
   if (broke) news.push(...broke.after);
 }
 

@@ -6,7 +6,7 @@ import { Rng } from '../rng';
 import { buyCost, markPrice, printTrade, newRailGame, railStep, type RailGameState } from './railGame';
 import { command, nextDay } from './scheduler';
 import { makeSave, parseSave, readSave, stringifySave } from './saveGame';
-import { newStrategicLedger, reviewChance, strategicBuy, strategicCount, STRATEGIC_DAYS, type StrategicReview } from './strategicTrades';
+import { newStrategicLedger, strategicBuy, strategicCount, STRATEGIC_DAYS, type StrategicReview } from './strategicTrades';
 
 const fresh = (seed = 271) => newRailGame('trunk-lines-1865', seed);
 const clean = (g: unknown) => JSON.parse(JSON.stringify(g));
@@ -209,8 +209,7 @@ describe('Step 3G paced strategic stock reviews', () => {
     expect(MONTH_STAGES.some(s => s.name === 'rivalTricks')).toBe(true);
   });
 
-  it('retains monthly raid initiation odds mathematically and reviews all four times in February', () => {
-    for (const p of [0, 0.008, 0.072, 0.08, 1]) expect(1 - Math.pow(1 - reviewChance(p), 4)).toBeCloseTo(p, 12);
+  it('reviews all four times in February', () => {
     for (const year of [1865, 1868]) {
       let g = fixture(); g.year = year; g.month = 2;
       g = until(g, daysIn(year, 2));

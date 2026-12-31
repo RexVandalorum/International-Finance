@@ -1,4 +1,3 @@
-import { Rng } from '../rng';
 import { defendLines } from './control';
 import { runOrders } from './orders';
 import { type RailGameState, type RailNews, worldOf } from './railGame';
@@ -18,10 +17,7 @@ export function reviewStrategy(state: RailGameState): RailGameState {
   const review: StrategicReview = { ledger, active };
   const before = Object.values(ledger.accounts).reduce((sum, a) => sum + a.spent, 0);
   const news: RailNews[] = [];
-  // Date-keyed side stream: no change to the ordinary monthly RNG cursor.
-  const rng = new Rng((next.seed ^ Math.imul(next.year * 12 + next.month, 0x9e3779b1) ^
-    Math.imul(next.clock.day, 0x85ebca6b) ^ 0x53545241) >>> 0);
-  raid(next, scenario, rng, news, undefined, review);
+  raid(next, scenario, news, undefined, review);
   defendLines(next, scenario, news, undefined, review);
   ledger.reviews += 1;
   next.strategicLedger = ledger;

@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { assetsOf, booksOf, paperOf, paperWorth, standing, ventureOf, yoursWith, type HouseBook, type HouseWord, type Yours } from '../../sim/rail/bankBooks';
-import { BANK_HOUSES, type BankHouse } from '../../sim/rail/bankHouses';
+import { assetsOf, booksOf, paperOf, paperWorth, partSaid, standing, ventureOf, yoursWith, type HouseBook, type HouseWord, type Yours } from '../../sim/rail/bankBooks';
+import { houseMarket, type BankHouse } from '../../sim/rail/bankHouses';
 import { PLAYER } from '../../sim/rail/control';
 import { whoName } from '../../sim/rail/grudges';
 import type { Network } from '../../sim/rail/network';
@@ -49,7 +49,7 @@ function HouseSheet({ game, network, h, b, onSelect }: { game: RailGameState; ne
       <strong className="pol-sheet-name">{h.name}</strong>
       <p className="small">{h.blurb}</p>
       {b.shut
-        ? <p className="small down">{b.shut.back ? `Shut since ${said(b.shut.at)}. It means to pay everyone and open again in ${said(b.shut.back)}.` : `Failed in ${said(b.shut.at)}. Its assignees pay about ${Math.round(b.shut.pays * 100)} cents on the dollar.`}</p>
+        ? <p className="small down">{b.shut.back ? `Shut since ${said(b.shut.at)}. It means to pay everyone and open again in ${said(b.shut.back)}.` : h.unlimited ? `Failed in ${said(b.shut.at)}. Its shareholders have to pay everyone else in full.` : `Failed in ${said(b.shut.at)}. Its assignees pay about ${partSaid(game, b.shut.pays)}.`}</p>
         : <>
           <p className="small"><strong className={TONE[word]}>{word}.</strong> {WORDS[word]}.</p>
           <h4 data-tip="As the Street reckons them, at today's prices">Its Books</h4>
@@ -60,7 +60,7 @@ function HouseSheet({ game, network, h, b, onSelect }: { game: RailGameState; ne
             {lent > 0 && <div data-tip="Lent to rich men on their railroad shares. If one is ruined, it loses what his shares do not bring"><dt>Lent on Shares</dt><dd>{about(lent)}</dd></div>}
             {paper.length > 0 && <div data-tip="At what they would fetch today. They fall when a road stops paying"><dt>Railroad Bonds</dt><dd>{about(paperWorth(game, b))}</dd></div>}
             {(b.sunk ?? 0) > 1 && venture && <div data-tip={`What it has put into ${venture.name}. It cannot be got out in a hurry`}><dt>Sunk</dt><dd>{about(b.sunk!)}</dd></div>}
-            <div data-tip="What the partners would have left if everyone were paid"><dt>Partners' Own</dt><dd className={own < 0 ? 'down' : ''}>{own < 0 ? '−' : ''}{about(Math.abs(own))}</dd></div>
+            <div data-tip="What its partners or shareholders would have left if everyone were paid"><dt>Its Own Money</dt><dd className={own < 0 ? 'down' : ''}>{own < 0 ? '−' : ''}{about(Math.abs(own))}</dd></div>
           </dl>
           {(b.sunk ?? 0) > b.deposits * 0.1 && venture && <p className="small">It has {Math.round(((b.sunk ?? 0) / b.deposits) * 100)}% of its depositors' money in {venture.name}.</p>}
         </>}
@@ -103,7 +103,7 @@ export function HouseTiles({ game, network, onSelect }: { game: RailGameState; n
   const [open, setOpen] = useState<string | null>(null);
   const books = booksOf(game);
   const now = game.year * 12 + game.month - 1;
-  const list = BANK_HOUSES.flatMap((h) => {
+  const list = houseMarket(game.scenarioId).houses.flatMap((h) => {
     const b = books.houses[h.id];
     return b && !(b.shut && !b.shut.back && now - b.shut.at > 24) ? [{ h, b, s: standing(game, h, b), y: yourLines(yoursWith(game, h.id, books)) }] : [];
   });

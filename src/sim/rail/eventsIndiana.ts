@@ -1,3 +1,4 @@
+import { houseDay } from './houseDays';
 import { INDIANA, reckoning } from './indiana';
 import type { RailGameState, RailNews } from './railGame';
 
@@ -62,6 +63,7 @@ export const INDIANA_TIMELINE: IndianaEvent[] = [
     s.market *= 1.05;
     news.push({ kind: 'politics', text: 'The Butler Bill. Indiana settles with her bondholders, who take half the debt in canal lands and tolls and the rest in new bonds. The state\'s name is good again, or good enough, and the railroad charters pour out of the legislature at forty a session.' });
   }),
+  at('in-prime', 1847, 4, (s, news) => void houseDay(s, 'in-prime', news)),
   at('in-madison-boom', 1848, 6, (_s, news) => {
     news.push({ kind: 'event', text: 'Madison is the largest town in Indiana and the Madison road is paying twelve percent. Every county seat that has no railroad means to have one by next year.' });
   }),
@@ -80,24 +82,13 @@ export const INDIANA_TIMELINE: IndianaEvent[] = [
   at('in-union-depot', 1853, 9, (_s, news) => {
     news.push({ kind: 'event', text: 'The Union Depot opens at Indianapolis, the first in the country to take the trains of every road under one roof. Seven railroads meet there, and the capital is becoming the Railroad City.' });
   }),
-  at('in-wildcat-crash', 1854, 10, (s, news) => {
-    s.market *= 0.88;
-    s.economy = Math.max(0.85, s.economy - 0.03);
-    s.creditCrunch = Math.max(s.creditCrunch, 8);
-    trend(s, 0.95, 0.9, 12);
-    news.push({ pop: 'panic', kind: 'event', text: 'The wildcat banks go down. The state bonds behind their notes have fallen, the auditor calls for more, and fifty-one banks fail in a season. Their notes pass at forty cents on the dollar, and then not at all. The railroads that took their pay in wildcat paper count their losses.' });
-  }),
+  at('in-wildcat-crash', 1854, 10, (s, news) => void houseDay(s, 'in-wildcat-crash', news)),
   at('in-crimean-wheat', 1855, 4, (s, news) => {
     trend(s, 1.04, 1.04, 14);
     news.push({ kind: 'event', text: 'War in the Crimea has closed the Black Sea, and Europe buys American wheat instead. Prices at Chicago and Toledo are the highest anyone remembers.' });
   }),
   at('in-panic-1857', 1857, 8, (s, news) => {
-    s.market *= 0.72;
-    s.economy = Math.max(0.78, s.economy - 0.08);
-    s.creditCrunch = 18;
-    trend(s, 0.85, 0.82, 26);
-    if (s.cycle) Object.assign(s.cycle, { strain: 0.05, warned: -1 });
-    news.push({ pop: 'panic', kind: 'event', text: 'Panic. The Ohio Life Insurance and Trust Company of Cincinnati has closed its doors, its money lent out on railroad bonds and gone. The New York banks stop paying specie within the month. Wheat cannot be sold, Western railroad bonds cannot be sold at any price, and the roads that are still building will not finish.' });
+    houseDay(s, 'in-panic-1857', news);
     reckoning(s, 24, 0.12, news);
   }),
   at('in-receiverships', 1858, 6, (_s, news) => {

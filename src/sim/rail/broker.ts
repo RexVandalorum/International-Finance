@@ -1,9 +1,9 @@
 import { defaulted, exchangeOf, INSTRUMENTS, listed, trueValue, type AssetKind, type Instrument } from './exchange';
 import type { RailGameState, RailNews } from './railGame';
 import { coin } from './money';
-import { marketOf } from './era';
-import { housesHere } from './bankHouses';
-import { houseShut } from './bankBooks';
+import { marketOf, nationOf } from './era';
+import { houseShut, partSaid } from './bankBooks';
+import { dayDue } from './houseDays';
 import { panic1873Due } from './housePanics';
 
 // A broker you hire to manage money for you. You give him a sum to begin
@@ -468,8 +468,9 @@ export function panicNext(state: RailGameState): boolean {
 /** Whether history brings a panic in this month of the calendar. */
 export function panicIn(state: RailGameState, year: number, month: number): boolean {
   const y = year - (state.sandbox?.shift ?? 0);
-  if (housesHere(state) && historyOn(state) && y === 1873 && month === 9) return panic1873Due(state);
-  return historyOn(state) && ((y === 1873 && month === 9) || (y === 1869 && month === 9));
+  if (!historyOn(state)) return false;
+  if (y === 1873 && month === 9 && nationOf(state.scenarioId) === 'us') return panic1873Due(state);
+  return dayDue(state, y, month) || (y === 1869 && month === 9);
 }
 
 /** Bring the account toward the mix you asked for. A position close to its mark is left alone, unless there is new money. Mutates the account. */
@@ -521,7 +522,7 @@ export function brokerMonth(state: RailGameState, news: RailNews[], chance: () =
   const shut = houseShut(state, h.id);
   if (shut) {
     freezeAccount(state, h.id, shut.pays);
-    news.push({ kind: 'market', text: `${h.name} has shut its doors with your account inside. Customers will get about ${Math.round(shut.pays * 100)} cents on the dollar, in six months.` });
+    news.push({ kind: 'market', text: `${h.name} has shut its doors with your account inside. Customers will get about ${partSaid(state, shut.pays)}, in six months.` });
     return;
   }
   if (shut === undefined && h.fails && historyOn(state)) {

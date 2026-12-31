@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { keepsOf } from './baronPurse';
 import { PLAYER } from './control';
 import { purseFor } from './purse';
-import { newRailGame, railStep, worldOf, type RailGameState, type RailNews } from './railGame';
-import { choicesOf, comesOut, minded, mindsMonth, named, quarrel, votesWanting, wantsOf, watched, whyJoin } from './rivalMind';
-import { baronActivity } from './rivals';
+import { newRailGame, RAIL_SCENARIOS, railStep, worldOf, type RailGameState, type RailNews } from './railGame';
+import { choicesOf, comesOut, mindsMonth, named, quarrel, votesWanting, wantsOf, watched, whyJoin } from './rivalMind';
+import { baronActive, baronActivity } from './rivals';
 import { parseSave, stringifySave } from './saveGame';
 
 const TRUNK = 'trunk-lines-1865';
@@ -191,12 +191,15 @@ describe('his dealings with you', () => {
 });
 
 describe('the rest of the game', () => {
-  it('leaves other maps to the old way', () => {
-    const g = structuredClone(newRailGame('ny-central-1853', 1));
-    expect(minded(g)).toBe(false);
-    mindsMonth(g, []);
-    expect(g.baronMinds).toBeUndefined();
-    expect(whyJoin(g, worldOf(g).scenario.barons[0]!, 'ny-central', 'ny-central', true)).toBe('');
+  it('is the same on every map that has rivals', () => {
+    for (const { id } of RAIL_SCENARIOS) {
+      const g = structuredClone(newRailGame(id, 1));
+      const men = worldOf(g).scenario.barons.filter((b) => b.aims && baronActive(g, b));
+      for (const b of men) for (const c of choicesOf(g, b)) expect(c.score).toBeGreaterThan(0);
+      mindsMonth(g, []);
+      // Japan opens with one railroad, and it is the state's.
+      if (men.length > 3 && Object.keys(g.companies).length > 3) expect(men.some((b) => choicesOf(g, b).length > 0), id).toBe(true);
+    }
   });
 
   it('keeps what he has done and what is still secret in a save, and loads one from before', () => {

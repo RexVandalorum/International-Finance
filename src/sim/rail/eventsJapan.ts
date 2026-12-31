@@ -1,5 +1,6 @@
 import { JAPAN } from './era';
 import { federal } from './federal';
+import { houseDay, shaken } from './houseDays';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 
 // Sixty-four years of Japanese history as a railroad man read of it, from the
@@ -132,6 +133,7 @@ export const JAPANESE_TIMELINE: JapaneseEvent[] = [
     if (s.cycle) Object.assign(s.cycle, { strain: 0.05, warned: -1 });
     hit(s, 0.95, 'jp-ryomo', 'jp-kansai', 'jp-osaka-railway', 'jp-kobu', 'jp-kyushu');
     news.push({ pop: 'panic', kind: 'market', text: 'The calls have come due. Forty new companies want the next payment on their shares in the same month, the rice harvest was bad, and silk is not selling in New York. The banks have lent on shares until they have nothing else, and stop. In Kabutocho a share with money still to pay on it can be had for nothing by anyone who will take it.' });
+    shaken(s, 0.14, news);
   }),
   say('jp-rice-riots', 1890, 4, 'Rice is at nine yen and women in Toyama have stopped the carts taking it to the harbor. In Shitaya in Tokyo a family sells its floor.'),
   say('jp-exhibition', 1890, 4, 'The third industrial exhibition opens in Ueno Park. An American electric tramcar runs three hundred yards back and forth with nothing pulling it, for two sen, and the line to ride on it goes round the lotus pond.'),
@@ -249,11 +251,8 @@ export const JAPANESE_TIMELINE: JapaneseEvent[] = [
   say('jp-seiyukai', 1900, 9, 'Marquis Ito, who has spent twenty years keeping parties out of the government, has founded one. The old Liberals have come into it in a body. A man who used to be a Liberal has written the party\'s obituary and signed it.', 'politics'),
   say('jp-yawata', 1901, 2, 'The government\'s ironworks at Yawata in Kyushu blows in its furnace. It was built by Germans with China\'s money, will burn the coal of the Chikuho, and is meant to roll the country\'s rails. The first iron is bad and the first year is worse.', 'market'),
   at('jp-bank-runs', 1901, 4, (s, news) => {
-    s.creditCrunch = Math.max(s.creditCrunch, 5);
-    s.market *= 0.95;
-    if (s.cycle) Object.assign(s.cycle, { strain: 0.05, warned: -1 });
-    hit(s, 0.96, 'jp-kansai', 'jp-sanyo', 'jp-kyushu', 'jp-nankai', 'jp-hankaku', 'jp-kyoto-railway');
-    news.push({ pop: 'panic', kind: 'market', text: 'The Seventy-Ninth Bank at Osaka has shut its doors, and there is a crowd outside every other bank in the city by noon. It spreads to Kyoto, Nagoya and Kyushu in a week. The banks had lent on shares again. The Bank of Japan sends notes by special train, and has the boxes carried in by the front.' });
+    const depth = houseDay(s, 'jp-bank-runs', news);
+    hit(s, 1 - 0.04 * depth, 'jp-kansai', 'jp-sanyo', 'jp-kyushu', 'jp-nankai', 'jp-hankaku', 'jp-kyoto-railway');
   }),
   say('jp-straits', 1901, 5, 'The Sanyo is at Shimonoseki. A man may go from Tokyo to Nagasaki by rail with one ferry in the middle, and from Aomori if he has the time. The company is building a hotel for him to wait in.', 'building'),
   say('jp-hoshi', 1901, 6, 'Hoshi Toru, the strongest man in the Seiyukai and in the city council of Tokyo, has been stabbed at the town hall by a fencing master who disapproved of him. He was said to have taken money for everything. He is found to have left nothing but debts and a good library.', 'politics'),
@@ -288,9 +287,8 @@ export const JAPANESE_TIMELINE: JapaneseEvent[] = [
     news.push({ kind: 'finance', text: 'Takahashi of the Bank of Japan has found ten million pounds. London would take only half of it, at six percent. At a dinner he sat beside Mr. Jacob Schiff of New York, who had asked a great many questions, and who took the other half the next morning. Mr. Schiff does not care for what the Tsar does to Jews.' });
   }),
   at('jp-130th', 1904, 6, (s, news) => {
-    hit(s, 0.95, 'jp-nankai', 'jp-kansai', 'jp-sanyo', 'jp-hankaku');
-    s.creditCrunch = Math.max(s.creditCrunch, 2);
-    news.push({ kind: 'market', text: 'The Hundred and Thirtieth Bank at Osaka cannot pay. The government cannot have a panic in the middle of a war, and puts in six million yen on condition that Mr. Yasuda takes the bank. Mr. Yasuda reads the books for a week, and says that he will need all of it.' });
+    const depth = houseDay(s, 'jp-130th', news);
+    hit(s, 1 - 0.05 * depth, 'jp-nankai', 'jp-kansai', 'jp-sanyo', 'jp-hankaku');
   }),
   say('jp-electric-kobu', 1904, 8, 'The Kobu runs electric cars between Iidamachi and Nakano. No steam railroad in Japan has done it before. They go every ten minutes and nobody has to look up a time, which some people do not like.', 'building'),
   at('jp-port-arthur-falls', 1905, 1, (s, news) => {
@@ -328,6 +326,7 @@ export const JAPANESE_TIMELINE: JapaneseEvent[] = [
     if (s.cycle) Object.assign(s.cycle, { strain: 0.05, warned: -1 });
     hit(s, 0.95, 'jp-nankai', 'jp-tobu', 'jp-chugoku', 'jp-narita');
     news.push({ pop: 'panic', kind: 'market', text: 'It broke on the twenty-first. The shares of the Exchange itself stood at seven hundred and eighty, and by the end of the month a man could not sell them at half. Suzuki Kyugoro, who turned a hundred thousand yen into ten million in a year, and had gold coins put in the soup at his dinners, is turning it back.' });
+    shaken(s, 0.14, news);
   }),
   say('jp-ashio-riot', 1907, 2, 'The miners at Ashio have wrecked the company\'s offices, set fire to the manager\'s store and drunk what was in it. Three companies of soldiers put it down. It is the first time the army has been called to a strike.'),
   say('jp-imperial-railways', 1907, 4, 'A new office with its own seal takes charge of the government\'s railroads. It has engines of nearly a hundred and fifty kinds from the companies it has bought, and one idea, which is that they should all be the same.', 'building'),
@@ -401,11 +400,8 @@ export const JAPANESE_TIMELINE: JapaneseEvent[] = [
   say('jp-korea-march', 1919, 3, 'On the first of the month thirty-three Koreans signed a declaration of independence in a restaurant in Seoul, telephoned the police and waited. A student read it aloud in the park. More than a million people have walked through the streets since, calling out one word. The troops have gone by train to where they walk. At a village called Jeamni they shut the men in the church and burned it. The papers here speak of riots.', 'politics'),
   say('jp-local-law', 1919, 8, 'The laws for private railroads and for light railways are made into one, for what are now called local railroads. A company may borrow twice what its shareholders have paid. It is an official opinion that there is no longer any other kind.', 'building'),
   at('jp-crash-1920', 1920, 3, (s, news) => {
-    s.creditCrunch = Math.max(s.creditCrunch, 7);
-    s.market *= 0.72;
-    if (s.cycle) Object.assign(s.cycle, { strain: 0.05, warned: -1 });
-    hit(s, 0.92, 'jp-keihan', 'jp-hanshin', 'jp-minoo', 'jp-daiki', 'jp-keihin', 'jp-tobu', 'jp-nankai', 'jp-kobe-himeji');
-    news.push({ pop: 'panic', kind: 'market', text: 'On Monday the fifteenth everything was for sale and there was nobody there. The Exchange has shut for two days, opened, and will shut for a month. Silk was at four thousand three hundred and sixty yen in January and will be eleven hundred in July. The Masuda bank at Osaka, which was the bank to the other banks, has stopped. The gold pawns are being turned over again, face down.' });
+    const depth = houseDay(s, 'jp-crash-1920', news);
+    hit(s, 1 - 0.08 * depth, 'jp-keihan', 'jp-hanshin', 'jp-minoo', 'jp-daiki', 'jp-keihin', 'jp-tobu', 'jp-nankai', 'jp-kobe-himeji');
   }),
   say('jp-railway-ministry', 1920, 5, 'The Railway Agency is made a ministry. There are seven thousand miles of the state\'s line and the minister sits in the cabinet, where he can be got at.', 'building'),
   at('jp-dock-strike', 1921, 7, (s, news) => {

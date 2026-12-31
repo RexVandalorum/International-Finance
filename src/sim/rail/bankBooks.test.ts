@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { assetsOf, booksOf, housesMonth, houseShut, leftIn, lendersTo, openHouses, ownPart, runAbroad, runOn, scarcePremium, standing, yoursWith } from './bankBooks';
-import { bankHouse, housesHere } from './bankHouses';
+import { bankHouse, houseMarket, isHouse } from './bankHouses';
 import { BROKERS, houseOpen } from './broker';
 import { PLAYER } from './control';
+import { setEra } from './era';
+import { houseDay, shutByName } from './houseDays';
 import { autumn1873, boomBreaks } from './housePanics';
 import { callRate, marginDown, marginLoan, marginMonth, MARGIN_DOWN, pressedFor } from './margin';
 import { purseFor } from './purse';
@@ -42,16 +44,56 @@ describe('the banking houses\' books', () => {
     expect(g.bankBooks!.houses['grant-ward']).toBeUndefined();
   });
 
-  it('are kept on the trunk lines only, and other maps are as they were', () => {
-    for (const id of ['granger-1869', 'railway-mania-1844', 'south-1865']) {
-      let g: RailGameState;
-      try { g = newRailGame(id, 2); } catch { continue; }
-      expect(housesHere(g)).toBe(false);
+  it('are kept on every map, by the houses of its own country', () => {
+    const maps: Record<string, string> = {
+      'trunk-lines-1865': 'cooke', 'pacific-race-1864': 'cooke', 'south-1865': 'cooke', 'ny-central-1853': 'ny53-peabody', 'indiana-1840': 'state-bank-indiana', 'gateway-1847': 'george-smith',
+      'railway-mania-1844': 'royal-liverpool', 'railway-interest-1848': 'overend', 'germany-1844': 'de-schaaffhausen', 'japan-1881': 'jp-mitsui',
+    };
+    for (const [id, house] of Object.entries(maps)) {
+      let g = newRailGame(id, 2);
+      expect(booksOf(g).houses[house], `${id} ${house}`).toBeDefined();
       g = railStep(g, { type: 'endTurn' });
-      expect(g.bankBooks).toBeUndefined();
-      expect(houseShut(g, 'cooke')).toBeUndefined();
-      expect(scarcePremium(g)).toBe(0);
+      expect(Object.keys(g.bankBooks!.houses).length, id).toBeGreaterThan(7);
+      expect(openHouses(g).filter(({ h, b }) => !h.abroad && standing(g, h, b).word === 'Weak').length, id).toBeLessThan(2);
+      expect(parseSave(stringifySave(g)).bankBooks, id).toEqual(g.bankBooks);
     }
+    // Houses go by the same names from one country to the next only where they are the same houses.
+    setEra('japan-1881');
+    expect(bankHouse('cooke')).toBeUndefined();
+    setEra(TRUNK);
+    expect(bankHouse('jp-mitsui')).toBeUndefined();
+  }, 60_000);
+
+  it('name only houses there are, and keep their dates in order', () => {
+    for (const id of ['trunk-lines-1865', 'ny-central-1853', 'indiana-1840', 'railway-mania-1844', 'germany-1844', 'japan-1881']) {
+      const m = houseMarket(id);
+      const has = (x: string) => m.houses.some((h) => isHouse(h, x));
+      expect(new Set(m.houses.map((h) => h.id)).size, id).toBe(m.houses.length);
+      const named = [...Object.values(m.agents), ...Object.values(m.carriers), ...m.lead, ...m.great, ...Object.keys(m.fell), ...m.houses.flatMap((h) => [h.heir, ...(h.ventures ?? []).map((v) => v.with)])];
+      for (const x of named) if (x) expect(has(x), `${id} ${x}`).toBe(true);
+      for (const h of m.houses) {
+        for (const v of h.ventures ?? []) {
+          expect(v.from, h.id).toBeLessThan(v.until);
+          v.worth.forEach(([at], i) => { if (i) expect(at, `${h.id} ${v.name}`).toBeGreaterThan(v.worth[i - 1]![0]); });
+        }
+      }
+      // Somebody is there to sell a road's bonds from the first month to the last.
+      expect(m.houses.some((h) => h.sells && !h.abroad && h.from === undefined && h.until === undefined), id).toBe(true);
+    }
+  });
+
+  it('pass to the house that takes a bank over when its charter runs out', () => {
+    const g = structuredClone(newRailGame('indiana-1840', 1));
+    Object.assign(g, { year: 1856, month: 12 });
+    g.bankBooks = structuredClone(booksOf(g));
+    expect(g.bankBooks.houses['bank-of-indiana']).toBeUndefined();
+    Object.assign(g, { year: 1857, month: 1 });
+    const news: RailNews[] = [];
+    housesMonth(g, news);
+    expect(g.bankBooks.houses['state-bank-indiana']).toBeUndefined();
+    expect(g.bankBooks.houses['bank-of-indiana']).toBeDefined();
+    expect(news.some((n) => /charter has run out/.test(n.text))).toBe(true);
+    setEra(TRUNK);
   });
 
   it('lend to a man on his shares, and lose what he never pays', () => {
@@ -207,6 +249,51 @@ describe('the panic of 1873', () => {
     expect(light.creditCrunch).toBeGreaterThan(0);
     expect(deep.creditCrunch).toBeGreaterThan(light.creditCrunch);
     expect(deep.market).toBeLessThan(light.market);
+  });
+
+  it('comes on the days other countries had, and takes the bank history remembers more often than not', () => {
+    const days: [scenario: string, day: string, year: number, month: number, house: string][] = [
+      ['railway-mania-1844', 'panic-1847', 1847, 10, 'royal-liverpool'], ['railway-interest-1848', 'gb-overend', 1866, 5, 'overend'], ['railway-interest-1848', 'gb-city-of-glasgow', 1878, 10, 'city-glasgow'],
+      ['ny-central-1853', 'ohio-life', 1857, 8, 'ny53-ohio-life'], ['indiana-1840', 'in-panic-1857', 1857, 8, 'ohio-life'], ['germany-1844', 'de-krach', 1873, 10, 'de-quistorp'], ['japan-1881', 'jp-bank-runs', 1901, 4, 'jp-79'],
+    ];
+    for (const [scenario, day, year, month, house] of days) {
+      const start = newRailGame(scenario, 1);
+      let went = 0;
+      for (let seed = 1; seed <= 12; seed++) {
+        const g = structuredClone(start);
+        const [back, at] = [year * 12 + month - 1 - 30, year * 12 + month - 1];
+        Object.assign(g, { seed: seed * 7919, year: Math.floor(back / 12), month: (back % 12) + 1 });
+        for (let m = back; m < at; m++) {
+          Object.assign(g, { year: Math.floor(m / 12), month: (m % 12) + 1 });
+          housesMonth(g, []);
+        }
+        Object.assign(g, { year, month });
+        const early = !!g.bankBooks!.houses[house]!.shut;
+        const news: RailNews[] = [];
+        const market = g.market;
+        const depth = houseDay(g, day, news);
+        const shut = !!g.bankBooks!.houses[house]!.shut;
+        went += Number(shut);
+        expect(g.market).toBeLessThan(market);
+        expect(depth >= 0.99, `${day} ${seed}`).toBe(shut);
+        // The papers have the day, and what the houses that shut will pay.
+        if (shut && !early) expect(news.length, day).toBe(2);
+      }
+      expect(went, day).toBeGreaterThan(5);
+    }
+    setEra(TRUNK);
+  }, 60_000);
+
+  it('shuts a bank by name where the month\'s story is about it', () => {
+    const g = structuredClone(newRailGame('japan-1881', 1));
+    Object.assign(g, { year: 1927, month: 2 });
+    g.bankBooks = structuredClone(booksOf(g));
+    g.month = 4;
+    const news: RailNews[] = [];
+    shutByName(g, ['jp-taiwan', 'jp-fifteenth-bank'], news);
+    expect(g.bankBooks!.houses['jp-taiwan']!.shut?.back).toBeGreaterThan(1927 * 12 + 3);
+    expect(news[0]!.text).toMatch(/the Bank of Taiwan/i);
+    setEra(TRUNK);
   });
 
   it('is not the same in every game', () => {

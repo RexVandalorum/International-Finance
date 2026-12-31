@@ -196,6 +196,8 @@ const officeView = shape({
   path: array(officeStep), split: optional(str), period: shape({ unit: oneOf('month', 'quarter', 'year', 'all', 'one'), end: optional(integer), year: optional(integer) }),
   beside: (v, p) => (typeof v === 'string' ? str : record(str))(v, p), picture: optional(oneOf('map', 'ranks')),
 });
+/** One thing a baron is after. */
+const OBJECTIVE = shape({ kind: oneOf('through', 'roads', 'build', 'dividends', 'fortune', 'keep'), label: str, from: optional(str), to: optional(str), roads: optional(strings), target: optional(nonneg), why: optional(str) });
 const stateShape = shape({
   plates: optional(array(shape({ id: count, name: str, view: officeView }))),
   managerBook: optional(shape({ matters: array(shape({ key: str, chance: optional(bool), title: str, detail: str, worth: num, since: count, mark: optional(num) })),
@@ -317,7 +319,8 @@ const stateShape = shape({
   baronMinds: optional(record(record(count))), baronPurse: optional(record(shape({ loan: nonneg, ruined: optional(count), stays: optional(bool), pinched: optional(count), called: optional(count), pressed: optional(str), left: optional(nonneg), short: optional(shape({ road: str, shares: count, proceeds: nonneg, deposit: nonneg, since: count })) }))),
   baronGrudges: optional(record(shape({ hurts: array(shape({ by: str, kind: oneOf('chair', 'first', 'beaten', 'raid', 'war', 'pool', 'order', 'papers', 'bear', 'refused', 'freight', 'sold', 'settled'), at: count, road: optional(str), name: optional(str) })), told: optional(record(count)) }))),
   baronWatch: optional(shape({ chairs: record(str), blocks: record(nonneg), rates: record(nonneg) })),
-  baronGoals: optional(record(array(shape({ lost: str, since: count, now: optional(shape({ kind: oneOf('through', 'roads', 'build', 'dividends', 'fortune', 'keep'), label: str, from: optional(str), to: optional(str), roads: optional(strings), target: optional(nonneg), why: optional(str) })) })))),
+  baronGoals: optional(record(array(shape({ lost: str, since: count, now: optional(OBJECTIVE) })))),
+  baronAims: optional(record(array(OBJECTIVE))),
   marginPressed: optional(str),
   freight: optional(shape({ next: count,
     deals: array(shape({ id: count, works: integer, railroad: str, cut: nonneg, since: count, until: count, paid: nonneg, last: optional(shape({ paid: nonneg, kept: num })), part: optional(nonneg), from: optional(str), known: optional(bool) })),

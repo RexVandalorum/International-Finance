@@ -3,7 +3,8 @@ import { controllerName, PLAYER } from './control';
 import { citiesServed, findRoute } from './network';
 import { coin } from './money';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
-import { baronActive, startPlan } from './rivals';
+import { beginLine } from './rivalMind';
+import { baronActive } from './rivals';
 import type { RaceRules } from './types';
 
 // A race across the map (see RaceRules). The western roads build toward the
@@ -53,7 +54,7 @@ export function raceMonth(state: RailGameState, news: RailNews[]): void {
   // The racing barons begin their next line as soon as the last is done.
   for (const id of rules.hurry ?? []) {
     const b = scenario.barons.find((x) => x.id === id);
-    if (b && baronActive(state, b)) startPlan(state, b, news);
+    if (b && baronActive(state, b)) beginLine(state, b, news);
   }
   payAid(state, rules, r, news);
   const built = state.built?.length ?? 0;

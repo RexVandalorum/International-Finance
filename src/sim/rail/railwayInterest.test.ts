@@ -64,8 +64,10 @@ describe('The Railway Interest, 1848', () => {
       );
       const news: RailGameState['news'] = [];
       e.run(g, news);
-      expect(news.length, e.id).toBe(1);
-      expect(news[0]!.text, e.id).not.toMatch(/[:;—]/);
+      // One thing told, and on a day when banks shut, what they will pay.
+      expect(news.length, e.id).toBe(g.bankBooks?.run?.shut.length ? 2 : 1);
+      if (news[1]) expect(news[1].text, e.id).toMatch(/pay|open again/);
+      for (const n of news) expect(n.text, e.id).not.toMatch(/[:;—]/);
       if (news[0]!.railroad) expect(historyOf(news[0]!.railroad), e.id).toBeDefined();
     }
   });

@@ -14,7 +14,7 @@ import { LEGISLATURES } from './politics';
 import { priced } from './prices';
 import { exposureOdds, outOnYou, rebatesUnlawful, SHIPPER_SHARE, townTons } from './rebates';
 import { canManage, trailing, worldOf, type RailGameState, type RailNews } from './railGame';
-import { minded, watched } from './rivalMind';
+import { watched } from './rivalMind';
 import { lawfulStandard, poolOf, relativeRate, SLUMP, WAR_LEVEL } from './rivals';
 import { BASE_COST } from './traffic';
 import type { Baron } from './types';
@@ -98,9 +98,6 @@ export const TRADES: Record<Trade, { kinds: WorksKind[]; men: string; goods: str
   cattle: { kinds: ['ranch', 'packing'], men: 'packers', goods: 'cattle' },
 };
 export const tradeOfKind = (kind: WorksKind): Trade | undefined => (Object.keys(TRADES) as Trade[]).find((t) => TRADES[t].kinds.includes(kind));
-
-/** Whether the works owners deal with the roads on this map. The Trunk Line Wars try it first. */
-export const freightHere = (state: Pick<RailGameState, 'scenarioId'>): boolean => minded(state);
 
 const nowOf = (state: Pick<RailGameState, 'year' | 'month'>) => monthIndex(state.year, state.month);
 const cents = (x: number) => Math.round(x * 20) / 20;
@@ -435,7 +432,6 @@ const bestLetter = (state: RailGameState, works: number, but?: string): Letter |
 
 /** Why your works cannot bargain with any road now, or null. */
 export function worksBarred(state: RailGameState, id: number): string | null {
-  if (!freightHere(state)) return 'Not here.';
   if (state.finished) return 'The game is over.';
   const w = worksOf(state).find((x) => x.id === id);
   if (!w) return 'No such works.';
@@ -467,7 +463,7 @@ export function askProblem(state: RailGameState, id: number, road: string, look?
 /** The roads your works could go to, with their letters. */
 export function roadsFor(state: RailGameState, id: number): { rows: RoadRow[]; look: Look } | null {
   const w = worksOf(state).find((x) => x.id === id);
-  if (!w || w.building > 0 || WORKS_SPECS[w.kind].trade || !freightHere(state)) return null;
+  if (!w || w.building > 0 || WORKS_SPECS[w.kind].trade) return null;
   const look = lookAt(state, w);
   const rows = runnersFor(look).map((r) => {
     const letter = state.freight?.offers.find((o) => o.works === id && o.railroad === r.road)?.cut;
@@ -555,7 +551,7 @@ function against(plan: WorksPlan, pairs: Set<string>): void {
 
 /** Who carries a trade's freight, and whether they would share it out. Null where there is nothing to agree about. */
 export function evenPlan(state: RailGameState, trade: Trade, ctx?: PlanContext): EvenPlan | null {
-  if (!freightHere(state) || rebatesUnlawful(state) || state.year < EVEN_FROM || state.freight?.eveners.some((e) => e.trade === trade)) return null;
+  if (rebatesUnlawful(state) || state.year < EVEN_FROM || state.freight?.eveners.some((e) => e.trade === trade)) return null;
   const kinds = TRADES[trade].kinds;
   const all = [...worksOf(state), ...rivalWorksOf(state).filter((r) => !r.sale).map(theirs)].filter((w) => kinds.includes(w.kind) && w.building <= 0);
   if (all.length < EVEN_FEWEST) return null;
@@ -730,7 +726,6 @@ export function answerEven(state: RailGameState, id: number, yes: boolean, news:
 
 /** Why your works cannot get up an agreement of its trade, or null. */
 export function evenProblem(state: RailGameState, id: number, plan?: EvenPlan | null): string | null {
-  if (!freightHere(state)) return 'Not here.';
   if (state.finished) return 'The game is over.';
   const w = worksOf(state).find((x) => x.id === id);
   const trade = w && tradeOfKind(w.kind);
@@ -929,10 +924,6 @@ export function evenOut(state: RailGameState, e: Evener, news: RailNews[]): void
 
 /** The month of the works owners' schemes. Mutates the state. */
 export function freightMonth(state: RailGameState, news: RailNews[]): void {
-  if (!freightHere(state)) {
-    if (state.freight) delete state.freight;
-    return;
-  }
   const f = booksFor(state);
   const now = nowOf(state);
   const rng = new Rng(Math.floor(roll(state, 'papers') * 4294967295) >>> 0);

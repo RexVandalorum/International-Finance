@@ -1,9 +1,9 @@
-import { BOARD, PLAYER } from './control';
+import { BOARD, CROWN, PLAYER } from './control';
 import { isBeyond } from './edgeTowns';
 import { grudge, overWhat, SORE, whoName } from './grudges';
 import { objectivesOf } from './objectives';
 import { trailing, worldOf, type RailGameState, type RailNews } from './railGame';
-import { minded, wantsOf } from './rivalMind';
+import { wantsOf } from './rivalMind';
 import { baronActive, competitors } from './rivals';
 import { roll } from './street';
 import type { Baron } from './types';
@@ -36,12 +36,14 @@ export const LEAGUE_MONTHS = 60;
 /** Months before the same man has another raised against him. */
 const REST = 24;
 const MOST = 4;
+/** On a map with fewer working roads than this somebody is bound to have a great part of them, and nobody takes fright at it. */
+const ROADS_BEFORE = 10;
 /** What a common enemy adds to a move against him. */
 export const COMMON_CAUSE = 0.3;
 
 const monthOf = (state: RailGameState) => state.year * 12 + state.month - 1;
 
-/** Each man's share of what all the railroads on the map take in a year. */
+/** Each man's share of what all the railroads on the map take in a year. The state's own roads count in the whole, and to nobody. */
 export function powers(state: RailGameState): Record<string, number> {
   const out: Record<string, number> = {};
   let all = 0;
@@ -49,7 +51,7 @@ export function powers(state: RailGameState): Record<string, number> {
     if (isBeyond(id)) continue;
     const gross = Math.max(0, trailing(c.results).gross);
     all += gross;
-    if (c.controller !== BOARD) out[c.controller] = (out[c.controller] ?? 0) + gross;
+    if (c.controller !== BOARD && c.controller !== CROWN) out[c.controller] = (out[c.controller] ?? 0) + gross;
   }
   for (const k of Object.keys(out)) out[k]! /= Math.max(1, all);
   return out;
@@ -88,7 +90,6 @@ function willing(state: RailGameState, b: Baron, who: string): number {
 
 /** The barons' month of making and breaking common cause. Mutates the state. */
 export function leagueMonth(state: RailGameState, news: RailNews[]): void {
-  if (!minded(state)) return;
   const { scenario } = worldOf(state);
   const power = powers(state);
   const manOf = (id: string) => scenario.barons.find((b) => b.id === id);
@@ -113,11 +114,12 @@ export function leagueMonth(state: RailGameState, news: RailNews[]): void {
     }
     return;
   }
+  const many = Object.entries(state.companies).filter(([id, c]) => !isBeyond(id) && trailing(c.results).gross > 0).length >= ROADS_BEFORE;
   const order = Object.entries(power).sort((a, b) => b[1] - a[1]);
   for (const [who, share] of order.slice(0, 2)) {
     if (share < STRONG || (state.leagueRest?.who === who && state.leagueRest.until > monthOf(state))) continue;
     const next = Math.max(0, ...order.filter(([k]) => k !== who).map(([, s]) => s));
-    const tooStrong = share >= TOO_STRONG && share >= next * AHEAD;
+    const tooStrong = many && share >= TOO_STRONG && share >= next * AHEAD;
     const men = scenario.barons.map((b) => ({ b, will: willing(state, b, who), sore: grudge(state, b, who) })).filter((x) => (tooStrong ? x.will >= 0.2 : x.sore >= SORE))
       .sort((x, y) => y.will - x.will);
     // Friends who cannot stand each other do not sit down together.

@@ -1,7 +1,6 @@
 import { blocks } from '../../sim/rail/theSale';
 import { PLAYER } from '../../sim/rail/control';
 import { marginMaint, pressedFor, callRate, marginEquity, marginLoan } from '../../sim/rail/margin';
-import { housesHere } from '../../sim/rail/bankHouses';
 import { housesSaid, openHouses, standing, yoursWith } from '../../sim/rail/bankBooks';
 import { loanProblem, loanRoom, personalLoan } from '../../sim/rail/loans';
 import { railNetWorth, operatingRatio, type RailGameState, type RailNews } from '../../sim/rail/railGame';
@@ -56,7 +55,7 @@ export function buildDeskModel(game: RailGameState, network: Network, worth = ra
   const commitments = wages.due + household;
   const outlook = cashOutlook(game);
   // Houses that could not meet much of a run, where something of yours is with them.
-  const doubted = housesHere(game) ? openHouses(game).filter(({h,b}) => standing(game,h,b).word==='Weak').map(({h}) => { const y = yoursWith(game,h.id); return {h, sum:y.loan+y.account+y.bonds}; }).filter(x => x.sum>1) : [];
+  const doubted = openHouses(game).filter(({h,b}) => standing(game,h,b).word==='Weak').map(({h}) => { const y = yoursWith(game,h.id); return {h, sum:y.loan+y.account+y.bonds}; }).filter(x => x.sum>1);
   const notices: DeskNotice[] = [];
   const name = (id: string) => network.railroads.get(id)?.name ?? id;
   const roadModels = Object.entries(game.companies)

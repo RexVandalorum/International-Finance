@@ -1,3 +1,4 @@
+import { shutByName } from './houseDays';
 import { PLAYER } from './control';
 import { calendarNow, historyOn, monthAt } from './datedHistory';
 import { hash } from './executives';
@@ -134,6 +135,7 @@ export function bankMonth(state: RailGameState, news: RailNews[]): void {
     g.done.push('bank-slip');
     g.bank = { until: RUN };
     news.push({ pop: 'bankRun', kind: 'market', text: 'Mr. Kataoka, the finance minister, was being shouted at in committee, and said that the Watanabe Bank had shut its doors at noon. It had not. It had found the money at one. It shut the next morning, with thirty-seven million yen in it, and people are standing in the rain outside every small bank in Tokyo. The large ones have put more lamps on.' });
+    shutByName(state, ['jp-watanabe'], news);
     return;
   }
   if (now === RUN && !g.done.includes('bank-run')) {
@@ -148,6 +150,7 @@ export function bankMonth(state: RailGameState, news: RailNews[]): void {
       c.price = Math.max(1, Math.round(c.price * (bad ? 0.82 : 0.92) * 8) / 8);
     }
     news.push({ pop: 'panic', kind: 'market', text: 'Suzuki, whose offices were burned for the price of rice in 1918, has stopped paying. It bought half of what crossed the sea in the war and never stopped buying. The Bank of Taiwan had lent it three hundred and fifty million yen, and has shut. On the twenty-first the Fifteenth Bank shut, where the Palace has its account. The cabinet has gone. Old Mr. Takahashi was fetched from his bed to be finance minister for six weeks. He shut every bank in the country for two days, and nobody need pay a debt until the thirteenth of May.' });
+    shutByName(state, ['jp-taiwan', 'jp-fifteenth-bank'], news);
     run(state, (g.bank ??= {}), news);
     return;
   }

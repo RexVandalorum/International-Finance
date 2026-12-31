@@ -1,6 +1,7 @@
 import { PLAYER } from './control';
 import { INTEREST } from './era';
 import { federal } from './federal';
+import { houseDay } from './houseDays';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 import { nationalStrike, taffRuling } from './railwaymen';
 
@@ -45,14 +46,6 @@ const serving = (state: RailGameState, ...towns: string[]) => running(state).fil
 
 /** Whether trains run straight from one town to another, whoever built it. */
 const lineOpen = (state: RailGameState, a: string, b: string) => running(state).some((r) => !(state.companies[r.id]!.controller === PLAYER) && r.segments.some((s) => (s.from === a && s.to === b) || (s.from === b && s.to === a)));
-
-/** A crash of the money market. */
-function crash(state: RailGameState, market: number, economy: number, crunch: number): void {
-  state.market *= market;
-  state.economy = Math.max(0.74, state.economy - economy);
-  state.creditCrunch = Math.max(state.creditCrunch, crunch);
-  if (state.cycle) Object.assign(state.cycle, { strain: 0.05, warned: -1 });
-}
 
 const at = (id: string, year: number, month: number, run: BritishEvent['run']): BritishEvent => ({ scenario: INTEREST, id, year, month, run });
 /** News and nothing else. */
@@ -102,11 +95,7 @@ export const BRITISH_TIMELINE: BritishEvent[] = [
     news.push({ kind: 'scandal', railroad: 'great-northern', text: 'Leopold Redpath, the registrar of the Great Northern, kept a house in Chester Terrace, gave to every charity in London and had two hundred and fifty pounds a year. He made up the difference by adding a figure one in front of the shares he sold. The company has been paying dividends on more than two hundred thousand pounds of stock that does not exist.' });
   }),
   say('gb-mutiny', 1857, 7, 'The sepoys have risen in Bengal, and Delhi is lost. The troops for India are going down to Southampton by special train, a regiment to a night.'),
-  at('gb-panic-1857', 1857, 11, (s, news) => {
-    crash(s, 0.84, 0.05, 9);
-    trend(s, 0.91, 0.92, 14);
-    news.push({ pop: 'panic', kind: 'event', text: 'Panic. New York has suspended, the Borough Bank at Liverpool is shut, and the Western Bank of Scotland has closed a hundred branches in a day, with a mob in the Trongate. The Bank of England\'s rate is ten percent for the first time in its history. On the twelfth the Government lets it break the Act, as it did ten years ago.' });
-  }),
+  at('gb-panic-1857', 1857, 11, (s, news) => void houseDay(s, 'gb-panic-1857', news)),
   say('gb-stink', 1858, 6, 'It is ninety degrees in the shade and the Thames is an open sewer. The committees on railway bills sit behind curtains soaked in chloride of lime, and one is seen running with papers in one hand and a handkerchief in the other. London will have drains now.'),
   at('gb-italy', 1859, 4, (s, news) => {
     s.market *= 0.93;
@@ -151,12 +140,10 @@ export const BRITISH_TIMELINE: BritishEvent[] = [
     news.push({ kind: 'finance', text: 'Barned\'s Bank at Liverpool has closed its doors, owing three millions and a half. It was made a limited company last year. The bears are selling the shares of every bank and finance company in Lombard Street, and it is said that Overend\'s are being offered by men who used to own them.' });
   }),
   at('gb-overend', 1866, 5, (s, news) => {
-    crash(s, 0.76, 0.07, 16);
-    trend(s, 0.87, 0.85, 30);
-    hit(s, 0.4, 'london-chatham');
-    hit(s, 0.75, 'eastern-counties', 'london-brighton', 'north-british', 'cambrian');
-    hit(s, 0.88, 'great-western', 'caledonian', 'manchester-sheffield');
-    news.push({ pop: 'panic', kind: 'event', text: 'Overend, Gurney and Company stops payment on Thursday the tenth, owing eleven millions. By Friday noon Lombard Street cannot be crossed for hats. Every finance company that lent on railway paper is gone, and most of the contractors with it. The Bank\'s rate is ten percent and will stay there for three months.' });
+    const depth = houseDay(s, 'gb-overend', news);
+    hit(s, 1 - 0.6 * Math.min(1, depth), 'london-chatham');
+    hit(s, 1 - 0.25 * depth, 'eastern-counties', 'london-brighton', 'north-british', 'cambrian');
+    hit(s, 1 - 0.12 * depth, 'great-western', 'caledonian', 'manchester-sheffield');
   }),
   say('gb-companies-act', 1867, 8, 'Parliament has seen a railway\'s creditors seize its engines, and does not care to see it again. By the Railway Companies Act the rolling stock cannot be touched, and a company that cannot pay may file a scheme with Chancery and go on running. In the same week a million working men are given the vote.', 'politics'),
   at('gb-abergele', 1868, 8, (s, news) => {
@@ -194,10 +181,8 @@ export const BRITISH_TIMELINE: BritishEvent[] = [
   }),
   say('gb-abbots-ripton', 1876, 1, 'In a snowstorm at Abbots Ripton the signals of the Great Northern are frozen at clear. The Scotch express runs into a coal train, and the Leeds express runs into the wreck. Thirteen are killed. Signals will stand at danger from now on, unless somebody pulls them off.', 'scandal'),
   at('gb-city-of-glasgow', 1878, 10, (s, news) => {
-    crash(s, 0.9, 0.04, 6);
-    trend(s, 0.93, 0.93, 14);
-    hit(s, 0.93, 'caledonian', 'north-british', 'glasgow-ayr', 'highland', 'great-north-scotland');
-    news.push({ pop: 'panic', kind: 'event', text: 'The City of Glasgow Bank shuts its doors, owing six millions more than it has. It was never limited. Every holder of a hundred pounds of its stock is called on for two thousand seven hundred and fifty more, and four in five of them are ruined. The directors are taken to prison in cabs.' });
+    const depth = houseDay(s, 'gb-city-of-glasgow', news);
+    hit(s, 1 - 0.07 * depth, 'caledonian', 'north-british', 'glasgow-ayr', 'highland', 'great-north-scotland');
   }),
   at('gb-great-snow', 1881, 1, (s, news) => {
     for (const id of ['great-western', 'south-western', 'south-devon', 'cornwall', 'bristol-exeter']) {
@@ -230,11 +215,7 @@ export const BRITISH_TIMELINE: BritishEvent[] = [
   at('gb-forth-bridge', 1890, 3, (s, news) => {
     if (lineOpen(s, 'edinburgh', 'dunfermline')) news.push({ kind: 'building', text: 'The Prince of Wales drives the last rivet of the Forth Bridge, which is gilded, and says that it is the last because it is raining. There are six and a half million others. The bridge has cost three millions and fifty-seven lives, and after the Tay nobody meant it to look anything but strong.' });
   }),
-  at('gb-baring', 1890, 11, (s, news) => {
-    crash(s, 0.89, 0.03, 6);
-    trend(s, 0.95, 0.94, 18);
-    news.push({ pop: 'panic', kind: 'event', text: 'Baring Brothers cannot meet its bills. The house that lent to kings has twenty-one millions out and most of it in the drains of Buenos Ayres. The Governor of the Bank has gone round the City in a cab with a list, and by Saturday it is guaranteed, and the public learns of the panic on the day that there is not going to be one.' });
-  }),
+  at('gb-baring', 1890, 11, (s, news) => void houseDay(s, 'gb-baring', news)),
   at('gb-last-broad', 1892, 5, (_s, news) => news.push({ pop: 'gaugeDay', kind: 'building', text: 'The last broad gauge train for Penzance leaves Paddington on Friday the twentieth, and people put pennies on the line for it to run over. By Monday morning four thousand men have moved one hundred and seventy miles of rail two feet four and a quarter inches to the left. At Swindon there are fifteen miles of engines waiting to be broken up.' })),
   at('gb-coal-lockout', 1893, 9, (s, news) => {
     s.economy = Math.max(0.78, s.economy - 0.03);

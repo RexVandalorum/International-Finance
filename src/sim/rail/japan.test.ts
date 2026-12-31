@@ -61,10 +61,13 @@ describe('Rails of the Rising Sun, 1881', () => {
     expect(new Set(JAPANESE_TIMELINE.map((e) => e.id)).size).toBe(JAPANESE_TIMELINE.length);
     const opened = game();
     for (const e of JAPANESE_TIMELINE) {
+      const g = structuredClone(opened);
       const news: RailGameState['news'] = [];
-      e.run(structuredClone(opened), news);
-      expect(news.length, e.id).toBe(1);
-      expect(news[0]!.text, e.id).not.toMatch(/[:;—]/);
+      e.run(g, news);
+      // One thing told, and on a day when banks shut, what they will pay.
+      expect(news.length, e.id).toBe(g.bankBooks?.run?.shut.length ? 2 : 1);
+      if (news[1]) expect(news[1].text, e.id).toMatch(/pay|open again/);
+      for (const n of news) expect(n.text, e.id).not.toMatch(/[:;—]/);
     }
   });
 

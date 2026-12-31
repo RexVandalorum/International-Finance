@@ -1,5 +1,5 @@
-import { housesHere } from './bankHouses';
-import { bishopsgate, may1884, shaken } from './housePanics';
+import { shaken } from './houseDays';
+import { autumn1873, bishopsgate, may1884 } from './housePanics';
 import { PLAYER } from './control';
 import { federal, passed } from './federal';
 import type { RailGameState, RailNews } from './railGame';
@@ -52,6 +52,7 @@ export const NATIONAL_TIMELINE: NationalEvent[] = [
   {
     id: 'us-panic-1837', year: 1837, month: 5,
     run: (s, news) => {
+      shaken(s, 0.2, news);
       panic(s, 0.9, 48);
       news.push({ pop: 'panic', kind: 'event', text: 'Panic. The New York banks stop paying specie, and the rest follow within the week. Cotton has collapsed, the land speculators are ruined, and half the canal and railroad companies in the country cannot pay their contractors.' });
     },
@@ -119,6 +120,7 @@ export const NATIONAL_TIMELINE: NationalEvent[] = [
   {
     id: 'us-panic-1857', year: 1857, month: 8, covers: ['ohio-life', 'in-panic-1857'],
     run: (s, news) => {
+      shaken(s, 0.18, news);
       panic(s, 0.75, 30);
       news.push({ pop: 'panic', kind: 'event', text: 'Panic. The New York office of the Ohio Life Insurance and Trust Company fails, its cashier having lent everything on railroad paper. Western roads that were selling bonds last month cannot sell them at any price, and the banks suspend by October.' });
     },
@@ -176,8 +178,8 @@ export const NATIONAL_TIMELINE: NationalEvent[] = [
   {
     id: 'us-panic-1873', year: 1873, month: 9, covers: ['panic-1873'],
     run: (s, news) => {
-      panic(s, 1, 60);
-      news.push({ pop: 'panic', kind: 'event', text: 'Panic. Jay Cooke and Company closes its doors over the Northern Pacific\'s bonds, and the Stock Exchange shuts for ten days. Banks call their loans, and the bond market is closed to all but the strongest roads.' });
+      autumn1873(s, news);
+      for (const c of Object.values(s.companies)) if (c.controller !== PLAYER) c.wages = 'cut';
     },
   },
   {
@@ -197,11 +199,7 @@ export const NATIONAL_TIMELINE: NationalEvent[] = [
   },
   {
     id: 'us-panic-1884', year: 1884, month: 5,
-    run: (s, news) => {
-      if (housesHere(s)) return may1884(s, news);
-      panic(s, 0.5, 18);
-      news.push({ pop: 'panic', kind: 'event', text: 'Panic. Grant and Ward, the firm of the General\'s son, fails with its partner Ward a swindler, and the Marine Bank goes with it. The president of the Metropolitan Bank flees, and railroad shares are thrown over by the thousand.' });
-    },
+    run: may1884,
   },
   {
     id: 'us-interstate-commerce', year: 1887, month: 2,
@@ -226,17 +224,12 @@ export const NATIONAL_TIMELINE: NationalEvent[] = [
   },
   {
     id: 'us-baring', year: 1890, month: 11,
-    run: (s, news) => {
-      if (housesHere(s)) return bishopsgate(s, news);
-      s.market *= 0.9;
-      s.creditCrunch = Math.max(s.creditCrunch, 6);
-      news.push({ kind: 'event', text: 'Baring Brothers of London is found to be ruined by Argentine loans, and the Bank of England must save it. London sells American railroad shares to raise money, and call money in New York touches 186 percent.' });
-    },
+    run: bishopsgate,
   },
   {
     id: 'us-panic-1893', year: 1893, month: 5,
     run: (s, news) => {
-      if (housesHere(s)) shaken(s, 0.2, news);
+      shaken(s, 0.2, news);
       panic(s, 1, 54);
       news.push({ pop: 'panic', kind: 'event', text: 'Panic. The Philadelphia and Reading has failed, and now the National Cordage Company. Gold runs out of the Treasury, banks fail by the hundred, and a quarter of the country\'s railroad mileage will be in receivership before it is over.' });
     },
@@ -280,7 +273,7 @@ export const NATIONAL_TIMELINE: NationalEvent[] = [
   {
     id: 'us-panic-1907', year: 1907, month: 10,
     run: (s, news) => {
-      if (housesHere(s)) shaken(s, 0.18, news);
+      shaken(s, 0.18, news);
       panic(s, 0.8, 18);
       news.push({ pop: 'panic', kind: 'event', text: 'Panic. A corner in copper fails, the Knickerbocker Trust closes its doors, and call money touches a hundred percent. Mr. Morgan locks the bankers in his library until they find the money to stop it.' });
     },

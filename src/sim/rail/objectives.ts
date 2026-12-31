@@ -1,32 +1,19 @@
 import { PLAYER } from './control';
 import { baronWorth } from './ending';
 import { isBeyond } from './edgeTowns';
+import { fortuneScale, roundFortune } from './fortune';
 import { coin } from './money';
 import type { Network } from './network';
 import { PAR, worldOf, type RailGameState } from './railGame';
+import { WRITTEN, type Objective } from './objectivesBook';
 import type { Baron } from './types';
 
-// What each rival baron is after, and how near he is to it. The scenario's
-// men of history have their objectives written down here; anyone else has
-// them read off his aims. This file only measures them. What a baron does
-// about them is chosen in rivalMind.ts.
+// What each rival baron is after, and how near he is to it. The men of
+// history have their objectives written down in objectivesBook.ts; anyone
+// else has them read off his aims. This file only measures them. What a
+// baron does about them is chosen in rivalMind.ts.
 
-export type ObjectiveKind = 'through' | 'roads' | 'build' | 'dividends' | 'fortune' | 'keep';
-
-export interface Objective {
-  kind: ObjectiveKind;
-  /** A few words, as the papers would put it. */
-  label: string;
-  /** Through: the two cities he means to join on his own rails. */
-  from?: string;
-  to?: string;
-  /** Roads: the lines he wants under his control. Keep: the one line he must hold. */
-  roads?: string[];
-  /** Dividends: the yearly dividend on par he means his lines to pay, as a share. Fortune: the sum he means to be worth. */
-  target?: number;
-  /** Why he wants a road on this list, as the papers give it when he goes after one. */
-  why?: string;
-}
+export type { Objective, ObjectiveKind } from './objectivesBook';
 
 export interface Progress {
   objective: Objective;
@@ -36,60 +23,6 @@ export interface Progress {
   detail: string;
 }
 
-/** Objectives written down for the men of history, by scenario and baron. */
-const WRITTEN: Record<string, Record<string, Objective[]>> = {
-  'trunk-lines-1865': {
-    vanderbilt: [
-      { kind: 'through', label: 'One road New York to Chicago', from: 'new-york', to: 'chicago' },
-      { kind: 'roads', label: 'Gather the lake shore roads', roads: ['ny-central', 'buffalo-state-line', 'cpa', 'cleveland-toledo', 'michigan-southern'], why: 'It is one of the lake shore roads he means to have in one hand.' },
-    ],
-    richmond: [
-      { kind: 'keep', label: 'Hold the Central together', roads: ['ny-central'], why: 'He has given his life to it and will not see it go.' },
-      { kind: 'dividends', label: 'Keep the Central paying', target: 0.08 },
-    ],
-    drew: [
-      { kind: 'fortune', label: 'Trade the Erie for his own account', target: 8_000_000 },
-      { kind: 'keep', label: 'Keep his seat on the Erie', roads: ['erie'], why: 'He means to have his old seat back.' },
-    ],
-    thomson: [
-      { kind: 'through', label: 'The Pennsylvania to Chicago', from: 'philadelphia', to: 'chicago' },
-      { kind: 'through', label: 'The Pennsylvania to St. Louis', from: 'philadelphia', to: 'east-st-louis' },
-    ],
-    garrett: [
-      { kind: 'through', label: 'The B&O to Chicago', from: 'baltimore', to: 'chicago' },
-      { kind: 'build', label: 'Build the B&O\'s lines west' },
-    ],
-    lockwood: [
-      { kind: 'keep', label: 'Carry the Michigan Southern on his loans', roads: ['michigan-southern'], why: 'His loans stand on it.' },
-      { kind: 'dividends', label: 'Dividends enough to pay his interest', target: 0.08 },
-    ],
-    forbes: [
-      { kind: 'dividends', label: 'Steady dividends for Boston', target: 0.08 },
-      { kind: 'build', label: 'The Michigan Central to Toledo' },
-    ],
-    gould: [
-      { kind: 'roads', label: 'An empire built on the Erie', roads: ['erie', 'ohio-mississippi', 'cleveland-toledo'], why: 'He means to build an empire on the Erie.' },
-      { kind: 'fortune', label: 'A fortune of twenty millions', target: 20_000_000 },
-    ],
-    fisk: [
-      { kind: 'fortune', label: 'Money, and plenty of it to spend', target: 5_000_000 },
-    ],
-    scott: [
-      { kind: 'through', label: 'The Pennsylvania to St. Louis', from: 'philadelphia', to: 'east-st-louis' },
-      { kind: 'roads', label: 'Lease the western connections', roads: ['fort-wayne', 'cleveland-pittsburgh', 'columbus-indianapolis'], why: 'It is one of the western connections the Pennsylvania must have.' },
-    ],
-    'wh-vanderbilt': [
-      { kind: 'keep', label: 'Hold his father\'s empire together', roads: ['ny-central'], why: 'He cannot hold his father\'s lines together without it.' },
-      { kind: 'dividends', label: 'Eight percent on the Central', target: 0.08 },
-    ],
-  },
-};
-
-/** Whether objectives are written down for the barons of this game: the pilot runs on the Trunk Line Wars. */
-export function hasWrittenObjectives(scenarioId: string): boolean {
-  return !!WRITTEN[scenarioId];
-}
-
 /** What a baron is after now: his objectives, with the next best thing in place of any he has had to give up (secondBest.ts). */
 export function objectivesOf(state: RailGameState, b: Baron): Objective[] {
   const goals = state.baronGoals?.[b.id];
@@ -97,17 +30,32 @@ export function objectivesOf(state: RailGameState, b: Baron): Objective[] {
   return goals ? all.map((o) => goals.find((g) => g.lost === o.label)?.now ?? o) : all;
 }
 
-/** What he set out for: written down for a man of history, or read off his aims. */
+/** What history has down for him, as far as this game's map has the roads for it. */
+export function historysOwn(state: RailGameState, b: Baron): Objective[] {
+  const all = WRITTEN[state.scenarioId]?.[b.id] ?? [];
+  const world = state.sandbox;
+  if (!world || !all.length) return all;
+  // On roads of chance history's goals are nowhere to be found.
+  if (world.madeRoads) return [];
+  const { startYear } = worldOf(state).scenario;
+  const scale = fortuneScale(startYear - (world.shift ?? 0), startYear);
+  return all.filter((o) => !o.roads || o.roads.some((r) => !world.closed?.includes(r)))
+    .map((o) => (o.kind === 'fortune' && scale !== 1 ? { ...o, target: roundFortune(o.target! * scale) } : o));
+}
+
+/** What he set out for: written down for a man of history, settled on by a man of none (madeAims.ts), or read off his aims. */
 export function writtenFor(state: RailGameState, b: Baron): Objective[] {
-  const written = WRITTEN[state.scenarioId]?.[b.id];
-  if (written) return written;
+  const written = historysOwn(state, b);
+  if (written.length) return written;
+  const made = state.baronAims?.[b.id];
+  if (made?.length) return made;
   const a = b.aims;
   const out: Objective[] = [];
   if (a?.plans?.length) out.push({ kind: 'build', label: 'Build the lines on his plans' });
   if (a?.targets?.length) out.push({ kind: 'roads', label: 'Take the roads he wants', roads: a.targets.slice(0, 6) });
   if (out.length < 2) {
     if ((a?.pooling ?? 0) >= 0.6) out.push({ kind: 'dividends', label: 'Steady dividends', target: 0.07 });
-    else out.push({ kind: 'fortune', label: 'Double his fortune', target: Math.max(1_000_000, 2 * (b.cash ?? 1_000_000)) });
+    else out.push({ kind: 'fortune', label: 'Double his fortune', target: 2 * (b.cash || 500_000) });
   }
   return out.slice(0, 2);
 }
@@ -229,7 +177,7 @@ export function progressOn(state: RailGameState, b: Baron, o: Objective): Progre
       return {
         objective: o,
         value: roads.length ? held.length / roads.length : 0,
-        detail: `Holds ${held.length} of ${roads.length}${left.length ? `, still wants the ${left.slice(0, 3).map(short).join(', the ')}` : ''}`,
+        detail: !roads.length ? 'None of them is built yet' : `Holds ${held.length} of ${roads.length}${left.length ? `, still wants the ${left.slice(0, 3).map(short).join(', the ')}` : ''}`,
       };
     }
     case 'build': {
@@ -261,7 +209,7 @@ export function progressOn(state: RailGameState, b: Baron, o: Objective): Progre
     case 'keep': {
       const road = heirOf(state, o.roads?.[0] ?? '');
       const c = state.companies[road];
-      if (!c) return { objective: o, value: 0, detail: 'The road is gone' };
+      if (!c) return { objective: o, value: 0, detail: 'There is no such road now' };
       if (runs(state, b.id, road)) return { objective: o, value: 1, detail: `Holds the ${short(road)}, ${pct((c.stakes[b.id] ?? 0) / c.shares)} of its stock` };
       const who = c.controller === PLAYER ? 'you' : 'another';
       return { objective: o, value: clamp((c.stakes[b.id] ?? 0) / (c.shares * 0.5)), detail: `Lost the ${short(road)} to ${who}, holds ${pct((c.stakes[b.id] ?? 0) / c.shares)}` };

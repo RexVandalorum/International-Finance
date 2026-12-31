@@ -1,6 +1,7 @@
 import { PLAYER } from './control';
 import { prussianShare } from './crownStock';
 import { GERMANY } from './era';
+import { houseDay, shaken } from './houseDays';
 import { coin } from './money';
 import { railNetWorth, type RailGameState, type RailNews } from './railGame';
 import { saleVerdict } from './theSale';
@@ -76,23 +77,12 @@ export const GERMAN_TIMELINE: GermanEvent[] = [
   at('de-united-diet', 1847, 6, (_s, news) => {
     news.push({ kind: 'politics', text: 'The King wants the Eastern Railway to Königsberg and asks his United Diet to guarantee the loan. By two votes to one it refuses. A Diet that is not called every year, it says, cannot pledge the country\'s money. The King stops the works, and the half-built piers stand in the Vistula.' });
   }),
-  at('de-baden-factories', 1847, 12, (s, news) => {
-    s.market *= 0.96;
-    s.creditCrunch = Math.max(s.creditCrunch, 5);
-    news.push({ kind: 'market', text: 'The Haber bank in Karlsruhe fails, and the three greatest factories in Baden, a spinning mill, a sugar works and an engine works, cannot pay their men. The government at Karlsruhe argues over whether a state should save a business.' });
-  }),
+  at('de-baden-factories', 1847, 12, (s, news) => void houseDay(s, 'de-baden-factories', news)),
   at('de-paris', 1848, 2, (s, news) => {
     s.market *= 0.93;
     news.push({ kind: 'event', text: 'Revolution in Paris. Louis-Philippe is gone and France is a republic. The news reaches Cologne by the Belgian railroad in a day, and by the end of the week every town on the Rhine is petitioning for a free press, juries and a German parliament.' });
   }),
-  at('de-march', 1848, 3, (s, news) => {
-    s.market *= 0.72;
-    s.economy = Math.max(0.74, s.economy - 0.08);
-    s.creditCrunch = Math.max(s.creditCrunch, 14);
-    trend(s, 0.86, 0.86, 16);
-    if (s.cycle) Object.assign(s.cycle, { strain: 0.05, warned: -1 });
-    news.push({ pop: 'panic', kind: 'event', text: 'Revolution. On the eighteenth two shots go off outside the palace in Berlin and by night there are barricades from the Alexanderplatz to the Linden. Three hundred are dead by morning, and the King takes off his hat to them. The Exchanges are empty, the Schaaffhausen bank cannot pay, and railroad shares are half what they were at New Year.' });
-  }),
+  at('de-march', 1848, 3, (s, news) => void houseDay(s, 'de-march', news)),
   at('de-ministry', 1848, 3, (_s, news) => {
     news.push({ kind: 'politics', text: 'The King names two railroad men to govern Prussia. Ludolf Camphausen of Cologne, who founded the Rhenish, is first minister, and David Hansemann of Aachen, who took it from him, has the finances. Hansemann tells the chamber that where money is concerned, sentiment stops.' });
   }),
@@ -138,14 +128,7 @@ export const GERMAN_TIMELINE: GermanEvent[] = [
     if (s.cycle) s.cycle.strain = Math.max(s.cycle.strain, 0.45);
     news.push({ kind: 'market', text: 'A bank in every residence. Dessau, Meiningen, Gera, Coburg and Luxembourg all license banks to print notes and found companies. A thousand people sleep on the stairs in Vienna for shares in the Creditanstalt. Prussia will not allow it, so Berlin invests in Dessau.' });
   }),
-  at('de-hamburg', 1857, 11, (s, news) => {
-    s.market *= 0.8;
-    s.economy = Math.max(0.78, s.economy - 0.07);
-    s.creditCrunch = Math.max(s.creditCrunch, 12);
-    trend(s, 0.9, 0.88, 20);
-    if (s.cycle) Object.assign(s.cycle, { strain: 0.05, warned: -1 });
-    news.push({ pop: 'panic', kind: 'event', text: 'Panic. The failures in New York have reached Hamburg, where a hundred and fifty houses stop in three weeks and nobody\'s bill is worth the paper. Only a train of silver from Vienna saves the city. Ruhr mines and the new banks fall by half, and there is no selling a railroad bond at any price.' });
-  }),
+  at('de-hamburg', 1857, 11, (s, news) => void houseDay(s, 'de-hamburg', news)),
   at('de-regency', 1858, 10, (s, news) => {
     s.market *= 1.03;
     news.push({ kind: 'politics', text: 'Frederick William has lost his mind and his brother William is regent of Prussia. He dismisses the old ministers and speaks of moral conquests in Germany. The papers call it a new era. Von der Heydt keeps his desk.' });
@@ -194,6 +177,7 @@ export const GERMAN_TIMELINE: GermanEvent[] = [
     s.creditCrunch = Math.max(s.creditCrunch, 5);
     trend(s, 0.93, 0.95, 4);
     news.push({ pop: 'panic', kind: 'market', text: 'A great bank in London has failed, and Prussia is calling up its reserves. The Berlin Exchange has not been so low since 1848, and the Bank of Prussia asks nine percent. The government opens loan offices that lend on goods and shares in notes of their own printing. The chamber was not asked.' });
+    shaken(s, 0.12, news);
   }),
   at('de-koniggratz', 1866, 7, (s, news) => {
     s.market *= 1.22;
@@ -283,6 +267,7 @@ export const GERMAN_TIMELINE: GermanEvent[] = [
     s.creditCrunch = Math.max(s.creditCrunch, 2);
     trend(s, 1.0, 0.92, 5);
     news.push({ pop: 'panic', kind: 'market', text: 'Vienna has crashed. On Friday the ninth a hundred and twenty firms failed before the Exchange was shut by the police. A week before, the Emperor had opened a World\'s Fair there. Berlin says that Austrians never could manage money, and marks everything down.' });
+    shaken(s, 0.12, news);
   }),
   at('de-may-laws', 1873, 5, (_s, news) => {
     news.push({ kind: 'politics', text: 'Prussia\'s May Laws put the training and the naming of priests under the state. Bishops will go to prison sooner than obey. Itzenplitz is out of the ministry of trade, and Achenbach has his desk.' });
@@ -293,14 +278,7 @@ export const GERMAN_TIMELINE: GermanEvent[] = [
   at('de-last-payment', 1873, 9, (_s, news) => {
     news.push({ kind: 'politics', text: 'France has paid the last of its five thousand million, a year and a half early, and the last German soldier goes home. There will be no more gold by special train.' });
   }),
-  at('de-krach', 1873, 10, (s, news) => {
-    s.market *= 0.74;
-    s.economy = Math.max(0.72, s.economy - 0.06);
-    s.creditCrunch = Math.max(s.creditCrunch, 15);
-    trend(s, 0.87, 0.78, 63);
-    if (s.cycle) Object.assign(s.cycle, { strain: 0.05, warned: -1 });
-    news.push({ pop: 'panic', kind: 'event', text: 'The Quistorp bank in Berlin stops payment, and brings down most of the companies it had founded. In New York Jay Cooke has failed too. Shares in building societies, breweries and railroads that were fought for in the spring cannot be given away. The papers have a new word for the last three years. They call it the founders\' swindle.' });
-  }),
+  at('de-krach', 1873, 10, (s, news) => void houseDay(s, 'de-krach', news)),
   at('de-wage-cuts', 1874, 3, (s, news) => {
     for (const c of Object.values(s.companies)) if (c.controller !== PLAYER && !c.crown) c.wages = 'cut';
     news.push({ kind: 'event', text: 'The furnaces are going out along the Ruhr. Pig iron that brought a hundred and twenty marks a ton at the height of the boom is offered at seventy, Krupp borrows thirty million marks to stay open, and the private railroads cut wages.' });
@@ -470,6 +448,7 @@ export const GERMAN_TIMELINE: GermanEvent[] = [
     s.creditCrunch = Math.max(s.creditCrunch, 4);
     trend(s, 0.95, 0.95, 26);
     news.push({ pop: 'panic', kind: 'market', text: 'Baring Brothers of London cannot pay. They took Argentina\'s bonds and could not sell them. The Bank of England has got up a fund to keep the doors open, and money at Berlin costs five and a half percent. The Disconto-Gesellschaft holds a good many Argentine bonds of its own.' });
+    shaken(s, 0.08, news);
   }),
   at('de-thielen', 1891, 6, (s, news) => {
     const beaten = saleVerdict(s)?.lasts;
@@ -555,12 +534,7 @@ export const GERMAN_TIMELINE: GermanEvent[] = [
   at('de-bulow', 1900, 10, (_s, news) => {
     news.push({ kind: 'politics', text: 'Prince Hohenlohe is too deaf to go on, and Count Bülow is Chancellor. He quotes four languages, has never lost his temper or an argument, and tells the Emperor each morning how right he was the evening before.' });
   }),
-  at('de-leipziger-bank', 1901, 6, (s, news) => {
-    s.market *= 0.85;
-    s.creditCrunch = Math.max(s.creditCrunch, 7);
-    trend(s, 0.92, 0.95, 20);
-    news.push({ pop: 'panic', kind: 'market', text: 'The Leipziger Bank has shut. It had forty-eight million marks of capital and had lent eighty-seven to one company at Kassel, which was to dry brewers\' grain for cattle food. There are crowds outside every bank in Saxony, and the Dresdner has not enough gold in the building. The Deutsche Bank is taking rooms in Leipzig before the week is out. The electrical shares are falling fastest.' });
-  }),
+  at('de-leipziger-bank', 1901, 6, (s, news) => void houseDay(s, 'de-leipziger-bank', news)),
   at('de-hochbahn', 1902, 2, (_s, news) => {
     news.push({ kind: 'building', text: 'Berlin has an elevated railroad. Siemens has run it from the Warsaw Bridge to the Zoo over iron legs, and under the ground where Charlottenburg would not have the legs. Ministers rode on it on Saturday, and by Tuesday it was the public\'s and there was standing room only.' });
   }),
@@ -610,6 +584,7 @@ export const GERMAN_TIMELINE: GermanEvent[] = [
     s.creditCrunch = Math.max(s.creditCrunch, 6);
     trend(s, 0.94, 0.96, 18);
     news.push({ pop: 'panic', kind: 'market', text: 'The trusts have failed in New York, and gold is going there by every steamer. The Reichsbank puts its rate up to seven and a half percent, which it has never done before. Borrowers who came for a loan are offered advice.' });
+    shaken(s, 0.12, news);
   }),
   at('de-young-turks', 1908, 7, (_s, news) => {
     news.push({ kind: 'politics', text: 'The army in Macedonia has risen, and the Sultan has given Turkey a constitution. There is dancing in the streets of Constantinople. The new men learned their politics in Paris, and one of the first things they ask is who signed the railroad guarantees and what he got for it.' });

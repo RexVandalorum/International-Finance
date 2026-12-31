@@ -16,7 +16,7 @@ import { plantOf, worldOf, type RailGameState, type RailNews } from './railGame'
 import { coin } from './money';
 import { BRITISH_TIMELINE } from './eventsBritain';
 import { GERMAN_TIMELINE } from './eventsGermany';
-import { housesHere } from './bankHouses';
+import { houseDay } from './houseDays';
 import { autumn1873, goldFriday, lombardStreet } from './housePanics';
 import { INDIANA_TIMELINE } from './eventsIndiana';
 import { NATIONAL_TIMELINE } from './eventsNational';
@@ -225,14 +225,7 @@ const MANIA_TIMELINE: TimelineEvent[] = [
   },
   {
     scenario: MANIA, id: 'panic-1847', year: 1847, month: 10,
-    run: (s, news) => {
-      s.market *= 0.78;
-      s.economy = Math.max(0.75, s.economy - 0.07);
-      s.creditCrunch = 14;
-      trend(s, 0.85, 0.85, 24);
-      if (s.cycle) Object.assign(s.cycle, { strain: 0.05, warned: -1 });
-      news.push({ pop: 'panic', kind: 'event', text: 'Panic. The Royal Bank of Liverpool stops, then the Newcastle Union Bank and a dozen country banks. The Bank of England\'s rate goes to eight percent and its reserve to almost nothing. On the twenty-fifth the Government writes to the Bank that it may break the Act of 1844. The panic stops, but no one will lend on a railway for a year.' });
-    },
+    run: (s, news) => void houseDay(s, 'panic-1847', news),
   },
   {
     scenario: MANIA, id: 'paris-revolution', year: 1848, month: 3,
@@ -252,11 +245,7 @@ const MANIA_TIMELINE: TimelineEvent[] = [
 const TIMELINE: TimelineEvent[] = [
   {
     also: [PACIFIC], id: 'overend', year: 1866, month: 5,
-    run: (s, news) => {
-      if (housesHere(s)) return lombardStreet(s, news);
-      s.market *= 0.92;
-      news.push({ kind: 'event', text: 'Overend, Gurney and Company fails in London. British money pulls back from American railroad bonds and shares slip.' });
-    },
+    run: lombardStreet,
   },
   {
     id: 'erie-war', year: 1868, month: 3,
@@ -290,7 +279,7 @@ const TIMELINE: TimelineEvent[] = [
       s.market *= 0.85;
       s.economy = Math.max(0.8, s.economy - 0.04);
       news.push({ pop: 'panic', kind: 'event', text: 'Black Friday. Gould and Fisk\'s corner in gold breaks when the Treasury sells $4 million. Brokers fail across Wall Street and railroad shares fall with them.' });
-      if (housesHere(s)) goldFriday(s, news);
+      goldFriday(s, news);
     },
   },
   {
@@ -330,16 +319,8 @@ const TIMELINE: TimelineEvent[] = [
   },
   {
     also: [PACIFIC], id: 'panic-1873', year: 1873, month: 9,
-    run: (s, news) => {
-      // Where the houses keep books, who goes and how hard the times are is up to them.
-      if (housesHere(s)) return autumn1873(s, news);
-      s.market *= 0.7;
-      s.economy = Math.max(0.72, s.economy - 0.08);
-      s.creditCrunch = 18;
-      trend(s, 0.8, 0.8, 60);
-      if (s.cycle) Object.assign(s.cycle, { strain: 0.05, warned: -1 });
-      news.push({ pop: 'panic', kind: 'event', text: 'Panic. Jay Cooke and Company closes its doors over the Northern Pacific\'s bonds, and the Stock Exchange shuts for ten days. Banks call their loans, and the bond market is closed to all but the strongest roads.' });
-    },
+    // Who goes and how hard the times are is up to their books.
+    run: autumn1873,
   },
   {
     also: [PACIFIC], id: 'wage-cuts', year: 1874, month: 1,
