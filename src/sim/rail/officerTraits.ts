@@ -1,4 +1,4 @@
-import { eraOf, inNation, nationOf } from './era';
+import { eraOf, inNation, nationOf, worldExchange } from './era';
 import type { Post } from './executives';
 
 // What sort of man an officer is, beyond his temper and his skill. Each hired
@@ -72,7 +72,7 @@ export interface OfficerTrait {
 }
 
 const ALL: Post[] = ['president', 'superintendent', 'engineer', 'treasurer', 'counsel'];
-const street = () => inNation(eraOf(), 'Wall Street', 'Lombard Street', 'the Exchange', 'Kabutocho');
+const street = () => worldExchange(eraOf()) ?? inNation(eraOf(), 'Wall Street', 'Lombard Street', 'the Exchange', 'Kabutocho');
 
 export const OFFICER_TRAITS: Record<OfficerTraitId, OfficerTrait> = {
   westPoint: { id: 'westPoint', label: 'West Point Man', tip: 'Trained as an army engineer. New track 5% cheaper and 15% fewer wrecks, but asks 10% more.', posts: ['engineer'], fx: { build: 0.95, wreck: 0.85, salary: 1.1 }, american: true, source: 'experience', age: [26, 70] },

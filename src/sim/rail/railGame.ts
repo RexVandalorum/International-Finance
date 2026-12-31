@@ -3437,8 +3437,10 @@ function sandboxWorld(scenario: RailScenario, opts: NewGameOptions | undefined, 
       });
     } else if (scenario.sandboxOnly) {
       // A map with no barons of its own gives each of them one of history's roads instead.
-      const free = shuffled(scenario.railroads.filter((r) => !out.closed?.includes(r.id)), seed);
-      const held = list.slice(0, Math.max(0, starters)).flatMap((b, i) => (free[i] ? [{ ...free[i], baron: b.id, control: b.name, insiders: 0.25 }] : []));
+      // A man of the map's own history keeps his own roads, if they are open, and gets none.
+      const free = shuffled(scenario.railroads.filter((r) => !out.closed?.includes(r.id) && !r.baron), seed);
+      const bare = list.slice(0, Math.max(0, starters)).filter((b) => !open.has(b.id));
+      const held = bare.flatMap((b, i) => (free[i] ? [{ ...free[i], baron: b.id, control: b.name, insiders: 0.25 }] : []));
       if (held.length) out.madeRoads = held;
     }
   }

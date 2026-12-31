@@ -53,8 +53,8 @@ describe.each(WORLD_MAPS.map((m) => m.id))('the sandbox map %s', (id) => {
     let state = newRailGame(id, 5, { sandbox: { rivals: 6, starters: 3, interval: 2, roadIds: drawRoads(scenario, 12, 3), history: true, calendar: scenario.startYear } });
     const roads = Object.keys(state.companies).length;
     expect(roads).toBeGreaterThan(5);
-    // Each man at work from the first has a road of history, and it stands once on the map.
-    expect(Object.values(state.companies).filter((c) => c.controller.startsWith('rival-'))).toHaveLength(3);
+    // Each man at work from the first has a road of history, his own or one handed to him, and it stands once on the map.
+    expect(new Set(Object.values(state.companies).map((c) => c.controller).filter((c) => c !== 'board' && c !== 'player')).size).toBe(3);
     expect(worldOf(state).network.railroads.size).toBe(roads);
     expect(state.news[0]!.text).not.toMatch(/The war is ending/);
     for (let i = 0; i < 24; i++) state = endTurn(state);

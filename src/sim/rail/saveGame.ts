@@ -15,6 +15,8 @@ import { withPlant } from './worksPlant';
 import { withCompanies } from './worksCompany';
 import { withOtherFirms } from './otherFirms';
 import { checkReferences, SaveReferenceError, withFittingMarkets } from './saveReferences';
+import { houseMarket } from './bankHouses';
+import { isWorldMap } from './era';
 
 export const SAVE_FORMAT = 'iron-barons';
 export const SAVE_VERSION = 7;
@@ -482,7 +484,7 @@ export function readSave(value: unknown): RailGameState {
     const saved = withoutOldMarks(unpackGame(entry.state));
     if (saved && typeof saved === 'object') withoutLateRoads(saved as RailGameState);
     validateGame(saved);
-    state = withFittingMarkets(withCutTowns(withOtherFirms(withCompanies(withPlant(saved)))));
+    state = withWorldBanks(withFittingMarkets(withCutTowns(withOtherFirms(withCompanies(withPlant(saved))))));
     checkReferences(state);
   } catch (err) {
     if (err instanceof SaveReferenceError) throw new SaveError(err.message);
@@ -492,6 +494,15 @@ export function readSave(value: unknown): RailGameState {
   }
   restoreJournal(state, entry.deskJournal);
   return state;
+}
+
+/** A world map saved while it borrowed New York's banking houses draws up the books of its own houses afresh. */
+function withWorldBanks(state: RailGameState): RailGameState {
+  if (!isWorldMap(state.scenarioId) || !state.bankBooks) return state;
+  const houses = state.bankBooks.houses;
+  if (houseMarket(state.scenarioId).houses.every((h) => h.id in houses)) return state;
+  const { bankBooks: _, ...rest } = state;
+  return rest as RailGameState;
 }
 
 /** Saves made while some months still ran on the old monthly rules say so. No month does now, and one begun without its daily books settles as a month in any case. */

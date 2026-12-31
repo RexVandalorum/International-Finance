@@ -5,7 +5,7 @@ import type { WorldMapSource } from './build';
 // spoke of. Populations are rounded, in thousands, for 1850, 1870, 1890 and 1910.
 
 export const russia: WorldMapSource = {
-  coin: 'rouble',
+  coin: 'ruble',
   id: 'world-russia', prefix: 'ru', region: 'Western Russia', startYear: 1870, endYear: 1900,
   freight: 'Rye, wheat and flax', passengers: 0.7,
   national: { name: 'The Imperial Council', price: 250_000, base: 0.35 },

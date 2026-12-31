@@ -53,7 +53,7 @@ export const WORLD_TIMELINE: WorldEvent[] = [
   said(RUSSIA, 'ru-war-1877', 1877, 4, 0.92, 0.94, 18, 'War with Turkey. The railroads are taken over for the troops, and freight stands in the yards at Kiev and Odessa for months.'),
   said(RUSSIA, 'ru-famine', 1891, 9, 0.88, 0.92, 18, 'Famine on the Volga and in the black earth. The government forbids the export of rye and buys grain for the villages, and the roads that carry it to the Volga are full and the roads to the ports are empty.'),
   day(RUSSIA, 'ru-gunzburg', 1892, 1),
-  said(RUSSIA, 'ru-gold-1897', 1897, 1, 1.04, 1.06, 30, 'Mr. Witte has put the rouble on gold, at two thirds of its old weight. French and Belgian money pours in for the ironworks of the south.'),
+  said(RUSSIA, 'ru-gold-1897', 1897, 1, 1.04, 1.06, 30, 'Mr. Witte has put the ruble on gold, at two thirds of its old weight. French and Belgian money pours in for the ironworks of the south.'),
   said(RUSSIA, 'ru-crisis-1899', 1899, 9, 0.9, 0.86, 30, 'The boom is over. Money is dear in Berlin and Paris, the new ironworks of the Donets have more rails than there are railroads to buy them, and the banks are calling in what they lent on shares.'),
 
   said(INDIA, 'ind-famine-1877', 1877, 6, 0.9, 0.94, 12, 'Famine in Madras and Mysore. The railroads carry grain into the south by the trainload, and the price there is still beyond the people.'),

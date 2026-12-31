@@ -326,7 +326,7 @@ const RU_HOUSES: readonly BankHouse[] = blurbed([
   },
   {
     id: 'ru-volga-kama', name: 'Volga-Kama Commercial Bank', said: 'the Volga-Kama Bank', city: 'St. Petersburg and Kazan', capital: 2_000_000, deposits: 8_000_000, till: 0.3, sells: true,
-    blurb: 'Old Believer merchants from Kazan and Nizhny, who pay their clerks in roubles and their debts on the day.',
+    blurb: 'Old Believer merchants from Kazan and Nizhny, who pay their clerks in rubles and their debts on the day.',
   },
   {
     id: 'ru-moscow-loan', name: 'Moscow Commercial Loan Bank', said: 'the Moscow Loan Bank', city: 'Moscow', capital: 1_500_000, deposits: 7_000_000, till: 0.12, ends: true,
@@ -413,7 +413,7 @@ const CN_HOUSES: readonly BankHouse[] = blurbed([
   {
     id: 'cn-russo-chinese', name: 'Russo-Chinese Bank', said: 'the Russo-Asiatic Bank', city: 'Shanghai and Peking', capital: 8_000_000, deposits: 30_000_000, till: 0.18, sells: true, ends: true,
     blurb: 'Mr. Witte\'s bank, with French money, which built the Chinese Eastern and is waiting to see who owns it.',
-    ventures: [{ name: 'the Chinese Eastern Railway and the roubles of the Whites', from: at(1917, 1), until: at(1926, 8), part: 0.55, play: 0.22, worth: [[at(1917, 1), 1], [at(1920, 1), 0.6], [at(1926, 9), 0.3]] }],
+    ventures: [{ name: 'the Chinese Eastern Railway and the rubles of the Whites', from: at(1917, 1), until: at(1926, 8), part: 0.55, play: 0.22, worth: [[at(1917, 1), 1], [at(1920, 1), 0.6], [at(1926, 9), 0.3]] }],
   },
   {
     id: 'cn-imperial', name: 'Imperial Bank of China', said: 'the Imperial Bank', city: 'Shanghai', capital: 3_000_000, deposits: 9_000_000, till: 0.24, sells: true, partner: 'sheng',

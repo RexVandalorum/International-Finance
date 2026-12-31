@@ -105,8 +105,20 @@ export function inNation<T>(scenarioId: string, us: T, gb: T, de: T, jp: T): T {
   return n === 'gb' ? gb : n === 'de' ? de : n === 'jp' ? jp : us;
 }
 
-/** A man's family name: the last word of his name, or in Japan the first. */
+/** A man's family name: the last word of his name, or in Japan the first. In China the first too, for a Chinese name (its given name is hyphened, or it is one of the map's men). */
 export function familyName(name: string): string {
   const words = name.trim().split(/\s+/);
-  return (isJapan(eraOf()) ? words[0] : words.at(-1)) ?? '';
+  const first = isJapan(eraOf()) || (eraOf() === 'world-china' && (/-/.test(words.at(-1) ?? '') || CHINESE_FAMILIES.has(words[0] ?? '')));
+  return (first ? words[0] : words.at(-1)) ?? '';
+}
+const CHINESE_FAMILIES = new Set(['Chang', 'Goto', 'Wang', 'Lu', 'Jung', 'Yu', 'Li', 'Sheng', 'Liang', 'Tang', 'Wu', 'Chou', 'Hsu', 'Chen', 'Yuan', 'Tsao', 'Tuan', 'Sun', 'Kung', 'Soong', 'Rong', 'Zhang']);
+
+/** The paper of record on a world map, or nothing elsewhere. */
+export function worldPaper(scenarioId: string): string | undefined {
+  return ({ 'world-south-america': 'La Nación', 'world-europe': 'Le Temps', 'world-russia': 'The Exchange Gazette', 'world-india': 'The Times of India', 'world-china': 'The North-China Herald' } as Record<string, string>)[scenarioId];
+}
+
+/** The exchange of a world map, by name, or nothing elsewhere. */
+export function worldExchange(scenarioId: string): string | undefined {
+  return ({ 'world-south-america': 'the Bolsa', 'world-europe': 'the Bourse', 'world-russia': 'the St. Petersburg Exchange', 'world-india': 'Dalal Street', 'world-china': 'the Shanghai share market' } as Record<string, string>)[scenarioId];
 }

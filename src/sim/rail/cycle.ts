@@ -5,7 +5,7 @@ import { boomBreaks } from './housePanics';
 import { hash } from './executives';
 import type { RailGameState, RailNews } from './railGame';
 import { founders } from './boom';
-import { isBritain, inNation, isGermany, isJapan } from './era';
+import { isBritain, inNation, isGermany, isJapan, worldExchange } from './era';
 
 // The business cycle. Good times breed their own end: when trade is brisk,
 // shares are high and every promoter is laying track on borrowed money, the
@@ -197,11 +197,33 @@ const CITY_FAILED = ['Gower, Nephews and Company', 'Sanderson and Company', 'the
 
 const FAILED = ['Fisk and Hatch', 'Henry Clews and Company', 'the Union Trust Company', 'Kenyon, Cox and Company', 'the Ohio Life and Trust', 'Howes and Macy', 'the Bank of the Commonwealth'];
 
+/** The money market of each map of the wider world: its city, its paper, its great bank and the houses that might go. */
+const WORLD_MONEY: Record<string, { city: string; paper: string; bank: string; failed: string[] }> = {
+  'world-south-america': { city: 'Buenos Aires', paper: 'La Nación', bank: 'the national bank', failed: ['the Banco de la Provincia', 'Samuel Hale and Company', 'the Banco Constructor de La Plata', 'Murrieta and Company', 'the Banco de Crédito Real', 'the Banco Comercial of São Paulo'] },
+  'world-europe': { city: 'Paris', paper: 'the Journal des Débats', bank: 'the Bank of France', failed: ['the Banque de Lyon et de la Loire', 'the Société des Dépôts', 'Mirès and Company', 'the Crédit Viager', 'the Banque Parisienne', 'the house of Philippart in Brussels'] },
+  'world-russia': { city: 'St. Petersburg', paper: 'the Exchange Gazette', bank: 'the State Bank', failed: ['the Kronstadt Merchants Bank', 'the Skopin Public Bank', 'the Kiev Private Bank', 'the Kharkov Land Bank', 'the Odessa Discount Bank', 'the house of Rafalovich'] },
+  'world-india': { city: 'Bombay', paper: 'the Times of India', bank: 'the Presidency Bank', failed: ['the Bank of Upper India', 'the New Oriental Bank', 'the Commercial Bank of India', 'the Agra Bank', 'the Bank of Hindustan', 'the Bombay Banking Company'] },
+  'world-china': { city: 'Shanghai', paper: 'the North-China Herald', bank: 'the Hongkong and Shanghai Bank', failed: ['the Ningpo Commercial Bank', 'the Ta Ching Bank', 'the Sino-Belgian Bank', 'a great native bank of the Bund', 'the Chinese Industrial Bank', 'a Shansi remittance house'] },
+};
+
+/** The signs of a boom running out, in the city of a world map. */
+function worldSignals(id: string): typeof SIGNALS {
+  const w = WORLD_MONEY[id]!;
+  return [
+    { at: 0.3, text: (_s, rate) => `Money is in good demand. Good bills are discounted at ${rate} percent in ${w.city}, and the banks are lending freely on railroad shares.` },
+    { at: 0.45, text: () => `Gold is going out. The London houses are drawing on ${w.city}, and ${w.bank} holds less than a year ago.` },
+    { at: 0.58, text: (_s, rate) => `Money is tight at ${rate} percent. ${w.paper[0]!.toUpperCase()}${w.paper.slice(1)} counts the new lines building on borrowed money and asks who is to ride on them.` },
+    { at: 0.7, text: () => `${w.failed[0]!.replace(/^t/, 'T').replace(/^a /, 'A ')} is said to be carrying more railroad paper than it can sell. ${w.bank[0]!.toUpperCase()}${w.bank.slice(1)} sees no cause for alarm.` },
+    { at: 0.85, text: (_s, rate) => `Bills are refused at ${rate} percent. Foreign houses are sending the country's bonds home, two brokers have failed to settle on ${worldExchange(id)}, and prudent men are selling.` },
+  ];
+}
+
 /** A panic born of the boom itself. Mutates the state. */
 function panic(state: RailGameState, c: Cycle, news: RailNews[]): void {
   const depth = clamp(c.strain, PANIC_STRAIN, 1);
   const city = isBritain(state.scenarioId);
-  const failed = inNation(state.scenarioId, FAILED, CITY_FAILED, BERLIN_FAILED, JAPANESE_FAILED);
+  const world = WORLD_MONEY[state.scenarioId];
+  const failed = world?.failed.slice(1) ?? inNation(state.scenarioId, FAILED, CITY_FAILED, BERLIN_FAILED, JAPANESE_FAILED);
   // It is the weakest of the houses that goes, and whoever cannot stand it goes too.
   const broke = boomBreaks(state, depth);
   const house = broke?.first ?? failed[Math.floor(hash(`${state.seed}|failed|${state.year}|${state.month}`) * failed.length)]!;
@@ -214,7 +236,8 @@ function panic(state: RailGameState, c: Cycle, news: RailNews[]): void {
   c.warned = -1;
   // With the freight gone, the other roads cut wages to meet their interest, as they did in 1874.
   for (const co of Object.values(state.companies)) if (co.controller !== PLAYER) co.wages = 'cut';
-  if (isGermany(state.scenarioId)) news.push({ pop: 'panic', kind: 'event', text: `Panic on the Exchanges of Berlin, Frankfurt and Hamburg. ${house[0]!.toUpperCase()}${house.slice(1)} stops payment, and the run spreads to every house that lent on railroad shares.${rest} The Royal Bank discounts only the best bills, priority bonds cannot be placed for any road but the strongest, and the companies cut wages to meet their interest.` });
+  if (world) news.push({ pop: 'panic', kind: 'event', text: `Panic in ${world.city}. ${house[0]!.toUpperCase()}${house.slice(1)} stops payment, and the run spreads to every house that lent on railroad shares.${rest} ${world.bank[0]!.toUpperCase()}${world.bank.slice(1)} discounts only the best bills, bonds cannot be placed for any road but the strongest, and the companies cut wages to meet their interest.` });
+  else if (isGermany(state.scenarioId)) news.push({ pop: 'panic', kind: 'event', text: `Panic on the Exchanges of Berlin, Frankfurt and Hamburg. ${house[0]!.toUpperCase()}${house.slice(1)} stops payment, and the run spreads to every house that lent on railroad shares.${rest} The Royal Bank discounts only the best bills, priority bonds cannot be placed for any road but the strongest, and the companies cut wages to meet their interest.` });
   else if (isJapan(state.scenarioId)) news.push({ pop: 'panic', kind: 'event', text: `Panic in Tokyo and Osaka. ${house[0]!.toUpperCase()}${house.slice(1)} stops payment, and the run spreads to every bank that lent on railroad shares.${rest} Nobody can pay his next call, bonds cannot be placed for any road but the strongest, and the companies cut wages to meet their interest.` });
   else if (city) news.push({ pop: 'panic', kind: 'event', text: `Panic in the City. ${house[0]!.toUpperCase()}${house.slice(1)} stops payment, and the run spreads to every house that lent on railway scrip.${rest} The Bank will discount nothing, debentures cannot be placed for any line but the strongest, and the companies cut wages to meet their interest.` });
   else news.push({ pop: 'panic', kind: 'event', text: `Panic in Wall Street. ${house[0]!.toUpperCase()}${house.slice(1)} cannot meet its engagements and closes its doors, and the run spreads to every house that lent on railroad paper.${rest} Call money is not to be had at any price, the bond market is shut to all but the strongest roads, and the trunk lines cut wages by a tenth to meet their interest.` });
@@ -433,7 +456,7 @@ export function cycleMonth(state: RailGameState, news: RailNews[]): void {
     return;
   }
   const city = isBritain(state.scenarioId);
-  const signals = inNation(state.scenarioId, SIGNALS, CITY_SIGNALS, BERLIN_SIGNALS, KABUTOCHO_SIGNALS);
+  const signals = WORLD_MONEY[state.scenarioId] ? worldSignals(state.scenarioId) : inNation(state.scenarioId, SIGNALS, CITY_SIGNALS, BERLIN_SIGNALS, KABUTOCHO_SIGNALS);
   // Money was cheaper in London in the forties than in New York after the war.
   const rate = Math.round(((city ? 0.035 : isGermany(state.scenarioId) ? 0.045 : isJapan(state.scenarioId) ? 0.09 : 0.07) + strainPremium(state)) * 100);
   const next = signals[c.warned + 1];

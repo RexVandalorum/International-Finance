@@ -7,7 +7,7 @@ let sign = '$';
 let rate = 1;
 let after = false;
 
-/** A coin the books are written in: so many of it to the books' unit, and whether its sign follows the sum, as francs and roubles are written. */
+/** A coin the books are written in: so many of it to the books' unit, and whether its sign follows the sum, as francs and rubles are written. */
 export interface Coin {
   sign: string;
   rate: number;
@@ -23,18 +23,18 @@ const COINS: Record<string, Coin> = { 'ℳ': { sign: 'ℳ', rate: 3 } };
  * rate serves the whole game, at about what the money fetched in the map's
  * first years: silver's fall after 1873 is not followed.
  */
-export const WORLD_COINS: Record<string, Coin> = {
+export const WORLD_COINS = {
   // Sterling at par, $4.866 to the pound: the roads of the continent were floated in London and paid in gold.
   sterling: { sign: '£', rate: 1 / 4.866 },
   // The franc of the Latin Union, 5.18 to the dollar.
-  franc: { sign: 'fr.', rate: 5.18, after: true },
-  // The paper rouble of the seventies, about two thirds of a gold rouble of 77 cents.
-  rouble: { sign: 'rbl.', rate: 1.5, after: true },
+  franc: { sign: 'francs', rate: 5.18, after: true },
+  // The paper ruble of the seventies, about two thirds of a gold ruble of 77 cents.
+  ruble: { sign: 'rubles', rate: 1.5, after: true },
   // The rupee at about one and eightpence, in 1880.
   rupee: { sign: 'Rs ', rate: 2.5 },
   // The Shanghai tael of silver, at about 66 cents in 1905.
   tael: { sign: 'Tls ', rate: 1.5 },
-};
+} satisfies Record<string, Coin>;
 
 export function setCurrency(s: string | undefined | Coin): void {
   const c = typeof s === 'object' ? s : COINS[s ?? '$'] ?? { sign: s ?? '$', rate: 1 };

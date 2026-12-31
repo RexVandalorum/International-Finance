@@ -1,4 +1,4 @@
-import { familyName, inNation, nationOf } from './era';
+import { familyName, inNation, isWorldMap, nationOf, worldExchange } from './era';
 import { survey, MAX_SURVEY_MILES } from './building';
 import { hash } from './executives';
 import { buildNetwork } from './network';
@@ -52,7 +52,7 @@ export function madeBarons(scenario: RailScenario, count: number, seed: number, 
   for (let i = 0; i < count; i++) {
     const id = `rival-${i + 1}`;
     let name: string;
-    if (nationOf(scenario.id) === 'us') {
+    if (nationOf(scenario.id) === 'us' && !isWorldMap(scenario.id)) {
       let surname = last[Math.floor(luck(seed, `${id}|last`) * last.length)]!;
       for (let k = 1; taken.has(surname); k++) surname = last[(Math.floor(luck(seed, `${id}|last`) * last.length) + k * 7) % last.length]!;
       taken.add(surname);
@@ -68,7 +68,7 @@ export function madeBarons(scenario: RailScenario, count: number, seed: number, 
     const cash = Math.round((300_000 + 2_700_000 * luck(seed, `${id}|cash`) ** 2) / 50_000) * 50_000;
     const born = year - 30 - Math.floor(luck(seed, `${id}|born`) * 25);
     const aims = aimsFor(seed, id);
-    out.push({ id, name, born, color: inks[i % inks.length]!, cash, aims, blurb: `A newcomer to ${inNation(scenario.id, 'the Street', 'Capel Court', 'the Exchange', 'Kabutocho')}. ${aims.summary}` });
+    out.push({ id, name, born, color: inks[i % inks.length]!, cash, aims, blurb: `A newcomer to ${worldExchange(scenario.id) ?? inNation(scenario.id, 'the Street', 'Capel Court', 'the Exchange', 'Kabutocho')}. ${aims.summary}` });
   }
   return out;
 }
