@@ -54,6 +54,13 @@
 .desk-tile{display:flex;flex-direction:column;align-items:stretch;gap:4px;background:var(--paper-row);border-top:2px solid var(--ornament);box-shadow:0 2px 3px #2519000c}
 .desk-tile h3{display:flex;align-items:center;gap:6px;font-size:1rem;line-height:1.1;letter-spacing:0;text-transform:none;margin-bottom:3px}
 .desk-tile h3 svg{flex-shrink:0}
+/* A tile moves by its title: grab it with the mouse, or rest a finger on it a moment. */
+.desk-tile h3.tile-grip{cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.desk-tiles.dragging,.desk-tiles.dragging .tile-grip{cursor:grabbing}
+.desk-tiles.dragging .desk-tile{transition:none}
+/* The browser would otherwise scroll the drawer to keep the moving tile still under the pointer. */
+.drawer:has(.desk-tiles.dragging),.desk-tiles.dragging{overflow-anchor:none}
+.desk-tile.held{outline:2px dashed var(--ornament);outline-offset:1px;box-shadow:0 6px 14px #25190033;opacity:.85}
 .desk-tile>button.link{margin-top:auto;align-self:flex-start}
 .tile-figure,.desk-balances strong{font-size:clamp(1rem,5cqw,1.35rem);line-height:1.25}
 .desk-tile .tib-desk-row{font-size:.85rem}
