@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {FACE_CALIBRATION,FACE_FIELDS,makeFaceTransform} from './face.mjs';
-import {CLOTH_TONES,BACKDROPS,EYEWEAR,ORNAMENTS,FINISH_ASSETS,FINISH_CALIBRATION,EAR_ANCHORS,defaultFinish,normalizeFit,applyFinishPixels,eyewearPose,ornamentPose,mapAccessoryPoint} from './finish.mjs';
+import {CLOTH_TONES,BACKDROPS,EYEWEAR,ORNAMENTS,FINISH_ASSETS,FINISH_CALIBRATION,EAR_ANCHORS,EAR_BEHIND,defaultFinish,normalizeFit,applyFinishPixels,eyewearPose,ornamentPose,mapAccessoryPoint} from './finish.mjs';
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 test('finish options, independent defaults and bounded fit',()=>{
  assert.equal(Object.keys(CLOTH_TONES).length,6);assert.equal(Object.keys(BACKDROPS).length,5);assert.equal(FINISH_ASSETS.length,10);
@@ -51,8 +51,10 @@ test('temples attach to both physical hinges and independently transformed ear r
   for(let side=0;side<2;side++){
    const arm=pose.temples[side],hinge=info.hinges[side].map((v,k)=>v*(k?h:w));
    assert.ok(distance(arm.from,mapAccessoryPoint(pose,hinge))<1e-8,'Arm must start at physical hinge');
-   assert.ok(distance(arm.to,t.forward(EAR_ANCHORS[b][side]))<1e-8,'Arm must end at ear, independent of front fit');
-   for(const point of [arm.from,arm.to,arm.c1,arm.c2])assert.ok(point.every(Number.isFinite));
+   assert.ok(distance(arm.to,t.forward(EAR_ANCHORS[b][side]))<1e-8,'Arm must end at inner ear ridge, independent of front fit');
+   assert.ok(distance(arm.hiddenTo,t.forward(EAR_BEHIND[b][side]))<1e-8,'The hidden physical end remains behind the ear');
+   assert.equal(arm.side,side);assert.ok(side===0?arm.hiddenTo[0]<arm.to[0]:arm.hiddenTo[0]>arm.to[0]);
+   for(const point of [arm.from,arm.to,arm.hiddenTo,arm.c1,arm.c2])assert.ok(point.every(Number.isFinite));
    // The same mirror applies to eye, hinge and ear together.
    const mirror=p=>[360-p[0],p[1]];
    assert.ok(Math.abs(distance(mirror(arm.from),mirror(arm.to))-distance(arm.from,arm.to))<1e-8);

@@ -34,11 +34,16 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
  const palette=createCanvas(1200,350),p=palette.getContext('2d');p.fillStyle='#192e26';p.fillRect(0,0,1200,350);p.font='25px Georgia';p.fillStyle='#e8dec6';p.fillText('Clothing tones — original painting and five alternatives',24,32);
  let k=0;for(const [id,v] of Object.entries(CLOTH_TONES)){const x=24+k++*195;p.drawImage(render(0,{cloth:id}),x,48,180,240);p.fillStyle='#e8dec6';p.font='16px Georgia';p.fillText(v.label,x,312)}
  fs.writeFileSync(path.join(__dirname,'cloth-review.png'),palette.toBuffer('image/png'));
- const eyewearSheet=createCanvas(1200,638),e=eyewearSheet.getContext('2d');e.fillStyle='#192e26';e.fillRect(0,0,1200,638);e.fillStyle='#e8dec6';e.font='28px Georgia';e.fillText('PE4B — spectacles with independent ear-fitting temples',25,38);
+ const eyewearSheet=createCanvas(1200,638),e=eyewearSheet.getContext('2d');e.fillStyle='#192e26';e.fillRect(0,0,1200,638);e.fillStyle='#e8dec6';e.font='28px Georgia';e.fillText('PE4C — spectacles stop at the inner ear ridge',25,38);
  const labels=['Gold wire · original shape','Steel wire · widened face','Pince-nez · no temples'];
  e.font='17px Georgia';for(let i=0;i<4;i++)e.fillText(BASES[i].label,24+i*294,64);
  for(let j=0;j<3;j++){e.font='16px Georgia';e.fillText(labels[j],24,90+j*182);for(let i=0;i<4;i++){const p=render(i,{eyewear:['gold','steel','pince'][j],shape:j===1?{faceWidth:.85,eyeSpacing:-.75,eyeSize:.4}:DEFAULT_FACE,mirror:j===1,groom:true});e.drawImage(p,55,95,250,135,24+i*294,100+j*182,270,146)}}
  fs.writeFileSync(path.join(__dirname,'spectacle-review.png'),eyewearSheet.toBuffer('image/png'));
+ const ears=createCanvas(1200,605),eg=ears.getContext('2d');eg.fillStyle='#192e26';eg.fillRect(0,0,1200,605);eg.fillStyle='#e8dec6';eg.font='28px Georgia';eg.fillText('PE4C — close-up of the visible ear contact',24,40);
+ const cols=[0,1,2,3];eg.font='17px Georgia';for(const i of cols)eg.fillText(BASES[i].label,24+i*294,68);
+ const rows=[{eyewear:'gold',groom:true,label:'Gold wire · hair in place'},{eyewear:'steel',groom:false,label:'Steel wire · hair removed'},{eyewear:'steel',groom:true,shape:{faceWidth:.7,eyeSpacing:-.7},mirror:true,label:'Steel wire · wider face and mirrored'}];
+ for(let j=0;j<rows.length;j++){const r=rows[j],y=105+j*168;eg.font='16px Georgia';eg.fillText(r.label,24,y-7);for(const i of cols){const p=render(i,r),x=24+i*294;eg.drawImage(p,73,135,57,53,x,y,128,119);eg.drawImage(p,230,135,57,53,x+136,y,128,119);eg.font='13px Georgia';eg.fillText('Left side',x,y+140);eg.fillText('Right side',x+136,y+140)}}
+ fs.writeFileSync(path.join(__dirname,'ear-contact-review.png'),ears.toBuffer('image/png'));
  // 4 × 6 × 5 independently rendered color/backdrop permutations plus all
  // individual eyewear and ornament choices on four base paintings.
  let count=0;for(let i=0;i<4;i++){for(const cloth of Object.keys(CLOTH_TONES))for(const backdrop of Object.keys(BACKDROPS)){render(i,{cloth,backdrop});count++}for(const eyewear of Object.keys(EYEWEAR))for(const ornament of Object.keys(ORNAMENTS)){render(i,{eyewear,ornament,shape:{eyeSpacing:.8,faceWidth:.7},mirror:true});count++}}

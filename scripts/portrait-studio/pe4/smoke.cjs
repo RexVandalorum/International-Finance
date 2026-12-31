@@ -106,27 +106,30 @@ async function main(){
       await page.click('#resetFace');assert.equal(await snapshot(page),original,'Reset restores source painting and grooming exactly');
     }
     assert.equal(count,120);assert.equal(accessoryCount,64);
-    // Real pixels at both calibrated ear roots must change when temples
-    // are drawn. Use bald sitters so no overlying hair can hide the tips.
-    const earGeometry=async()=>page.evaluate(async()=>{
-      const {EAR_ANCHORS}=await import('./finish.mjs'),{makeFaceTransform}=await import('./face.mjs');
+    // Real pixels at each visible inner ear ridge must be present, but
+    // the outer ear where the arm is concealed must be identical to the
+    // unadorned painting. Remove hair to avoid occluding the test regions.
+    const earGeometry=async(hidden)=>page.evaluate(async(hidden)=>{
+      const {EAR_ANCHORS,EAR_BEHIND}=await import('./finish.mjs'),{makeFaceTransform}=await import('./face.mjs');
       const s=window.pe4.state,t=makeFaceTransform(s.base,s.face);
-      return EAR_ANCHORS[s.base].map(p=>{const [x,y]=t.forward(p);return [s.mirror?360-x:x,y]});
-    });
-    const earHashes=async()=>{const points=await earGeometry();return Promise.all(points.map(([x,y])=>region(Math.round(x)-3,Math.round(y)-3,7,7)))};
-    let earChecks=0;
+      return (hidden?EAR_BEHIND:EAR_ANCHORS)[s.base].map(p=>{const [x,y]=t.forward(p);return [s.mirror?360-x:x,y]});
+    },hidden);
+    const earHashes=async(hidden=false)=>{const points=await earGeometry(hidden),size=hidden?5:7,half=Math.floor(size/2);return Promise.all(points.map(([x,y])=>region(Math.round(x)-half,Math.round(y)-half,size,size)))};
+    let earChecks=0,protectedChecks=0;
     for(let i=0;i<4;i++){
       await chooseBase(page,i);await page.selectOption('#hair','none');if(i!==3)await page.selectOption('#facial','none');
       for(const width of [-100,100])for(const mirror of [false,true]){
         await range('face-faceWidth',width);await range('face-eyeSpacing',-width);await page.locator('#mirror').setChecked(mirror);
-        await page.selectOption('#eyewear','none');const before=await earHashes();
+        await page.selectOption('#eyewear','none');const before=await earHashes(),protectedEar=await earHashes(true);
         for(const style of ['gold','steel']){
-          await page.selectOption('#eyewear',style);const after=await earHashes();assert.notEqual(after[0],before[0],'Left ear must receive temple pixels');assert.notEqual(after[1],before[1],'Right ear must receive temple pixels');earChecks+=2;
+          await page.selectOption('#eyewear',style);
+          const after=await earHashes();assert.notEqual(after[0],before[0],'Left inner ridge must receive temple pixels');assert.notEqual(after[1],before[1],'Right inner ridge must receive temple pixels');earChecks+=2;
+          assert.deepEqual(await earHashes(true),protectedEar,'Concealed ends must never paint over the visible outer ears');protectedChecks+=2;
         }
-        await page.selectOption('#eyewear','pince');assert.deepEqual(await earHashes(),before,'Pince-nez has no temples');
+        await page.selectOption('#eyewear','pince');assert.deepEqual(await earHashes(true),protectedEar,'Pince-nez has no temples');
       }
     }
-    assert.equal(earChecks,64);
+    assert.equal(earChecks,64);assert.equal(protectedChecks,64);
     await page.uncheck('#mirror');
     // Fit is independently adjustable; resetting one accessory must preserve the other.
     await chooseBase(page,0);await page.selectOption('#eyewear','steel');await page.selectOption('#ornament','stickpin');
@@ -161,7 +164,7 @@ async function main(){
     const before=await snapshot(review);await review.selectOption('#backdrop','slate');await review.selectOption('#cloth','navy');await review.selectOption('#eyewear','gold');await review.selectOption('#ornament','cameo');
     assert.notEqual(await snapshot(review),before);await review.click('#resetFinish');assert.equal(await snapshot(review),before);
     assert.deepEqual(remote,[]);assert.deepEqual(offlineErrors,[]);await offline.close();await context.close();
-    console.log('PASS: 120 cloth/backdrop combinations, 64 accessory combinations on morphed faces, calibrated lens centers and 64 visible temple-to-ear pixels, mirroring, independent bounded fit/reset, clean export and offline/mobile UI');
+    console.log('PASS: 120 cloth/backdrop combinations, 64 accessory combinations on morphed faces, calibrated lens centers and 64 visible ear contact and 64 concealed-ear pixel checks, mirroring, independent bounded fit/reset, clean export and offline/mobile UI');
   } finally {
     if(browser)await browser.close();
     if(local)await new Promise(resolve=>local.server.close(resolve));

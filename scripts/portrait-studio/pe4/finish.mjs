@@ -16,9 +16,11 @@ export const EYEWEAR={
  steel:{label:'Steel wire spectacles',left:[.246,.46],right:[.749,.46],hinges:[[.049,.445],[.943,.445]],frontClip:{y:.49,left:.073,right:.928},metal:['#38332e','#73716b','#aaa49b']},
  pince:{label:'Gold oval pince-nez',left:[.219,.56],right:[.765,.56]},
 };
-// Where a temple enters the upper ear in each original painting. These are
-// measured separately from the eye landmarks and transformed with the face.
-export const EAR_ANCHORS=[[[91,164],[270,163]],[[91,157],[270,157]],[[93,159],[269,158]],[[94,161],[269,160]]];
+// The visible arm ends at the INNER upper ear ridge (nearest the face).
+// A second landmark locates the portion behind the ear: that part must
+// remain concealed, not painted over the helix. Both follow the face warp.
+export const EAR_ANCHORS=[[[100,162],[261,161]],[[99,157],[262,155]],[[100,158],[262,158]],[[101,161],[263,159]]];
+export const EAR_BEHIND=[[[91,164],[270,163]],[[91,157],[270,157]],[[93,159],[269,158]],[[94,161],[269,160]]];
 export const ORNAMENTS={
  none:{label:'None'},
  rosette:{label:'Burgundy lapel rosette',height:25,pivot:[.5,.5]},
@@ -120,10 +122,10 @@ export function eyewearPose(baseIndex,style,transform,imageWidth,imageHeight,fit
  if(info.hinges){
   pose.frontClip=info.frontClip;pose.metal=info.metal;
   pose.temples=info.hinges.map((h,j)=>{
-   const from=mapAccessoryPoint(pose,[h[0]*imageWidth,h[1]*imageHeight]),to=transform.forward(EAR_ANCHORS[baseIndex][j]);
+   const from=mapAccessoryPoint(pose,[h[0]*imageWidth,h[1]*imageHeight]),to=transform.forward(EAR_ANCHORS[baseIndex][j]),hiddenTo=transform.forward(EAR_BEHIND[baseIndex][j]);
    const dx=to[0]-from[0],dy=to[1]-from[1];
    // Slight curve at the back of the temple, not a downward hook over the cheek.
-   return {from,to,c1:[from[0]+dx*.35,from[1]+dy*.20-.5],c2:[from[0]+dx*.83,to[1]-1.5]};
+   return {from,to,hiddenTo,side:j,c1:[from[0]+dx*.35,from[1]+dy*.28-.4],c2:[from[0]+dx*.83,to[1]-.5]};
   });
  }
  return pose;
@@ -140,7 +142,7 @@ function drawTemples(ctx,pose){
  const [dark,mid,light]=pose.metal;
  // The small wire arms are painterly shaded in the same metal tones as the
  // original front. Taper/darken at the ear where the end turns out of sight.
- ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+ ctx.save();ctx.lineCap='butt';ctx.lineJoin='round';
  const stroke=(arm,dy,width,color)=>{
   ctx.beginPath();ctx.moveTo(arm.from[0],arm.from[1]+dy);
   ctx.bezierCurveTo(arm.c1[0],arm.c1[1]+dy,arm.c2[0],arm.c2[1]+dy,arm.to[0],arm.to[1]+dy);
@@ -149,6 +151,12 @@ function drawTemples(ctx,pose){
  for(const arm of pose.temples){
   const length=Math.hypot(arm.to[0]-arm.from[0],arm.to[1]-arm.from[1]);
   if(length<.25)continue;
+  if(arm.side===0?arm.from[0]<=arm.to[0]:arm.from[0]>=arm.to[0])continue;
+  ctx.save();ctx.beginPath();
+  // Clip at the inner edge of the upper ear, before the visible helix.
+  // Do not let line width, highlights or shadow extend across that ridge.
+  if(arm.side===0)ctx.rect(arm.to[0],0,360-arm.to[0],480);else ctx.rect(0,0,arm.to[0],480);
+  ctx.clip();
   const w=bound(pose.scale*5.3,1.5,2.6,2);
   // The far end is subdued to read as going away from the camera.
   const gradient=ctx.createLinearGradient(...arm.from,...arm.to);
@@ -156,7 +164,7 @@ function drawTemples(ctx,pose){
   const highlight=ctx.createLinearGradient(...arm.from,...arm.to);
   highlight.addColorStop(0,light);highlight.addColorStop(.64,mid);highlight.addColorStop(1,dark);
   stroke(arm,.35,w+.5,'rgba(35,24,18,.40)');stroke(arm,0,w,dark);stroke(arm,-.12,w*.64,gradient);
-  stroke(arm,-.35,w*.25,highlight);
+  stroke(arm,-.35,w*.25,highlight);ctx.restore();
  }
  ctx.restore();
 }
