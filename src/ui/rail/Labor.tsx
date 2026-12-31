@@ -7,7 +7,7 @@ import {
 } from '../../sim/rail/labor';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { regionalPay } from '../../sim/rail/labor';
-import { coin, cur } from '../../sim/rail/money';
+import { coin, coinRate, cur } from '../../sim/rail/money';
 import { usualDay } from '../../sim/rail/regionWages';
 import { roadWage } from '../../sim/rail/wageBook';
 import { formatDollars } from '../format';
@@ -23,7 +23,7 @@ import { MenAndScale, moraleWord } from './Officers';
 type Act = (a: RailAction) => void;
 
 const signed = (x: number) => (Math.abs(x) < 0.001 ? 'the scale' : `${x > 0 ? '+' : '−'}${Math.round(Math.abs(x) * 100)}%`);
-const dayPay = (x: number) => (cur() === '£' ? `${Math.round(x * 20)}s` : `${coin(x, 2)}`);
+const dayPay = (x: number) => (cur() === '£' ? `${Math.round(x * 20 * coinRate())}s` : `${coin(x, 2)}`);
 
 /** What the going wage along the line is, where the map keeps one. */
 function GoingWage({ game, railroad }: { game: RailGameState; railroad: string }) {

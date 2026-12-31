@@ -3,6 +3,7 @@ import { NEW_YORK_HOUSES, TRUNK_HOUSES, WESTERN_HOUSES } from './scenarios/house
 import { BRITISH_HOUSES } from './scenarios/housesBritain';
 import { GERMAN_HOUSES } from './scenarios/housesGermany';
 import { JAPANESE_HOUSES } from './scenarios/housesJapan';
+import { WORLD_HOUSE_MARKETS } from './worldMaps/banking';
 
 // The houses that hold a country's ready money: who they are, how big, how
 // bold, whose bonds they sell, who borrows from them and what each has staked
@@ -96,7 +97,7 @@ export interface HouseMarket {
 }
 
 const MARKETS: Record<string, HouseMarket> = {
-  'trunk-lines-1865': TRUNK_HOUSES, 'ny-central-1853': NEW_YORK_HOUSES, [INDIANA]: WESTERN_HOUSES, [MANIA]: BRITISH_HOUSES, [GERMANY]: GERMAN_HOUSES, [JAPAN]: JAPANESE_HOUSES,
+  'trunk-lines-1865': TRUNK_HOUSES, 'ny-central-1853': NEW_YORK_HOUSES, [INDIANA]: WESTERN_HOUSES, [MANIA]: BRITISH_HOUSES, [GERMANY]: GERMAN_HOUSES, [JAPAN]: JAPANESE_HOUSES, ...WORLD_HOUSE_MARKETS,
 };
 
 /** The houses a scenario's map deals with. */

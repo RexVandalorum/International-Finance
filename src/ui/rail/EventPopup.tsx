@@ -11,7 +11,7 @@ import { RiceAnswers } from './ElectricPanel';
 import { BankAnswers, QuakeAnswers } from './CrisisPanel';
 import { LetterAnswers, RaidAnswers, TakingAnswers } from './WarPanel';
 import { AbroadOffer, SultanTerms, SyndicateOffer } from './VenturesPanel';
-import { inNation, isGermany, isJapan, eraOf, isBritain, familyName } from '../../sim/rail/era';
+import { inNation, isGermany, isJapan, eraOf, isBritain, familyName, worldExchange } from '../../sim/rail/era';
 import { NpcPortrait } from '../paint/NpcPortrait';
 import { readPaintedPortrait } from '../../sim/rail/portraitDesign';
 import { useEffect, useState } from 'react';
@@ -36,7 +36,7 @@ const GROUP_HINT: Record<PopGroup, string> = {
   politics: 'Your charters and consolidations granted or refused, a state\'s offer for your road, a boss of yours sold to a rival, and election day when you have backed candidates.',
   business: 'Winning or losing the chair of a road, a rival cornering your stock, a line opened, a road of yours in receivership, foreclosure sales ordered and held, wrecks and strikes on your lines.',
   markets: 'A margin call that sells you out, and a banking house that shuts with business of yours inside.',
-  get economy() { return `Panics ${inNation(eraOf(), 'on Wall Street', 'in the City', 'on the Exchanges', 'on the Exchanges')}.`; },
+  get economy() { return `Panics ${worldExchange(eraOf()) ? `on ${worldExchange(eraOf())}` : inNation(eraOf(), 'on Wall Street', 'in the City', 'on the Exchanges', 'on the Exchanges')}.`; },
   milestones: 'Your first million, ten millions and fifty, and heading the list of great fortunes.',
 };
 
@@ -180,7 +180,27 @@ const JAPANESE_POPS: typeof GERMAN_POPS = {
   mobilized: { headline: 'The army\'s timetable is in force' },
   abroad: { headline: 'Shares in the empire\'s railroads' },
 };
-const popOf = (id: PopId): Pop => (isGermany(eraOf()) ? { ...POPS[id], ...GERMAN_POPS[id] } : isJapan(eraOf()) ? { ...POPS[id], ...JAPANESE_POPS[id] } : isBritain(eraOf()) && BRITISH_POPS[id] ? { ...POPS[id], ...BRITISH_POPS[id] } : POPS[id]);
+/** And on the maps of the wider world, by the map's own exchange. */
+function worldPops(id: PopId): typeof GERMAN_POPS[PopId] {
+  const ex = worldExchange(eraOf())!;
+  const Ex = ex[0]!.toUpperCase() + ex.slice(1);
+  const words: typeof GERMAN_POPS = {
+    wedding: { headline: 'Married before half the town' },
+    arrest: { headline: 'A week in the cells' },
+    warrant: { headline: 'Wanted by the police' },
+    bribery: { headline: 'Money in the ministry' },
+    fraud: { headline: `${Ex} cries swindle` },
+    disaster: { headline: 'The magistrate asks who is to blame' },
+    charter: { title: 'At the Ministry', headline: 'Your concession is granted' },
+    charterLost: { title: 'At the Ministry', headline: 'Your concession is refused' },
+    consolidated: { title: 'At the Ministry' },
+    unconsolidated: { title: 'At the Ministry' },
+    defected: { headline: 'Your friend in office changes sides' },
+    panic: { headline: `${Ex} in a panic` },
+  };
+  return words[id];
+}
+const popOf = (id: PopId): Pop => (worldExchange(eraOf()) ? { ...POPS[id], ...worldPops(id) } : isGermany(eraOf()) ? { ...POPS[id], ...GERMAN_POPS[id] } : isJapan(eraOf()) ? { ...POPS[id], ...JAPANESE_POPS[id] } : isBritain(eraOf()) && BRITISH_POPS[id] ? { ...POPS[id], ...BRITISH_POPS[id] } : POPS[id]);
 
 export interface PopPrefs {
   /** The master switch: off, no pictures at all, and the news goes only to the Gazette and the tape. */

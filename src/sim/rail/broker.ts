@@ -5,6 +5,7 @@ import { marketOf, nationOf } from './era';
 import { houseShut, partSaid } from './bankBooks';
 import { dayDue } from './houseDays';
 import { panic1873Due } from './housePanics';
+import { WORLD_BROKERS, type WorldBrokerId } from './worldMaps/banking';
 
 // A broker you hire to manage money for you. You give him a sum to begin
 // with and, if you like, so much a month; you tell him how bold to be, on a
@@ -18,7 +19,8 @@ export type BrokerId = 'fisk' | 'clews' | 'sage' | 'lockwood' | 'drexel' | 'pett
   | 'clark-dodge' | 'vermilye' | 'little' | 'jerome' | 'coddington'
   | 'prime' | 'in-corcoran' | 'in-lanier' | 'groesbeck' | 'shaver'
   | 'mendelssohn' | 'warschauer' | 'erlanger' | 'haber' | 'krause'
-  | 'komuro' | 'itohei' | 'sakai' | 'awajiya' | 'hachiya';
+  | 'komuro' | 'itohei' | 'sakai' | 'awajiya' | 'hachiya'
+  | WorldBrokerId;
 export type GoodTrait = 'governments' | 'connected' | 'shrewd' | 'bold' | 'cheap';
 export type BadTrait = 'timid' | 'churner' | 'miser' | 'plunger' | 'slow' | 'leaky';
 
@@ -198,6 +200,7 @@ export const BROKERS: Record<BrokerId, BrokerHouse> = {
     scenario: 'ny-central-1853', id: 'coddington', name: 'Hiram Coddington, curb broker', good: 'cheap', bad: 'leaky', fee: 0.0025, commission: 0.001, minimum: 500,
     blurb: 'Deals on the sidewalk outside the Board for anyone with money in his hand. He is cheap, and he is usually honest.',
   },
+  ...WORLD_BROKERS,
 };
 
 export const BROKER_ORDER = Object.keys(BROKERS) as BrokerId[];

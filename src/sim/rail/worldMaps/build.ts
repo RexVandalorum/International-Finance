@@ -2,6 +2,7 @@ import type { LegislatureInfo } from '../politics';
 import type { StateFacts } from '../states';
 import type { City, Industry, Railroad, RailScenario, Segment } from '../types';
 import type { WorldWaters } from './waters';
+import { WORLD_COINS } from '../money';
 
 // The maps of the wider world, for the sandbox. Each is written as short
 // tables (europe.ts and its neighbors) and turned into a scenario here: the
@@ -48,6 +49,8 @@ export interface WorldMapSource {
   passengers: number;
   /** The body that stands where Congress does. */
   national: LegislatureInfo;
+  /** The money its railroads were paid in (money.ts). */
+  coin?: keyof typeof WORLD_COINS;
   gauge: { standard: string; broad: string; standardLabel?: string; broadLabel: string };
   states: Record<string, WorldStateSource>;
   cities: WorldCity[];
@@ -165,7 +168,7 @@ export function worldScenario(src: WorldMapSource, waters: WorldWaters): RailSce
   const byId = new Map(cities.map((c) => [c.id, c]));
   return {
     id: src.id, name: src.region, region: src.region, sandboxOnly: true, startYear: src.startYear, endYear: src.endYear, startingCash: 1_000_000,
-    census: src.startYear, minFlow: 0.55, cities, railroads: src.roads.map((r) => railroad(src, byId, r)), barons: [],
+    census: src.startYear, minFlow: 0.55, ...(src.coin ? { coin: WORLD_COINS[src.coin] } : {}), cities, railroads: src.roads.map((r) => railroad(src, byId, r)), barons: [],
     opening: 'The country is wide and most of it is still to be reached by rail.',
     sourceNote: 'The towns, their sizes, the borders and the railroads follow history in round figures. What each road is worth and what each town ships is reckoned from its miles and its size.',
   };

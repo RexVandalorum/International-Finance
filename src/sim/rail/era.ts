@@ -87,8 +87,8 @@ export const isJapan = (scenarioId: string) => scenarioId === JAPAN;
 
 /**
  * The maps of the wider world, played only in the sandbox (worldMaps/). They
- * run on the American rules, money and market, with their own towns, rivers,
- * governments and railroads.
+ * run on the American rules, with their own towns, rivers, governments,
+ * railroads, money, exchanges, banks and men.
  */
 export const isWorldMap = (scenarioId: string) => scenarioId.startsWith('world-');
 
@@ -96,8 +96,8 @@ export const isWorldMap = (scenarioId: string) => scenarioId.startsWith('world-'
 export type Nation = 'us' | 'gb' | 'de' | 'jp';
 export const nationOf = (scenarioId: string): Nation => (isBritain(scenarioId) ? 'gb' : isGermany(scenarioId) ? 'de' : isJapan(scenarioId) ? 'jp' : 'us');
 
-/** The scenario whose exchange, banks and brokers a game trades with: the race to the Pacific, the South and the maps of the wider world share the trunk line market, the Gateway to Chicago Railroad Fever's, the Railway Interest the Mania's, and every other scenario keeps its own. */
-export const marketOf = (scenarioId: string) => (isPacific(scenarioId) || isSouth(scenarioId) || isWorldMap(scenarioId) ? 'trunk-lines-1865' : isGateway(scenarioId) ? INDIANA : isInterest(scenarioId) ? MANIA : scenarioId);
+/** The scenario whose exchange, banks and brokers a game trades with: the race to the Pacific and the South share the trunk line market, the Gateway to Chicago Railroad Fever's, the Railway Interest the Mania's, and every other scenario keeps its own. */
+export const marketOf = (scenarioId: string) => (isPacific(scenarioId) || isSouth(scenarioId) ? 'trunk-lines-1865' : isGateway(scenarioId) ? INDIANA : isInterest(scenarioId) ? MANIA : scenarioId);
 
 /** One of four wordings, or sums, by the country the scenario is set in. */
 export function inNation<T>(scenarioId: string, us: T, gb: T, de: T, jp: T): T {
@@ -105,8 +105,20 @@ export function inNation<T>(scenarioId: string, us: T, gb: T, de: T, jp: T): T {
   return n === 'gb' ? gb : n === 'de' ? de : n === 'jp' ? jp : us;
 }
 
-/** A man's family name: the last word of his name, or in Japan the first. */
+/** A man's family name: the last word of his name, or in Japan the first. In China the first too, for a Chinese name (its given name is hyphened, or it is one of the map's men). */
 export function familyName(name: string): string {
   const words = name.trim().split(/\s+/);
-  return (isJapan(eraOf()) ? words[0] : words.at(-1)) ?? '';
+  const first = isJapan(eraOf()) || (eraOf() === 'world-china' && (/-/.test(words.at(-1) ?? '') || CHINESE_FAMILIES.has(words[0] ?? '')));
+  return (first ? words[0] : words.at(-1)) ?? '';
+}
+const CHINESE_FAMILIES = new Set(['Chang', 'Goto', 'Wang', 'Lu', 'Jung', 'Yu', 'Li', 'Sheng', 'Liang', 'Tang', 'Wu', 'Chou', 'Hsu', 'Chen', 'Yuan', 'Tsao', 'Tuan', 'Sun', 'Kung', 'Soong', 'Rong', 'Zhang']);
+
+/** The paper of record on a world map, or nothing elsewhere. */
+export function worldPaper(scenarioId: string): string | undefined {
+  return ({ 'world-south-america': 'La Nación', 'world-europe': 'Le Temps', 'world-russia': 'The Exchange Gazette', 'world-india': 'The Times of India', 'world-china': 'The North-China Herald' } as Record<string, string>)[scenarioId];
+}
+
+/** The exchange of a world map, by name, or nothing elsewhere. */
+export function worldExchange(scenarioId: string): string | undefined {
+  return ({ 'world-south-america': 'the Bolsa', 'world-europe': 'the Bourse', 'world-russia': 'the St. Petersburg Exchange', 'world-india': 'Dalal Street', 'world-china': 'the Shanghai share market' } as Record<string, string>)[scenarioId];
 }

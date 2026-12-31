@@ -6,6 +6,7 @@ import type { WorldMapSource } from './build';
 // thousands, for 1850, 1870, 1890 and 1910.
 
 export const europe: WorldMapSource = {
+  coin: 'franc',
   id: 'world-europe', prefix: 'eu', region: 'Europe', startYear: 1870, endYear: 1900,
   freight: 'Grain, wine and wool', passengers: 0.9,
   national: { name: 'The concert of ministers', price: 300_000, base: 0.2 },

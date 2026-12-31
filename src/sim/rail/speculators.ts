@@ -1,7 +1,8 @@
 import { JAPANESE_FIRST, JAPANESE_FLOATS, JAPANESE_LAST } from './japaneseWords';
 import { closeSpecBond, specBondDoing, specBondValue, type SpecBond } from './bondMarket';
 import { fileClaim } from './claims';
-import { inNation, nationOf, isJapan } from './era';
+import { inNation, nationOf, isJapan, isWorldMap, worldExchange, worldPaper } from './era';
+import { officerName } from './officerNames';
 import { defaulted, exchangeOf, instrumentsOf, listed } from './exchange';
 import { coin } from './money';
 import { figureOf, inventedBio, NEW_YORK, talkLine, TEMPER_LIST, TEMPERS, type Temper, type TemperSpec } from './plungerCharacter';
@@ -289,7 +290,7 @@ function newcomer(state: RailGameState, salt: string): Speculator | null {
   const free = (n: string) => !present.has(n) && !gone.has(n) && !barons.has(n);
   const away = state.specAway ?? {};
   const now = monthIndex(state);
-  const real = nationOf(state.scenarioId) !== 'us' ? [] : NEW_YORK.filter((f) => f.from <= state.year && state.year < f.to && free(f.name) && !((away[f.name] ?? 0) > now) && !(f.fails && monthIndex({ year: f.fails[0], month: f.fails[1] }) <= now));
+  const real = nationOf(state.scenarioId) !== 'us' || isWorldMap(state.scenarioId) ? [] : NEW_YORK.filter((f) => f.from <= state.year && state.year < f.to && free(f.name) && !((away[f.name] ?? 0) > now) && !(f.fails && monthIndex({ year: f.fails[0], month: f.fails[1] }) <= now));
   if (real.length > 0 && roll(state, `${salt}-real`) < 0.6) {
     const f = real[Math.floor(roll(state, `${salt}-who`) * real.length)]!;
     state.nextSpeculator = id + 1;
@@ -300,6 +301,12 @@ function newcomer(state: RailGameState, salt: string): Speculator | null {
   const [first, last] = inNation(state.scenarioId, [FIRST_US, LAST_US], [FIRST_UK, LAST_UK], [FIRST_DE, LAST_DE], [JAPANESE_FIRST, JAPANESE_LAST]) as [string[], string[]];
   let name = '';
   for (let k = 0; k < 12 && !name; k++) {
+    // On the maps of the wider world, men of the country, by the same pools as its officers.
+    if (isWorldMap(state.scenarioId)) {
+      const n = officerName(state.scenarioId, `plunger|${salt}|${k}`, 0, state.year);
+      if (free(n)) name = n;
+      continue;
+    }
     const words = [first[Math.floor(roll(state, `${salt}-first-${k}`) * first.length)]!, last[Math.floor(roll(state, `${salt}-last-${k}`) * last.length)]!];
     const n = (isJapan(state.scenarioId) ? words.reverse() : words).join(' ');
     if (free(n)) name = n;
@@ -543,7 +550,7 @@ function crookedMonth(state: RailGameState, s: Speculator, news: RailNews[]): vo
     setPrice(state, op.market, op.asset, t.price - (t.price - op.started) / 2);
     s.cash *= 0.6;
     const what = op.kind === 'pool' ? 'pool' : op.kind === 'raid' ? 'bear raid' : op.kind === 'wash' ? 'painted tape' : 'corner';
-    news.push({ kind: 'scandal', text: `${inNation(state.scenarioId, 'The Herald', 'The Times', 'The Vossische Zeitung', 'The Tokyo Nichinichi')} names ${s.name} as the man behind the ${what} in ${t.name}. The price gives back half its move.${youIn(state, op.market, op.asset)}` });
+    news.push({ kind: 'scandal', text: `${worldPaper(state.scenarioId) ?? inNation(state.scenarioId, 'The Herald', 'The Times', 'The Vossische Zeitung', 'The Tokyo Nichinichi')} names ${s.name} as the man behind the ${what} in ${t.name}. The price gives back half its move.${youIn(state, op.market, op.asset)}` });
     if (op.kind === 'pool') endPool(state, s, op, news, 'The pool breaks up in the scandal.', true);
     else for (const p of s.positions.filter((x) => x.market === op.market && x.asset === op.asset)) close(state, s, p);
     delete s.op;
@@ -764,10 +771,10 @@ export function speculatorsMonth(state: RailGameState, news: RailNews[]): void {
       continue;
     }
     if (eq > s.start * 2.5 && !s.op && roll(state, `spec-${s.id}-retire`) < 0.03) {
-      depart(state, s, `${s.name} has made his pile and leaves the Street for ${inNation(state.scenarioId, 'a house on the Hudson', 'an estate in the shires', 'a villa on the Rhine', 'a villa on the shore at Oiso')}.`, news, true);
+      depart(state, s, `${s.name} has made his pile and leaves ${worldExchange(state.scenarioId) ?? 'the Street'} for ${worldExchange(state.scenarioId) ? 'an estate in the country' : inNation(state.scenarioId, 'a house on the Hudson', 'an estate in the shires', 'a villa on the Rhine', 'a villa on the shore at Oiso')}.`, news, true);
       continue;
     }
-    if (s.exposed && !s.op && roll(state, `spec-${s.id}-flee`) < 0.1) depart(state, s, `${s.name}, whose name the papers will not leave alone, sails for ${inNation(state.scenarioId, 'Europe', 'Boulogne', 'New York', 'Shanghai')}.`, news, true);
+    if (s.exposed && !s.op && roll(state, `spec-${s.id}-flee`) < 0.1) depart(state, s, `${s.name}, whose name the papers will not leave alone, sails for ${state.scenarioId === 'world-europe' ? 'New York' : worldExchange(state.scenarioId) ? 'London' : inNation(state.scenarioId, 'Europe', 'Boulogne', 'New York', 'Shanghai')}.`, news, true);
   }
   gossip(state, news);
   bogusMonth(state, news);

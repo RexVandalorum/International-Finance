@@ -1,4 +1,4 @@
-import { inNation } from './era';
+import { inNation, worldExchange } from './era';
 import { priced } from './prices';
 import { legalChance } from './difficulty';
 import { darkCashTrait, darkNotorietyTrait, fadeTrait } from './traits';
@@ -184,7 +184,7 @@ export function applyDarkArt(next: RailGameState, a: DarkArt, rng: Rng): boolean
       recordDeal(next, { side: 'buy', id: a.railroad, qty: n, amount: n * WATER_PRICE });
       raise('waterStock');
       if (rng.chance(legalChance(next, 0.5 * cover(next, a.railroad, 'stock')))) offence(next, rng, next.news, { states: statesOf(next, a.railroad), severity: 0.15, cause: 'watered stock', suit: { railroad: a.railroad, damages: c0Value(next, a.railroad) * 0.05 } });
-      next.news.push({ pop: 'fraud', kind: 'scandal', text: `You vote yourself ${n.toLocaleString('en-US')} new ${name(next, a.railroad)} shares at ${coin(WATER_PRICE)} each, "for construction". The other holders are diluted and ${inNation(next.scenarioId, 'Wall Street', 'the Exchange', 'the Exchange', 'the Exchange')} calls it watered stock.` });
+      next.news.push({ pop: 'fraud', kind: 'scandal', text: `You vote yourself ${n.toLocaleString('en-US')} new ${name(next, a.railroad)} shares at ${coin(WATER_PRICE)} each, "for construction". The other holders are diluted and ${worldExchange(next.scenarioId) ?? inNation(next.scenarioId, 'Wall Street', 'the Exchange', 'the Exchange', 'the Exchange')} calls it watered stock.` });
       return true;
     }
     case 'printShares': {

@@ -14,7 +14,9 @@ export type Origin =
   // Germans at home, who spell their names the German way.
   | 'reichGerman' | 'nobleGerman' | 'jewishGerman'
   // And Japanese, whose family names come first.
-  | 'japanese';
+  | 'japanese'
+  // The maps of the wider world.
+  | 'hispanic' | 'brazilian' | 'french' | 'italian' | 'russian' | 'polish' | 'russianJewish' | 'indian' | 'parsi' | 'indianMuslim' | 'chinese';
 
 interface OriginSpec {
   first: readonly string[];
@@ -133,9 +135,64 @@ export const ORIGINS: Record<Origin, OriginSpec> = {
       'Yamane', 'Sugiura', 'Kondo', 'Arai', 'Toda', 'Hirose', 'Katagiri', 'Nomura', 'Kubota', 'Asano', 'Inagaki', 'Tsukamoto', 'Makino', 'Yoshikawa', 'Ohara', 'Sasaki', 'Ebina', 'Wada'],
     faces: ['East Asian'], initial: 0, familyFirst: true,
   },
+  hispanic: {
+    first: ['José', 'Juan', 'Manuel', 'Francisco', 'Carlos', 'Luis', 'Antonio', 'Eduardo', 'Ramón', 'Julio', 'Emilio', 'Federico', 'Tomás', 'Ricardo', 'Agustín', 'Bernardo', 'Rafael', 'Joaquín', 'Ezequiel', 'Nicolás'],
+    last: ['Anchorena', 'Unzué', 'Pereyra', 'Alvear', 'Ocampo', 'Martínez de Hoz', 'Guerrico', 'Iraola', 'Lezama', 'Santamarina', 'Errázuriz', 'Larraín', 'Ossa', 'Cousiño', 'Montt', 'Aramayo', 'Pardo', 'Candamo', 'Echenique', 'Urquiza', 'Lacroze', 'Bemberg', 'Elortondo', 'Saavedra'],
+    faces: ['European'], initial: 0,
+  },
+  brazilian: {
+    first: ['João', 'Antônio', 'Francisco', 'José', 'Manuel', 'Joaquim', 'Luís', 'Carlos', 'Bernardino', 'Rodrigo', 'Paulo', 'Afonso', 'Domingos', 'Inácio', 'Cândido', 'Honório'],
+    last: ['Prado', 'Queirós', 'Teixeira', 'Souza Aranha', 'Paes Leme', 'Junqueira', 'Matarazzo', 'Monteiro', 'Siqueira', 'Bulhões', 'Carvalho', 'Guinle', 'Lage', 'Ottoni', 'Penteado', 'Vergueiro'],
+    faces: ['European'], initial: 0,
+  },
+  french: {
+    first: ['Jules', 'Émile', 'Henri', 'Louis', 'Auguste', 'Édouard', 'Gustave', 'Alphonse', 'Charles', 'Eugène', 'Léon', 'Paul', 'Adolphe', 'Frédéric', 'Maurice', 'Armand', 'Achille', 'Prosper'],
+    last: ['Hottinguer', 'Mallet', 'Schneider', 'Wendel', 'Germain', 'Donon', 'Mirès', 'Fould', 'Vernes', 'Mirabaud', 'Seillière', 'Darblay', 'Bartholony', 'Delahante', 'Lebaudy', 'Pinard', 'Dollfus', 'Koechlin', 'Say', 'Mangini'],
+    faces: ['European'], initial: 0,
+  },
+  italian: {
+    first: ['Giuseppe', 'Giovanni', 'Carlo', 'Luigi', 'Francesco', 'Pietro', 'Antonio', 'Vittorio', 'Enrico', 'Domenico', 'Alessandro', 'Ferdinando', 'Raffaele', 'Ubaldino'],
+    last: ['Balduino', 'Bombrini', 'Breda', 'Rubattino', 'Florio', 'Pirelli', 'Rossi', 'Erba', 'Orlando', 'Peruzzi', 'Bastogi', 'Medici', 'Brambilla', 'Crespi', 'Borsalino', 'Carminati'],
+    faces: ['European'], initial: 0,
+  },
+  russian: {
+    first: ['Ivan', 'Pyotr', 'Nikolai', 'Alexei', 'Sergei', 'Vasily', 'Dmitri', 'Fyodor', 'Mikhail', 'Pavel', 'Konstantin', 'Grigory', 'Timofei', 'Kuzma', 'Savva', 'Arkady', 'Ilya', 'Yakov'],
+    last: ['Morozov', 'Ryabushinsky', 'Khludov', 'Kokorev', 'Chizhov', 'Gubonin', 'Naidenov', 'Tretyakov', 'Soldatenkov', 'Shchukin', 'Bakhrushin', 'Alexeyev', 'Prokhorov', 'Konshin', 'Vtorov', 'Golitsyn', 'Obolensky', 'Bobrinsky', 'Abaza', 'Lamansky'],
+    faces: ['European'], initial: 0,
+  },
+  polish: {
+    first: ['Jan', 'Stanisław', 'Józef', 'Władysław', 'Kazimierz', 'Tadeusz', 'Leopold', 'Feliks', 'Henryk', 'Ignacy', 'Karol', 'Wacław'],
+    last: ['Natanson', 'Epstein', 'Wawelberg', 'Lubomirski', 'Zamoyski', 'Potocki', 'Branicki', 'Rotwand', 'Toeplitz', 'Lilpop', 'Norblin', 'Szlenkier'],
+    faces: ['European'], initial: 0,
+  },
+  russianJewish: {
+    first: ['Samuel', 'Lazar', 'Yakov', 'Abram', 'Horace', 'Isaak', 'Moisei', 'Avraam', 'Leon', 'Grigory', 'Naum', 'Boris'],
+    last: ['Ginzburg', 'Brodsky', 'Zak', 'Varshavsky', 'Efrussi', 'Rafalovich', 'Halpern', 'Kaufman', 'Levin', 'Ashkenazi', 'Gurevich', 'Rubinstein'],
+    faces: ['European', 'Middle Eastern'], initial: 0,
+  },
+  indian: {
+    first: ['Ramchandra', 'Govind', 'Mangaldas', 'Narottam', 'Gokuldas', 'Hari', 'Dwarkanath', 'Rajendra', 'Prasanna', 'Bhau', 'Vithal', 'Krishnaji', 'Nathubhai', 'Lalubhai', 'Ambalal', 'Gopal', 'Sitaram', 'Jagannath'],
+    last: ['Mookerjee', 'Banerjee', 'Ghose', 'Tagore', 'Mullick', 'Sheth', 'Desai', 'Parekh', 'Joshi', 'Ranade', 'Gokhale', 'Kirloskar', 'Birla', 'Goenka', 'Poddar', 'Thackersey', 'Morarji', 'Mehta', 'Iyer', 'Chetty', 'Naidu', 'Pillai'],
+    faces: ['South Asian'], initial: 0,
+  },
+  parsi: {
+    first: ['Jamsetji', 'Dinshaw', 'Nusserwanji', 'Cowasji', 'Framji', 'Pestonji', 'Sorabji', 'Jehangir', 'Bomanji', 'Dadabhai', 'Rustomji', 'Ardeshir'],
+    last: ['Wadia', 'Readymoney', 'Jeejeebhoy', 'Petit', 'Cama', 'Banaji', 'Dadyseth', 'Godrej', 'Patel', 'Mody', 'Vakil', 'Davar'],
+    faces: ['South Asian', 'Middle Eastern'], initial: 0,
+  },
+  indianMuslim: {
+    first: ['Mahomed', 'Abdul', 'Karim', 'Rahimtulla', 'Fazulbhoy', 'Ibrahim', 'Currimbhoy', 'Adamji', 'Hassan', 'Yusuf', 'Ismail', 'Habib'],
+    last: ['Currimbhoy', 'Peerbhoy', 'Jaffer', 'Sayani', 'Habib', 'Chinoy', 'Tyabji', 'Dawood', 'Khan', 'Ali', 'Bhimji', 'Lalji'],
+    faces: ['South Asian'], initial: 0,
+  },
+  chinese: {
+    first: ['Hsiao-tung', 'Tsu-yi', 'Ting-fang', 'Yuan-pei', 'Kuo-chang', 'Ho-ling', 'Shih-chang', 'Chi-tsung', 'Hung-tsao', 'Ju-lin', 'Chao-yuan', 'Pei-fu', 'Wen-chao', 'Te-sheng', 'Kuang-chi', 'Yung-ching', 'Hsueh-liang', 'Chun-hsuan', 'Yu-lin', 'Tsung-han'],
+    last: ['Chu', 'Wu', 'Tang', 'Chou', 'Yen', 'Hsu', 'Chen', 'Lin', 'Kuo', 'Sun', 'Ho', 'Yeh', 'Shen', 'Fang', 'Tsao', 'Kung', 'Pan', 'Yang', 'Tsai', 'Lo', 'Hu', 'Wang', 'Li', 'Huang'],
+    faces: ['East Asian'], initial: 0, familyFirst: true,
+  },
 };
 
-type Region = 'britain' | 'germany' | 'japan' | 'northeast' | 'midwest' | 'south' | 'west';
+type Region = 'britain' | 'germany' | 'japan' | 'northeast' | 'midwest' | 'south' | 'west' | 'southAmerica' | 'europe' | 'russia' | 'india' | 'china';
 
 const SCENARIOS: Record<string, { region: Region; start: number }> = {
   'railway-mania-1844': { region: 'britain', start: 1844 },
@@ -148,6 +205,11 @@ const SCENARIOS: Record<string, { region: Region; start: number }> = {
   'germany-1844': { region: 'germany', start: 1844 },
   'japan-1881': { region: 'japan', start: 1881 },
   'pacific-race-1864': { region: 'west', start: 1864 },
+  'world-south-america': { region: 'southAmerica', start: 1890 },
+  'world-europe': { region: 'europe', start: 1870 },
+  'world-russia': { region: 'russia', start: 1870 },
+  'world-india': { region: 'india', start: 1880 },
+  'world-china': { region: 'china', start: 1905 },
 };
 
 /** The year a scenario opens, for people whose look is fixed for the whole game (the agents for hire). */
@@ -169,6 +231,11 @@ export function originWeights(scenarioId: string, year: number): [Origin, number
     region === 'britain' ? { english: 78, scottish: 16, irish: 4, jewish: 2 }
     : region === 'germany' ? { reichGerman: 86, nobleGerman: 8, jewishGerman: 6 }
     : region === 'japan' ? { japanese: 1 }
+    : region === 'southAmerica' ? { hispanic: 52, brazilian: 28, english: 9, scottish: 3, italian: 4 + 4 * ramp(year, 1880, 1910), german: 3 }
+    : region === 'europe' ? { french: 30, reichGerman: 18, english: 16, italian: 14, hispanic: 6, jewishGerman: 5, scottish: 3, polish: 2 }
+    : region === 'russia' ? { russian: 62, polish: 14, reichGerman: 10, russianJewish: 10 }
+    : region === 'india' ? { indian: 52, indianMuslim: 14, parsi: 10, english: 18, scottish: 6 }
+    : region === 'china' ? { chinese: 86, english: 7, scottish: 4, japanese: 3 }
     : region === 'south' ? { southern: 55, scotsIrish: 22, yankee: 4 + 10 * reconstruction, german: 3 + 4 * german, irish: 1 + 4 * irish, jewish: 1 + 3 * jews, freedman: 0.5 + 4 * reconstruction }
     : region === 'midwest' ? { yankee: 40, scotsIrish: 20, pennDutch: 12, southern: 7, knickerbocker: 3, german: 2 + 12 * german, irish: 1 + 8 * irish, scandinavian: 6 * nordic, jewish: 2 * jews, freedman: 0.3 }
     : region === 'west' ? { yankee: 40, scotsIrish: 12, knickerbocker: 4, southern: 6, pennDutch: 4, irish: 4 + 10 * irish, german: 3 + 8 * german, jewish: 1 + 4 * jews, scandinavian: 3 * nordic, freedman: 0.3 }
@@ -198,5 +265,5 @@ export function originOfName(name: string, scenarioId = ''): Origin {
   const last = name.replace(/^(Col|Major|Capt|Gen|Judge|Dr|Rev)\.? /, '').split(' ').filter((w) => !/^[A-Z]\.$/.test(w)).slice(1).join(' ');
   for (const [b, spec] of Object.entries(ORIGINS) as [Origin, OriginSpec][]) if (spec.last.includes(last)) return b;
   const region = SCENARIOS[scenarioId]?.region;
-  return region === 'britain' ? 'english' : region === 'germany' ? 'reichGerman' : 'yankee';
+  return region === 'britain' ? 'english' : region === 'germany' ? 'reichGerman' : region === 'china' ? 'chinese' : region === 'india' ? 'indian' : region === 'russia' ? 'russian' : region === 'southAmerica' ? 'hispanic' : region === 'europe' ? 'french' : 'yankee';
 }

@@ -15,7 +15,7 @@ import { firmProceeds, listedFirms, tradeFirm } from './firmMarket';
 import { printTrade, parOf, sellProceeds, worldOf, type RailGameState, type RailNews } from './railGame';
 import { repayFromSale } from './margin';
 import { saleLots, sellLot } from './personal';
-import { coin, cur } from './money';
+import { coin, coinRate, cur } from './money';
 import { agesOn, die, heirOf } from './succession';
 import { anger } from './backlash';
 
@@ -167,7 +167,7 @@ export const NOTORIOUS = 40;
 
 /** Sums in sterling run about a fifth of dollars. */
 function inCurrency(dollars: number): number {
-  return cur() === '£' ? dollars / 5 : dollars;
+  return cur() === '£' && coinRate() === 1 ? dollars / 5 : dollars;
 }
 
 /** What the shareholders have paid into a road, at the face of its shares. */

@@ -1,3 +1,4 @@
+import { WORLD_AIMS } from './worldMaps/barons';
 // What the men of history were after, map by map, and what they would have
 // settled for. The first of a man's two objectives counts for more than the
 // second. Anyone who is not in here has his read off his aims
@@ -66,6 +67,7 @@ const DREW: Objective[] = [
 
 /** What each of them set out for, by scenario and baron. */
 export const WRITTEN: Book = {
+  ...WORLD_AIMS,
   'trunk-lines-1865': {
     vanderbilt: [
       { kind: 'through', label: 'One road New York to Chicago', from: 'new-york', to: 'chicago' },

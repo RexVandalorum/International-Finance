@@ -3,6 +3,7 @@ import { bankHouse } from './bankHouses';
 import { GERMANY, INDIANA, INTEREST, isGateway, JAPAN, MANIA } from './era';
 import { hash } from './executives';
 import type { RailGameState, RailNews } from './railGame';
+import { WORLD_HOUSE_DAYS } from './worldMaps/banking';
 
 // The days other countries' histories had down for their banking houses: the
 // Royal Bank of Liverpool in 1847, the Ohio Life in 1857, Overend and Gurney
@@ -27,7 +28,7 @@ interface Hard {
   spent?: boolean;
 }
 
-interface HouseDay {
+export interface HouseDay {
   scenario: string;
   at: number;
   /** The houses history remembers it for, the greatest first. */
@@ -141,6 +142,7 @@ const DAYS: Record<string, HouseDay> = {
     scenario: JAPAN, at: ym(1920, 3), houses: ['jp-masuda'], asks: [0.18, 0.35], hard: { market: 0.72, crunch: 7, spent: true }, kind: 'market', panic: true,
     text: (fell, others) => `On Monday the fifteenth everything was for sale and there was nobody there. The Exchange has shut for two days, opened, and will shut for a month. Silk was at four thousand three hundred and sixty yen in January and will be eleven hundred in July. ${fell('jp-masuda') ? 'The Masuda bank at Osaka, which was the bank to the other banks, has stopped.' : 'The Masuda bank at Osaka, which is the bank to the other banks, has been carried by them through the night.'}${others} The gold pawns are being turned over again, face down.`,
   },
+  ...WORLD_HOUSE_DAYS,
 };
 
 /** Whether the houses of the day would shut anyone, for a man with his ear to the door. */

@@ -1,4 +1,5 @@
 import { JAPANESE_TIMELINE } from './eventsJapan';
+import { WORLD_TIMELINE } from './worldMaps/timeline';
 import { overloadShare, segmentDensity } from './operations';
 import { strikeTrait } from './traits';
 import { aggrieved, groupLabels, groupPay, laborWreckFactor, scheduleBroken, strikeLength, unionStrikeFactor } from './labor';
@@ -364,6 +365,7 @@ const TIMELINE: TimelineEvent[] = [
   ...INDIANA_TIMELINE,
   ...NEW_YORK_TIMELINE,
   ...PACIFIC_TIMELINE,
+  ...WORLD_TIMELINE,
 ];
 
 /** The scenarios that see an event: its own, the ones it names, and New York for the trunk line events it shares. */

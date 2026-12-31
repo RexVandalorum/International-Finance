@@ -9,7 +9,7 @@ import { GOOD_LABEL, hasRegionMarkets } from '../../sim/rail/regionMarkets';
 import { showCompare, useCompare } from './compare';
 import { dateAt } from '../../sim/rail/chronology';
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { isBritain, inNation } from '../../sim/rail/era';
+import { isBritain, inNation, worldExchange } from '../../sim/rail/era';
 import { Ticker, useTickerPrefs } from './Ticker';
 import { ReportWindow, useReportEvery, useReportPopUp } from './Report';
 import { reportDue } from '../../sim/rail/report';
@@ -990,6 +990,6 @@ function notorietyEffects(game: RailGameState): string {
     loyaltyPenalty(game) > 0 && 'shareholders trust you less at meetings',
     game.notoriety > 60 && 'investigators are taking an interest',
   ].filter(Boolean) as string[];
-  return `${Math.round(game.notoriety)} out of 100. ${effects.length ? `For now, ${effects.join(', ')}.` : `Your name is good ${inNation(game.scenarioId, 'on Wall Street and in the legislatures', 'in the City and at Westminster', 'on the Exchange and in the ministries', 'on the Exchange and in the ministries')}.`} It fades slowly if you keep your hands clean.`;
+  return `${Math.round(game.notoriety)} out of 100. ${effects.length ? `For now, ${effects.join(', ')}.` : `Your name is good ${worldExchange(game.scenarioId) ? `on ${worldExchange(game.scenarioId)} and in the ministries` : inNation(game.scenarioId, 'on Wall Street and in the legislatures', 'in the City and at Westminster', 'on the Exchange and in the ministries', 'on the Exchange and in the ministries')}.`} It fades slowly if you keep your hands clean.`;
 }
 

@@ -6,6 +6,7 @@ import type { WorldMapSource } from './build';
 // for 1850, 1870, 1890 and 1910.
 
 export const southAmerica: WorldMapSource = {
+  coin: 'sterling',
   id: 'world-south-america', prefix: 'sa', region: 'South America', startYear: 1890, endYear: 1920,
   freight: 'Grain, coffee and sugar', passengers: 0.8,
   national: { name: 'The congress of ministers', price: 250_000, base: 0.3 },
