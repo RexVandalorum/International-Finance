@@ -329,7 +329,7 @@ const IN: Cast = {
       id: 'petit', name: 'Dinshaw Petit', born: 1823, color: '#8c1d2a', cash: 1_000_000, leaves: 1901, leavesMonth: 5,
       leavesText: 'Sir Dinshaw Petit, first baronet, is dead in Bombay. He built six mills and gave away more than any man in the Presidency.',
       blurb: 'A Parsi shipping clerk\'s son who became the first mill king of Bombay. He owns six mills and a baronetcy, and is on the board of everything else.',
-      aims: { aggression: 0.3, raiding: 0.5, building: 0.4, pooling: 0.8, targets: ['in-bombay-baroda', 'in-great-indian-peninsula'], summary: 'Wants the railroads to carry Bombay\'s cloth cheaply, and a seat on their boards.' },
+      aims: { aggression: 0.3, raiding: 0.5, building: 0.4, pooling: 0.8, targets: ['in-bombay-baroda', 'in-great-indian-peninsula'], plans: [['in-bombay-baroda', 'baroda', 'ratlam']], summary: 'Wants the railroads to carry Bombay\'s cloth cheaply, and a seat on their boards.' },
     },
     {
       id: 'roychand', name: 'Premchand Roychand', born: 1831, color: '#d08a00', cash: 700_000, leaves: 1906, leavesMonth: 8,
@@ -350,7 +350,10 @@ const IN: Cast = {
       aims: { aggression: 0.3, raiding: 0.3, building: 0.95, pooling: 0.6, targets: ['in-eastern-bengal', 'in-tirhut', 'in-northern-bengal'], summary: 'Wants a light railway in every district of Bengal, built by Indians.' },
     },
   ],
-  held: {},
+  held: {
+    // The Baroda company is floated in London, but the Bombay men on its board hold the biggest block in India, and Petit leads them.
+    'bombay-baroda': { baron: 'petit', control: 'The Bombay board, led by Dinshaw Petit', insiders: 0.2 },
+  },
   aims: {
     tata: [
       { kind: 'fortune', label: 'A steelworks for India', target: 3_000_000 },

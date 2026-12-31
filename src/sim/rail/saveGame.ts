@@ -500,7 +500,8 @@ export function readSave(value: unknown): RailGameState {
 function withWorldBanks(state: RailGameState): RailGameState {
   if (!isWorldMap(state.scenarioId) || !state.bankBooks) return state;
   const houses = state.bankBooks.houses;
-  if (houseMarket(state.scenarioId).houses.every((h) => h.id in houses)) return state;
+  const own = new Set(houseMarket(state.scenarioId).houses.map((h) => h.id));
+  if (Object.keys(houses).every((id) => own.has(id))) return state;
   const { bankBooks: _, ...rest } = state;
   return rest as RailGameState;
 }
