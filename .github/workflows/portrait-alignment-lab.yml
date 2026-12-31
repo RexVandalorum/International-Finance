@@ -17,7 +17,7 @@ jobs:
         with:
           node-version: 22
       - name: Geometry unit tests
-        run: node --test scripts/portrait-studio/pe1/mesh.test.mjs scripts/portrait-studio/pe2/*.test.mjs scripts/portrait-studio/pe3/*.test.mjs
+        run: node --test scripts/portrait-studio/pe1/mesh.test.mjs scripts/portrait-studio/pe2/*.test.mjs scripts/portrait-studio/pe3/*.test.mjs scripts/portrait-studio/pe4/*.test.mjs
       - name: Install isolated Playwright and Chromium
         env:
           PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/portrait-browsers
@@ -42,6 +42,12 @@ jobs:
           NODE_PATH: ${{ runner.temp }}/portrait-browser/node_modules
           PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/portrait-browsers
         run: node scripts/portrait-studio/pe3/smoke.cjs
+      - name: Run PE4 portrait finishes and accessories in Chromium
+        env:
+          PE4_ARTIFACTS: ${{ runner.temp }}/portrait-pe4-review
+          NODE_PATH: ${{ runner.temp }}/portrait-browser/node_modules
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/portrait-browsers
+        run: node scripts/portrait-studio/pe4/smoke.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -50,5 +56,6 @@ jobs:
             ${{ runner.temp }}/portrait-review
             ${{ runner.temp }}/portrait-pe2-review
             ${{ runner.temp }}/portrait-pe3-review
+            ${{ runner.temp }}/portrait-pe4-review
           if-no-files-found: warn
           retention-days: 14
