@@ -5,6 +5,7 @@ import { parseSave, stringifySave } from './saveGame';
 import { endTurn } from './month';
 import { boatsId, carFerryFactor, CAR_FERRY_YEAR, isBoats } from './lakeFerries';
 import { siteProblem, workCost, workProblem, WORKS } from './works';
+import { ferriedTo } from './bridges';
 
 const BOATS = boatsId('detroit-milwaukee', { from: 'grand-haven', to: 'milwaukee' });
 const yearRevenue = (g: RailGameState, id: string) => g.companies[id]!.results.slice(-12).reduce((t, r) => t + Object.values(r.revenue).reduce((a, b) => a + (b ?? 0), 0), 0);
@@ -53,5 +54,23 @@ describe('Grand Haven and the Lake Michigan boats', () => {
     const boats = worldOf(ferry).network.beyond?.filter((b) => isBoats(b)) ?? [];
     expect(boats.map((b) => isBoats(b) && b.kind)).toEqual(['carferry']);
     expect(workProblem(ferry, 'detroit-milwaukee', 'grand-haven', 'ferry')).toBe('Already built.');
+  });
+});
+
+describe('yards where only a ferry reaches', () => {
+  it('are refused on the far bank, and left alone on the road\'s own side', () => {
+    const g = newRailGame('trunk-lines-1865', 5);
+    expect(ferriedTo(g, 'jeffersonville', 'louisville')).toBe(true);
+    expect(ferriedTo(g, 'jeffersonville', 'indianapolis')).toBe(false);
+    expect(workProblem(g, 'jeffersonville', 'louisville', 'yard')).toMatch(/only by ferry/);
+    expect(workProblem(g, 'jeffersonville', 'indianapolis', 'yard') ?? '').not.toMatch(/only by ferry/);
+    // Across the lake the road has no track at all, so it builds nothing at Milwaukee.
+    expect(workProblem(g, 'detroit-milwaukee', 'milwaukee', 'yard')).toBe('The road does not reach that city.');
+  });
+
+  it('are allowed once a bridge carries the trains over', () => {
+    const g = newRailGame('trunk-lines-1865', 5);
+    g.crossings = [{ railroad: 'jeffersonville', from: 'indianapolis', to: 'louisville', river: 'Ohio River', type: 'iron', built: 1866 }];
+    expect(ferriedTo(g, 'jeffersonville', 'louisville')).toBe(false);
   });
 });

@@ -147,6 +147,44 @@ export function crossingsOf(state: RailGameState, railroad: string, network?: Ne
   return out;
 }
 
+/**
+ * Whether the road comes into a city only over the water: every line it has there crosses a great river by car
+ * ferry, or by a bridge that is down. Its trains stop on the other bank, so it keeps no yards in the town.
+ */
+export function ferriedTo(state: RailGameState, railroad: string, city: string, network?: Network): boolean {
+  const net = network ?? worldOf(state).network;
+  const rr = net.railroads.get(railroad);
+  const segs = rr?.segments.filter((s) => s.from === city || s.to === city) ?? [];
+  if (!segs.length) return false;
+  return segs.every((seg) => {
+    const a = net.cities.get(seg.from);
+    const b = net.cities.get(seg.to);
+    if (!a || !b) return false;
+    const rivers = bridged(a, b, seg.opened ? majorCrossings(a, b) : oldCrossings(a, b));
+    const here = seg.from === city ? a : b;
+    const there = seg.from === city ? b : a;
+    // The town across the water is the one nearer the river: the line's other end is on the road's own side.
+    return rivers.some((river) => {
+      const r = riverNamed(river);
+      if (r && toRiver(here, r) > toRiver(there, r)) return false;
+      const x = crossingAt(state, railroad, seg, river);
+      return x.type === 'ferry' || !!x.out;
+    });
+  });
+}
+
+/** How far a town lies from a river's drawn course, in degrees. */
+function toRiver(c: City, r: { points: [number, number][] }): number {
+  let best = Infinity;
+  for (let i = 1; i < r.points.length; i++) {
+    const [x1, y1] = r.points[i - 1]!, [x2, y2] = r.points[i]!;
+    const dx = x2 - x1, dy = y2 - y1;
+    const t = Math.max(0, Math.min(1, ((c.lon - x1) * dx + (c.lat - y1) * dy) / (dx * dx + dy * dy || 1)));
+    best = Math.min(best, Math.hypot(c.lon - (x1 + t * dx), c.lat - (y1 + t * dy)));
+  }
+  return best;
+}
+
 /** Keep a record of a crossing, replacing any it had. Mutates the state. */
 export function setCrossing(state: RailGameState, x: Crossing): void {
   const rest = (state.crossings ?? []).filter((k) => !(k.river === x.river && samePair(k, x.from, x.to) && heir(state, k.railroad) === x.railroad));
