@@ -126,6 +126,20 @@ describe('crossing the great rivers', () => {
     expect(w.mix).toEqual({ cash: 0.5, bonds: 0.5, stock: 0 });
   });
 
+  it('leaves alone a rival crossing whose stretch of track no longer runs between the same towns', () => {
+    // Found by the balance bench on Western Russia in 1886: the rebuild looked for a stretch that was gone, and the month stopped.
+    setEra(SCENARIO);
+    const g = structuredClone(newRailGame(SCENARIO, 5));
+    const id = 'jeffersonville';
+    g.companies[id]!.controller = 'board';
+    g.companies[id]!.receivership = 0;
+    g.companies[id]!.treasury = 20_000_000;
+    setCrossing(g, { railroad: id, from: 'indianapolis', to: 'nowhere-at-all', river: 'Ohio River', type: 'wood', built: 1865, out: { damage: 1, cause: 'flood', turn: 0 } });
+    const news: Parameters<typeof bridgesMonth>[1] = [];
+    expect(() => bridgesMonth(g, news)).not.toThrow();
+    expect((g.bridgeWorks ?? []).some((w) => w.railroad === id && w.to === 'nowhere-at-all')).toBe(false);
+  });
+
   it('lets stone stand where wood is lost', () => {
     setEra(SCENARIO);
     const count = (type: 'wood' | 'stone') => {

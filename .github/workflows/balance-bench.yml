@@ -1,0 +1,97 @@
+name: Balance bench
+# Plays whole games on every map with stand-in players and writes one report.
+# Run it from the Actions tab (quick or full), or put the "balance" label on a
+# pull request to run the quick tier on it. It changes nothing in the game.
+on:
+  workflow_dispatch:
+    inputs:
+      tier:
+        description: 'quick (2 seeds, passive player, 20 years) or full (8 seeds, all three players, whole games)'
+        type: choice
+        options: [quick, full]
+        default: quick
+      maps:
+        description: 'Maps to play, comma separated, or blank for all'
+        type: string
+        default: ''
+  pull_request:
+    types: [labeled, synchronize]
+permissions:
+  contents: read
+concurrency:
+  group: balance-bench-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+jobs:
+  plan:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'balance')
+    runs-on: ubuntu-latest
+    outputs:
+      maps: ${{ steps.maps.outputs.maps }}
+      styles: ${{ steps.maps.outputs.styles }}
+      tier: ${{ steps.maps.outputs.tier }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: maps
+        env:
+          TIER: ${{ inputs.tier || 'quick' }}
+          MAPS: ${{ inputs.maps }}
+        run: |
+          all=$(grep -o "BENCH_MAPS = \[[^]]*\]" scripts/bench/maps.ts | grep -o "'[^']*'" | tr -d "'" | paste -sd, -)
+          pick=${MAPS:-$all}
+          echo "maps=$(echo "$pick" | tr -d ' ' | jq -Rc 'split(",")')" >> "$GITHUB_OUTPUT"
+          if [ "$TIER" = full ]; then echo 'styles=["passive","builder","raider"]' >> "$GITHUB_OUTPUT"; else echo 'styles=["passive"]' >> "$GITHUB_OUTPUT"; fi
+          echo "tier=$TIER" >> "$GITHUB_OUTPUT"
+  play:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        map: ${{ fromJson(needs.plan.outputs.maps) }}
+        style: ${{ fromJson(needs.plan.outputs.styles) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Play the games
+        env:
+          TIER: ${{ needs.plan.outputs.tier }}
+          MAP: ${{ matrix.map }}
+          STYLE: ${{ matrix.style }}
+        run: node scripts/bench/run.mjs "$TIER" --maps "$MAP" --styles "$STYLE" --out results --no-report
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bench-${{ matrix.map }}-${{ matrix.style }}
+          path: results/
+          retention-days: 30
+  report:
+    needs: play
+    if: always() && needs.play.result != 'skipped'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: bench-*
+          path: results
+          merge-multiple: true
+      - run: npx --no-install vite-node scripts/bench/report.ts results
+      - run: cat results/report.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: balance-bench-report
+          path: |
+            results/report.md
+            results/summary.json
+            results/*.json
+          retention-days: 90
