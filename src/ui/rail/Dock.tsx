@@ -151,7 +151,7 @@ export function Dock({ network, game, onTarget }: {
         )}
       </div>
       <details className="dock-pinned">
-        <summary><Icon name="pin" size={14} /> Pinned{items > 0 && <span className="badge-count static">{items}</span>}</summary>
+        <summary aria-label="Pinned" data-tip="Pinned"><Icon name="pin" size={14} /> <span className="dock-word">Pinned</span>{items > 0 && <span className="badge-count static">{items}</span>}</summary>
         <div className="dock-pop" role="menu">
           {items === 0 && <p className="quiet small">Select a road and press Shift with a number to pin it.</p>}
           {slots.map((s) => menuItem(s.label, () => onTarget(s.target), s.digit, s.digit))}

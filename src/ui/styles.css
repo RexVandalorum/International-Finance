@@ -2776,6 +2776,8 @@ table.cols-fixed > thead > tr > th, table.cols-fixed > tbody > tr > td:not([cols
   .tab-row .map-tools button { width: 40px; height: 40px; }
   .zoom button { width: 44px; height: 44px; }
   .drawer-rail button { min-height: 48px; }
+  /* A finger held on anything with a tip shows the tip, not the phone's copy menu. */
+  [data-tip] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 }
 
 /* Goods by region: the table, a region's ledger, and the price tags on the map */
@@ -3186,3 +3188,35 @@ button.office-bar-row:hover { background: var(--paper-row); }
 .freight-roads .freight-act { width: 1%; white-space: nowrap; }
 .freight-roads .freight-act button { display: block; width: 100%; margin: 2px 0; padding: 3px 9px; font-size: 0.82rem; }
 .freight-even { display: grid; gap: 6px; justify-items: start; margin-top: 10px; }
+
+/* Phones. Turned sideways a phone is short, so the bars above the map shrink to
+   one line each and the map keeps most of the screen. Held upright, the top bar
+   keeps the date beside the clock and the map tools scroll sideways. */
+@media (max-height: 540px) and (min-width: 561px) {
+  .map-first .topbar { grid-template-columns: auto auto minmax(0, 1fr) auto; grid-template-areas: 'menu date stats clock'; padding: 3px 10px; gap: 4px 12px; }
+  .map-first .topbar > .brand { display: none; }
+  .map-first .dateline { font-size: 0.92rem; padding: 2px 8px; white-space: nowrap; }
+  .map-first .topbar > .stats { justify-self: stretch; min-width: 0; flex-wrap: nowrap; gap: 4px 14px; overflow: hidden; }
+  .map-first .topbar > .stats dd { font-size: 0.9rem; white-space: nowrap; }
+  .map-first .topbar > .stats .notoriety-bar { display: none; }
+  .topbar .clock-buttons button { padding-top: 2px; padding-bottom: 2px; }
+  .ticker { height: 24px; font-size: 0.78rem; }
+  .tab-row { min-height: 30px; }
+  .tab-row .map-tools button { width: 30px; height: 30px; }
+  .drawer-rail { overflow-y: auto; }
+  .drawer-rail button { min-height: 36px; }
+  .map-chrome .map-key { font-size: 0.62rem; gap: 1px 8px; padding: 3px 6px; }
+  .map-chrome .map-key .swatch, .map-chrome .map-key button { transform: scale(0.8); }
+}
+@media (max-width: 560px) {
+  .map-first .topbar { grid-template-columns: auto auto 1fr; grid-template-areas: 'menu date clock' 'stats stats stats'; padding: 6px 8px; gap: 6px 8px; }
+  .map-first .topbar > .clock { justify-self: end; }
+  .map-first .dateline { font-size: 0.9rem; padding: 2px 8px; }
+  .map-first .topbar > .stats { gap: 2px 14px; }
+  .map-first .topbar > .stats dd { font-size: 0.92rem; }
+  .tab-row { flex-wrap: nowrap; }
+  .tab-row > .dock { flex: none; }
+  .dock-pinned .dock-word { display: none; }
+  .tab-row .map-tools { overflow-x: auto; flex: 0 1 auto; flex-wrap: nowrap; min-width: 0; }
+  .tab-row .map-tools button { width: 34px; height: 34px; }
+}

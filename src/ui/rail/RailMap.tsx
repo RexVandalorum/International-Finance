@@ -45,6 +45,9 @@ function setProjection() {
 }
 setProjection();
 
+type Finger = { x: number; y: number };
+const midOf = (a: Finger, b: Finger): Finger => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+
 export function project(lon: number, lat: number): [number, number] {
   return [(lon - BOUNDS.west) * X_SCALE * K, (BOUNDS.north - lat) * K];
 }
@@ -445,6 +448,9 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
   }, [centerOn, network]);
   const drag = useRef<{ x: number; y: number; view: View; moved: boolean } | null>(null);
   const suppressClick = useRef(false);
+  // Fingers on the map, for a two-finger pinch on a phone or tablet.
+  const fingers = useRef(new Map<number, Finger>());
+  const pinch = useRef<{ dist: number; mid: Finger; view: View } | null>(null);
 
   /** A screen point in map units, allowing for letterboxing. */
   const toMap = (clientX: number, clientY: number, v: View) => {
@@ -495,9 +501,34 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
   };
   const onPointerDown = (e: PointerEvent<SVGSVGElement>) => {
     if (!fill || e.button !== 0) return;
+    fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (fingers.current.size === 2) {
+      // A second finger down: the drag becomes a pinch, which zooms about the point between them.
+      const [a, b] = [...fingers.current.values()] as [Finger, Finger];
+      pinch.current = { dist: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)), mid: midOf(a, b), view };
+      if (drag.current) drag.current.moved = true;
+      svgRef.current?.setPointerCapture(e.pointerId);
+      return;
+    }
     drag.current = { x: e.clientX, y: e.clientY, view, moved: false };
   };
   const onPointerMove = (e: PointerEvent<SVGSVGElement>) => {
+    if (fingers.current.has(e.pointerId)) fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const pz = pinch.current;
+    if (pz && fingers.current.size >= 2) {
+      const [a, b] = [...fingers.current.values()] as [Finger, Finger];
+      const mid = midOf(a, b);
+      const k = pz.dist / Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
+      const p = toMap(pz.mid.x, pz.mid.y, pz.view);
+      const w = Math.min(Math.max(WIDTH, HEIGHT * aspect.current), Math.max(MIN_ZOOM_W, pz.view.w * k));
+      const kk = w / pz.view.w;
+      const zoomed = { x: p.x - (p.x - pz.view.x) * kk, y: p.y - (p.y - pz.view.y) * kk, w, h: pz.view.h * kk };
+      // Then follow the fingers as they move together.
+      const r = svgRef.current?.getBoundingClientRect();
+      const scale = r ? Math.max(zoomed.w / r.width, zoomed.h / r.height) : 1;
+      setView(clampView({ ...zoomed, x: zoomed.x - (mid.x - pz.mid.x) * scale, y: zoomed.y - (mid.y - pz.mid.y) * scale }, aspect.current));
+      return;
+    }
     const d = drag.current;
     if (!d) return;
     const dx = e.clientX - d.x;
@@ -508,7 +539,15 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
     const { scale } = toMap(e.clientX, e.clientY, d.view);
     setView(clampView({ ...d.view, x: d.view.x - dx * scale, y: d.view.y - dy * scale }, aspect.current));
   };
-  const onPointerUp = () => {
+  const onPointerUp = (e: PointerEvent<SVGSVGElement>) => {
+    fingers.current.delete(e.pointerId);
+    if (pinch.current) {
+      // Lifting one finger of a pinch ends it; the other does not start a drag, and no click follows.
+      if (fingers.current.size < 2) pinch.current = null;
+      suppressClick.current = true;
+      drag.current = null;
+      return;
+    }
     suppressClick.current = !!drag.current?.moved;
     drag.current = null;
   };

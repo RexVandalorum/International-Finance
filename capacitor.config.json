@@ -1,0 +1,8 @@
+{
+  "appId": "com.ironbarons.game",
+  "appName": "The Iron Barons",
+  "webDir": "dist",
+  "android": {
+    "backgroundColor": "#efe6d2"
+  }
+}
