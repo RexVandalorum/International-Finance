@@ -10,7 +10,7 @@ const { createHash } = require('node:crypto');
 const output = path.resolve(process.env.PE4_ARTIFACTS || path.join(__dirname, 'test-output'));
 fs.mkdirSync(output, { recursive: true });
 const MIME = { '.html': 'text/html; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.webp': 'image/webp' };
-const allowed = new Set(['index.html', 'app.mjs', 'mesh.mjs', 'calibration.mjs', 'grooming.mjs', 'face.mjs', 'finish.mjs', ...fs.readdirSync(path.join(__dirname, 'assets')).filter(f=>f.endsWith('.webp')).map(f=>'assets/'+f)]);
+const allowed = new Set(['index.html', 'app.mjs', 'mesh.mjs', 'calibration.mjs', 'expanded-sitters.mjs', 'grooming.mjs', 'face.mjs', 'finish.mjs', ...fs.readdirSync(path.join(__dirname, 'assets')).filter(f=>f.endsWith('.webp')).map(f=>'assets/'+f)]);
 function startServer() {
   const server = createServer((req,res)=>{
     const name = new URL(req.url, 'http://127.0.0.1').pathname.slice(1) || 'index.html';
