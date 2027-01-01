@@ -373,7 +373,7 @@ export const PAINTED_BACKDROPS = [
   { id: 'boardroom', label: 'Boardroom' },
 ] as const;
 export const PAINTED_FABRICS = [
-  { id: 'original', label: 'Original fabric' },
+  { id: 'original', label: 'Painted Period Cloth' },
   { id: 'warm', label: 'Warm brown' },
   { id: 'slate', label: 'Cool slate' },
   { id: 'charcoal', label: 'Charcoal' },

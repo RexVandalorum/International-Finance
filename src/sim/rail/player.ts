@@ -1,5 +1,6 @@
 import { startingHome } from './personal';
 import type { PaintedPortrait } from './portraitDesign';
+import type { StudioRecipe } from '../../../scripts/portrait-studio/pe4/studio.mjs';
 import type { Difficulty } from './difficulty';
 import { PLAYER } from './control';
 import { worldOf, type RailGameState } from './railGame';
@@ -32,6 +33,8 @@ export interface Portrait {
   collar: Collar;
   /** A versioned painted likeness; optional for all existing saves. */
   painted?: PaintedPortrait;
+  /** PE5: calibrated original-art recipe. Painted remains the legacy fallback. */
+  studio?: StudioRecipe;
   /** The fine work of a sitter of your own: features, colours and the light. */
   tune?: PortraitTune;
   /** A photograph, in place of the drawn face. */

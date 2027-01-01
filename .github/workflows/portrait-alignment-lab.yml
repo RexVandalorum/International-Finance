@@ -1,0 +1,61 @@
+name: Portrait alignment browser checks
+on:
+  pull_request:
+    paths:
+      - 'scripts/portrait-studio/pe*/**'
+      - '.github/workflows/portrait-alignment-lab.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  portrait-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Geometry unit tests
+        run: node --test scripts/portrait-studio/pe1/mesh.test.mjs scripts/portrait-studio/pe2/*.test.mjs scripts/portrait-studio/pe3/*.test.mjs scripts/portrait-studio/pe4/*.test.mjs
+      - name: Install isolated Playwright and Chromium
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/portrait-browsers
+        run: |
+          npm install --prefix "$RUNNER_TEMP/portrait-browser" --no-save --no-package-lock playwright@1.62.1
+          node "$RUNNER_TEMP/portrait-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Run portrait editor in Chromium
+        env:
+          PE1_ARTIFACTS: ${{ runner.temp }}/portrait-review
+          NODE_PATH: ${{ runner.temp }}/portrait-browser/node_modules
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/portrait-browsers
+        run: node scripts/portrait-studio/pe1/smoke.cjs
+      - name: Run PE2 grooming and colors in Chromium
+        env:
+          PE2_ARTIFACTS: ${{ runner.temp }}/portrait-pe2-review
+          NODE_PATH: ${{ runner.temp }}/portrait-browser/node_modules
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/portrait-browsers
+        run: node scripts/portrait-studio/pe2/smoke.cjs
+      - name: Run PE3 face and complexion in Chromium
+        env:
+          PE3_ARTIFACTS: ${{ runner.temp }}/portrait-pe3-review
+          NODE_PATH: ${{ runner.temp }}/portrait-browser/node_modules
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/portrait-browsers
+        run: node scripts/portrait-studio/pe3/smoke.cjs
+      - name: Run PE4 portrait finishes and accessories in Chromium
+        env:
+          PE4_ARTIFACTS: ${{ runner.temp }}/portrait-pe4-review
+          NODE_PATH: ${{ runner.temp }}/portrait-browser/node_modules
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/portrait-browsers
+        run: node scripts/portrait-studio/pe4/smoke.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: portrait-alignment-browser-review
+          path: |
+            ${{ runner.temp }}/portrait-review
+            ${{ runner.temp }}/portrait-pe2-review
+            ${{ runner.temp }}/portrait-pe3-review
+            ${{ runner.temp }}/portrait-pe4-review
+          if-no-files-found: warn
+          retention-days: 14

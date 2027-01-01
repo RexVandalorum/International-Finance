@@ -1,0 +1,48 @@
+name: PE5 integrated portrait editor
+on:
+  pull_request:
+    paths:
+      - 'scripts/portrait-studio/pe4/**'
+      - 'scripts/portrait-studio/pe5/**'
+      - 'src/ui/paint/**'
+      - 'src/ui/rail/NewGame.tsx'
+      - 'src/sim/rail/player.ts'
+      - '.github/workflows/portrait-pe5.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  playtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: node --test scripts/portrait-studio/pe4/*.test.mjs
+      - run: npm test -- src/ui/paint/calibratedPortrait.test.ts src/ui/paint/paintedPortrait.test.ts src/sim/rail/portraitCatalog.test.ts
+      - run: npm run build:single
+      - run: mkdir -p playtest && cp iron-barons.html 'playtest/The Iron Barons - PE5.html'
+      - name: Install isolated Playwright and Chromium
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/portrait-browsers
+        run: |
+          npm install --prefix "$RUNNER_TEMP/portrait-browser" --no-save --no-package-lock playwright@1.62.1
+          node "$RUNNER_TEMP/portrait-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Compare to PE4C and test the offline game
+        env:
+          NODE_PATH: ${{ runner.temp }}/portrait-browser/node_modules
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/portrait-browsers
+        run: |
+          node scripts/portrait-studio/pe5/parity.cjs
+          node scripts/portrait-studio/pe5/smoke.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iron-barons-PE5-playtest
+          path: playtest/
+          retention-days: 14

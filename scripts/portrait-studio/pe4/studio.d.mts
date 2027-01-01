@@ -1,0 +1,26 @@
+export type StudioBase='base-0'|'base-1'|'base-2'|'base-3'|`base-${'eur'|'afr'|'ind'|'eas'|'mea'|'iam'}-${'m'|'f'}-${'y'|'m'|'s'}`|`base-${'eur'|'afr'|'ind'|'eas'|'mea'|'iam'}-m-${'y'|'m'|'s'}-${2|3}`;
+export type StudioOption='hair'|'facial'|'hairColor'|'facialColor'|'skin'|'eyes'|'cloth'|'backdrop'|'eyewear'|'ornament';
+export type StudioPoint=[number,number];
+export type StudioLayer='hair'|'facial';
+export type StudioMesh={style:string;offsets:StudioPoint[]};
+export const MESH_TRIANGLES:readonly (readonly [number,number,number])[];
+export type StudioFit={x:number;y:number;scale:number};
+export type StudioRecipe=Record<StudioOption,string>&{version:1;base:StudioBase;mirror:boolean;face:Record<string,number>;eyeFit:StudioFit;ornamentFit:StudioFit;hairMesh?:StudioMesh;facialMesh?:StudioMesh};
+export const OPTIONS:Readonly<Record<StudioOption,readonly (readonly [string,string])[]>>;
+export function studioHairOptions(gender:string,selected?:string):readonly (readonly [string,string])[];
+export function studioColorLabel(key:StudioOption,id:string,style?:string):string;
+export function studioColorSwatch(key:'hairColor'|'facialColor',id:string,style?:string):string;
+export const FACE_FIELDS:Readonly<Record<string,string>>;
+export type StudioAncestry='European'|'African'|'Middle Eastern'|'South Asian'|'East Asian'|'Indigenous American';
+export type StudioSitter={id:StudioBase;label:string;ancestry:StudioAncestry;age:'young'|'mature'|'senior';gender:'male'|'female'};
+export const SITTERS:readonly StudioSitter[];
+export function studioBasesFor(age:string,gender:string,ancestry?:StudioAncestry):StudioSitter[];
+export function studioBaseFor(age:string,gender:string):StudioBase|undefined;
+export function defaultStudioRecipe(base:StudioBase):StudioRecipe;
+export function readStudioRecipe(raw:unknown):StudioRecipe|undefined;
+export function randomStudioRecipe(base:StudioBase,seed:string|number,identity?:string):StudioRecipe;
+export function studioAssetIds(recipe:unknown):string[];
+export function renderStudioPortrait(raw:unknown,images:Record<string,HTMLImageElement>,makeCanvas:(w:number,h:number)=>HTMLCanvasElement):HTMLCanvasElement;
+
+export function studioDisplayMesh(raw:unknown,layer:StudioLayer):StudioPoint[]|undefined;
+export function moveStudioMeshPoint(raw:unknown,layer:StudioLayer,index:number,point:StudioPoint):StudioRecipe|undefined;
