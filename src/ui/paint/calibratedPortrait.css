@@ -54,3 +54,38 @@
 .grooming-tiles > button[aria-pressed="true"] { border:2px solid #d3b66c; box-shadow:0 0 0 1px #584a32,inset 0 0 0 1px #584a32; }
 .grooming-tiles > button:focus-visible { outline:2px solid #e7c66c; outline-offset:2px; }
 .grooming-tiles > button:disabled { opacity:.45; cursor:default; }
+
+/* PE5H: compact identity, visual upbringing choices and shared portrait navigation. */
+.make-own .catalog-identity {
+  grid-template-columns: minmax(100px, 15rem) minmax(125px, 8.6rem) minmax(100px, 12rem);
+  align-items: end;
+}
+.catalog-birth-age { display: grid; grid-template-columns: minmax(76px, 1fr) 42px; gap: 6px; align-items: end; min-width: 0; }
+.catalog-birth-age .desk-row > span { white-space: nowrap; }
+.catalog-current-age input { text-align: center; padding-inline: 3px; }
+@media (max-width: 560px) {
+  .make-own .catalog-identity { grid-template-columns: minmax(0, 1fr) minmax(125px, 8.6rem); }
+  .make-own .catalog-identity > :last-child { grid-column: 1 / -1; max-width: 15rem; }
+}
+.upbringing-choice-list { display: grid; gap: 8px; margin: 8px 0 10px; }
+.upbringing-choice-heading { display: flex; align-items: baseline; gap: .55rem; margin-bottom: 3px; flex-wrap: wrap; }
+.upbringing-tiles { display: flex; flex-wrap: wrap; gap: 5px; }
+.upbringing-tile { box-sizing: border-box; display: grid; place-items: center; width: 62px; height: 62px; padding: 2px; min-width: 0; overflow: hidden; border: 1px solid var(--rule, #8b8067); border-radius: 3px; background: transparent; color: inherit; }
+.upbringing-tile img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 1px; }
+.upbringing-tile.upbringing-unset { width: 29px; color: inherit; font-size: 1.25rem; }
+.upbringing-tile[aria-pressed="true"], .portrait-gender-icon[aria-pressed="true"] { border-color: var(--gold, #b59b62); outline: 2px solid var(--gold, #b59b62); outline-offset: -2px; background: #b59b6230; }
+.upbringing-tile:focus-visible, .portrait-gender-icon:focus-visible { outline: 2px solid var(--gold, #b59b62); outline-offset: 2px; }
+.portrait-section-divider { border: 0; border-top: 1px solid var(--rule, #8b80674d); margin: .65rem 0; }
+.make-own .portrait-catalog, .make-own .calibrated-studio { border-top: 0; padding-top: .35rem; }
+.portrait-header-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; margin: 0 0 8px; }
+.portrait-header-row .catalog-age { flex: 0 0 auto; }
+.portrait-nav-row, .portrait-gender-icons { display: flex; align-items: center; gap: 5px; }
+.portrait-nav-row { flex-wrap: wrap; gap: 8px; max-width: 100%; }
+.portrait-gender-icons .portrait-gender-icon { display: grid; place-items: center; font-size: 1.25rem; line-height: 1; width: 30px; height: 28px; min-width: 0; box-sizing: border-box; margin: 0; padding: 0; }
+.portrait-header-row .catalog-toolbar { min-width: 0; width: auto; margin: 0; justify-content: start; flex-wrap: nowrap; }
+.portrait-header-row .catalog-more-toggle { margin: 0; min-height: 28px; }
+.studio-ancestry-filter { margin-bottom: 4px; }
+@media (max-width: 560px) {
+  .upbringing-tile { width: 44px; height: 44px; }
+  .upbringing-tiles { gap: 4px; }
+}

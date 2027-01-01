@@ -3,7 +3,7 @@ import {EXPANDED_SITTERS} from './expanded-sitters.mjs';
 // Every calibration belongs to the original 360x480 fictional painting.
 import {FACE_CALIBRATION} from './face.mjs';
 export const CLOTH_TONES={
- original:{label:'Painted garment shade',swatch:'#38312e',d:[0,0,0]},
+ original:{label:'Painted Period Cloth',swatch:'#38312e',d:[0,0,0]},
  charcoal:{label:'Charcoal',swatch:'#343938',d:[-5,2,5]},
  navy:{label:'Midnight navy',swatch:'#303b4b',d:[-3,9,23]},
  tobacco:{label:'Tobacco brown',swatch:'#514033',d:[21,11,1]},

@@ -18,6 +18,8 @@ import type { RailScenario } from '../../sim/rail/types';
 import { formatDollars } from '../format';
 import { MIN_CHARTER_CASH, MIN_FOUNDING_CAPITAL, MIN_OWNERSHIP } from '../../sim/rail/building';
 import { PortraitStudio } from '../paint/PortraitStudio';
+import { UpbringingTiles } from '../paint/UpbringingTiles';
+import { portraitTitle } from '../paint/PortraitPickerUi';
 import { CalibratedPortraitControls } from '../paint/CalibratedPortraitControls';
 import catalogArt from '../paint/art/portrait-catalog.webp';
 import studioArt from '../paint/art/portrait-studio.webp';
@@ -49,7 +51,7 @@ export const traitTip = (t: TraitId) => `+ ${TRAITS[t].good}\n− ${TRAITS[t].ba
 function TraitTileBody({ t }: { t: TraitId }) {
   return (
     <>
-      <strong>{TRAITS[t].label}</strong>
+      <strong>{portraitTitle(TRAITS[t].label)}</strong>
       <span className="up small">+ {TRAITS[t].brief[0]}</span>
       <span className="down small">− {TRAITS[t].brief[1]}</span>
     </>
@@ -207,8 +209,8 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
         <h2 id="new-game-title">{rules ? scenario.region : scenario.name}</h2>
         <p className="quiet small">{rules ? `${rules.calendar ?? scenario.startYear} to ${rules.endYear === null ? 'no end' : rules.endYear ?? scenario.endYear}` : `${scenario.startYear} to ${scenario.endYear}`}. Who are you?</p>
         <div className="segmented" role="tablist">
-          <button role="tab" aria-selected={mode === 'baron'} className={mode === 'baron' ? 'active' : ''} onClick={() => setMode('baron')}>Play a baron of history</button>
-          <button role="tab" aria-selected={mode === 'own'} className={mode === 'own' ? 'active' : ''} onClick={() => setMode('own')}>Make your own</button>
+          <button role="tab" aria-selected={mode === 'baron'} className={mode === 'baron' ? 'active' : ''} onClick={() => setMode('baron')}>Play a Baron of History</button>
+          <button role="tab" aria-selected={mode === 'own'} className={mode === 'own' ? 'active' : ''} onClick={() => setMode('own')}>Make Your Own</button>
         </div>
         {mode === 'baron' ? (
           <>
@@ -234,36 +236,32 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
           <div className="make-own">
             <div className="catalog-identity">
                 <label className="desk-row"><span>Name</span><input value={name} maxLength={40} placeholder={inNation(scenario.id, 'Josiah Q. Harkness', 'Josiah Harkness', 'Johann Harkness', 'Harada Jozaburo')} onChange={(e) => setName(e.target.value)} /></label>
-                <label className="desk-row"><span>Year of birth</span>
-                  <select aria-label="Year of birth" value={born} onChange={(e) => setBorn(Number(e.target.value))}>
+                <div className="catalog-birth-age">
+                <label className="desk-row"><span>Year of Birth</span>
+                  <select aria-label="Year of Birth" value={born} onChange={(e) => setBorn(Number(e.target.value))}>
                     {Array.from({ length: 61 }, (_, i) => arrival - 80 + i).map((y) => <option key={y} value={y}>{y}</option>)}
                   </select>
                 </label>
+                <label className="desk-row catalog-current-age"><span>Age</span><input aria-label="Age" readOnly value={arrival - born} /></label>
+                </div>
                 <label className="desk-row" data-tip={`You start with no railroad and no wife. ${inNation(scenario.id, 'Living in a state makes its legislature a little kinder.', 'Living in a country makes its committees a little kinder.', 'Living in a state makes its government a little kinder.', 'Living in a prefecture makes its governor a little kinder.')}`}><span>Hometown</span>
                   <select aria-label="Hometown" value={home} onChange={(e) => { setHome(e.target.value); setHomePicked(true); }}>
                     {homes.map((c) => <option key={c.id} value={c.id}>{c.name === c.state ? c.name : `${c.name}, ${c.state}`}</option>)}
                   </select>
                 </label>
-                <label className="desk-row" data-tip={schooling ? fxTip(SCHOOLING[schooling].fx) : 'How you were schooled. Each choice gives a small edge and a small cost.'}><span>Schooling</span>
-                  <select aria-label="Schooling" value={schooling} onChange={(e) => setSchooling(e.target.value as SchoolingId | '')}>
-                    <option value="">Not Chosen</option>
-                    {schoolingIds().map((id) => <option key={id} value={id}>{schoolingLabel(id)}</option>)}
-                  </select>
-                </label>
-                <label className="desk-row upbringing-family" data-tip={family ? fxTip(FAMILY[family].fx) : 'The family you were raised in. Each choice gives a small edge and a small cost.'}><span>Family</span>
-                  <select aria-label="Family" value={family} onChange={(e) => setFamily(e.target.value as FamilyId | '')}>
-                    <option value="">Not Chosen</option>
-                    {familyIds().map((id) => <option key={id} value={id}>{familyLabel(id)}</option>)}
-                  </select>
-                </label>
             </div>
-            <div className="portrait-method" role="group" aria-label="Portrait method">
-              <button type="button" aria-pressed={portraitMethod==='catalog'} onClick={()=>setPortraitMethod('catalog')}><img src={catalogArt} alt="" /><span>Portrait catalog</span></button>
-              <button type="button" aria-pressed={portraitMethod==='studio'} onClick={()=>setPortraitMethod('studio')}><img src={studioArt} alt="" /><span>Custom portrait studio</span></button>
+            <div className="upbringing-choice-list">
+              <UpbringingTiles label="Family" choices={familyIds().map(id => ({ id, label: familyLabel(id), effects: fxTip(FAMILY[id].fx) }))} value={family} onChange={setFamily} />
+              <UpbringingTiles label="Schooling" choices={schoolingIds().map(id => ({ id, label: schoolingLabel(id), effects: fxTip(SCHOOLING[id].fx) }))} value={schooling} onChange={setSchooling} />
             </div>
-            {portraitMethod === 'catalog' ? <PortraitStudio value={catalogFace} onChange={setFace} name={name} age={age} years={arrival-born}
+            <hr className="portrait-section-divider" />
+            <div className="portrait-method" role="group" aria-label="Portrait Method">
+              <button type="button" aria-pressed={portraitMethod==='catalog'} onClick={()=>setPortraitMethod('catalog')}><img src={catalogArt} alt="" /><span>Portrait Catalog</span></button>
+              <button type="button" aria-pressed={portraitMethod==='studio'} onClick={()=>setPortraitMethod('studio')}><img src={studioArt} alt="" /><span>Custom Portrait Studio</span></button>
+            </div>
+            {portraitMethod === 'catalog' ? <PortraitStudio value={catalogFace} onChange={setFace} name={name} age={age}
               filters={filters} onFiltersChange={setFilters} matches={matches} />
-              : <CalibratedPortraitControls value={studioRecipe} onChange={setStudioDraft} name={name} age={age} years={arrival-born}
+              : <CalibratedPortraitControls value={studioRecipe} onChange={setStudioDraft} name={name} age={age}
                   gender={filters.gender??'male'} onGender={gender=>setFilters({...filters,gender,facialHair:undefined,hairStyle:undefined})}
                   choices={studioChoices} ancestry={studioAncestry} onAncestry={setStudioAncestry} onBase={id=>setStudioDraft(defaultStudioRecipe(id))}
                   onCatalog={()=>setPortraitMethod('catalog')} />}
@@ -272,7 +270,7 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
               {BACKGROUND_IDS.map((id) => (
                 <li key={id}>
                   <button type="button" role="radio" aria-checked={background === id} className={`background-card${background === id ? ' active' : ''}`} data-tip={backgroundTip(id)} onClick={() => { setBackground(id); if (!homePicked) setHome(homeFor(id)); }}>
-                    <strong>{BACKGROUNDS[id].label}</strong>
+                    <strong>{portraitTitle(BACKGROUNDS[id].label)}</strong>
                     <span className="small quiet">{formatDollars(BACKGROUNDS[id].cash)}{BACKGROUNDS[id].backed ? ', mostly not yours' : ''}</span>
                     <span className="up small">+ {BACKGROUND_BRIEF[id][0]}</span>
                     <span className="down small">− {BACKGROUND_BRIEF[id][1]}</span>
@@ -312,7 +310,7 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
           <p className="quiet small">{DIFFICULTIES[difficulty].blurb}</p>
         </fieldset>
         <label className="check small" data-tip="You grow old and may die. Your heir carries on with the fortune, less death duties and the other children's portions. With no heir the game ends.">
-          <input type="checkbox" checked={oldAge} onChange={(e) => setOldAge(e.target.checked)} /> Old age and heirs
+          <input type="checkbox" checked={oldAge} onChange={(e) => setOldAge(e.target.checked)} /> Old Age and Heirs
         </label>
         {rules && (late || (mode !== 'own' && (rules.startYear ?? 0) > (rules.calendar ?? scenario.startYear))) && (
           <p className="quiet small sandbox-note" data-tip={late ? 'The barons play out the years before you arrive, which takes a few seconds.' : 'A baron of history is at his desk from the first. Make your own man to arrive late.'}>
