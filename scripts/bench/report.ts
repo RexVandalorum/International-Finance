@@ -19,6 +19,7 @@ type Game = {
   map: string; title: string; seed: number; style: string; startYear: number; endYear: number; finished: boolean; seconds: number;
   totals: Record<string, number>; takeoversBy: Record<string, number>; firstFailed: Record<string, string>; ruined: Record<string, string>;
   news: Record<string, number>; pops: Record<string, number>; orders: { given: number; taken: number }; years: Year[]; failure?: string;
+  pinned?: Record<string, Record<string, { floor: number; ceiling: number }>>;
 };
 
 const [dir, outArg] = process.argv.slice(2);
@@ -147,6 +148,22 @@ for (const m of maps) {
   }
 }
 out.push(table(['Map', 'Decade', 'Roads', 'In receivership', 'Paying', 'Yield', 'Rates', 'Grain', 'Coal', 'Iron'], econRows), '');
+
+out.push('### Prices stuck at the end of their range', '');
+out.push('Regions whose grain, coal or iron sat at the floor (a glut) or the ceiling (a famine) of the price range for more than a year of the game, as the median months a game.', '');
+const pinRows: (string | number)[][] = [];
+for (const m of maps) {
+  const gs = rivalGames(m).filter((g) => g.pinned);
+  const keys = new Set(gs.flatMap((g) => Object.entries(g.pinned!).flatMap(([good, rows]) => Object.keys(rows).map((r) => `${good}|${r}`))));
+  for (const k of [...keys].sort()) {
+    const [good, region] = k.split('|') as [string, string];
+    for (const end of ['floor', 'ceiling'] as const) {
+      const months = median(gs.map((g) => g.pinned![good]?.[region]?.[end] ?? 0));
+      if (months > 12) pinRows.push([titleOf(m), good, region, end, months]);
+    }
+  }
+}
+out.push(pinRows.length ? table(['Map', 'Good', 'Region', 'At the', 'Months a game'], pinRows) : 'None.', '');
 
 // ── Politics ───────────────────────────────────────────────────
 out.push('## Politics', '');

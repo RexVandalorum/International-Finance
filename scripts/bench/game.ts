@@ -13,6 +13,7 @@ import { closesMonth, nextDay } from '../../src/sim/rail/scheduler';
 import { stringifySave } from '../../src/sim/rail/saveGame';
 import { baronWorth } from '../../src/sim/rail/ending';
 import { baronActive } from '../../src/sim/rail/rivals';
+import { GOODS, ordinaryPrice, PRICE_CEILING, PRICE_FLOOR } from '../../src/sim/rail/regionMarkets';
 import { STYLES, type Style } from './players';
 import { benchOptions } from './maps';
 import { DIFFICULTIES, type Difficulty } from '../../src/sim/rail/difficulty';
@@ -156,6 +157,19 @@ function snapshot(s: RailGameState): Year {
 }
 
 const orders = { given: 0, taken: 0 };
+/** Months each region's grain, coal and iron stood at the floor or the ceiling of its range, by good and region. */
+const pinned: Record<string, Record<string, { floor: number; ceiling: number }>> = {};
+function countPinned(s: RailGameState): void {
+  const m = s.regionMarkets;
+  if (!m) return;
+  for (const good of GOODS) for (const [id, r] of Object.entries(m.goods[good]?.rows ?? {})) {
+    const p = r.price / ordinaryPrice(s, good);
+    const at = p < PRICE_FLOOR + 0.005 ? 'floor' : p > PRICE_CEILING - 0.05 ? 'ceiling' : undefined;
+    if (!at) continue;
+    const row = ((pinned[good] ??= {})[id] ??= { floor: 0, ceiling: 0 });
+    row[at]++;
+  }
+}
 /** The state at the last month's close: what each close is measured against, so the player's own orders in the month count too. */
 let lastClose = g;
 let failure: string | undefined;
@@ -176,6 +190,7 @@ try {
       compare(lastClose, g);
       lastClose = g;
       countNews(g);
+      countPinned(g);
       if (g.month === 1 || g.finished) years.push(snapshot(g));
     } else { dayMs += ms; days++; }
   }
@@ -188,7 +203,7 @@ try {
 const result = {
   map, title: scenario.name, seed, style: styleText, startYear, endYear: g.year, finished: g.finished,
   seconds: +((performance.now() - t0) / 1000).toFixed(1),
-  totals: tally, takeoversBy, firstFailed, ruined, news, pops, orders, years,
+  totals: tally, takeoversBy, firstFailed, ruined, news, pops, orders, pinned, years,
   ...(failure ? { failure } : {}),
 };
 mkdirSync(dirname(out), { recursive: true });
