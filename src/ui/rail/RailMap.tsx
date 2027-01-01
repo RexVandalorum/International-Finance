@@ -10,7 +10,8 @@ import { edgeSide } from '../../sim/rail/edgeTowns';
 import type { City, Route, Segment } from '../../sim/rail/types';
 import { eraOf, onEra, stageOf, isWorldMap } from '../../sim/rail/era';
 import { enterScenario, RAIL_SCENARIOS } from '../../sim/rail/railGame';
-import { insideRing, inWater, mapShapes, svgLine, type WaterShape } from './mapShapes';
+import { evenly, insideRing, inWater, mapShapes, nearestOnLine, svgLine, type P, type WaterShape } from './mapShapes';
+import { riverSpots, type RiverSpot } from './riverText';
 import { paperGrain, paperStains } from './paperTexture';
 import { paintMap, type PaintInput, type PaintStyle } from './mapPaint';
 // Inlined, so the worker travels inside the single-file build too.
@@ -25,7 +26,7 @@ import { trackInk, trackDash, trackPaint } from './mapTrackStyle';
 import { layoutCorridorLanes, offsetCorridorPath, type Corridor, type Point } from './mapCorridors';
 import { layoutHubApproaches, type HubTrack } from './mapHubs';
 import { FILLED, MARK_COLOR, MARK_GLYPH, marksOf, markTitle, tradeScale } from './cityMarks';
-import { layoutLabels, type FixedText, type LabelInput, type LabelLayout, type MapTown } from './mapLabels';
+import { fontSize, layoutLabels, textBoxes, textEms, type FixedText, type LabelInput, type LabelLayout, type MapTown } from './mapLabels';
 
 /** The usual map's width in map units: zoom, names, marks and track are all sized against it. */
 const BASE_WIDTH = 1300;
@@ -93,10 +94,63 @@ function water() {
     /** The sea and the lakes, each with any land cut out of it. */
     shapes: m.water.map((w) => w.shape) as WaterShape[],
     water: m.water.map((w) => ({ name: w.name, d: svgLine(w.shape.ring, true) + w.shape.holes.map((h) => svgLine(h, true)).join('') })),
+    mouths: mouths([...m.rivers.filter((r) => !r.canal).map((r) => ({ line: r.line, w: 1.7 })), ...m.minor.map((r, i) => ({ line: r.line, w: MINOR_RIVERS[i]?.wide ? 1.7 : 0.9 }))], m.water.map((w) => w.shape)),
   };
+}
+
+/**
+ * Where each river crosses a shore, at either end: the shore line is left
+ * open there, the width of the river, so the river runs into its lake or the
+ * sea as one water rather than ending against a drawn edge.
+ */
+function mouths(rivers: { line: P[]; w: number }[], water: WaterShape[]): { x: number; y: number; r: number }[] {
+  const out: { x: number; y: number; r: number }[] = [];
+  for (const { line, w } of rivers) {
+    const n = line.length;
+    const ends = [...Array(Math.min(n - 1, 14)).keys()].flatMap((i) => [i, n - 2 - i]).filter((i, k, all) => i >= 0 && all.indexOf(i) === k);
+    for (const i of ends) {
+      const a = line[i]!, b = line[i + 1]!;
+      if (inWater(a, water) === inWater(b, water)) continue;
+      out.push({ x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, r: w / 2 + 0.7 });
+    }
+  }
+  return out;
 }
 let OUTLINES = outlines();
 let WATER = water();
+
+/** Points every two pixels along each river drawn, canals too, by the river's name. */
+function riverPoints(): { name: string; points: P[] }[] {
+  return [...WATER.rivers, ...WATER.minor].map((r) => ({ name: r.name, points: evenly(r.line, 2) }));
+}
+
+/**
+ * Where each river's name is written, by the name: beside its river and
+ * along it, on a straight reach near the spot the tables give, the best
+ * first and the rest for when towns or other names are in the way. A name
+ * whose river is not drawn stays where the tables set it.
+ */
+function riverText(): Map<string, RiverSpot[]> {
+  const out = new Map<string, RiverSpot[]>();
+  const drawn = riverPoints();
+  const size = fontSize('river');
+  for (const [name, [lon, lat, rotate]] of Object.entries(RIVER_LABELS)) {
+    const at = project(lon, lat);
+    const base = name.replace(/ River$/, '');
+    const bare = (n: string) => n.replace(/ River$/, '');
+    const byName = drawn.filter((r) => r.name === name || bare(r.name) === base);
+    const pool = byName.length ? byName : drawn.filter((r) => nearestOnLine(at, r.points).d < 25);
+    const river = pool.sort((a, b) => nearestOnLine(at, a.points).d - nearestOnLine(at, b.points).d)[0];
+    const set: RiverSpot = { x: at[0], y: at[1], rotate };
+    if (!river) { out.set(name, [set]); continue; }
+    const others = drawn.filter((r) => r !== river).flatMap((r) => r.points);
+    const spots = riverSpots(river.points, at, textEms(name, 'river') * size, size, WATER.shapes, others, { w: WIDTH, h: HEIGHT });
+    out.set(name, spots.length ? spots : [set]);
+  }
+  return out;
+}
+let RIVER_TEXT: Map<string, RiverSpot[]> | null = null;
+const riverTextSpots = () => (RIVER_TEXT ??= riverText());
 
 /**
  * The watercolor map's terrain, drawn as a naturalist marks it: hachured ridges
@@ -114,6 +168,21 @@ function terrainIcons(): TerrainIcon[] {
   // Town dots stay clear of the symbols, so each reads as a town and not a mark on a hill.
   const cities = RAIL_SCENARIOS.find((s) => s.id === eraOf())?.cities ?? [];
   const dots = [...cities.map((c) => project(c.lon, c.lat)), ...[...PLACES, ...VILLAGES].map((p) => project(...p.at))];
+  // Nor is any drawn over a river, or over a river's name where it is written.
+  const wet = new Map<string, P[]>();
+  const file = (p: P) => { const k = `${Math.floor(p[0] / 8)},${Math.floor(p[1] / 8)}`; wet.set(k, [...(wet.get(k) ?? []), p]); };
+  for (const r of riverPoints()) for (const p of r.points) file(p);
+  // Every spot the name may take, since which it takes depends on the towns and the track about it.
+  const named = [...riverTextSpots()].flatMap(([name, spots]) => spots.flatMap((p) => textBoxes(name, 'river', p.x, p.y, 'middle', 1, p.rotate)));
+  const onRiver = (x0: number, y0: number, x1: number, y1: number) => {
+    const pad = 1.3;
+    for (let j = Math.floor((y0 - pad) / 8); j <= Math.floor((y1 + pad) / 8); j++) {
+      for (let i = Math.floor((x0 - pad) / 8); i <= Math.floor((x1 + pad) / 8); i++) {
+        for (const [x, y] of wet.get(`${i},${j}`) ?? []) if (x > x0 - pad && x < x1 + pad && y > y0 - pad && y < y1 + pad) return true;
+      }
+    }
+    return named.some((b) => b.x0 < x1 && x0 < b.x1 && b.y0 < y1 && y0 < b.y1);
+  };
   const scatter = (ring: [number, number][], kind: TerrainIcon['kind'], step: number, salt: number) => {
     if (ring.length < 3) return;
     const pts = ring.map(([lon, lat]) => project(lon, lat));
@@ -126,7 +195,10 @@ function terrainIcons(): TerrainIcon[] {
         if (x < 4 || y < 4 || x > WIDTH - 4 || y > HEIGHT - 4) continue;
         if (!insideRing([x, y], pts) || inWater([x, y], WATER.shapes)) continue;
         if (dots.some(([dx, dy]) => Math.abs(dx - x) < 6 && dy - y < 3.5 && y - dy < 5.5)) continue;
-        out.push({ kind, x, y, s: (kind === 'peak' || kind === 'high' ? 0.72 : 0.85) + jitter(i, j, salt + 2) * 0.3 });
+        const size = (kind === 'peak' || kind === 'high' ? 0.72 : 0.85) + jitter(i, j, salt + 2) * 0.3;
+        const [w, up, down] = ICON_BOX[kind];
+        if (onRiver(x - w * size, y - up * size, x + w * size, y + down * size)) continue;
+        out.push({ kind, x, y, s: size });
       }
     }
   };
@@ -704,25 +776,36 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
         <rect width={WIDTH} height={HEIGHT} fill="white" />
         {WATER.water.map((w) => <path key={w.name} d={w.d} fill="black" fillRule="evenodd" />)}
       </mask>
-      <g mask="url(#river-land)">
+      {/* All the rivers are one wash of ink: where one runs into another the two are one water, with no darker spot where they cross. */}
+      <g mask="url(#river-land)" opacity="0.8" pointerEvents="none">
       {WATER.minor.map((r) => (
-        <path key={r.name} d={r.d} fill="none" stroke="var(--shore)" strokeWidth={r.wide ? 1.7 : 0.9} strokeLinecap="round" strokeLinejoin="round" opacity={r.wide ? 0.8 : 0.65} pointerEvents="none" />
+        <path key={r.name} d={r.d} fill="none" stroke="var(--shore)" strokeWidth={r.wide ? 1.7 : 0.9} strokeLinecap="round" strokeLinejoin="round" />
       ))}
       {WATER.rivers.filter((r) => !r.canal).map((r) => (
-        <path key={r.name} d={r.d} fill="none" stroke="var(--shore)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" opacity="0.8" />
+        <path key={r.name} d={r.d} fill="none" stroke="var(--shore)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
       ))}
       </g>
+      {/* The shore is left open where a river runs into the water. */}
+      <mask id="shore-open" maskUnits="userSpaceOnUse" x="0" y="0" width={WIDTH} height={HEIGHT}>
+        <rect width={WIDTH} height={HEIGHT} fill="white" />
+        {WATER.mouths.map((m, i) => <circle key={i} cx={m.x.toFixed(1)} cy={m.y.toFixed(1)} r={m.r} fill="black" />)}
+      </mask>
+      {look === 'simple' && WATER.water.map((w) => <path key={w.name} d={w.d} fill="url(#water-hatch)" fillRule="evenodd" stroke="none" />)}
+      <g mask="url(#shore-open)">
       {WATER.water.map((w) => (
-        <path key={w.name} d={w.d} fill={look === 'simple' ? 'url(#water-hatch)' : 'none'} fillRule="evenodd" stroke="var(--shore)" strokeWidth={look === 'relief' ? 0.6 : 1} strokeLinejoin="round" opacity={look === 'relief' ? 0.6 : 1} />
+        <path key={w.name} d={w.d} fill="none" stroke="var(--shore)" strokeWidth={look === 'relief' ? 0.6 : 1} strokeLinejoin="round" opacity={look === 'relief' ? 0.6 : 1} />
       ))}
+      </g>
       {WATER.rivers.filter((r) => r.canal).map((r) => (
         <path key={r.name} d={r.d} fill="none" stroke="var(--shore)" strokeWidth="1" strokeDasharray="5 3" strokeLinecap="round" strokeLinejoin="round" opacity="0.8" />
       ))}
       {look !== 'relief' && <PaperTexture />}
-      {Object.entries(RIVER_LABELS).map(([name, [lon, lat, rotate]]) => {
-        if (labels.hidden.has(`river:${name}`)) return null;
-        const [x, y] = shifted(`river:${name}`, project(lon, lat));
-        return <text key={name} x={x} y={y} className="river-label" textAnchor="middle" transform={`rotate(${rotate} ${x} ${y})`}>{name}</text>;
+      {[...riverTextSpots()].map(([name, [first]]) => {
+        const key = `river:${name}`;
+        if (labels.hidden.has(key)) return null;
+        const [x, y] = shifted(key, [first!.x, first!.y]);
+        const turn = labels.turned.get(key) ?? first!.rotate;
+        return <text key={name} x={x.toFixed(1)} y={y.toFixed(1)} className="river-label" textAnchor="middle" transform={turn ? `rotate(${turn} ${x.toFixed(1)} ${y.toFixed(1)})` : undefined}>{name}</text>;
       })}
       {[...SEAS, ...LAKES].map((w, i) => {
         if (!w.label || labels.hidden.has(`water:${i}`)) return null;
@@ -1099,9 +1182,8 @@ export function mapLabelInput(network: Network, { ink, zoom, grown, resources = 
     towns.push({ id: c.id, name: c.name, x, y, r, style: c.population > 100_000 ? 'big' : town ? 'town' : 'city',
       marks: resources ? marksOf(c, scale).length : 0, prefer: LABELS[c.id], people: c.population * (grown?.[c.id] ?? 1) });
   }
-  for (const [name, [lon, lat, rotate]] of Object.entries(RIVER_LABELS)) {
-    const [x, y] = project(lon, lat);
-    fixed.push({ key: `river:${name}`, text: name, style: 'river', x, y, anchor: 'middle', rotate, movable: true });
+  for (const [name, [first, ...rest]] of riverTextSpots()) {
+    fixed.push({ key: `river:${name}`, text: name, style: 'river', x: first!.x, y: first!.y, anchor: 'middle', rotate: first!.rotate, movable: true, spots: rest });
   }
   for (const [i, w] of [...SEAS, ...LAKES].entries()) {
     if (!w.label) continue;
@@ -1435,6 +1517,7 @@ onEra(() => {
   setProjection();
   OUTLINES = outlines();
   WATER = water();
+  RIVER_TEXT = null;
   ICONS = null;
   FULL = { x: 0, y: 0, w: WIDTH, h: HEIGHT };
   ticks = graticule();

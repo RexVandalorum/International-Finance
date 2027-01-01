@@ -28,7 +28,7 @@ function drawn(input: LabelInput, layout: LabelLayout): Thing[] {
   for (const f of input.fixed) {
     if (layout.hidden.has(f.key)) continue;
     const [dx, dy] = layout.moved.get(f.key) ?? [0, 0];
-    for (const box of textBoxes(f.text, f.style, f.x + dx, f.y + dy, f.anchor, f.scale ?? 1, f.rotate ?? 0)) out.push({ kind: 'fixed', who: f.text, box });
+    for (const box of textBoxes(f.text, f.style, f.x + dx, f.y + dy, f.anchor, f.scale ?? 1, layout.turned.get(f.key) ?? f.rotate ?? 0)) out.push({ kind: 'fixed', who: f.text, box });
   }
   return out;
 }
