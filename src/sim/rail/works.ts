@@ -241,7 +241,8 @@ export function shareStation(state: RailGameState, railroad: string, city: strin
     const c = state.companies[to];
     if (!c || amount <= 0) return;
     c.treasury += amount;
-    c.invested -= amount;
+    // What it spent before 1865, or on an opening road, was never counted, so the refund cannot take the sum below nothing.
+    c.invested = Math.max(0, c.invested - amount);
   };
   const buyer = state.companies[railroad]!;
   buyer.treasury -= price;

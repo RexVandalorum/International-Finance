@@ -28,29 +28,36 @@ describe('the balance of earnings', () => {
     expect(settled(seg, 1870 + NEW_LINE_YEARS + 2)).toBe(1);
   });
   it('keeps the roads\' return on capital near the historical 4 to 9% through 1880, with a slump after 1873', async () => {
-    let g = newRailGame(trunkLines1865.id, 3, { baron: 'vanderbilt' });
-    const yearly: Record<number, { ret: number; gross: number }> = {};
-    for (let m = 1; m <= 180; m++) {
-      g = railStep(g, { type: 'endTurn' });
-      if (m % 12) continue;
-      await breathe();
-      const { network } = worldOf(g);
-      let net = 0, cap = 0, gross = 0, miles = 0;
-      for (const [id, c] of Object.entries(g.companies)) {
-        const rr = network.railroads.get(id);
-        if (!rr) continue;
-        const t = trailing(c.results);
-        net += t.net; gross += t.gross; cap += c.shares * PAR + c.bonds; miles += routeMiles(rr);
+    /** Each year's return on capital and gross a mile, over fifteen years from one seed. */
+    const play = async (seed: number) => {
+      let g = newRailGame(trunkLines1865.id, seed, { baron: 'vanderbilt' });
+      const yearly: Record<number, { ret: number; gross: number }> = {};
+      for (let m = 1; m <= 180; m++) {
+        g = railStep(g, { type: 'endTurn' });
+        if (m % 12) continue;
+        await breathe();
+        const { network } = worldOf(g);
+        let net = 0, cap = 0, gross = 0, miles = 0;
+        for (const [id, c] of Object.entries(g.companies)) {
+          const rr = network.railroads.get(id);
+          if (!rr) continue;
+          const t = trailing(c.results);
+          net += t.net; gross += t.gross; cap += c.shares * PAR + c.bonds; miles += routeMiles(rr);
+        }
+        yearly[g.year - 1] = { ret: net / cap, gross: gross / miles };
       }
-      yearly[g.year - 1] = { ret: net / cap, gross: gross / miles };
+      return yearly;
+    };
+    const games = [await play(3), await play(4), await play(5)];
+    for (const yearly of games) {
+      for (const y of Object.values(yearly)) {
+        expect(y.ret).toBeGreaterThan(0.03);
+        expect(y.ret).toBeLessThan(0.11);
+      }
+      expect(yearly[1879]!.gross).toBeLessThan(yearly[1865]!.gross * 1.4);
     }
-    for (const y of Object.values(yearly)) {
-      expect(y.ret).toBeGreaterThan(0.03);
-      expect(y.ret).toBeLessThan(0.11);
-    }
-    // One good harvest can lift a single year, so the slump is judged over three.
-    const mean = (...ys: number[]) => ys.reduce((t, y) => t + yearly[y]!.gross, 0) / ys.length;
+    // One good harvest, or one game whose panic goes lightly, can lift a year, so the slump is judged over three years of three games.
+    const mean = (...ys: number[]) => games.reduce((t, yearly) => t + ys.reduce((u, y) => u + yearly[y]!.gross, 0), 0) / (ys.length * games.length);
     expect(mean(1875, 1876, 1877)).toBeLessThan(mean(1870, 1871, 1872));
-    expect(yearly[1879]!.gross).toBeLessThan(yearly[1865]!.gross * 1.4);
-  }, 120_000);
+  }, 360_000);
 });
