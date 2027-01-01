@@ -43,7 +43,7 @@ const url=pathToFileURL(path.resolve('playtest/The Iron Barons - PE5.html')).hre
    assert.equal(await page.getByLabel('Cloth Tone').locator('option[value="slate"]').textContent(),'Cool Slate');
    await page.getByLabel('Cloth Tone').selectOption('slate');
    const tint=page.locator('.studio-easel .painted-portrait-fabric');
-   await tint.waitFor();assert.equal(await tint.evaluate(el=>getComputedStyle(el).maskComposite),'intersect');
+   await tint.waitFor();assert.ok((await tint.evaluate(el=>getComputedStyle(el).maskComposite)).split(',').every(x=>x.trim()==='intersect'));
    assert.ok((await tint.evaluate(el=>getComputedStyle(el).maskImage)).includes('radial-gradient'));
    await page.screenshot({path:'playtest/PE5H catalog-'+viewport.width+'.png',fullPage:true});
    await page.getByLabel('Cloth Tone').selectOption('original');
