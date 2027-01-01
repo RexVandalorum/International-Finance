@@ -433,13 +433,13 @@ export function wouldShut(state: RailGameState, press: number): string[] {
   return runOn(structuredClone(state), press);
 }
 
-/** A house abroad is asked for its money. Whether it shut. Mutates the state. */
-export function runAbroad(state: RailGameState, id: string, press: number): boolean {
+/** A house abroad is asked for its money, or shut outright where history says it went (force). Whether it shut. Mutates the state. */
+export function runAbroad(state: RailGameState, id: string, press: number, force = false): boolean {
   const books = keep(state);
   const h = bankHouse(id);
   const b = books.houses[id];
   if (!h || !b || b.shut) return false;
-  if (meets(state, h, b, press)) return false;
+  if (!force && meets(state, h, b, press)) return false;
   shutDoors(state, h, b);
   return true;
 }

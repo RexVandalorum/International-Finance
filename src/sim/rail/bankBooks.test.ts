@@ -4,7 +4,7 @@ import { bankHouse, houseMarket, isHouse } from './bankHouses';
 import { BROKERS, houseOpen } from './broker';
 import { PLAYER } from './control';
 import { setEra } from './era';
-import { houseDay, shutByName } from './houseDays';
+import { houseDay, shutByName, STORY, storyFalls } from './houseDays';
 import { autumn1873, boomBreaks } from './housePanics';
 import { callRate, marginDown, marginLoan, marginMonth, MARGIN_DOWN, pressedFor } from './margin';
 import { purseFor } from './purse';
@@ -238,7 +238,9 @@ describe('the panic of 1873', () => {
     expect(news[0]!.text).toMatch(/Jay Cooke and Company closes its doors/);
     expect(news[0]!.pop).toBe('panic');
 
-    const light = game(1873, 9);
+    // In a game whose history does not have him fall whatever his books say.
+    const calmSeed = Array.from({ length: 50 }, (_, i) => i + 1).find((seed) => !storyFalls(game(1873, 9, seed), '1873'))!;
+    const light = game(1873, 9, calmSeed);
     sound(light);
     const calm: RailNews[] = [];
     autumn1873(light, calm);
@@ -301,6 +303,7 @@ describe('the panic of 1873', () => {
     let cooke = 0;
     for (let seed = 1; seed <= 24; seed++) {
       const g = game(1873, 9, seed);
+      if (seed % 2) sound(g);
       autumn1873(g, []);
       counts.add(Object.values(g.bankBooks!.houses).filter((b) => b.shut?.at === 1873 * 12 + 8).length);
       if (book(g, 'cooke').shut) cooke++;
@@ -308,6 +311,19 @@ describe('the panic of 1873', () => {
     expect(counts.size).toBeGreaterThan(2);
     expect(cooke).toBeGreaterThan(6);
     expect(cooke).toBeLessThan(24);
+  });
+
+  it('takes the house of the story on its day in about three games of four, even when its books are sound', () => {
+    let cooke = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const g = game(1873, 9, seed);
+      sound(g);
+      autumn1873(g, []);
+      if (book(g, 'cooke').shut) cooke++;
+      expect(!!book(g, 'cooke').shut).toBe(storyFalls(g, '1873'));
+    }
+    expect(cooke).toBeGreaterThan(40 * STORY - 8);
+    expect(cooke).toBeLessThan(40 * STORY + 8);
   });
 
   it('starts at the weakest house when it is the boom that breaks', () => {

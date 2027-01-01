@@ -148,10 +148,23 @@ const DAYS: Record<string, HouseDay> = {
 /** Whether the houses of the day would shut anyone, for a man with his ear to the door. */
 export function dayDue(state: RailGameState, year: number, month: number): boolean {
   const day = Object.entries(DAYS).find(([, d]) => d.at === ym(year, month) && playsHere(state, d));
-  return !!day && wouldShut(state, asked(state, day[0], day[1])).length > 0;
+  if (!day) return false;
+  const head = day[1].houses[0]!;
+  const open = openHouses(state).some(({ h }) => h.id === head && !h.abroad);
+  return (open && storyFalls(state, day[0])) || wouldShut(state, asked(state, day[0], day[1])).length > 0;
 }
 
 const playsHere = (state: RailGameState, d: HouseDay) => d.scenario === state.scenarioId || (d.scenario === INDIANA && isGateway(state.scenarioId));
+/**
+ * How often the house a day is remembered for goes down on it whatever its
+ * books say, because history's reason was its own: Cooke's Northern Pacific,
+ * Ward's swindle, Overend's bad paper. In the other games the books decide,
+ * so it still goes some of the time, and now and then it stands.
+ */
+export const STORY = 0.75;
+/** Whether this game's history has the house of the story fall on its day. */
+export const storyFalls = (state: RailGameState, what: string): boolean => hash(`${state.seed}|story|${what}`) < STORY;
+
 /** What people ask for on the day, in this game. */
 const asked = (state: RailGameState, id: string, d: HouseDay) => d.asks[0] + (d.asks[1] - d.asks[0]) * hash(`${state.seed}|press|${id}`);
 
@@ -186,7 +199,7 @@ export function houseDay(state: RailGameState, id: string, news: RailNews[]): nu
   const early = !!state.bankBooks?.houses[day.houses[0]!]?.shut;
   const held = Object.fromEntries(openHouses(state).filter(({ h }) => !h.abroad).map(({ h, b }) => [h.id, b.deposits]));
   const all = Object.values(held).reduce((s, x) => s + x, 0);
-  const shut = runOn(state, asked(state, id, day));
+  const shut = runOn(state, asked(state, id, day), storyFalls(state, id) ? day.houses[0] : undefined);
   const gone = (x: string) => !!state.bankBooks?.houses[x]?.shut;
   const fell = day.houses.filter(gone);
   const others = shut.filter((x) => !day.houses.includes(x));
