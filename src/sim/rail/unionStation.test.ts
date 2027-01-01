@@ -60,6 +60,15 @@ describe('union stations', () => {
     expect(railStep(s, { type: 'shareStation', railroad: b, city })).toBe(s);
   });
 
+  it('keeps the seller\'s invested sum at nothing or more when its station was built before the books counted it', () => {
+    const { g, a, b, city } = twoRoads();
+    g.facilities = [{ railroad: a, city, kind: 'station', members: { [a]: 200_000 } }];
+    g.companies[a]!.invested = 20_000;
+    const s = railStep(g, { type: 'shareStation', railroad: b, city });
+    expect(s.companies[a]!.invested).toBe(0);
+    expect(s.companies[b]!.invested).toBeCloseTo(g.companies[b]!.invested + 100_000);
+  });
+
   it('lets roads build one together and split the bills', () => {
     const { g, a, b, city } = twoRoads();
     let s = railStep(g, { type: 'orderWork', railroad: a, city, kind: 'station' });
