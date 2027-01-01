@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
-import {SITTERS,OPTIONS,FACE_FIELDS,defaultStudioRecipe,readStudioRecipe,studioBaseFor,studioBasesFor,studioHairOptions,studioColorLabel,randomStudioRecipe,studioAssetIds,studioDisplayMesh,moveStudioMeshPoint} from './studio.mjs';
+import {SITTERS,OPTIONS,FACE_FIELDS,defaultStudioRecipe,readStudioRecipe,studioBaseFor,studioBasesFor,studioHairOptions,studioColorLabel,studioColorSwatch,randomStudioRecipe,studioAssetIds,studioDisplayMesh,moveStudioMeshPoint} from './studio.mjs';
 test('calibrated age and gender coverage is explicit',()=>{
  assert.deepEqual(['young','mature','senior'].map(a=>studioBaseFor(a,'male')),['base-0','base-1','base-2']);
  assert.deepEqual(['young','mature','senior'].map(a=>studioBaseFor(a,'female')),['base-eur-f-y','base-3','base-eur-f-s']);
@@ -144,5 +144,17 @@ test('all full beard meshes stay level and mouth-centered under linked adjustmen
   assert.deepEqual(readStudioRecipe(JSON.parse(JSON.stringify(translated))),translated);
   const legacy={...r,facialMesh:{style:'beard',offsets:Array.from({length:9},(_,i)=>[i%3===0?4:0,i===0?15:0])}};
   level(studioDisplayMesh(legacy,'facial'));
+ }
+});
+
+test('grooming swatches expose every existing color and reflect the original painted layer',()=>{
+ assert.equal(studioColorSwatch('hairColor','auburn','parted'),'#8e5035');
+ assert.equal(studioColorSwatch('hairColor','original','silver'),'#96938b');
+ assert.equal(studioColorSwatch('hairColor','original','coiled-updo'),'#38312c');
+ assert.equal(studioColorSwatch('hairColor','original','parted'),'#776254');
+ assert.equal(studioColorSwatch('facialColor','original','beard'),'#776254');
+ for(const key of ['hairColor','facialColor'])for(const [id] of OPTIONS[key]){
+  assert.match(studioColorSwatch(key,id,'parted'),/^#[0-9a-f]{6}$/i);
+  assert.ok(studioColorLabel(key,id,'parted'));
  }
 });

@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { FACE_FIELDS, OPTIONS, SITTERS, defaultStudioRecipe, randomStudioRecipe, studioHairOptions, studioColorLabel, type StudioFit, type StudioOption, type StudioRecipe, type StudioLayer, type StudioSitter, type StudioAncestry, type StudioBase } from '../../../scripts/portrait-studio/pe4/studio.mjs';
+import { FACE_FIELDS, OPTIONS, defaultStudioRecipe, randomStudioRecipe, studioHairOptions, studioColorLabel, studioColorSwatch, type StudioFit, type StudioOption, type StudioRecipe, type StudioLayer, type StudioSitter, type StudioAncestry, type StudioBase } from '../../../scripts/portrait-studio/pe4/studio.mjs';
 import { AGE_LABELS, type CatalogAge, type CatalogGender } from '../../sim/rail/portraitCatalog';
-import { useStudioImage, studioBaseImage } from './studioImage';
+import { useStudioImage, studioBaseImage, studioAssetImage } from './studioImage';
 import { GroomingOverlay } from './GroomingOverlay';
 import './calibratedPortrait.css';
 
@@ -15,10 +15,29 @@ export function CalibratedPortraitControls({value,onChange,age,years,gender,onGe
  const select=(key:StudioOption,label:string,disabled=false)=><label><span>{label}</span><select aria-label={label} value={value?.[key]??''} disabled={disabled} onChange={e=>{
   if(key==='eyewear')update({eyewear:e.target.value,eyeFit:{x:0,y:0,scale:100}});
   else if(key==='ornament')update({ornament:e.target.value,ornamentFit:{x:0,y:0,scale:100}});
-  else if(key==='hair')update({hair:e.target.value,hairMesh:undefined});
-  else if(key==='facial')update({facial:e.target.value,facialMesh:undefined});
   else update({[key]:e.target.value});
- }}>{(key==='hair'?studioHairOptions(gender,value?.hair):OPTIONS[key]).map(([id,text])=><option key={id} value={id}>{key==='hairColor'||key==='facialColor'?studioColorLabel(key,id,key==='hairColor'?value?.hair:value?.facial):text}</option>)}</select></label>;
+ }}>{OPTIONS[key].map(([id,text])=><option key={id} value={id}>{text}</option>)}</select></label>;
+ // The same painted layers used by the compositor are the style previews.
+ // IDs and reset behavior stay identical to the previous select controls.
+ const styleTiles=(key:'hair'|'facial',label:string,disabled=false)=><div className="grooming-field">
+  <span className="grooming-label">{label}</span>
+  <div className="grooming-tiles grooming-style-tiles" role="group" aria-label={label}>
+   {(key==='hair'?studioHairOptions(gender,value?.hair):OPTIONS.facial).map(([id,text])=>
+    <button type="button" key={id} className="grooming-style-tile" data-choice={id} aria-label={text} title={text} data-tip={text} aria-pressed={value?.[key]===id} disabled={disabled} onClick={()=>{
+     if(value?.[key]===id)return;
+     update(key==='hair'?{hair:id,hairMesh:undefined}:{facial:id,facialMesh:undefined});
+    }}>{id==='none'?<span className="grooming-none" aria-hidden="true">∅</span>:<img src={studioAssetImage(id)} alt=""/>}</button>)}
+  </div>
+ </div>;
+ const colorTiles=(key:'hairColor'|'facialColor',label:string,style:string,disabled=false)=><div className="grooming-field">
+  <span className="grooming-label">{label}</span>
+  <div className="grooming-tiles grooming-color-tiles" role="group" aria-label={label}>
+   {OPTIONS[key].map(([id])=>{
+    const text=studioColorLabel(key,id,style);
+    return <button type="button" key={id} className="grooming-color-tile" data-choice={id} aria-label={text} title={text} data-tip={text} aria-pressed={value?.[key]===id} disabled={disabled} style={{backgroundColor:studioColorSwatch(key,id,style)}} onClick={()=>update({[key]:id})}/>;
+   })}
+  </div>
+ </div>;
  const activeLayer=value?.[meshLayer]!=='none'?meshLayer:meshLayer==='hair'?'facial':'hair';
  const hasMesh=!!value&&(value.hair!=='none'||value.facial!=='none');
  const meshOpen=showMesh&&hasMesh;
@@ -31,15 +50,17 @@ export function CalibratedPortraitControls({value,onChange,age,years,gender,onGe
    <label><span>Ancestry</span><select aria-label="Studio ancestry" value={ancestry} onChange={e=>onAncestry(e.target.value as StudioAncestry|'')}><option value="">Any</option><option value="European">European</option><option value="African">African</option><option value="South Asian">Indian / South Asian</option><option value="East Asian">East Asian</option></select></label>
   </div>
   {choices.length>0&&<div className="calibrated-base-picker" role="group" aria-label="Base face">
-   {choices.map((s,i)=><button key={s.id} type="button" aria-pressed={value?.base===s.id} aria-label={s.label+' (face '+(i+1)+')'} onClick={()=>onBase(s.id)}><img src={studioBaseImage(s.id)} alt=""/><span>{s.ancestry==='South Asian'?'Indian':s.ancestry}{choices.filter(x=>x.ancestry===s.ancestry).length>1?' '+(choices.filter(x=>x.ancestry===s.ancestry).findIndex(x=>x.id===s.id)+1):''}</span></button>)}
+   {choices.map(s=>{
+    const label=s.label+' (face '+(choices.filter(x=>x.ancestry===s.ancestry).findIndex(x=>x.id===s.id)+1)+')';
+    return <button key={s.id} type="button" aria-pressed={value?.base===s.id} aria-label={label} title={label} data-tip={label} onClick={()=>onBase(s.id)}><img src={studioBaseImage(s.id)} alt=""/></button>;
+   })}
   </div>}
-  {!value?<p role="status">No calibrated sitter for this age and gender yet. <button type="button" className="link" onClick={onCatalog}>Choose from the painted catalog</button>.</p>:<div className={`calibrated-layout${meshOpen?' mesh-open':''}`}>
+  {!value?<p role="status">No calibrated sitter for this age and gender yet. <button type="button" className="link" onClick={onCatalog}>Choose from the portrait catalog</button>.</p>:<div className={`calibrated-layout${meshOpen?' mesh-open':''}`}>
    <div className="calibrated-easel">
     <div className="calibrated-frame" aria-busy={preview.pending}>
      {preview.src?<img src={preview.src} alt={name?'Portrait of '+name:'Your custom painted portrait'}/>:<span role="status">{preview.failed?'Portrait unavailable':'Painting…'}</span>}
      {meshOpen&&preview.src&&<GroomingOverlay recipe={value} layer={activeLayer} onChange={onChange}/>}
     </div>
-    <p className="quiet small">{SITTERS.find(b=>b.id===value.base)?.label}</p>
     <div className="calibrated-buttons"><button type="button" className="secondary small" onClick={()=>onChange(randomStudioRecipe(value.base,Date.now(),String(Math.random())))}>Random</button><button type="button" className="secondary small" onClick={()=>onChange(defaultStudioRecipe(value.base))}>Reset</button></div>
     <div className="calibrated-buttons grooming-toggle"><button type="button" className="secondary small" aria-pressed={meshOpen} disabled={!hasMesh} onClick={()=>setShowMesh(!meshOpen)}>{meshOpen?'Done adjusting':'Adjust hair / beard'}</button></div>
     {meshOpen&&<div className="grooming-panel">
@@ -50,12 +71,12 @@ export function CalibratedPortraitControls({value,onChange,age,years,gender,onGe
      </div>
      <p className="quiet small">{activeLayer==='facial'&&value.facial==='beard'?'Beard rows stay level. Drag a side to adjust width, the center to reposition, or a row to adjust height.':'Drag a gold point to fit the selected layer.'} Use arrow keys on a point (Shift for larger steps).</p>
     </div>}
-    {preview.failed&&<p role="alert">Unable to draw this portrait. <button type="button" className="link" onClick={onCatalog}>Use painted catalog</button>.</p>}
+    {preview.failed&&<p role="alert">Unable to draw this portrait. <button type="button" className="link" onClick={onCatalog}>Use portrait catalog</button>.</p>}
    </div>
    <div className="calibrated-controls">
-    <details open><summary>Hair and facial hair</summary><div className="calibrated-fields">
-     {select('hair','Hairstyle')}{select('hairColor','Hair color',value.hair==='none')}
-     {select('facial','Facial hair',gender==='female')}{select('facialColor','Facial hair color',value.facial==='none')}
+    <details open><summary>Hair and facial hair</summary><div className="grooming-fields">
+     {styleTiles('hair','Hairstyle')}{colorTiles('hairColor','Hair color',value.hair,value.hair==='none')}
+     {styleTiles('facial','Facial hair',gender==='female')}{colorTiles('facialColor','Facial hair color',value.facial,gender==='female'||value.facial==='none')}
     </div><button type="button" className="secondary small" disabled={value.hair==='none'||value.facial==='none'} onClick={()=>update({facialColor:value.hairColor})}>Match hair color</button></details>
     <details><summary>Face and complexion</summary><div className="calibrated-fields">
      {select('skin','Skin tone')}{select('eyes','Eye color')}

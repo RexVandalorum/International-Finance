@@ -9,6 +9,7 @@ export type StudioRecipe=Record<StudioOption,string>&{version:1;base:StudioBase;
 export const OPTIONS:Readonly<Record<StudioOption,readonly (readonly [string,string])[]>>;
 export function studioHairOptions(gender:string,selected?:string):readonly (readonly [string,string])[];
 export function studioColorLabel(key:StudioOption,id:string,style?:string):string;
+export function studioColorSwatch(key:'hairColor'|'facialColor',id:string,style?:string):string;
 export const FACE_FIELDS:Readonly<Record<string,string>>;
 export type StudioAncestry='European'|'African'|'South Asian'|'East Asian';
 export type StudioSitter={id:StudioBase;label:string;ancestry:StudioAncestry;age:'young'|'mature'|'senior';gender:'male'|'female'};

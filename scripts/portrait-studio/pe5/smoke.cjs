@@ -12,36 +12,71 @@ const url=pathToFileURL(path.resolve('playtest/The Iron Barons - PE5.html')).hre
    await page.locator('.scenario-play').first().click();
    await page.getByRole('tab',{name:'Make your own',exact:true}).click();
    await page.locator('.studio-easel .painted-portrait-sitter').waitFor();
-   const catalog=page.getByRole('button',{name:'Painted catalog',exact:true}),studio=page.getByRole('button',{name:'Custom portrait studio',exact:true});
+   const catalog=page.getByRole('button',{name:'Portrait catalog',exact:true}),studio=page.getByRole('button',{name:'Custom portrait studio',exact:true});
+   // Illustrated, offline-decoded method cards and European defaults.
+   assert.equal(await page.getByLabel('Ancestry',{exact:true}).inputValue(),'European');
+   for(const button of [catalog,studio]){
+    assert.equal(await button.locator('img').count(),1);
+    await button.locator('img').evaluate(im=>im.decode());
+    assert.ok(await button.locator('img').evaluate(im=>im.naturalWidth>0));
+   }
    const birth=page.getByLabel('Year of birth',{exact:true});
    const arrival=Math.max(...await birth.locator('option').evaluateAll(els=>els.map(el=>Number(el.value))))+20;
    await studio.click();
    const preview=page.locator('.calibrated-frame img');
    const ready=async()=>{await preview.waitFor();await page.waitForFunction(()=>document.querySelector('.calibrated-frame')?.getAttribute('aria-busy')==='false');await preview.evaluate(im=>im.decode());return preview.getAttribute('src')};
    const first=await ready();assert.ok(first.startsWith('data:image/png'));
+   assert.equal(await page.getByLabel('Studio ancestry').inputValue(),'European');
+   const bases=page.getByRole('group',{name:'Base face',exact:true});
+   assert.equal(await bases.getByRole('button').count(),4);
+   assert.ok((await bases.getByRole('button').allTextContents()).every(s=>s.trim()===''));
+   for(const button of await bases.getByRole('button').all())assert.ok(await button.getAttribute('aria-label'));
+   const tileGroup=label=>page.getByRole('group',{name:label,exact:true});
+   const tile=(label,id)=>tileGroup(label).locator('button[data-choice="'+id+'"]');
+   const pick=async(label,id)=>{const button=tile(label,id);await button.click();assert.equal(await button.getAttribute('aria-pressed'),'true');};
+   // Every visible grooming tile has an accessible name and tooltip; there are
+   // no grooming dropdowns, and non-empty style thumbnails decode locally.
+   for(const label of ['Hairstyle','Facial hair','Hair color','Facial hair color']){
+    assert.equal(await page.getByLabel(label,{exact:true}).locator('option').count(),0);
+    const buttons=await tileGroup(label).getByRole('button').all();assert.ok(buttons.length>0);
+    for(const button of buttons){
+     const tip=await button.getAttribute('title');assert.ok(tip);assert.equal(await button.getAttribute('aria-label'),tip);
+    }
+   }
+   for(const label of ['Hairstyle','Facial hair'])for(const im of await tileGroup(label).locator('img').all())await im.evaluate(i=>i.decode());
+   for(const label of ['Hair color','Facial hair color']){
+    assert.equal(await tileGroup(label).getByRole('button').count(),8);
+    for(const button of await tileGroup(label).getByRole('button').all()){
+     const box=await button.boundingBox();assert.ok(box);
+     assert.equal(Math.round(box.width),28);assert.equal(Math.round(box.height),28);
+    }
+   }
+   await page.screenshot({path:'playtest/PE5F default studio-'+viewport.width+'.png',fullPage:true});
    await birth.selectOption(String(arrival-20));assert.notEqual(await ready(),first);
    await page.getByLabel('Gender',{exact:true}).selectOption('female');
    await ready();assert.equal(await page.getByRole('button',{name:'Begin',exact:true}).isDisabled(),false);
    await page.getByLabel('Studio ancestry').selectOption('East Asian');await ready();
    assert.equal(await page.getByRole('group',{name:'Base face'}).getByRole('button').count(),1);
    await birth.selectOption(String(arrival-40));await ready();
-   assert.equal(await page.getByLabel('Facial hair',{exact:true}).isDisabled(),true);
-   const styles=async()=>page.getByLabel('Hairstyle',{exact:true}).locator('option').evaluateAll(opts=>opts.map(o=>o.value));
+   assert.ok((await Promise.all((await tileGroup('Facial hair').getByRole('button').all()).map(b=>b.isDisabled()))).every(Boolean));
+   const styles=async()=>tileGroup('Hairstyle').getByRole('button').evaluateAll(opts=>opts.map(o=>o.dataset.choice));
    assert.ok((await styles()).includes('smooth-chignon'));assert.ok(!(await styles()).includes('straight-side'));
-   await page.getByLabel('Hairstyle',{exact:true}).selectOption('smooth-chignon');await ready();
+   await pick('Hairstyle','smooth-chignon');await ready();
    await page.getByLabel('Gender',{exact:true}).selectOption('male');
    await birth.selectOption(String(arrival-40));await ready();
    for(const [ancestry,count] of [['European',4],['African',2],['South Asian',2],['East Asian',2]]){
     await page.getByLabel('Studio ancestry').selectOption(ancestry);await ready();
     assert.equal(await page.getByRole('group',{name:'Base face'}).getByRole('button').count(),count);
    }
-   await page.getByLabel('Studio ancestry').selectOption('');await ready();
+   await page.getByLabel('Studio ancestry').selectOption('South Asian');await ready();
    await page.getByRole('button',{name:/South Asian · Middle-aged man/}).last().click();await ready();
    const select=(label,value)=>page.getByLabel(label,{exact:true}).selectOption(value);
    assert.ok((await styles()).includes('straight-center'));assert.ok(!(await styles()).includes('smooth-chignon'));
-   await select('Hairstyle','straight-center');await ready();
-   assert.match(await page.getByLabel('Hair color',{exact:true}).locator('option[value="original"]').textContent(),/Deep brown-black/);
-   await select('Facial hair','beard');await select('Hair color','auburn');
+   await pick('Hairstyle','straight-center');await ready();
+   assert.match(await tile('Hair color','original').getAttribute('title'),/Deep brown-black/);
+   await pick('Facial hair','beard');await pick('Hair color','auburn');
+   await tile('Facial hair color','auburn').focus();await tile('Facial hair color','auburn').press('Enter');
+   assert.equal(await tile('Facial hair color','auburn').getAttribute('aria-pressed'),'true');
    await select('Eyewear','tortoise');await select('Ornament','watch-chain');await select('Cloth tone','navy');await select('Backdrop','office');
    await page.getByText('Face and complexion',{exact:true}).click();
    await select('Skin tone','olive');await select('Eye color','green');
@@ -84,6 +119,7 @@ const url=pathToFileURL(path.resolve('playtest/The Iron Barons - PE5.html')).hre
    assert.equal(await ready(),selected);
    // Mode switch must not lose the custom draft or affect catalog filters.
    await catalog.click();await page.locator('.studio-easel .painted-portrait-sitter').waitFor();
+   assert.equal(await page.getByLabel('Ancestry',{exact:true}).inputValue(),'European');
    await studio.click();assert.equal(await ready(),selected);
    await page.getByLabel('Name',{exact:true}).fill('Portrait Pilot');
    await page.locator('.new-game').evaluate(el=>el.scrollTop=0);

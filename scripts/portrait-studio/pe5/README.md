@@ -98,3 +98,7 @@ portraits or NPC portrait assignment.
 ### PE5E — expanded male library and accessories
 
 Fifteen additional fictional painted male sitters (two European and one African, South Asian, East Asian per age) bring the studio to 43 faces. Each has individually measured grooming, face and finish anchors. Female library unchanged. Six new transparent painted accessories: gold monocle, tortoiseshell spectacles, pearl stickpin, white carnation, Albert watch chain and navy ribbon. All are optional; color label changes preserve established serialized IDs. No game rules or historical portraits changed. The PE5E review sheet is generated alongside the offline playtest.
+
+### PE5F — visual portrait controls
+
+New Game starts with European ancestry in both portrait modes (the selection remains freely changeable). Base face thumbnails are image-only with accessible names and tooltips. Hair and facial hair selectors show existing painted component art in compact tiles; their respective color selectors show square palette swatches with tooltips. Selection uses the same recipe IDs, fit resets, gender-specific choices and color matching behavior. The two portrait mode cards feature original painted album and artist's easel illustrations, bundled offline with the game; no gameplay or portrait geometry changes.

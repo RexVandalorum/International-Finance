@@ -4,13 +4,14 @@ import { readStudioRecipe, renderStudioPortrait, studioAssetIds, type StudioBase
 // Vite handles the same assets for web, desktop and single-file offline builds.
 // URL modules are bundled; the browser decodes only the images selected by the recipe.
 const urls=import.meta.glob<string>('../../../scripts/portrait-studio/pe4/assets/*.webp',{eager:true,import:'default'});
-export const studioBaseImage=(id:StudioBase)=>urls[`../../../scripts/portrait-studio/pe4/assets/${id}.webp`];
+export const studioAssetImage=(id:string)=>urls[`../../../scripts/portrait-studio/pe4/assets/${id}.webp`];
+export const studioBaseImage=(id:StudioBase)=>studioAssetImage(id);
 const images=new Map<string,Promise<HTMLImageElement>>();
 const cache=new Map<string,string>();
 const makeCanvas=(w:number,h:number)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
 function load(id:string):Promise<HTMLImageElement>{
  const found=images.get(id);if(found)return found;
- const url=urls[`../../../scripts/portrait-studio/pe4/assets/${id}.webp`];
+ const url=studioAssetImage(id);
  const promise=new Promise<HTMLImageElement>((resolve,reject)=>{
   if(!url){reject(new Error('Missing studio asset'));return;}
   const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(new Error('Could not load studio asset'));im.src=url;

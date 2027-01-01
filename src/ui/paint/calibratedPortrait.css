@@ -1,11 +1,16 @@
-.portrait-method { display:flex; flex-wrap:wrap; gap:4px; margin: .65rem 0; }
+.portrait-method { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); max-width:380px; gap:8px; margin:.65rem 0; }
+.portrait-method > button { display:flex; flex-direction:column; align-items:center; gap:3px; min-width:0; padding:3px; border:1px solid #8b8067; border-radius:3px; background:transparent; color:inherit; font-family:inherit; font-size:.85rem; line-height:1.2; white-space:normal; }
+.portrait-method > button img { display:block; width:100%; aspect-ratio:3 / 2; object-fit:cover; border-radius:1px; }
+.portrait-method > button span { display:block; padding:.12rem .15rem; text-align:center; }
+.portrait-method > button[aria-pressed="true"] { border-color:var(--gold,#b59b62); outline:2px solid var(--gold,#b59b62); outline-offset:-2px; background:#b59b6220; }
+.portrait-method > button:focus-visible { outline:2px solid #e7c66c; outline-offset:2px; }
 .calibrated-studio { border-block:1px solid #8b80674d; padding:.65rem 0; }
 .calibrated-layout { display:grid; grid-template-columns:minmax(135px,180px) minmax(0,1fr); gap:.8rem; align-items:start; margin-top:.5rem; }
 .calibrated-easel { min-width:0; }
 .calibrated-frame { width:100%; aspect-ratio:3 / 4; border:3px solid #aa956d; box-sizing:border-box; background:#302c27; display:grid; place-items:center; overflow:hidden; color:#efe5cc; }
 .calibrated-frame img { display:block; width:100%; height:100%; object-fit:contain; }
 .calibrated-easel p { margin:.3rem 0; }
-.calibrated-buttons { display:flex; gap:.3rem; flex-wrap:wrap; }
+.calibrated-buttons { display:flex; gap:.3rem; flex-wrap:wrap; margin-top:.3rem; }
 .calibrated-controls { min-width:0; display:grid; gap:.35rem; }
 .calibrated-controls details { border:1px solid #8b80675c; padding:.35rem .5rem; }
 .calibrated-controls summary { cursor:pointer; font-weight:bold; }
@@ -32,6 +37,20 @@
 @media(max-width:650px) { .calibrated-layout.mesh-open { grid-template-columns:1fr; } .calibrated-layout.mesh-open .calibrated-easel { width:min(300px,100%); margin:auto; } }
 
 .calibrated-base-picker { display:flex; flex-wrap:wrap; gap:5px; margin:6px 0 10px; }
-.calibrated-base-picker button { width:76px; min-width:0; padding:3px; display:flex; flex-direction:column; align-items:center; gap:2px; font-size:11px; line-height:1.2; }
-.calibrated-base-picker button img { width:50px; height:62px; object-fit:cover; object-position:center 20%; }
+.calibrated-base-picker button { width:64px; min-width:0; padding:2px; display:grid; place-items:center; }
+.calibrated-base-picker button img { display:block; width:58px; height:76px; object-fit:cover; object-position:center 20%; }
 .calibrated-base-picker button[aria-pressed="true"] { outline:2px solid var(--gold,#b59b62); outline-offset:-2px; }
+
+/* Grooming choices are the real painted pieces, on a neutral parchment field. */
+.grooming-fields { display:grid; min-width:0; gap:.6rem; margin:.45rem 0; }
+.grooming-field { min-width:0; }
+.grooming-label { display:block; margin-bottom:.2rem; }
+.grooming-tiles { display:flex; flex-wrap:wrap; align-items:center; gap:5px; }
+.grooming-tiles > button { display:grid; place-items:center; border:1px solid #8b8067; border-radius:2px; box-sizing:border-box; padding:2px; margin:0; min-width:0; min-height:0; cursor:pointer; position:relative; }
+.grooming-tiles > button.grooming-style-tile { flex:0 0 42px; width:42px; height:37px; background:#d7cab0; color:#3b3328; }
+.grooming-style-tile img { display:block; width:100%; height:100%; min-height:0; object-fit:contain; }
+.grooming-none { font-size:1.35rem; line-height:1; }
+.grooming-tiles > button.grooming-color-tile { flex:0 0 28px; width:28px; height:28px; padding:0; }
+.grooming-tiles > button[aria-pressed="true"] { border:2px solid #d3b66c; box-shadow:0 0 0 1px #584a32,inset 0 0 0 1px #584a32; }
+.grooming-tiles > button:focus-visible { outline:2px solid #e7c66c; outline-offset:2px; }
+.grooming-tiles > button:disabled { opacity:.45; cursor:default; }

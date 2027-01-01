@@ -19,6 +19,8 @@ import { formatDollars } from '../format';
 import { MIN_CHARTER_CASH, MIN_FOUNDING_CAPITAL, MIN_OWNERSHIP } from '../../sim/rail/building';
 import { PortraitStudio } from '../paint/PortraitStudio';
 import { CalibratedPortraitControls } from '../paint/CalibratedPortraitControls';
+import catalogArt from '../paint/art/portrait-catalog.webp';
+import studioArt from '../paint/art/portrait-studio.webp';
 import { defaultStudioRecipe, studioBasesFor, type StudioAncestry, type StudioRecipe } from '../../../scripts/portrait-studio/pe4/studio.mjs';
 import { DEFAULT_P2_PAINTED_PORTRAIT } from '../../sim/rail/portraitDesign';
 import { DEFAULT_CATALOG_FILTERS, filterPortraitCatalog, portraitAgeAt, selectCatalogPortrait, type CatalogFilters } from '../../sim/rail/portraitCatalog';
@@ -162,11 +164,11 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
   const scale = fortuneScale(scenario.startYear, opens);
   const BACKGROUNDS = backgroundsFor(Math.max(opens, rules?.startYear ?? 0));
   const late = !!rules && mode === 'own' && (rules.startYear ?? 0) > (rules.calendar ?? scenario.startYear);
-  const [filters, setFilters] = useState<CatalogFilters>(nationOf(scenario.id) === 'jp' ? { ...DEFAULT_CATALOG_FILTERS, ancestry: 'East Asian' } : DEFAULT_CATALOG_FILTERS);
+  const [filters, setFilters] = useState<CatalogFilters>({ ...DEFAULT_CATALOG_FILTERS, ancestry: 'European' });
   const [face, setFace] = useState<P>(() => ({ ...DEFAULT_PORTRAIT, painted: { ...DEFAULT_P2_PAINTED_PORTRAIT } }));
   const [portraitMethod, setPortraitMethod] = useState<'catalog' | 'studio'>('catalog');
   const [studioDraft, setStudioDraft] = useState<StudioRecipe>();
-  const [studioAncestry, setStudioAncestry] = useState<StudioAncestry | ''>(nationOf(scenario.id) === 'jp' ? 'East Asian' : '');
+  const [studioAncestry, setStudioAncestry] = useState<StudioAncestry | ''>('European');
   const age = portraitAgeAt(arrival, born);
   const matches = filterPortraitCatalog({ ...filters, age });
   const selectedDesign = selectCatalogPortrait(face.painted ?? DEFAULT_P2_PAINTED_PORTRAIT, matches);
@@ -255,9 +257,9 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
                   </select>
                 </label>
             </div>
-            <div className="segmented portrait-method" role="group" aria-label="Portrait method">
-              <button type="button" aria-pressed={portraitMethod==='catalog'} className={portraitMethod==='catalog'?'active':''} onClick={()=>setPortraitMethod('catalog')}>Painted catalog</button>
-              <button type="button" aria-pressed={portraitMethod==='studio'} className={portraitMethod==='studio'?'active':''} onClick={()=>setPortraitMethod('studio')}>Custom portrait studio</button>
+            <div className="portrait-method" role="group" aria-label="Portrait method">
+              <button type="button" aria-pressed={portraitMethod==='catalog'} onClick={()=>setPortraitMethod('catalog')}><img src={catalogArt} alt="" /><span>Portrait catalog</span></button>
+              <button type="button" aria-pressed={portraitMethod==='studio'} onClick={()=>setPortraitMethod('studio')}><img src={studioArt} alt="" /><span>Custom portrait studio</span></button>
             </div>
             {portraitMethod === 'catalog' ? <PortraitStudio value={catalogFace} onChange={setFace} name={name} age={age} years={arrival-born}
               filters={filters} onFiltersChange={setFilters} matches={matches} />

@@ -29,6 +29,14 @@ export function studioColorLabel(key,id,style){
  }
  return OPTIONS[key]?.find(([value])=>value===id)?.[1]??id;
 }
+// The unmodified painted shade depends on the selected grooming artwork.
+export function studioColorSwatch(key,id,style){
+ if(id==='original'&&key==='hairColor'){
+  if(style==='silver')return '#96938b';
+  if(['coils-close','coils-full','straight-side','straight-center','coiled-updo','braided-updo','smooth-low-bun','smooth-chignon'].includes(style))return '#38312c';
+ }
+ return PALETTE[id]?.swatch??PALETTE.original.swatch;
+}
 export const MESH_TRIANGLES=TRIANGLES;
 export const SITTERS=BASES.map(({id,label,ancestry,gender,age})=>({id,label,ancestry,gender,age}));
 const record=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
