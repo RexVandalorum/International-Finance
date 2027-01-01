@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { newRailGame, oneLinePerPair, railStep, upgradeQuote, worldOf, type RailGameState } from './railGame';
 import { difficultyOf, legalChance, type Difficulty } from './difficulty';
 import { warrantChance } from './legal';
+import { loanLimit, loanRate } from './loans';
 import { planFlows, routesStillGood } from './traffic';
 import { buildNetwork } from './network';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
@@ -74,6 +75,17 @@ describe('difficulty', () => {
     const g = (difficulty: Difficulty) => newRailGame(trunkLines1865.id, 7, { baron: 'vanderbilt', difficulty });
     expect(warrantChance(g('baron'), 'New York', 0.2)).toBeGreaterThan(warrantChance(g('clerk'), 'New York', 0.2));
     expect(legalChance(g('baron'), 0.9)).toBeLessThanOrEqual(0.95);
+  });
+  it('starts a Clerk with more money and a Baron with less, unless the sandbox names the sum, and lends to them accordingly', () => {
+    const g = (difficulty: Difficulty) => newRailGame(trunkLines1865.id, 7, { difficulty });
+    const clerk = g('clerk'), exec = g('executive'), baron = g('baron');
+    expect(clerk.cash).toBeGreaterThan(exec.cash);
+    expect(exec.cash).toBeGreaterThan(baron.cash);
+    expect(loanRate(baron)).toBeGreaterThan(loanRate(exec));
+    expect(loanRate(clerk)).toBeLessThan(loanRate(exec));
+    const rich = (s: RailGameState) => { s.holdings = { ...s.holdings, 'harlem': 20_000 }; return loanLimit(s); };
+    expect(rich(clerk)).toBeGreaterThan(rich(exec));
+    expect(rich(exec)).toBeGreaterThan(rich(baron));
   });
   it('plays old saves as Executive', () => {
     const g = newRailGame(trunkLines1865.id, 7);
