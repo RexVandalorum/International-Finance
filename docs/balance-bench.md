@@ -19,11 +19,13 @@ npm ci
 node scripts/bench/run.mjs quick                 # every map, 2 seeds, passive, 20 years
 node scripts/bench/run.mjs full --maps gateway-1847,indiana-1840
 node scripts/bench/run.mjs quick --seeds 1-4 --styles passive,raider --years 10 --out bench-results
+node scripts/bench/run.mjs quick --seeds 1 --styles builder@clerk,builder,builder@baron   # each difficulty
 npx vite-node scripts/bench/report.ts bench-results     # report again from saved games
 npx vite-node scripts/bench/game.ts trunk-lines-1865 3 raider out.json 5   # one game
 ```
 
-A game already played into the output folder is skipped, so a stopped run can
+A style may name a difficulty after an `@` (`builder@clerk`, `raider@baron`);
+with none the stand-in plays as Executive. A game already played into the output folder is skipped, so a stopped run can
 be picked up again; add `--again` to replay them. Each game is its own process
 and takes up to about 1.5 GB on the largest maps, so the runner plays as many at
 once as the machine's cores and memory allow (`--jobs N` to choose).

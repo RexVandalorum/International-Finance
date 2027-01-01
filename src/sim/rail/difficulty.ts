@@ -17,15 +17,27 @@ export interface DifficultyLevel {
   build: number;
   /** Multiplier on the chance your schemes are revealed, and that you are sued or a warrant sworn out. */
   legal: number;
+  /** Multiplier on the money you start with (not on a sum you set yourself in the sandbox). */
+  cash: number;
+  /** Multiplier on what your banker will lend you on your own note. */
+  credit: number;
+  /** Added to the interest your banker charges, a year. */
+  rate: number;
+  /** Multiplier on how readily rival barons buy into, lease, fight or sue roads you control. */
+  rivals: number;
 }
 
 export const DIFFICULTIES: Record<Difficulty, DifficultyLevel> = {
   clerk: {
     label: 'Clerk',
-    blurb: 'A forgiving start. Your roads earn a little more, building costs less, and the courts look the other way more often.',
-    revenue: 1.06,
+    blurb: 'A forgiving start. You begin with half as much money again, your banker lends more and cheaper, your roads earn more, building costs less, the rivals leave you alone longer, and the courts look the other way more often.',
+    revenue: 1.08,
     build: 0.9,
     legal: 0.7,
+    cash: 1.5,
+    credit: 1.3,
+    rate: -0.01,
+    rivals: 0.7,
   },
   executive: {
     label: 'Executive',
@@ -33,13 +45,21 @@ export const DIFFICULTIES: Record<Difficulty, DifficultyLevel> = {
     revenue: 1,
     build: 1,
     legal: 1,
+    cash: 1,
+    credit: 1,
+    rate: 0,
+    rivals: 1,
   },
   baron: {
     label: 'Baron',
-    blurb: 'For the hardened. Your roads earn less, contractors charge more, and reporters and shareholders’ lawyers are always watching.',
-    revenue: 0.93,
+    blurb: 'For the hardened. You begin with a fifth less money, your banker lends less and at higher interest, your roads earn less, contractors charge more, the rivals come after your roads sooner, and reporters and shareholders’ lawyers are always watching.',
+    revenue: 0.92,
     build: 1.12,
     legal: 1.4,
+    cash: 0.8,
+    credit: 0.8,
+    rate: 0.01,
+    rivals: 1.3,
   },
 };
 

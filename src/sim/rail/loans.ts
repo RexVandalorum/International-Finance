@@ -6,6 +6,7 @@ import { marginLoan, pledged } from './margin';
 import { possessionsValue, standingLoanLimit, standingLoanRate } from './personal';
 import { railNetWorth, type RailGameState, type RailNews } from './railGame';
 import { coin } from './money';
+import { difficultyOf } from './difficulty';
 
 // A loan on your own note. A banker lends against what you own: your shares,
 // less what your broker has already lent on them, and your houses, yacht and
@@ -34,14 +35,14 @@ export function collateral(state: RailGameState): { shares: number; goods: numbe
 /** The most he will have out to you at once. */
 export function loanLimit(state: RailGameState): number {
   const c = collateral(state);
-  const most = (c.shares * LOAN_ON_SHARES + c.goods * LOAN_ON_GOODS) * loanLimitBackground(state) * standingLoanLimit(state);
+  const most = (c.shares * LOAN_ON_SHARES + c.goods * LOAN_ON_GOODS) * loanLimitBackground(state) * standingLoanLimit(state) * difficultyOf(state).credit;
   // Your name is on the Bank's paper for so much already.
   return Math.floor(Math.max(0, most - pledgedToBank(state)) / LOAN_STEP) * LOAN_STEP;
 }
 
 /** Interest a year: more costly for the notorious, when money is tight, and most costly in a crunch; cheaper for a man society receives. */
 export function loanRate(state: RailGameState): number {
-  return Math.max(0.03, LOAN_RATE + standingLoanRate(state) + (state.notoriety / 100) * 0.06 + (state.creditCrunch > 0 ? 0.06 : strainPremium(state)) + loanRateBackground(state) - signedRate(state));
+  return Math.max(0.03, LOAN_RATE + standingLoanRate(state) + (state.notoriety / 100) * 0.06 + (state.creditCrunch > 0 ? 0.06 : strainPremium(state)) + loanRateBackground(state) + difficultyOf(state).rate - signedRate(state));
 }
 
 /** What more you could borrow today. */

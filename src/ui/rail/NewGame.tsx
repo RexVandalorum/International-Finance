@@ -280,7 +280,7 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
           <div className="segmented" role="radiogroup" aria-label="Difficulty">
             {DIFFICULTY_ORDER.map((d) => (
               <button key={d} type="button" role="radio" aria-checked={difficulty === d} className={difficulty === d ? 'active' : ''} onClick={() => setDifficulty(d)}
-                data-tip={`Earnings ${pct(DIFFICULTIES[d].revenue)}, building ${pct(DIFFICULTIES[d].build)}, risk of exposure and suits ${pct(DIFFICULTIES[d].legal)}`}>
+                data-tip={`Starting money ${pct(DIFFICULTIES[d].cash)}, bank credit ${pct(DIFFICULTIES[d].credit)}${DIFFICULTIES[d].rate ? `, its interest ${DIFFICULTIES[d].rate > 0 ? '+' : '−'}${Math.abs(Math.round(DIFFICULTIES[d].rate * 1000) / 10)} point` : ''}, earnings ${pct(DIFFICULTIES[d].revenue)}, building ${pct(DIFFICULTIES[d].build)}, rivals' appetite for your roads ${pct(DIFFICULTIES[d].rivals)}, risk of exposure and suits ${pct(DIFFICULTIES[d].legal)}`}>
                 {DIFFICULTIES[d].label}
               </button>
             ))}

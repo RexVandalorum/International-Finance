@@ -15,15 +15,19 @@ import { baronWorth } from '../../src/sim/rail/ending';
 import { baronActive } from '../../src/sim/rail/rivals';
 import { STYLES, type Style } from './players';
 import { benchOptions } from './maps';
+import { DIFFICULTIES, type Difficulty } from '../../src/sim/rail/difficulty';
 
 const [map, seedText, styleText, out, yearsText] = process.argv.slice(2);
 if (!map || !seedText || !styleText || !out) throw new Error('Usage: game.ts MAP SEED STYLE OUT [YEARS]');
 const seed = Number(seedText);
-const style = styleText as Style;
+// A style may name a difficulty after an @, as builder@baron; with none the game plays as Executive.
+const [styleName, levelName] = styleText.split('@') as [string, string | undefined];
+const style = styleName as Style;
 if (!STYLES[style]) throw new Error(`Unknown style ${styleText}; one of ${Object.keys(STYLES).join(', ')}`);
+if (levelName && !(levelName in DIFFICULTIES)) throw new Error(`Unknown difficulty ${levelName}; one of ${Object.keys(DIFFICULTIES).join(', ')}`);
 
 const scenario = getRailScenario(map);
-const options = benchOptions(map);
+const options = { ...benchOptions(map), ...(levelName ? { difficulty: levelName as Difficulty } : {}) };
 const t0 = performance.now();
 let g: RailGameState = newRailGame(map, seed, options);
 const startYear = g.year;
@@ -182,11 +186,11 @@ try {
 }
 
 const result = {
-  map, title: scenario.name, seed, style, startYear, endYear: g.year, finished: g.finished,
+  map, title: scenario.name, seed, style: styleText, startYear, endYear: g.year, finished: g.finished,
   seconds: +((performance.now() - t0) / 1000).toFixed(1),
   totals: tally, takeoversBy, firstFailed, ruined, news, pops, orders, years,
   ...(failure ? { failure } : {}),
 };
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, JSON.stringify(result) + '\n');
-console.log(failure ? 'FAIL' : 'DONE', map, seed, style, `${startYear}-${g.year}`, `${result.seconds}s`, `takeovers ${tally.takeovers}`, `player ${years.at(-1)?.playerWorth ?? 0}`);
+console.log(failure ? 'FAIL' : 'DONE', map, seed, styleText, `${startYear}-${g.year}`, `${result.seconds}s`, `takeovers ${tally.takeovers}`, `player ${years.at(-1)?.playerWorth ?? 0}`);
