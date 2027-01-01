@@ -382,11 +382,11 @@ const atHome = (state: RailGameState, books: BankBooks) => openHouses(state, boo
 
 /**
  * Depositors come for their money: this part of it, more from a house they
- * doubt. Each one that shuts brings down prices, takes its neighbors'
+ * doubt. The first house named shuts at once; the one to spare stands. Each one that shuts brings down prices, takes its neighbors'
  * balances with it and sends more people to the next counter, until a round
  * goes by with nobody shut. Returns who shut, in order. Mutates the state.
  */
-export function runOn(state: RailGameState, press: number, first?: string): string[] {
+export function runOn(state: RailGameState, press: number, first?: string, spare?: string): string[] {
   const books = keep(state);
   const total = atHome(state, books).reduce((s, x) => s + x.b.deposits, 0);
   const shut: string[] = [];
@@ -395,6 +395,8 @@ export function runOn(state: RailGameState, press: number, first?: string): stri
     let lost = 0;
     for (const { h, b } of atHome(state, books)) {
       const force = round === 0 && h.id === first;
+      // A house that history says stood this day is carried through it by the others, whatever its books.
+      if (h.id === spare) continue;
       if (!force && meets(state, h, b, press)) continue;
       const had = b.deposits;
       shutDoors(state, h, b);

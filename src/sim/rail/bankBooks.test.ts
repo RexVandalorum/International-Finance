@@ -229,8 +229,9 @@ describe('a run on the houses', () => {
 });
 
 describe('the panic of 1873', () => {
-  it('takes Jay Cooke if he is in too deep, and passes him by if he is not', () => {
-    const deep = game(1873, 9);
+  it('takes Jay Cooke in most games, and in the rest he is carried through the day', () => {
+    // In a game whose history has him fall.
+    const deep = game(1873, 9, Array.from({ length: 50 }, (_, i) => i + 1).find((seed) => storyFalls(game(1873, 9, seed), '1873'))!);
     sink(deep, 'cooke', 1);
     const news: RailNews[] = [];
     autumn1873(deep, news);
@@ -238,7 +239,7 @@ describe('the panic of 1873', () => {
     expect(news[0]!.text).toMatch(/Jay Cooke and Company closes its doors/);
     expect(news[0]!.pop).toBe('panic');
 
-    // In a game whose history does not have him fall whatever his books say.
+    // In a game whose history has him stand.
     const calmSeed = Array.from({ length: 50 }, (_, i) => i + 1).find((seed) => !storyFalls(game(1873, 9, seed), '1873'))!;
     const light = game(1873, 9, calmSeed);
     sound(light);
@@ -313,11 +314,12 @@ describe('the panic of 1873', () => {
     expect(cooke).toBeLessThan(24);
   });
 
-  it('takes the house of the story on its day in about three games of four, even when its books are sound', () => {
+  it('takes the house of the story on its day in about four games of five, whatever its books', () => {
     let cooke = 0;
     for (let seed = 1; seed <= 40; seed++) {
       const g = game(1873, 9, seed);
-      sound(g);
+      if (seed % 2) sound(g);
+      else sink(g, 'cooke', 1);
       autumn1873(g, []);
       if (book(g, 'cooke').shut) cooke++;
       expect(!!book(g, 'cooke').shut).toBe(storyFalls(g, '1873'));

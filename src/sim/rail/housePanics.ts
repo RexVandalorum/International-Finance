@@ -1,7 +1,7 @@
-import { housesSaid, leftIn, ownPart, runAbroad, runOn, shutNews, wouldShut, booksOf, openHouses, yoursWithAll } from './bankBooks';
+import { housesSaid, leftIn, ownPart, runAbroad, runOn, shutNews, booksOf, openHouses, yoursWithAll } from './bankBooks';
 import { bankHouse } from './bankHouses';
 import { hash } from './executives';
-import { aftermath, shaken, storyFalls, wentToo } from './houseDays';
+import { aftermath, shaken, storyFalls, storyRun, wentToo } from './houseDays';
 import type { RailGameState, RailNews } from './railGame';
 
 // The days history had down for the great houses of Wall Street after the war.
@@ -35,7 +35,7 @@ export function autumn1873(state: RailGameState, news: RailNews[]): void {
   const was = yoursWithAll(state);
   const jay = bankHouse('cooke')?.id;
   const cookeOpen = !!jay && !!booksOf(state).houses[jay] && !booksOf(state).houses[jay]!.shut;
-  const shut = runOn(state, press1873(state), storyFalls(state, '1873') ? jay : undefined);
+  const shut = runOn(state, press1873(state), ...storyRun(state, '1873', jay));
   const depth = Math.min(1, 0.32 + 1.5 * shutPart(state));
   hardTimes(state, depth, Math.round(20 + 40 * depth));
   if (!shut.length) {
@@ -56,19 +56,19 @@ export function autumn1873(state: RailGameState, news: RailNews[]): void {
 /** Whether a man with his ear to the door would hear of a panic in the autumn of 1873. */
 export const panic1873Due = (state: RailGameState): boolean => {
   const jay = bankHouse('cooke')?.id;
-  return (storyFalls(state, '1873') && !!jay && !!booksOf(state).houses[jay] && !booksOf(state).houses[jay]!.shut) || wouldShut(state, press1873(state)).length > 0;
+  return (storyFalls(state, '1873') && !!jay && !!booksOf(state).houses[jay] && !booksOf(state).houses[jay]!.shut) || runOn(structuredClone(state), press1873(state), ...storyRun(state, '1873', jay)).length > 0;
 };
 
 /** Black Friday, for the houses that deal on the Exchange. Mutates the state. */
 export function goldFriday(state: RailGameState, news: RailNews[]): void {
   const was = yoursWithAll(state);
-  const shut = runOn(state, 0.05 + 0.05 * luck(state, '1869'), storyFalls(state, '1869') ? bankHouse('lockwood')?.id : undefined);
+  const shut = runOn(state, 0.05 + 0.05 * luck(state, '1869'), ...storyRun(state, '1869', bankHouse('lockwood')?.id));
   if (shut.length) news.push(shutNews(state, shut, was));
 }
 
 /** May 1866, in Lombard Street. Mutates the state. */
 export function lombardStreet(state: RailGameState, news: RailNews[]): void {
-  if (!bankHouse('overend') || runAbroad(state, 'overend', 0.19 + 0.2 * luck(state, '1866'), storyFalls(state, '1866'))) {
+  if (!bankHouse('overend') || (storyFalls(state, '1866') && runAbroad(state, 'overend', 0, true))) {
     state.market *= 0.92;
     news.push({ kind: 'event', text: 'Overend, Gurney and Company fails in London. British money pulls back from American railroad bonds and shares slip.' });
   } else {
@@ -81,7 +81,7 @@ export function lombardStreet(state: RailGameState, news: RailNews[]): void {
 export function may1884(state: RailGameState, news: RailNews[]): void {
   const was = yoursWithAll(state);
   const known = !!bankHouse('grant-ward');
-  const shut = runOn(state, 0.1 + 0.12 * luck(state, '1884'), known && storyFalls(state, '1884') ? bankHouse('grant-ward')?.id : undefined);
+  const shut = runOn(state, 0.1 + 0.12 * luck(state, '1884'), ...storyRun(state, '1884', known ? bankHouse('grant-ward')?.id : undefined));
   const marine = booksOf(state).houses.marine;
   if (shut.includes('grant-ward') && marine && !marine.shut && ownPart(state, bankHouse('marine')!, marine) < 0) shut.push(...runOn(state, 0.02, 'marine'));
   const depth = Math.min(0.75, (shut.length || !known ? 0.35 : 0.15) + 1.5 * shutPart(state));
@@ -105,7 +105,7 @@ export function may1884(state: RailGameState, news: RailNews[]): void {
 
 /** November 1890, in Bishopsgate. Mutates the state. */
 export function bishopsgate(state: RailGameState, news: RailNews[]): void {
-  if (!bankHouse('baring') || runAbroad(state, 'baring', 0.2 + 0.2 * luck(state, '1890'), storyFalls(state, '1890'))) {
+  if (!bankHouse('baring') || (storyFalls(state, '1890') && runAbroad(state, 'baring', 0, true))) {
     state.market *= 0.9;
     state.creditCrunch = Math.max(state.creditCrunch, 6);
     news.push({ kind: 'event', text: 'Baring Brothers of London is found to be ruined by Argentine loans, and the Bank of England must save it. London sells American railroad shares to raise money, and call money in New York touches 186 percent.' });
