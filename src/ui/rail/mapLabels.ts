@@ -143,7 +143,11 @@ export interface MapPlace { key: string; name: string; x: number; y: number; tie
  * Text set by hand: states, water, rivers, mountains, edge towns. Movable text
  * stays where it was set if it can, otherwise shifts a little off the towns.
  */
-export interface FixedText { key: string; text: string; style: TextStyle; x: number; y: number; anchor: Anchor; rotate?: number; scale?: number; movable?: boolean }
+export interface FixedText {
+  key: string; text: string; style: TextStyle; x: number; y: number; anchor: Anchor; rotate?: number; scale?: number; movable?: boolean;
+  /** The other places this text may go, in order, each with its own turn: a river's name along the river. Tried in place of the small shifts. */
+  spots?: { x: number; y: number; rotate: number }[];
+}
 
 export interface LabelInput {
   towns: MapTown[];
@@ -171,6 +175,8 @@ export interface LabelLayout {
   places: Map<string, Spot>;
   /** How far each piece of hand-set text was shifted, by its key; missing if not at all. */
   moved: Map<string, [number, number]>;
+  /** The turn of hand-set text put at one of its other spots, by its key, where it differs from its own. */
+  turned: Map<string, number>;
   /** Hand-set text left off at this zoom, to make room for a town: only ever when zoomed well in. */
   hidden: Set<string>;
   /** Every box drawn: dots, names, marks and the hand-set text. */
@@ -376,22 +382,33 @@ function place(input: LabelInput, keep: Box[], first: Set<string>): LabelLayout 
   }
   // Hand-set text: unmovable first, then the rest where set, or shifted a little off the towns.
   const moved = new Map<string, [number, number]>();
+  const turned = new Map<string, number>();
   const hidden = new Set<string>();
   const fixed = [...input.fixed].sort((a, b) => Number(!!a.movable) - Number(!!b.movable));
   for (const f of fixed) {
-    const at = (d: [number, number]) => textBoxes(f.text, f.style, f.x + d[0], f.y + d[1], f.anchor, f.scale ?? 1, f.rotate ?? 0);
-    let d: [number, number] = [0, 0];
+    // Each way the text may go: a shift from where it was set, and its turn there.
+    type Way = [number, number, number];
+    const own = f.rotate ?? 0;
+    const at = ([dx, dy, turn]: Way) => textBoxes(f.text, f.style, f.x + dx, f.y + dy, f.anchor, f.scale ?? 1, turn);
+    let d: Way = [0, 0, own];
     if (f.movable) {
-      const shifts = shiftsFor(f.rotate ?? 0);
-      const off = (grids: Grid[]) => shifts.find((d) => !at(d).some((b) => grids.some((g) => g.hits(b))));
+      let ways: Way[] = shiftsFor(own).map(([dx, dy]): Way => [dx, dy, own]);
+      if (f.spots?.length) {
+        // Spots of its own, best first, though any clear of the track before one on it.
+        const listed: Way[] = [[0, 0, own], ...f.spots.map((p): Way => [p.x - f.x, p.y - f.y, p.rotate])];
+        const onTrack = (w: Way) => at(w).some((b) => track.count(b) > 0);
+        ways = [...listed.filter((w) => !onTrack(w)), ...listed.filter(onTrack)];
+      }
+      const off = (grids: Grid[]) => ways.find((w) => !at(w).some((b) => grids.some((g) => g.hits(b))));
       const found = off([taken, kept, wanted]) ?? off([taken, kept]);
-      d = found ?? off([taken]) ?? [0, 0];
+      d = found ?? off([taken]) ?? [0, 0, own];
       // Text that would cover the room kept for a town is left off: when zoomed well in, or to name a great city.
       if (!found && at(d).some((b) => (ink <= HIDE_TEXT_INK ? kept : keptBig).hits(b))) {
         hidden.add(f.key);
         continue;
       }
-      if (d[0] || d[1]) moved.set(f.key, d);
+      if (d[0] || d[1]) moved.set(f.key, [d[0], d[1]]);
+      if (d[2] !== own) turned.set(f.key, d[2]);
     }
     put('fixed', f.text, at(d), f.movable);
   }
@@ -443,5 +460,5 @@ function place(input: LabelInput, keep: Box[], first: Set<string>): LabelLayout 
     places.set(p.key, best.spot);
     put('name', p.key, textBoxes(p.name, style, p.x + best.spot.dx * ink, p.y + best.spot.dy * ink, best.spot.anchor, ink));
   }
-  return { towns, places, moved, hidden, drawn };
+  return { towns, places, moved, turned, hidden, drawn };
 }

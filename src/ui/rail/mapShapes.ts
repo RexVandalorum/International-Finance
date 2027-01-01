@@ -235,7 +235,9 @@ export function bendRiver(p: P[], towns: P[] = []): P[] {
     const len = Math.hypot(x1 - x0, y1 - y0) || 1;
     const nx = -(y1 - y0) / len, ny = (x1 - x0) / len;
     const near = towns.some((t) => nearestOnSegment(t, p[i]!, p[i + 1]!).d < 9);
-    const swing = near ? 0 : Math.min(len * 0.09, 5) * (i % 2 ? 1 : -1);
+    // A short reach is drawn closely already: bent as well, a river of many points would zigzag.
+    const room = Math.max(0, Math.min(1, (len - 10) / 16));
+    const swing = near ? 0 : Math.min(len * 0.09, 5) * room * (i % 2 ? 1 : -1);
     bent.push([x0 + (x1 - x0) / 3 + nx * swing, y0 + (y1 - y0) / 3 + ny * swing]);
     bent.push([x0 + (2 * (x1 - x0)) / 3 - nx * swing * 0.7, y0 + (2 * (y1 - y0)) / 3 - ny * swing * 0.7]);
     bent.push([x1, y1]);
@@ -252,6 +254,83 @@ export function bendRiver(p: P[], towns: P[] = []): P[] {
     line = next;
   }
   return line;
+}
+
+/** A line measured out again in even steps of about `step` pixels, its two ends kept. */
+export function evenly(line: P[], step = 2): P[] {
+  if (line.length < 2) return line;
+  const out: P[] = [line[0]!];
+  let carry = 0;
+  for (let i = 0; i < line.length - 1; i++) {
+    const a = line[i]!, b = line[i + 1]!;
+    const l = dist(a, b);
+    let s = step - carry;
+    for (; s < l; s += step) out.push([a[0] + ((b[0] - a[0]) * s) / l, a[1] + ((b[1] - a[1]) * s) / l]);
+    carry = l - (s - step);
+  }
+  const last = line.at(-1)!;
+  if (dist(out.at(-1)!, last) < step * 0.5 && out.length > 1) out.pop();
+  out.push(last);
+  return out;
+}
+
+/**
+ * A river's course with every corner worn away, as water wears a bank: the
+ * line measured out evenly, then each point drawn toward its neighbours a few
+ * times over. The ends stay where they are, so a river still meets its mouth
+ * and its source.
+ */
+export function smoothRiver(line: P[], passes = 8, towns: P[] = []): P[] {
+  let p = evenly(line, 2);
+  if (p.length < 5) return p;
+  const near = within(towns, (t) => t, p, 16);
+  const hold = p.map((q) => {
+    let d = Infinity;
+    for (const t of near) d = Math.min(d, dist(q, t));
+    return Math.max(0, Math.min(1, (d - 4) / 10));
+  });
+  for (let k = 0; k < passes; k++) {
+    const next = p.map((q) => [...q] as P);
+    for (let i = 1; i < p.length - 1; i++) {
+      const w = hold[i]!;
+      if (!w) continue;
+      const sx = p[i - 1]![0] * 0.25 + p[i]![0] * 0.5 + p[i + 1]![0] * 0.25, sy = p[i - 1]![1] * 0.25 + p[i]![1] * 0.5 + p[i + 1]![1] * 0.25;
+      next[i] = [p[i]![0] + (sx - p[i]![0]) * w, p[i]![1] + (sy - p[i]![1]) * w];
+    }
+    p = next;
+  }
+  // A hairpin in the table outlasts that: it alone is worn on until it is a bend.
+  const turn = (i: number) => {
+    const a = Math.atan2(p[i]![1] - p[i - 2]![1], p[i]![0] - p[i - 2]![0]);
+    const b = Math.atan2(p[i + 2]![1] - p[i]![1], p[i + 2]![0] - p[i]![0]);
+    const t = Math.abs(b - a);
+    return t > Math.PI ? 2 * Math.PI - t : t;
+  };
+  for (let k = 0; k < 40; k++) {
+    const sharp: number[] = [];
+    for (let i = 2; i < p.length - 2; i++) if (hold[i]! > 0 && turn(i) > 0.6) sharp.push(i);
+    if (!sharp.length) break;
+    const next = p.map((q) => [...q] as P);
+    for (const c of sharp) {
+      for (let i = Math.max(1, c - 3); i <= Math.min(p.length - 2, c + 3); i++) {
+        const w = hold[i]!;
+        next[i] = [p[i]![0] + ((p[i - 1]![0] + p[i + 1]![0]) / 2 - p[i]![0]) * 0.5 * w, p[i]![1] + ((p[i - 1]![1] + p[i + 1]![1]) / 2 - p[i]![1]) * 0.5 * w];
+      }
+    }
+    p = next;
+  }
+  return p;
+}
+
+/**
+ * A river from its table to the page: bent, eased off its towns, then worn
+ * smooth so that no corner is left in it, least beside its towns.
+ */
+export function wornRiver(points: P[], name: string, spots: P[], towns: Town[]): P[] {
+  let line = keepBanks(bendRiver(points, spots), name, towns);
+  // Beside a station, or a town set on one bank of it, the river is worn less, so it keeps clear of it and to its bank.
+  const held = towns.filter((t) => t.banks?.[name] || t.clear > 3).map((t) => t.at);
+  return smoothRiver(line, 14, held);
 }
 
 /** How far a river's mouth may lie from its lake or larger river and still be run into it, in pixels. */
@@ -290,7 +369,10 @@ export interface Town { at: P; banks?: Record<string, Bank>; clear: number }
  */
 export function keepBanks(line: P[], name: string, towns: Town[]): P[] {
   const out = line.map((p) => [...p] as P);
-  const near = within(towns, (t) => t.at, out, 16).filter((t) => nearestOnLine(t.at, out).d < Math.max(t.clear + 2, t.banks?.[name] ? 16 : 0));
+  // The towns that matter most are eased last, so where two ask for the river their own way, theirs holds:
+  // the villages, then the stations, then the towns set on a bank of this river.
+  const rank = (t: Town) => (t.banks?.[name] ? 2 : t.clear > 3 ? 1 : 0);
+  const near = within(towns, (t) => t.at, out, 16).filter((t) => nearestOnLine(t.at, out).d < Math.max(t.clear + 2, t.banks?.[name] ? 16 : 0)).sort((a, b) => rank(a) - rank(b));
   for (let pass = 0; pass < 6; pass++) {
     for (const t of near) {
       const n = nearestOnLine(t.at, out);
@@ -332,7 +414,7 @@ export interface DrawnRiver { name: string; line: P[]; mouth?: P }
  * little past the shore so the water covers the join. Canals are joined at
  * both ends, since they run from water to water.
  */
-export function joinRivers(rivers: { name: string; line: P[]; canal?: boolean }[], water: WaterShape[]): DrawnRiver[] {
+export function joinRivers(rivers: { name: string; line: P[]; canal?: boolean }[], water: WaterShape[], towns: P[] = []): DrawnRiver[] {
   return rivers.map((r, i) => {
     const line = [...r.line];
     const others = rivers.filter((_, j) => j !== i).map((o) => o.line);
@@ -342,15 +424,66 @@ export function joinRivers(rivers: { name: string; line: P[]; canal?: boolean }[
     for (const { k, m } of joined) {
       if (!m || m.d < 0.3) { mouth = mouth ?? line[k]; continue; }
       const end = line[k]!;
-      // Into a lake: a little past the shore, under the water.
-      const l = dist(end, m.at) || 1;
-      const past: P = m.into === 'water' ? [m.at[0] + ((m.at[0] - end[0]) / l) * 2, m.at[1] + ((m.at[1] - end[1]) / l) * 2] : m.at;
-      if (k === 0) line.unshift(past);
-      else line.push(past);
-      mouth = mouth ?? past;
+      // The last stretch of the river swings gently over to its mouth, rather than turning sharp at the end.
+      const gap: P = [m.at[0] - end[0], m.at[1] - end[1]];
+      // Beside a town at the mouth the river keeps its course, and runs straight on the last step instead.
+      const reach = towns.some((t) => dist(t, end) < Math.max(12, m.d * 3) + 4) ? 0 : Math.max(12, m.d * 3);
+      if (!reach) {
+        // Straight on the way it was heading, if that finds the water soon enough; otherwise to the nearest of it.
+        const back = line[k === 0 ? Math.min(4, line.length - 1) : Math.max(0, line.length - 5)]!;
+        const bl = dist(end, back) || 1;
+        const hit = rayHit(end, [(end[0] - back[0]) / bl, (end[1] - back[1]) / bl], m.into === 'water' ? water.flatMap((w) => [w.ring, ...w.holes]).map((r) => [...r, r[0]!]) : others, Math.max(MOUTH_REACH, m.d * 1.6));
+        // Not past a town, though: there the nearest of the water is kept.
+        const to = hit && !towns.some((t) => nearestOnSegment(t, end, hit).d < 4) ? hit : m.at;
+        const l = dist(end, to) || 1;
+        const past: P = m.into === 'water' ? [to[0] + ((to[0] - end[0]) / l) * 2, to[1] + ((to[1] - end[1]) / l) * 2] : to;
+        if (k === 0) line.unshift(past);
+        else line.push(past);
+        mouth = mouth ?? past;
+        continue;
+      }
+      const order = k === 0 ? line.map((_, j) => j) : line.map((_, j) => line.length - 1 - j);
+      let run = 0;
+      for (let n = 0; n < order.length; n++) {
+        const j = order[n]!;
+        if (n) run += dist(line[order[n - 1]!]!, line[j]!);
+        if (run >= reach) break;
+        const w = 0.5 + 0.5 * Math.cos((Math.PI * run) / reach);
+        line[j] = [line[j]![0] + gap[0] * w, line[j]![1] + gap[1] * w];
+      }
+      // Into a lake: on a little past the shore, the way it was heading, under the water.
+      const moved = line[k]!;
+      const before = line[k === 0 ? Math.min(3, line.length - 1) : Math.max(0, line.length - 4)]!;
+      const l = dist(moved, before) || 1;
+      if (m.into === 'water') {
+        const past: P = [moved[0] + ((moved[0] - before[0]) / l) * 2.5, moved[1] + ((moved[1] - before[1]) / l) * 2.5];
+        if (k === 0) line.unshift(past);
+        else line.push(past);
+      }
+      mouth = mouth ?? line[k === 0 ? 0 : line.length - 1];
     }
     return { name: r.name, line, mouth };
   });
+}
+
+/** Where a ray from p first meets any of the lines, within `reach` pixels; null if it meets none. */
+function rayHit(p: P, dir: P, lines: P[][], reach: number): P | null {
+  let best = reach;
+  let at: P | null = null;
+  const q: P = [p[0] + dir[0] * reach, p[1] + dir[1] * reach];
+  for (const line of lines) {
+    if (!within([p, q], (x) => x, line, 0).length && !within([p], (x) => x, line, reach).length) continue;
+    for (let i = 0; i < line.length - 1; i++) {
+      const a = line[i]!, b = line[i + 1]!;
+      const ex = b[0] - a[0], ey = b[1] - a[1];
+      const den = dir[0] * ey - dir[1] * ex;
+      if (Math.abs(den) < 1e-9) continue;
+      const t = ((a[0] - p[0]) * ey - (a[1] - p[1]) * ex) / den;
+      const u = ((a[0] - p[0]) * dir[1] - (a[1] - p[1]) * dir[0]) / den;
+      if (t > 0.01 && t < best && u >= 0 && u <= 1) { best = t; at = [p[0] + dir[0] * t, p[1] + dir[1] * t]; }
+    }
+  }
+  return at;
 }
 
 export const svgLine = (pts: P[], close = false) =>
@@ -395,8 +528,9 @@ export function mapShapes(g: { bounds: Bounds; width: number; seas: Water[]; lak
   });
   const shapes = water.map((w) => w.shape);
   // Canals are dug straight and towns stand on them; rivers wander and keep off their towns.
-  const shaped = [...rivers, ...minor].map((r) => ({ name: r.name, canal: r.canal, line: r.canal ? r.points : keepBanks(bendRiver(r.points, spots), r.name, towns) }));
-  const all = joinRivers(shaped, shapes);
+  // Worn smooth after, then eased off any town the wearing brought it back to.
+  const shaped = [...rivers, ...minor].map((r) => ({ name: r.name, canal: r.canal, line: r.canal ? r.points : wornRiver(r.points, r.name, spots, towns) }));
+  const all = joinRivers(shaped, shapes, towns.filter((t) => t.clear > 3).map((t) => t.at));
   return {
     project, height, water,
     rivers: all.slice(0, rivers.length).map((r, i) => ({ ...r, canal: rivers[i]!.canal })),

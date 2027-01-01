@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { RAIL_SCENARIOS, enterScenario } from '../../sim/rail/railGame';
 import { RIVERS } from '../../sim/rail/rivers';
 import { BOUNDS, LAKES, MINOR_RIVERS, PLACES, SEAS, VILLAGES } from './geography';
-import { bankVector, inWater, mapShapes, nearestOnLine, type P } from './mapShapes';
+import { bankVector, evenly, inWater, mapShapes, nearestOnLine, type P } from './mapShapes';
 import { RIVER_BANKS } from './riverBanks';
 
 // The water of every map checked against its towns: rivers run somewhere,
@@ -74,5 +74,25 @@ describe.each(RAIL_SCENARIOS.map((s) => s.id))('the map of %s', (id) => {
       }
     }
     expect(wrong).toEqual([]);
+  });
+
+  it('draws every river with no sharp corner, away from the towns that pinch it', () => {
+    const { m, cities } = shapesFor(id);
+    const towns = [...cities.map((c) => m.project(c.lon, c.lat)), ...[...PLACES, ...VILLAGES].map((p) => m.project(...p.at))];
+    const sharp: string[] = [];
+    for (const r of [...m.rivers.filter((r) => !r.canal), ...m.minor]) {
+      const p = evenly(r.line, 1.5);
+      for (let i = 2; i < p.length - 2; i++) {
+        const a = Math.atan2(p[i]![1] - p[i - 2]![1], p[i]![0] - p[i - 2]![0]);
+        const b = Math.atan2(p[i + 2]![1] - p[i]![1], p[i + 2]![0] - p[i]![0]);
+        let turn = (Math.abs(b - a) * 180) / Math.PI;
+        if (turn > 180) turn = 360 - turn;
+        // The last few pixels at a mouth, and the reach beside a town, may bend hard to keep the town on its bank.
+        if (turn < 75 || i < 8 || i > p.length - 9 || towns.some((t) => Math.hypot(t[0] - p[i]![0], t[1] - p[i]![1]) < 12)) continue;
+        sharp.push(`${r.name} at ${p[i]![0].toFixed(0)},${p[i]![1].toFixed(0)} turns ${turn.toFixed(0)}°`);
+        i += 6;
+      }
+    }
+    expect(sharp).toEqual([]);
   });
 });

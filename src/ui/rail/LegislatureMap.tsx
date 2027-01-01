@@ -483,9 +483,11 @@ export function LegislatureMap({ network, game, act, onSelect, head }: {
   // One name for each state, where its name is written; the pieces cut off from it go unnamed.
   const labels = (r?.seeds ?? []).filter((s) => s.at[0] >= 0 && s.at[1] >= 0 && s.at[0] <= width && s.at[1] <= height).filter((s, i, all) => all.findIndex((o) => o.name === s.name) === i);
 
-  // Congress in its tile out at sea, if the map has the room; otherwise a chip above the map.
+  // Congress is a chip above the map on every American map, always in the same place.
+  // Another country's national body sits in its tile out at sea, if the map has the room; otherwise a chip too.
   const cssHeight = cssWidth * (height / width);
-  const tile = useMemo(() => (r?.regions && cssWidth ? waterCorner(r.regions, Math.min(0.4, 96 / cssWidth), Math.min(0.4, 44 / Math.max(1, cssHeight))) : null), [r, cssWidth, cssHeight]);
+  const atSea = CONGRESS !== 'Congress';
+  const tile = useMemo(() => (atSea && r?.regions && cssWidth ? waterCorner(r.regions, Math.min(0.4, 96 / cssWidth), Math.min(0.4, 44 / Math.max(1, cssHeight))) : null), [atSea, r, cssWidth, cssHeight]);
   const congress = facts.get(CONGRESS);
   const chips = offMap(game).filter((n) => !(n === CONGRESS && tile && congress));
 
