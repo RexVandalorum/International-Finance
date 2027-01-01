@@ -42,8 +42,9 @@ const builder = (): Player => {
       const charterMonth = !!road && inCharterMonth(state, road);
       if (!monthly(state) && !charterMonth) return [];
       if (!road) {
-        // His own money and as much again from the public, and never less than a charter needs.
-        const capital = Math.floor((state.cash * 0.7) / PAR) * PAR;
+        // Seven tenths of his money, or as much of it as the smallest stake a founder may hold needs, and as much again from the public, never less than a charter needs.
+        const least = Math.ceil((MIN_FOUNDING_CAPITAL * 0.06) / PAR) * PAR;
+        const capital = Math.floor(Math.min(state.cash * 0.95, Math.max(state.cash * 0.7, least)) / PAR) * PAR;
         const mine = capital / PAR;
         const publicShares = Math.max(mine, MIN_FOUNDING_CAPITAL / PAR - mine);
         if (mine < (mine + publicShares) * 0.06) return [];

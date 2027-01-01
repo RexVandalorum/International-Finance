@@ -52,14 +52,14 @@ export const DIFFICULTIES: Record<Difficulty, DifficultyLevel> = {
   },
   baron: {
     label: 'Baron',
-    blurb: 'For the hardened. You begin with a third less money, your banker lends less and at higher interest, your roads earn less, contractors charge more, the rivals come after your roads sooner, and reporters and shareholders’ lawyers are always watching.',
+    blurb: 'For the hardened. You begin with a fifth less money, your banker lends less and at higher interest, your roads earn less, contractors charge more, the rivals come after your roads sooner, and reporters and shareholders’ lawyers are always watching.',
     revenue: 0.92,
     build: 1.12,
     legal: 1.4,
-    cash: 0.67,
-    credit: 0.75,
-    rate: 0.015,
-    rivals: 1.35,
+    cash: 0.8,
+    credit: 0.8,
+    rate: 0.01,
+    rivals: 1.3,
   },
 };
 
