@@ -3616,8 +3616,8 @@ export function newRailGame(scenarioId: string, seed: number, opts?: NewGameOpti
   state.difficulty = opts?.difficulty ?? 'executive';
   if (opts?.oldAge) state.oldAge = true;
   if (sb?.cash !== undefined && sb.cash > 0) state.cash = Math.floor(sb.cash);
-  // The level sets the purse you start with, unless you named the sum yourself.
-  else state.cash = roundFortune(state.cash * difficultyOf(state).cash);
+  // The level sets the purse a newcomer starts with, unless you named the sum yourself. A historic baron keeps the fortune history gave him.
+  else if (!state.playingAs && difficultyOf(state).cash !== 1) state.cash = roundFortune(state.cash * difficultyOf(state).cash);
   const bg = backgroundOf(state);
   if (late && !bg) state.news = [{ kind: 'report', text: `${opening} ${companiesAtWork(Object.keys(state.companies).length, base.region)} You have ${coin(state.cash)} and no railroad.` }];
   else if (sb?.cash && !bg && !state.playingAs) state.news = [{ kind: 'report', text: `${opening} ${companiesAtWork(Object.keys(state.companies).length, base.region)} You have ${coin(state.cash)} and no railroad.` }];
