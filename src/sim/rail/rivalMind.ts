@@ -17,6 +17,7 @@ import { pointMiles } from './towns';
 import { allied } from './treaties';
 import type { Baron } from './types';
 import { GATEWAY, INDIANA } from './era';
+import { baronWorth } from './ending';
 import { interestCover } from './wrecking';
 
 // How a rival makes up his mind. Each month he looks over the moves open to
@@ -93,6 +94,11 @@ const OUT_MONTHS = 4;
 const OUT_BLOCK = 0.1;
 /** The most of a road he holds for its income alone: more would bring him to its meetings. */
 const INVESTS = 0.07;
+/** A man with more than this part of his fortune lying idle, and more idle than he likes to keep working, stops waiting for bargains: he takes any sound road paying a fair dividend at about its worth, holds more of it, and buys in bigger lots. */
+const FLUSH = 0.08;
+const FLUSH_INVESTS = 0.12;
+const FLUSH_PAYS = 0.035;
+const FLUSH_DEALT = 1.05;
 
 const count = (n: number) => Math.round(n).toLocaleString('en-US');
 const pct = (x: number) => `${Math.round(x * 100)}%`;
@@ -169,6 +175,11 @@ const nearly = (state: RailGameState, b: Baron, id: string): boolean => votesWan
 /** What he could lay his hands on for a purchase: his ready money and what his broker would lend him. */
 function funds(state: RailGameState, b: Baron): number {
   return Math.max(0, cashOf(state, b.id) - keepsOf(state, b)) + Math.max(0, baronShares(state, b.id) * gearOf(state, b) - (state.baronPurse?.[b.id]?.loan ?? 0));
+}
+
+/** He has more idle money than a man of his fortune keeps (FLUSH). */
+function isFlush(state: RailGameState, b: Baron, idle: number): boolean {
+  return idle >= IDLE * sizeOf(state, b) && cashOf(state, b.id) > FLUSH * baronWorth(state, b.id);
 }
 
 /** His money beyond what he keeps by him and what the purchase he is in the middle of will take. */
@@ -349,6 +360,7 @@ function moneyChoices(state: RailGameState, b: Baron, wants: Map<string, Want>, 
   const target = state.raids[b.id]?.target;
   const trader = objectivesOf(state, b).some((o) => o.kind === 'fortune');
   const size = sizeOf(state, b);
+  const flush = isFlush(state, b, idle);
   for (const [id, c] of Object.entries(state.companies)) {
     const held = c.stakes[b.id] ?? 0;
     const part = held / c.shares;
@@ -368,6 +380,7 @@ function moneyChoices(state: RailGameState, b: Baron, wants: Map<string, Want>, 
       else if (held * c.price > HOLDING * size && dealt > 1.2) out.push({ deed: 'sell', road: id, score: 0.3 + (dealt - 1.2) * 1.5 + (trader ? 0.2 : 0), why: 'They fetch more than he thinks they are worth.' });
       else if (held * c.price > HOLDING * size && target && cashOf(state, b.id) < keepsOf(state, b)) out.push({ deed: 'sell', road: id, score: 0.6, why: `He wants the money for ${short(state, target)} shares.` });
       else if (idle >= (trader ? IDLE / 2 : IDLE * 2) * size && part < INVESTS && dealt < 0.92 && pays > 0.045) out.push({ deed: 'invest', road: id, score: 0.2 + (0.95 - dealt) * 2 + (trader ? 0.2 : 0), why: `It sells for less than its earnings are worth, and pays ${pct(pays)}.` });
+      else if (flush && part < FLUSH_INVESTS && dealt < FLUSH_DEALT && pays > FLUSH_PAYS) out.push({ deed: 'invest', road: id, score: 0.3 + (FLUSH_DEALT - dealt) + pays * 4, why: `He has more money lying idle than he can use, and it pays ${pct(pays)}.` });
     }
   }
   return out;
@@ -486,8 +499,11 @@ function act(state: RailGameState, b: Baron, m: Choice, news: RailNews[]): boole
       if (c!.stakes[b.id]! >= half) say(`${b.name} has put his idle money into ${short(state, m.road)} shares until he holds more than half of them. Nobody can vote him out of the road now.`);
       return true;
     }
-    case 'invest':
-      return take(state, b, m.road, Math.min(c!.shares * 0.01, c!.shares * INVESTS - (c!.stakes[b.id] ?? 0)), idleOf(state, b) * 0.25) > 0;
+    case 'invest': {
+      const flush = isFlush(state, b, idleOf(state, b));
+      const most = c!.shares * (flush ? FLUSH_INVESTS : INVESTS) - (c!.stakes[b.id] ?? 0);
+      return take(state, b, m.road, Math.min(c!.shares * (flush ? 0.03 : 0.01), most), idleOf(state, b) * (flush ? 0.4 : 0.25)) > 0;
+    }
     case 'sell': {
       const held = c!.stakes[b.id] ?? 0;
       const n = Math.min(held, Math.max(100, Math.ceil(Math.min(held * 0.34, c!.shares * 0.01))));

@@ -72,6 +72,20 @@ describe('the moves open to a rival', () => {
     expect(choicesOf(g, b).filter((c) => c.deed === 'buy' || c.deed === 'invest' || c.deed === 'hold')).toEqual([]);
   });
 
+  it('put a big idle purse into sound paying roads at about their worth, but not a small one', () => {
+    const g = game();
+    const b = man(g, 'thomson');
+    const sound = Object.entries(g.companies).find(([, c]) => c.dividend / c.price > 0.04 && !c.receivership)?.[0];
+    expect(sound).toBeDefined();
+    const flushWhy = /more money lying idle than he can use/;
+    g.baronCash.thomson = keepsOf(g, b) + 100_000;
+    expect(choicesOf(g, b).some((c) => c.deed === 'invest' && flushWhy.test(c.why))).toBe(false);
+    g.baronCash.thomson = 80_000_000;
+    const invests = choicesOf(g, b).filter((c) => c.deed === 'invest' && flushWhy.test(c.why));
+    expect(invests.length).toBeGreaterThan(0);
+    expect(invests.every((c) => g.companies[c.road]!.dividend / g.companies[c.road]!.price > 0.035)).toBe(true);
+  });
+
   it('do not include a war for a road that is already at war or in a pool', () => {
     const g = game();
     const b = man(g, 'vanderbilt');
