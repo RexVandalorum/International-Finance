@@ -64,10 +64,30 @@ const url=pathToFileURL(path.resolve('playtest/The Iron Barons - PE5.html')).hre
    await pick('Hairstyle','smooth-chignon');await ready();
    await page.getByLabel('Gender',{exact:true}).selectOption('male');
    await birth.selectOption(String(arrival-40));await ready();
-   for(const [ancestry,count] of [['European',4],['African',2],['South Asian',2],['East Asian',2]]){
+   for(const [ancestry,count] of [['European',4],['African',2],['Middle Eastern',2],['South Asian',2],['East Asian',2],['Indigenous American',2]]){
     await page.getByLabel('Studio ancestry').selectOption(ancestry);await ready();
     assert.equal(await page.getByRole('group',{name:'Base face'}).getByRole('button').count(),count);
    }
+   // Both added ancestries have independent face libraries at every age and gender.
+   for(const ancestry of ['Middle Eastern','Indigenous American'])for(const gender of ['male','female']){
+    await page.getByLabel('Gender',{exact:true}).selectOption(gender);await page.getByLabel('Studio ancestry').selectOption(ancestry);await ready();
+    for(const [years,age] of [[20,'Young'],[40,'Middle-aged'],[70,'Elderly']]){
+     await birth.selectOption(String(arrival-years));await ready();
+     assert.equal(await bases.getByRole('button').count(),gender==='male'?2:1);
+     assert.match(await bases.getByRole('button').first().getAttribute('aria-label'),new RegExp(ancestry+' · '+age));
+     for(const im of await bases.locator('img').all())await im.evaluate(i=>i.decode());
+    }
+   }
+   await page.getByLabel('Gender',{exact:true}).selectOption('male');
+   await birth.selectOption(String(arrival-40));await ready();
+   await page.getByLabel('Studio ancestry').selectOption('Indigenous American');await ready();
+   await bases.getByRole('button').last().click();await ready();
+   assert.deepEqual((await styles()).slice(0,3),['none','buzz-stubble','coils-close']);
+   await pick('Hairstyle','none');const bare=await ready();
+   await pick('Hairstyle','buzz-stubble');const short=await ready();assert.notEqual(short,bare);
+   await pick('Hairstyle','coils-close');assert.notEqual(await ready(),short);
+   await pick('Hairstyle','buzz-stubble');assert.equal(await ready(),short);
+   await page.screenshot({path:'playtest/PE5G close-shaven studio-'+viewport.width+'.png',fullPage:true});
    await page.getByLabel('Studio ancestry').selectOption('South Asian');await ready();
    await page.getByRole('button',{name:/South Asian · Middle-aged man/}).last().click();await ready();
    const select=(label,value)=>page.getByLabel(label,{exact:true}).selectOption(value);

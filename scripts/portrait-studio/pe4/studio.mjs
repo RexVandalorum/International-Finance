@@ -24,7 +24,7 @@ export function studioHairOptions(gender,selected){
 export function studioColorLabel(key,id,style){
  if(id==='original'&&(key==='hairColor'||key==='facialColor')){
   if(key==='hairColor'&&style==='silver')return 'Silver grey (painted)';
-  if(key==='hairColor'&&['coils-close','coils-full','straight-side','straight-center','coiled-updo','braided-updo','smooth-low-bun','smooth-chignon'].includes(style))return 'Deep brown-black (painted)';
+  if(key==='hairColor'&&['buzz-stubble','coils-close','coils-full','straight-side','straight-center','coiled-updo','braided-updo','smooth-low-bun','smooth-chignon'].includes(style))return 'Deep brown-black (painted)';
   return 'Warm brown (painted)';
  }
  return OPTIONS[key]?.find(([value])=>value===id)?.[1]??id;
@@ -33,7 +33,7 @@ export function studioColorLabel(key,id,style){
 export function studioColorSwatch(key,id,style){
  if(id==='original'&&key==='hairColor'){
   if(style==='silver')return '#96938b';
-  if(['coils-close','coils-full','straight-side','straight-center','coiled-updo','braided-updo','smooth-low-bun','smooth-chignon'].includes(style))return '#38312c';
+  if(['buzz-stubble','coils-close','coils-full','straight-side','straight-center','coiled-updo','braided-updo','smooth-low-bun','smooth-chignon'].includes(style))return '#38312c';
  }
  return PALETTE[id]?.swatch??PALETTE.original.swatch;
 }
@@ -52,6 +52,8 @@ export function defaultStudioRecipe(base){
   African:woman?'coiled-updo':elder?'coils-close':'coils-full',
   'South Asian':woman?'smooth-low-bun':'straight-center',
   'East Asian':woman?'smooth-chignon':'straight-side',
+  'Middle Eastern':woman?'bun':'swept',
+  'Indigenous American':woman?'braid':'straight-center',
  }[sitter.ancestry]);
  const color=elder?'grey':!legacy&&sitter.ancestry!=='European'?'black':'original';
  return {version:1,base,hair:preferred||(woman?'bun':elder?'silver':'parted'),facial:woman||!legacy?'none':elder?'beard':'mustache',

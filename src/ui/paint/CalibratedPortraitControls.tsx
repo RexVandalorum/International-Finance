@@ -47,7 +47,7 @@ export function CalibratedPortraitControls({value,onChange,age,years,gender,onGe
   <div className="catalog-filters catalog-main">
    <div className="catalog-age"><span>Portrait age</span><output aria-label="Portrait age">{AGE_LABELS[age]} ({years} years)</output></div>
    <label><span>Gender</span><select aria-label="Gender" value={gender} onChange={e=>onGender(e.target.value as CatalogGender)}><option value="male">Male</option><option value="female">Female</option></select></label>
-   <label><span>Ancestry</span><select aria-label="Studio ancestry" value={ancestry} onChange={e=>onAncestry(e.target.value as StudioAncestry|'')}><option value="">Any</option><option value="European">European</option><option value="African">African</option><option value="South Asian">Indian / South Asian</option><option value="East Asian">East Asian</option></select></label>
+   <label><span>Ancestry</span><select aria-label="Studio ancestry" value={ancestry} onChange={e=>onAncestry(e.target.value as StudioAncestry|'')}><option value="">Any</option><option value="European">European</option><option value="African">African</option><option value="Middle Eastern">Middle Eastern</option><option value="South Asian">Indian / South Asian</option><option value="East Asian">East Asian</option><option value="Indigenous American">Indigenous American</option></select></label>
   </div>
   {choices.length>0&&<div className="calibrated-base-picker" role="group" aria-label="Base face">
    {choices.map(s=>{

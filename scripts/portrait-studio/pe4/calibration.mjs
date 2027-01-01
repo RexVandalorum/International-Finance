@@ -8,6 +8,11 @@ export const BASES=[
  {id:'base-2',label:'Elderly man',hair:[[55,10],[179,12],[305,10],[54,101],[179,95],[305,101],[70,154],[179,162],[292,154]],mouth:[[143,203],[178,199],[213,203],[138,216],[178,212],[218,216],[142,230],[178,228],[214,230]],beard:[[93,151],[179,175],[270,151],[100,225],[178,226],[262,225],[117,286],[178,307],[248,286]]},
  {id:'base-3',label:'Middle-aged woman',hair:[[51,8],[180,9],[309,8],[52,105],[180,106],[309,105],[69,159],[180,162],[296,159]]},
 ];
+// Close-shaven hair follows the scalp, not the larger stylized hair silhouette.
+// The four original bases use their own measured crown and ear-line widths.
+const buzzMesh=(cx,cy,lx,ly,rx,ry)=>[[lx-5,cy-3],[cx,cy-3],[rx+5,cy-3],[lx-5,cy+(ly-cy)*.55],[cx,cy+52],[rx+5,cy+(ry-cy)*.55],[lx-4,ly-1],[cx,(ly+ry)/2],[rx+4,ry-1]];
+const oldScalps=[[180,46,99,158,261,158],[180,46,98,150,262,151],[180,43,100,153,260,154],[180,42,101,151,259,151]];
+BASES.forEach((b,i)=>{b.buzz=buzzMesh(...oldScalps[i])});
 export const ALL_BASES=[...BASES.map((b,i)=>({...b,ancestry:'European',gender:i===3?'female':'male',age:['young','mature','senior','mature'][i]})),...EXPANDED_SITTERS.map(s=>s.base)];
 export const STYLES={
  parted:{label:'Side-parted',kind:'hair',mid:.37},
@@ -47,6 +52,7 @@ const FITS={
  beard:[[3,0],[0,3],[-3,0],[0,0],[0,0],[0,0],[-6,-2],[0,-2],[6,-2]],
 };
 Object.assign(STYLES,{
+ 'buzz-stubble':{label:'Close-shaven textured buzz',kind:'hair',mid:.42,gender:'male'},
  'coils-close':{label:'Close-cropped tight coils',kind:'hair',mid:.407,gender:'male'},
  'coils-full':{label:'Full natural curls',kind:'hair',mid:.429,gender:'male'},
  'straight-side':{label:'Sleek straight side part',kind:'hair',mid:.372,gender:'male'},
@@ -73,6 +79,7 @@ export function targetMesh(base,id){
   if(!base.beard)return undefined;const b=base.beard;
   return [[b[0][0]-3,b[0][1]],[b[1][0],b[0][1]],[b[2][0]+3,b[2][1]],[b[3][0]+2,b[3][1]-13],[b[4][0],b[4][1]-13],[b[5][0]-2,b[5][1]-13],[b[6][0]-9,b[6][1]-13],[b[7][0],b[7][1]-13],[b[8][0]+9,b[8][1]-13]];
  }
+ if(id==='buzz-stubble')return base.buzz;
  const p=base[style.kind];if(!p)return undefined;
  if(id==='beard'){
   // The brushwork already has a U-shaped jaw and curved mustache. The old
@@ -85,7 +92,7 @@ export function targetMesh(base,id){
  }
  return shift(p,FITS[id]??[]);
 }
-export const HAIR_STYLES=['none',...Object.keys(STYLES).filter(x=>STYLES[x].kind==='hair')];
+export const HAIR_STYLES=['none','buzz-stubble','coils-close',...Object.keys(STYLES).filter(x=>STYLES[x].kind==='hair'&&x!=='buzz-stubble'&&x!=='coils-close')];
 // Legacy styles retain IDs. New choices are grouped by period styling,
  // not ancestry restrictions: every face of the selected gender can use them.
 export function hairStylesFor(gender){

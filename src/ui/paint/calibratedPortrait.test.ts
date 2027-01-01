@@ -46,6 +46,17 @@ describe('PE5 calibrated portrait persistence',()=>{
   expect(parseSave(stringifySave(game)).player?.portrait.studio).toEqual(adjusted);
   expect(readCode(portraitCode(custom),DEFAULT_PORTRAIT)?.studio).toEqual(adjusted);
  });
+ it('round-trips the two new ancestries and adjustable close-shaven hair',()=>{
+  for(const id of ['base-mea-m-m-2','base-iam-m-m-2'] as const){
+   const recipe={...defaultStudioRecipe(id),hair:'buzz-stubble',hairColor:'grey'};
+   const center=studioDisplayMesh(recipe,'hair')![4]!;
+   const fitted=moveStudioMeshPoint(recipe,'hair',4,[center[0]+2,center[1]+2])!;
+   const custom={...portrait,studio:fitted};
+   const game=newRailGame('trunk-lines-1865',271,{name:'New sitter',portrait:custom});
+   expect(parseSave(stringifySave(game)).player?.portrait.studio).toEqual(fitted);
+   expect(readCode(portraitCode(custom),DEFAULT_PORTRAIT)?.studio).toEqual(fitted);
+  }
+ });
  it('uses the legacy painted likeness until rendering is available',()=>{
   expect(renderToStaticMarkup(createElement(Likeness,{p:portrait}))).toContain('painted-portrait-sitter');
  });

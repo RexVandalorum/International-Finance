@@ -1,4 +1,4 @@
-export type StudioBase='base-0'|'base-1'|'base-2'|'base-3'|`base-${'eur'|'afr'|'ind'|'eas'}-${'m'|'f'}-${'y'|'m'|'s'}`|`base-${'eur'|'afr'|'ind'|'eas'}-m-${'y'|'m'|'s'}-${2|3}`;
+export type StudioBase='base-0'|'base-1'|'base-2'|'base-3'|`base-${'eur'|'afr'|'ind'|'eas'|'mea'|'iam'}-${'m'|'f'}-${'y'|'m'|'s'}`|`base-${'eur'|'afr'|'ind'|'eas'|'mea'|'iam'}-m-${'y'|'m'|'s'}-${2|3}`;
 export type StudioOption='hair'|'facial'|'hairColor'|'facialColor'|'skin'|'eyes'|'cloth'|'backdrop'|'eyewear'|'ornament';
 export type StudioPoint=[number,number];
 export type StudioLayer='hair'|'facial';
@@ -11,7 +11,7 @@ export function studioHairOptions(gender:string,selected?:string):readonly (read
 export function studioColorLabel(key:StudioOption,id:string,style?:string):string;
 export function studioColorSwatch(key:'hairColor'|'facialColor',id:string,style?:string):string;
 export const FACE_FIELDS:Readonly<Record<string,string>>;
-export type StudioAncestry='European'|'African'|'South Asian'|'East Asian';
+export type StudioAncestry='European'|'African'|'Middle Eastern'|'South Asian'|'East Asian'|'Indigenous American';
 export type StudioSitter={id:StudioBase;label:string;ancestry:StudioAncestry;age:'young'|'mature'|'senior';gender:'male'|'female'};
 export const SITTERS:readonly StudioSitter[];
 export function studioBasesFor(age:string,gender:string,ancestry?:StudioAncestry):StudioSitter[];

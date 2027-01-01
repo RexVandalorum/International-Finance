@@ -86,15 +86,15 @@ test('invalid or folded custom meshes fail safely; extreme drags stay bounded',(
  assert.deepEqual(readStudioRecipe(clamped),clamped);
 });
 
-test('39 additional sitters cover all requested ancestries, ages and genders with valid independent grooming meshes',async()=>{
+test('57 additional sitters cover all requested ancestries, ages and genders with valid independent grooming meshes',async()=>{
  const {ALL_BASES,targetMesh,HAIR_STYLES,FACIAL_STYLES}=await import('./calibration.mjs');
  const {FACE_CALIBRATION}=await import('./face.mjs');
  const {FINISH_CALIBRATION,EAR_ANCHORS,EAR_BEHIND}=await import('./finish.mjs');
  const {validMesh}=await import('./mesh.mjs');
- assert.equal(SITTERS.length,43);
- assert.equal(SITTERS.filter(s=>s.gender==='male').length,30);
- assert.equal(SITTERS.filter(s=>s.gender==='female').length,13);
- for(const ancestry of ['European','African','South Asian','East Asian'])for(const age of ['young','mature','senior'])for(const gender of ['male','female']){
+ assert.equal(SITTERS.length,61);
+ assert.equal(SITTERS.filter(s=>s.gender==='male').length,42);
+ assert.equal(SITTERS.filter(s=>s.gender==='female').length,19);
+ for(const ancestry of ['European','African','Middle Eastern','South Asian','East Asian','Indigenous American'])for(const age of ['young','mature','senior'])for(const gender of ['male','female']){
   const sitters=studioBasesFor(age,gender,ancestry);
   assert.equal(sitters.length,gender==='male'?(ancestry==='European'?4:2):(ancestry==='European'&&age==='mature'?2:1));
   assert.ok(sitters.some(b=>!/^base-[0-3]$/.test(b.id)));
@@ -110,7 +110,8 @@ test('39 additional sitters cover all requested ancestries, ages and genders wit
 test('gender-specific hairstyle menus, randomizer and meaningful labels preserve saved IDs',()=>{
  const men=studioHairOptions('male').map(([id])=>id),women=studioHairOptions('female').map(([id])=>id);
  assert.deepEqual(men.filter(s=>women.includes(s)),['none']);
- for(const id of ['coils-close','coils-full','straight-side','straight-center'])assert.ok(men.includes(id));
+ assert.deepEqual(men.slice(0,3),['none','buzz-stubble','coils-close']);
+ for(const id of ['buzz-stubble','coils-close','coils-full','straight-side','straight-center'])assert.ok(men.includes(id));
  for(const id of ['coiled-updo','braided-updo','smooth-low-bun','smooth-chignon'])assert.ok(women.includes(id));
  for(const s of SITTERS){
   const allowed=s.gender==='female'?women:men;
@@ -156,5 +157,20 @@ test('grooming swatches expose every existing color and reflect the original pai
  for(const key of ['hairColor','facialColor'])for(const [id] of OPTIONS[key]){
   assert.match(studioColorSwatch(key,id,'parted'),/^#[0-9a-f]{6}$/i);
   assert.ok(studioColorLabel(key,id,'parted'));
+ }
+});
+
+test('close-shaven hair follows a separately measured scalp and preserves editable recipe IDs',async()=>{
+ const {ALL_BASES,targetMesh}=await import('./calibration.mjs');
+ for(const sitter of ALL_BASES){
+  const buzz=targetMesh(sitter,'buzz-stubble'),coils=targetMesh(sitter,'coils-close');
+  assert.ok(buzz[1][1]>coils[1][1],sitter.id+' scalp hug');
+  assert.ok(buzz[2][0]-buzz[0][0]<coils[2][0]-coils[0][0],sitter.id+' narrower crown');
+  const recipe={...defaultStudioRecipe(sitter.id),hair:'buzz-stubble',hairColor:'auburn'};
+  assert.equal(readStudioRecipe(recipe).hair,'buzz-stubble');
+  assert.ok(studioAssetIds(recipe).includes('buzz-stubble'));
+  const grid=studioDisplayMesh(recipe,'hair'),fitted=moveStudioMeshPoint(recipe,'hair',4,[grid[4][0]+2,grid[4][1]+2]);
+  assert.ok(fitted.hairMesh);
+  assert.deepEqual(readStudioRecipe(JSON.parse(JSON.stringify(fitted))),fitted);
  }
 });
