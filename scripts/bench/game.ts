@@ -12,6 +12,7 @@ import { newRailGame, getRailScenario, type RailGameState } from '../../src/sim/
 import { closesMonth, nextDay } from '../../src/sim/rail/scheduler';
 import { stringifySave } from '../../src/sim/rail/saveGame';
 import { baronWorth } from '../../src/sim/rail/ending';
+import { baronActive } from '../../src/sim/rail/rivals';
 import { STYLES, type Style } from './players';
 import { benchOptions } from './maps';
 
@@ -99,7 +100,10 @@ function snapshot(s: RailGameState): Year {
   const roads = Object.values(s.companies).filter((c) => !c.crown);
   const open = roads.filter((c) => c.price > 0);
   const barons: Record<string, { cash: number; worth: number }> = {};
-  for (const id of Object.keys(s.baronCash)) {
+  // Only men at work: those still to arrive, and those gone, keep a purse in the books that nobody can spend.
+  for (const b of [...scenario.barons, ...(s.sandbox?.newBarons ?? [])]) {
+    const id = b.id;
+    if (!(id in s.baronCash) || !baronActive(s, b)) continue;
     const worth = baronWorth(s, id);
     if (worth > 0) barons[id] = { cash: Math.round(s.baronCash[id] ?? 0), worth: Math.round(worth) };
   }
