@@ -15,6 +15,10 @@ const cap = (s: string) => s.replace(/^./, (c) => c.toUpperCase());
 /** This game's luck with a date, 0 to 1. */
 const luck = (state: RailGameState, what: string) => hash(`${state.seed}|press|${what}`);
 
+/** How far trade and the market sink below the usual in the years after 1873, at the worst; and the month they may mend, January 1879. */
+export const LONG_DEPRESSION = { economy: 0.2, market: 0.32 };
+const RESUMPTION = 1879 * 12;
+
 /** What the autumn of 1873 asks of every house: the crops take money west, and Vienna has stopped lending. */
 const press1873 = (state: RailGameState) => 0.18 + 0.15 * luck(state, '1873');
 
@@ -38,6 +42,9 @@ export function autumn1873(state: RailGameState, news: RailNews[]): void {
   const shut = runOn(state, press1873(state), ...storyRun(state, '1873', jay));
   const depth = Math.min(1, 0.32 + 1.5 * shutPart(state));
   hardTimes(state, depth, Math.round(20 + 40 * depth));
+  // However many houses go, it is the Long Depression: trade and the market stay down until specie payments resume in January 1879.
+  const slump = 0.5 + 0.5 * depth;
+  state.trend = { economy: 1 - LONG_DEPRESSION.economy * slump, market: 1 - LONG_DEPRESSION.market * slump, months: Math.max(state.trend!.months, RESUMPTION - monthOf(state)) };
   if (!shut.length) {
     news.push({ pop: 'panic', kind: 'event', text: `Money is lent on Wall Street at half of one percent a day, and there is a line outside every banking house in Nassau Street. ${cookeOpen ? 'Jay Cooke and Company pays whoever asks, and is open again in the morning' : 'By the end of the week every one of them is still open'}. But the houses will put no more into new railroads, and hard times are coming all the same.` });
     return;
