@@ -55,7 +55,7 @@ const SOUTH_AMERICA = onMap('sa', {
     { id: 'lima', inward: { coal: welsh(0.02), iron: english(0.03) } },
     { id: 'guayaquil', inward: { coal: welsh(0.005) } },
     { id: 'panama', inward: { coal: welsh(0.02) } },
-    { id: 'barranquilla' }, { id: 'caracas', inward: { iron: english(0.01) } },
+    { id: 'barranquilla' }, { id: 'caracas', inward: { coal: welsh(0.01), iron: english(0.01) } },
     { id: 'georgetown', inward: { coal: welsh(0.005) } },
     { id: 'belem', inward: { coal: welsh(0.02) } },
     { id: 'recife', inward: { coal: welsh(0.03), iron: english(0.02) } },
