@@ -43,7 +43,9 @@ const SOUTH_AMERICA = onMap('sa', {
   centers: [
     { id: 'buenos-aires', inward: { coal: welsh(0.42), iron: english(0.45) } },
     { id: 'rosario', inward: { coal: welsh(0.12), iron: english(0.1) } },
-    { id: 'cordoba' }, { id: 'mendoza' },
+    { id: 'cordoba' },
+    // Flour and cattle went over the Andes to Chile by mule.
+    { id: 'mendoza', outward: { grain: 30 } },
     { id: 'bahia-blanca', inward: { coal: welsh(0.05) } },
     { id: 'montevideo', inward: { coal: welsh(0.1), iron: english(0.05) } },
     { id: 'asuncion' },
@@ -245,7 +247,10 @@ const INDIA = onMap('in', {
     { id: 'raniganj' }, { id: 'patna' }, { id: 'dacca' }, { id: 'cawnpore' }, { id: 'delhi' }, { id: 'lahore' },
     { id: 'karachi', inward: { coal: [part(WELSH_COAL, 0.12), 1.35], iron: [part(INDIAN_IRON, 0.1), 1] } },
     { id: 'bombay', inward: { coal: [part(WELSH_COAL, 0.62), 1.3], iron: [part(INDIAN_IRON, 0.36), 1] } },
-    { id: 'ahmedabad' }, { id: 'nagpur' }, { id: 'hyderabad' },
+    { id: 'ahmedabad' },
+    // Berar and Central Provinces wheat went down the Great Indian Peninsula to Bombay for Europe.
+    { id: 'nagpur', outward: { grain: 60 } },
+    { id: 'hyderabad' },
     { id: 'madras', inward: { coal: [part(WELSH_COAL, 0.08), 1.35], iron: [part(INDIAN_IRON, 0.1), 1] } },
     { id: 'trichinopoly' },
     { id: 'colombo', inward: { coal: [part([[1880, 100], [1895, 250], [1910, 450]], 1), 1.3] } },

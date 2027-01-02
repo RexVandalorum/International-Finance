@@ -201,7 +201,7 @@ const MAPS: Record<string, MarketMap> = {
   'gateway-1847': {
     opens: 1847,
     centers: [
-      { id: 'chicago' }, { id: 'milwaukee' }, { id: 'detroit' }, { id: 'toledo' }, { id: 'cleveland' }, { id: 'buffalo', inward: { iron: [12, 1], coal: [10, 1.2] } }, { id: 'pittsburgh' }, { id: 'columbus-oh' },
+      { id: 'chicago' }, { id: 'milwaukee', inward: { coal: [8, 1.25], iron: [2, 1.1] } }, { id: 'detroit' }, { id: 'toledo' }, { id: 'cleveland' }, { id: 'buffalo', inward: { iron: [12, 1], coal: [10, 1.2] } }, { id: 'pittsburgh' }, { id: 'columbus-oh' },
       { id: 'cincinnati', downriver: 70 }, { id: 'indianapolis', downriver: 10 }, { id: 'louisville', downriver: 40 }, { id: 'st-louis', downriver: 130, inward: { iron: [8, 1.05] } }, { id: 'davenport' },
     ],
     waters: [{ centers: ['chicago', 'milwaukee', 'detroit', 'toledo', 'cleveland', 'buffalo'], ice: true }, { centers: ['pittsburgh', 'cincinnati', 'louisville', 'st-louis', 'davenport'] }],
@@ -226,7 +226,7 @@ const MAPS: Record<string, MarketMap> = {
     opens: 1864,
     centers: [
       { id: 'chicago', outward: { grain: 900 }, inward: { iron: [70, 1], coal: [450, 1.05] } }, { id: 'milwaukee', outward: { grain: 480 }, inward: { iron: [15, 1.05], coal: [75, 1.15] } }, { id: 'st-paul', inward: { coal: [25, 1.4] } }, { id: 'davenport' },
-      { id: 'st-louis', downriver: 450, inward: { iron: [25, 1.05] } }, { id: 'omaha' }, { id: 'kansas-city' }, { id: 'denver', inward: { grain: [1.2, 3], iron: [1.6, 3.1] } }, { id: 'salt-lake-city', outward: { grain: 3 }, inward: { iron: [1.2, 3.3] } },
+      { id: 'st-louis', downriver: 450, inward: { iron: [25, 1.05] } }, { id: 'omaha' }, { id: 'kansas-city' }, { id: 'denver', inward: { grain: [1.2, 3], iron: [1.6, 3.1] } }, { id: 'salt-lake-city', outward: { grain: 3, coal: 3 }, inward: { iron: [1.2, 3.3] } },
       { id: 'san-francisco', inward: { iron: [10, 1.3], coal: [190, 1.8] } }, { id: 'portland', inward: { iron: [1, 1.5], coal: [5, 1.7] } },
     ],
     coast: ['san-francisco', 'portland'],
